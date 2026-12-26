@@ -94,10 +94,12 @@ background by then or not: the record sounds again there. C, D and Ts are
 then the record's own integrals, nothing extrapolated past its end but the
 tail of a record that stops, except in a band that meets its background
 before the record sounds again, which is read up to its t1 as 5.3.3 reads a
-decay and leaves the later sound out. Each band also asks itself whether its own T20
-or T30 range is a steady sound that stops (:func:`holds_steady_sound`), and
-adds a tail only where it still follows its line where the record ends
-(:func:`_truncate`). A band that sounds again while it still decays, before
+decay and leaves the later sound out, and in a band shown to hold that sound,
+because it ends in it or shows no decay line for it, which is read as the
+record cut before it reads it (:func:`analyse_band`). Each band also asks
+itself whether its own T20 or T30 range is a steady sound that stops
+(:func:`holds_steady_sound`), and adds a tail only where it still follows its
+line where the record ends (:func:`_truncate`). A band that sounds again while it still decays, before
 it meets its background, has no t1 of 5.3.3 before that sound, and reads no
 decay time within 10 dB of all it holds from where it falls lowest before it
 (:func:`_band_sounds_again`).
@@ -152,6 +154,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import cached_property, partial
 from typing import TYPE_CHECKING, Literal, Self, cast
 
 import numpy as np
@@ -241,6 +244,14 @@ _MIN_BACKGROUND_DOF = 4.0
 #: Degrees of freedom of the least a band can hold: one sample of its
 #: envelope, which has a level and a phase.
 _ONE_ENVELOPE_SAMPLE_DOF = 2.0
+
+#: Times a record that sounds again is cut at its later sound, at most, to
+#: find the first of them (:func:`record_verdict`).
+_MAX_LATER_SOUNDS = 8
+
+#: What shows that a band holds the later sound of its record
+#: (:class:`LaterSound`).
+LaterWitness = Literal["ends", "holds"]
 
 #: Exact zeros a record must end with for them to be digital silence put
 #: after it, which says it was recorded whole, and not a sample of its own
@@ -455,7 +466,10 @@ class Integration:
         record lacks or of the energy the later sounds hold; ``+inf`` where
         a band that sounds again shows no decay line before the later sound
         (:func:`_decays_before`). For a band that sounds again while it still
-        decays, at least :attr:`sounds_again_level`.
+        decays, at least :attr:`sounds_again_level`. For a band read as the
+        record cut at its first later sound (:attr:`BandDecay.later`), the
+        higher of the level that record gives it and that of what it holds
+        after the cut.
     :ivar whole: Whether the band was integrated whole, with no noise
         estimate, no truncation and no tail (:func:`integrate`): the record
         ends in separate arrivals (:func:`ends_in_arrivals`), or digital
@@ -1408,7 +1422,9 @@ def _background_after_decay(
     :data:`~phonometry.room._shared.TRUST_MARGIN_DB` or more under the last
     tenth, a margin a mean over a tenth of a background never strays by
     from its own; elsewhere the last tenth is the background, as the
-    library reads the noise of 5.3.3.
+    library reads the noise of 5.3.3. A later sound less than that over the
+    background is then left in the level the band ends at, which is asked
+    against the record cut before it (:meth:`_TwoReadings.witness`).
 
     :param segment: The squared band from the start of the integration to
         the end of the usable record.
@@ -2142,7 +2158,8 @@ class Verdict:
         before its sound (:func:`_noise_before`) and so no background a
         decay is seen to meet (4.2.2.3).
     :ivar before: For a record that sounds again, the verdict of the record
-        cut where it does (:func:`record_verdict`); ``None`` otherwise.
+        cut where it does (:func:`record_verdict`); ``None`` otherwise. The
+        cut record can sound again itself, and then carries its own.
     :ivar faded: For a record that ends under the background its decay met,
         faded out or gated (:func:`_under_its_background`), the seconds from
         the direct sound at which it is read to end: every band ends there
@@ -3300,7 +3317,12 @@ def record_verdict(
     A record that sounds again is read a second time, cut where it does
     (:attr:`Verdict.before`): a band whose decay meets its background before
     that point is then read as 5.3.3 reads it, up to its own t1
-    (:func:`integrate`).
+    (:func:`integrate`). The cut record can sound again before that: it is
+    then cut at that sound in its turn, :data:`_MAX_LATER_SOUNDS` times at
+    most, and each verdict carries that of the record cut where it sounds
+    again, down to the first later sound (:func:`first_later_sound`). A band
+    shown to hold the later sound is read on the record cut there
+    (:func:`analyse_band`).
 
     :param x: The record, cut at its live length, as it was given: its
         exact zeros, where it ends and whether it is quantised are read
@@ -3321,12 +3343,41 @@ def record_verdict(
         found, kept = edited
         offset = read_offset(x, fs, onset, found, offset)
         x = x[:kept]
-    if found.kind != "resounds":
-        return found
-    cut = x[: onset.index + round(found.resumes * fs)]
-    if cut.size <= onset.index + 2:
-        return found
-    return found.cut_before(_broadband_verdict(cut, fs, onset, offset))
+    # Each record cut where it sounds again, down to one that does not.
+    chain = [found]
+    cut = x
+    while chain[-1].kind == "resounds" and len(chain) <= _MAX_LATER_SOUNDS:
+        shorter = cut[: onset.index + round(chain[-1].resumes * fs)]
+        if not onset.index + 2 < shorter.size < cut.size:
+            break
+        cut = shorter
+        chain.append(_broadband_verdict(cut, fs, onset, offset))
+    before = chain.pop()
+    for verdict in reversed(chain):
+        before = verdict.cut_before(before)
+    return before
+
+
+def first_later_sound(verdict: Verdict | None) -> Verdict | None:
+    """The verdict of a record that sounds again for the first time.
+
+    A record can hold more than one later sound, and what comes before the
+    last of them can sound again itself: the verdicts are followed down
+    (:attr:`Verdict.before`) to the one whose record, cut where it sounds
+    again, is one decay.
+
+    :param verdict: What the broadband response says of the record
+        (:func:`record_verdict`), or ``None``.
+    :return: That verdict: its :attr:`Verdict.time` is when the first later
+        sound starts and its :attr:`Verdict.before` the verdict of the record
+        cut there. ``None`` where the record does not sound again, or where
+        what comes before is not one decay.
+    """
+    while verdict is not None and verdict.kind == "resounds":
+        if verdict.before is not None and verdict.before.kind == "decay":
+            return verdict
+        verdict = verdict.before
+    return None
 
 
 def _edited_end(
@@ -4221,7 +4272,9 @@ def integrate(
       own t1 as 5.3.3 reads a decay, and what it holds after t1 enters
       neither its integral nor its clarity (:func:`_met_before`); its decay
       times still keep 10 dB clear of the energy it holds of the record's
-      later sounds (:func:`analyse_band`);
+      later sounds (:func:`analyse_band`). A band shown to hold the later
+      sound is integrated again on the record cut before it, one decay, by
+      :func:`analyse_band`;
     - separate arrivals keep the truncation of their line, which bounds the
       noise a band integrates, but no tail is added, as no decay is there for
       C to continue; with no line they are integrated whole as above;
@@ -4746,6 +4799,12 @@ def _met_before(band: _Band, verdict: Verdict) -> tuple[float, float] | None:
     the energy it holds of the record's later sounds
     (:func:`_later_energy`), on both curves. ``None`` where the record cut
     there holds no decay or the band does not meet its noise before it.
+
+    The question is asked of the band signal filtered from the whole record,
+    where a filter run in reverse rings the later sound back into the stretch
+    before it: a band can then show no line there although the record cut at
+    that sound gives it one. That is asked of the cut record itself
+    (:meth:`_TwoReadings.witness`).
 
     :param band: The band.
     :param verdict: What the broadband response says of the record, a
@@ -5547,6 +5606,36 @@ def window_energy(
 
 
 @dataclass(frozen=True)
+class LaterSound:
+    """The later sound a band is shown to hold, which was left out of it.
+
+    :ivar witness: What shows it (:meth:`_TwoReadings.witness`): ``"ends"``
+        where the level the band ends at stands over all it holds after its
+        decay on the record cut at that sound, ``"holds"`` where it shows no
+        decay line over the whole record, meets its background on the cut
+        one, and holds more than that background after the cut.
+    :ivar met: Whether the decay of the band meets its background on the cut
+        record, the t1 of 5.3.3. A band that ends in the later sound can lack
+        it: its energies then hold the noise of that record, or rest on a
+        tail continued from its end.
+    :ivar cut: The sample of the record its first later sound starts at,
+        where the band is read to end.
+    :ivar time: Seconds from the direct sound to that sample.
+    :ivar level: Level of what the band holds from there on, less its noise
+        and its own decay, continued, under the energy it is read with, in dB;
+        its decay times keep 10 dB clear of it.
+    :ivar verdict: What the broadband response says of the record cut there.
+    """
+
+    witness: LaterWitness
+    met: bool
+    cut: int
+    time: float
+    level: float
+    verdict: Verdict
+
+
+@dataclass(frozen=True)
 class BandDecay:
     """The decay analysis of one band of a record.
 
@@ -5563,8 +5652,9 @@ class BandDecay:
         the samples it holds, nothing taken out and nothing added.
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
-        (:attr:`Verdict.faded`): what both curves hold ends there at the
-        latest. ``None`` where the record is read whole.
+        (:attr:`Verdict.faded`), or where the band is read as the record cut
+        at its first later sound (``later``): what both curves hold ends
+        there at the latest. ``None`` where the record is read whole.
     :ivar buried: Whether the band shows no decay line and the record shows
         that it lies in its noise from where it meets it
         (:func:`_lies_in_its_noise`): its energies are then those of its
@@ -5572,6 +5662,9 @@ class BandDecay:
         (:func:`_buried_curve`). A buried band is not ``recorded``, and its
         early decay time is read from ``early`` as that of any band with no
         line.
+    :ivar later: The later sound of the record left out of the band, which is
+        read as the record cut before it reads it (:func:`analyse_band`);
+        ``None`` for a band not shown to hold one.
     """
 
     bandwidth: float
@@ -5581,6 +5674,7 @@ class BandDecay:
     recorded: bool = False
     ends: int | None = None
     buried: bool = False
+    later: LaterSound | None = None
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -6243,6 +6337,26 @@ def analyse_band(
 ) -> BandDecay:
     """Backward integral and early curve of one band of a record.
 
+    A band shown to hold a later sound of its record is read as the record
+    cut at its first later sound reads it (:class:`LaterSound`): the level
+    the whole record ends at, or what follows that sound, is not the
+    background its decay meets, and ISO 3382-1:2009, 5.3.3 reads a band up
+    to where its decay meets its background. A record that sounds again is
+    cut where it does so first (:func:`first_later_sound`), the band is
+    analysed on what comes before, and the two readings are compared
+    (:meth:`_TwoReadings.witness`). Every measure reads the band from this
+    analysis, so that its integrals, its decay curve and its noise are those
+    of one reading. Its decay times keep 10 dB clear of what the band holds
+    after the cut as well: the record cannot tell whether that sound belongs
+    to the response. The broadband response is not asked. A band not shown to
+    hold the later sound is read on the whole record, as is one whose record
+    holds less at its end than before that sound. Whether the band holds it is
+    asked with no integration limit, so that a caller who gives one reads the
+    same bands on the cut record, up to that limit. Nor do the zeros put after
+    a record change the answer, but where the cut record does not end in the
+    background of the band either (:func:`_meets_its_background`), as one
+    computed with no background does not: every sample then counts.
+
     :param x: The record, cut at its live length (:func:`live_length`), as
         it was given: where it ends and whether a stretch of it is digital
         silence are read from it.
@@ -6285,9 +6399,294 @@ def analyse_band(
         (:func:`_continued_decay`), on both curves. Where the band itself sounds again before
         it meets its background (:func:`_band_sounds_again`), they keep
         10 dB clear of what each curve holds from where it falls lowest
-        before that sound.
+        before that sound. A band shown to hold a later sound carries it
+        (:attr:`BandDecay.later`), and ends where the record was cut.
     :raises TypeError: if *x* is not an array of ``float64``.
     """
+    read = partial(
+        _band_as_recorded,
+        fs=fs,
+        onset=onset,
+        bank=bank,
+        index=index,
+        time_reversed=time_reversed,
+        early=early,
+        offset=offset,
+    )
+    limit = integration_limit
+    whole = read(
+        x, complete=complete, verdict=verdict, stop=stop, integration_limit=limit
+    )
+    later = first_later_sound(verdict)
+    if later is None or later.before is None or bank is None:
+        return whole
+    size = x.size if stop is None else min(stop, x.size)
+    cut = onset.index + round(later.time * fs)
+    if not _can_be_cut(whole, size, onset, cut):
+        return whole
+    live = live_length(x[:cut])
+    if live <= onset.start:
+        return whole
+    # Both readings the band is asked on have no limit: with one, the cut
+    # record ends at it and not where the decay of the band meets its noise.
+    unlimited = whole
+    if limit is not None:
+        unlimited = read(
+            x, complete=complete, verdict=verdict, stop=stop, integration_limit=None
+        )
+    up_to_it = partial(read, x[:live], verdict=later.before, stop=None)
+    before = up_to_it(complete=complete, integration_limit=None)
+    if before.integration.whole or (unlimited.recorded and before.recorded):
+        return whole
+    readings = _TwoReadings(
+        centred=x[:size] - offset,
+        fs=fs,
+        onset=onset,
+        bank=bank,
+        index=index,
+        time_reversed=time_reversed,
+        whole=unlimited,
+        before=before,
+        live=live,
+        cut=cut,
+    )
+    witness = readings.witness()
+    if witness is None:
+        return whole
+    if limit is not None:
+        before = up_to_it(complete=False, integration_limit=limit)
+    return readings.as_the_cut_record(before, witness, later.time, later.before)
+
+
+def _can_be_cut(whole: BandDecay, size: int, onset: Onset, cut: int) -> bool:
+    """Whether a band of a record can be read as the record cut at a later sound.
+
+    :param whole: Its analysis on the whole record.
+    :param size: Samples of the record, up to the last one the band is read to.
+    :param onset: Where the direct sound starts.
+    :param cut: The sample its first later sound starts at.
+    :return: ``False`` where the cut leaves nothing on one side, where the
+        band is read to end before it, and where it is integrated whole, as in
+        a record that ends in separate arrivals.
+    """
+    if whole.integration.whole or not onset.start < cut < size:
+        return False
+    return whole.ends is None or whole.ends > cut
+
+
+def _mean_power(q: NDArray[np.float64], first: int, last: int) -> float:
+    """Mean of a squared band signal from one sample to another; NaN for none."""
+    stretch = q[max(first, 0) : max(last, 0)]
+    return float(np.mean(stretch)) if stretch.size else _NAN
+
+
+@dataclass(frozen=True)
+class _TwoReadings:
+    """One band of a record that sounds again, read whole and cut before it does.
+
+    Neither reading has an integration limit.
+
+    :ivar centred: The record with its background offset taken off, up to the
+        last sample the band is read to.
+    :ivar fs: Sample rate in Hz.
+    :ivar onset: Where the direct sound starts.
+    :ivar bank: The bands of the analysis.
+    :ivar index: Which band.
+    :ivar time_reversed: Whether the band is filtered with the time-reversal
+        technique.
+    :ivar whole: The analysis of the band on the whole record.
+    :ivar before: Its analysis on the record cut at its first later sound.
+    :ivar live: Samples of the cut record up to its last one that is not zero.
+    :ivar cut: The sample the record is cut at.
+    """
+
+    centred: NDArray[np.float64]
+    fs: float
+    onset: Onset
+    bank: BandBank
+    index: int
+    time_reversed: bool
+    whole: BandDecay
+    before: BandDecay
+    live: int
+    cut: int
+
+    @property
+    def end(self) -> int:
+        """One past the last sample the band is read to on the whole record."""
+        size = self.centred.size
+        return size if self.whole.ends is None else min(self.whole.ends, size)
+
+    def witness(self) -> LaterWitness | None:
+        """What shows that the band holds the later sound, if anything does.
+
+        ISO 3382-1:2009, 5.3.3 takes t1 where the decay meets a horizontal
+        line through the background noise. The cut record is where a band
+        whose record sounds again has that background, and the band is shown
+        to hold the later sound (:func:`shown_over`, twice the power with
+        99 % confidence) by either of two:
+
+        - ``"ends"``: the level the whole record ends at stands over the
+          level the cut one ends at, and over all the cut one holds after its
+          decay (:attr:`held_after_decay`). The second is asked because the
+          last tenth of the cut record can be a dip of its background, or a
+          decay that has not ended.
+        - ``"holds"``: the whole record gives the band no decay line, the cut
+          one gives it a line that meets its background, and what the band
+          holds after the cut stands over that background.
+
+        :return: The witness; ``None`` for a band to be read on the whole
+            record.
+        """
+        ends_at = (
+            self.whole.integration.noise,
+            tail_dof(self.whole, self.centred.size, self.fs, self.onset),
+        )
+        cut_ends_at = (
+            self.before.integration.noise,
+            tail_dof(self.before, self.live, self.fs, self.onset),
+        )
+        over_its_end = shown_over(*ends_at, *cut_ends_at)
+        lineless = not math.isfinite(self.whole.integration.decay_constant)
+        if not (over_its_end or lineless):
+            return None
+        held, met = self.held_after_decay
+        if over_its_end and shown_over(*ends_at, *held):
+            return "ends"
+        if lineless and met and shown_over(*self.held_after_cut(), *held):
+            return "holds"
+        return None
+
+    @cached_property
+    def held_after_decay(self) -> tuple[tuple[float, float], bool]:
+        """The mean power the band holds after its decay on the cut record.
+
+        From where its decay line meets its background, the t1 of 5.3.3, to
+        the end of the cut record, or over its last fifth where it has none.
+
+        :return: That power with its degrees of freedom, and whether the band
+            has its t1.
+        """
+        setup, q = self._squared(self.live, arrivals=False)
+        first = max(setup.start, setup.lead)
+        last = setup.lead + self.live - setup.guard
+        integration = self.before.integration
+        if (
+            integration.seen
+            and math.isfinite(integration.decay_constant)
+            and integration.stop < last
+        ):
+            stop = integration.stop
+            return (_mean_power(q, stop, last), self._dof(last - stop)), True
+        tenth = max(round(NOISE_TAIL_FRACTION * (last - first)), 1)
+        dof = 2.0 * tail_dof(self.before, self.live, self.fs, self.onset)
+        return (_mean_power(q, last - 2 * tenth, last), dof), False
+
+    def held_after_cut(self) -> tuple[float, float]:
+        """The mean power the band holds after the cut, and its degrees of freedom."""
+        setup, q = self._squared(self.end, arrivals=True)
+        first = setup.lead + self.cut
+        last = setup.lead + self.end - setup.guard
+        return _mean_power(q, first, last), self._dof(last - first)
+
+    def _squared(
+        self, stop: int, *, arrivals: bool
+    ) -> tuple[_BandSetup, NDArray[np.float64]]:
+        """The squared band signal of the record up to a sample (:func:`_band_energy`)."""
+        return _band_energy(
+            self.centred[:stop],
+            self.fs,
+            self.onset,
+            self.bank,
+            self.index,
+            time_reversed=self.time_reversed,
+            early=False,
+            arrivals=arrivals,
+        )
+
+    def _dof(self, samples: int) -> float:
+        """Degrees of freedom of a mean power of the band, 2 B T, at least one sample's."""
+        return max(
+            2.0 * self.whole.bandwidth * samples / self.fs, _ONE_ENVELOPE_SAMPLE_DOF
+        )
+
+    def left_out(self) -> float:
+        """Energy the band holds from the cut on, which the cut record leaves out.
+
+        Less the noise taken off the cut record and less what its decay,
+        continued, holds there (:func:`_later_energy`).
+        """
+        integration = self.before.integration
+        constant, power = integration.decay_constant, 0.0
+        if math.isfinite(constant) and constant > 0.0:
+            stop = integration.stop - integration.record_start
+            power = integration.line_power * math.exp(
+                -constant * max(self.cut - stop, 0) / self.fs
+            )
+        return _later_energy(
+            early_increments(
+                self.centred[: self.end], band_kernel(self.bank, self.index)
+            ),
+            self.fs,
+            ((self.cut, self.end),),
+            integration.noise_used,
+            continued=(power, constant, self.cut),
+        )
+
+    def as_the_cut_record(
+        self, read: BandDecay, witness: LaterWitness, time: float, verdict: Verdict
+    ) -> BandDecay:
+        """The analysis of the band on the cut record, with what it leaves out.
+
+        Both curves are kept clear of the energy the band holds after the cut
+        as well, each under its own whole energy.
+
+        :param read: That analysis, up to the integration limit of the caller;
+            ``before`` where there is none.
+        :param witness: What shows the later sound in the band.
+        :param time: Seconds from the direct sound at which it starts.
+        :param verdict: What the broadband response says of the cut record.
+        """
+        left = self.left_out()
+        integration, early = read.integration, read.early
+        level = _ratio_db(left, float(integration.energy[0]))
+        if early is not None:
+            held = _ratio_db(left, float(early.energy[0]))
+            early = replace(early, floor=max(early.floor, held))
+        return replace(
+            read,
+            integration=replace(
+                integration, truncation_level=max(integration.truncation_level, level)
+            ),
+            early=early,
+            ends=self.cut,
+            later=LaterSound(
+                witness=witness,
+                met=self.held_after_decay[1],
+                cut=self.cut,
+                time=time,
+                level=level,
+                verdict=verdict,
+            ),
+        )
+
+
+def _band_as_recorded(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    bank: BandBank | None,
+    index: int,
+    *,
+    time_reversed: bool,
+    early: bool,
+    integration_limit: float | None,
+    offset: float,
+    complete: bool,
+    verdict: Verdict | None,
+    stop: int | None,
+) -> BandDecay:
+    """The analysis of one band on the whole record (see :func:`analyse_band`)."""
     centred = x - offset
     source = None
     if stop is not None and stop < x.size:
@@ -6812,7 +7211,9 @@ def _later_energy(
         (:func:`recorded_stops`).
     :param fs: Sample rate in Hz.
     :param spans: ``(first, last)`` samples of each later sound. One that
-        starts past the stop of the band holds nothing of it.
+        starts past the stop of the band holds nothing of it. For a band read
+        as the record cut at its first later sound, one span from the cut to
+        where the band ends.
     :param noise: Noise power taken off each sample.
     :param continued: The power of the band's own decay where the later
         sound starts, its rate in 1/s and the sample of the record it starts

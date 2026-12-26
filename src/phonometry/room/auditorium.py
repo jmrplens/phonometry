@@ -586,9 +586,13 @@ class _OpenIntegral:
     :ivar own_power: For a band with no decay to fit that is shown to end in
         a sound of its own (:func:`_without_what_it_ends_at`), the power it
         ends at, which was not taken from any sample; zero otherwise.
-    :ivar left_out: For a band read up to where the record sounds again
+    :ivar left_out: For a band read up to where the record sounds again,
+        shown to hold that sound (:attr:`phonometry.room._decay.BandDecay.later`)
+        or to end over the background before the direct sound
         (:func:`_up_to_the_later_sound`), the energy it holds from there to
         its end, left out; ``None`` for every other band.
+    :ivar later: The later sound left out of a band shown to hold it, with
+        what shows it; ``None`` for every other band.
     """
 
     energy: NDArray[np.float64]
@@ -600,10 +604,18 @@ class _OpenIntegral:
     whole: bool = False
     own_power: float = 0.0
     left_out: float | None = None
+    later: _decay.LaterSound | None = None
 
-    def leaving_out(self, energy: float) -> Self:
-        """The same integral, with the energy a later sound holds left out of it."""
-        return replace(self, left_out=energy)
+    def leaving_out(
+        self, energy: float, later: _decay.LaterSound | None = None
+    ) -> Self:
+        """The same integral, with the energy a later sound holds left out of it.
+
+        :param energy: That energy.
+        :param later: What shows the later sound in the band, where it is
+            :func:`phonometry.room._decay.analyse_band` that shows it.
+        """
+        return replace(self, left_out=energy, later=later)
 
 
 def _before_it_sounds_again(response: _Response, fs: float) -> _Response | None:
@@ -630,67 +642,22 @@ def _before_it_sounds_again(response: _Response, fs: float) -> _Response | None:
     return response.cut_at(stop, verdict.before)
 
 
-def _ends_in_the_later_sound(
-    response: _Response,
-    cut: _Response,
-    fs: float,
-    bank: BandBank | None,
-    index: int,
-    analysis: _decay.BandDecay,
-) -> bool:
-    """Whether a band ends over the level it ends at before the record sounds again.
-
-    The background of the band is here what it ends at on the record cut
-    where it sounds again, which needs no sample before the direct sound.
-    The broadband response is not asked, as it is not asked against what
-    precedes its direct sound
-    (:func:`phonometry.room._decay.stands_over_its_background`).
-
-    :param response: The record.
-    :param cut: The same record cut where it sounds again.
-    :param fs: Sample rate in Hz.
-    :param bank: The bands of the analysis, or ``None`` for the broadband
-        response.
-    :param index: Which band.
-    :param analysis: The analysis of the band on the whole record.
-    """
-    if bank is None or cut.ends_in_arrivals:
-        return False
-    before = _band_decay(cut, fs, bank, index)
-    if before.integration.whole:
-        return False
-    onset = response.onset
-    return _decay.shown_over(
-        analysis.integration.noise,
-        _decay.tail_dof(analysis, response.live.size, fs, onset),
-        before.integration.noise,
-        _decay.tail_dof(before, cut.live.size, fs, onset),
-    )
-
-
 def _up_to_the_later_sound(
-    response: _Response,
     cut: _Response,
     fs: float,
     bank: BandBank | None,
     index: int,
-    analysis: _decay.BandDecay,
     increments: NDArray[np.float64],
-    *,
-    over: bool,
 ) -> _OpenIntegral | None:
-    """The integral of a band that ends in the later sound of its record, without it.
+    """The integral of a band that ends over its background, up to the later sound.
 
-    ISO 3382-1:2009, 5.3.3 reads a band up to t1, where its decay meets its
-    background, and 4.2.2.3 asks for "the final background level following
-    the decay". In a record that sounds again, the last tenth of a band can
-    hold the later sound instead of that background, and its decay then
-    offers no line over it. Shown to end over its background, before the
-    direct sound (``over``) or before the later sound
-    (:func:`_ends_in_the_later_sound`), the band is read as the record that
-    ends where it sounds again reads it: with the line, the t1 and the C
-    that record gives it, or with its noise taken from every sample where it
-    gives none.
+    Asked of a band with no decay line, in a record that sounds again and ends
+    in its background, that is shown to end over what it holds before the
+    direct sound (:func:`phonometry.room._decay.stands_over_its_background`)
+    and not to hold the later sound (:func:`phonometry.room._decay.analyse_band`).
+    It is read as the record that ends where it sounds again reads it: with
+    the line, the t1 and the C that record gives it (ISO 3382-1:2009, 5.3.3),
+    or with its noise taken from every sample where it gives none.
 
     The background before the direct sound can be the quieter of the two
     because the noise of the record is louder after it, and the band then
@@ -701,24 +668,22 @@ def _up_to_the_later_sound(
     record ends over its background, so what the band ends at there is not
     known to be noise.
 
-    :param response: The record.
-    :param cut: The same record cut where it sounds again.
+    :func:`phonometry.room.room_parameters` reads such a band on the whole
+    record: its ratios move by less than 0.1 dB with the cut, and the cut
+    record gives fewer decay times.
+
+    :param cut: The record cut where it sounds again.
     :param fs: Sample rate in Hz.
     :param bank: The bands of the analysis, or ``None`` for the broadband
         response.
     :param index: Which band.
-    :param analysis: The analysis of the band on the whole record.
-    :param increments: Its increments, up to where the band is read to end.
-    :param over: Whether the band is shown to end over the background it
-        holds before the direct sound.
-    :return: The integral; ``None`` where the band is not shown to end in
-        the later sound.
+    :param increments: The increments of the band on the whole record, up to
+        where it is read to end.
+    :return: The integral; ``None`` where the cut record finds the band
+        buried.
     """
-    later = _ends_in_the_later_sound(response, cut, fs, bank, index, analysis)
-    if not (over or later):
-        return None
     before = _open_integral(cut, fs, bank, index)
-    if before.buried and not later:
+    if before.buried:
         return None
     return before.leaving_out(float(np.sum(increments[cut.x.size :])) / fs)
 
@@ -733,8 +698,9 @@ def _without_what_it_ends_at(
 ) -> _OpenIntegral | None:
     """The integral of a band with no decay to fit, less the level it ends at.
 
-    Asked in a record that ends in its background. A band shown to end in a
-    later sound is read up to where the record sounds again
+    Asked in a record that ends in its background, of a band not shown to
+    hold a later sound. One that ends over the background before the direct
+    sound in a record that sounds again is read up to where it does
     (:func:`_up_to_the_later_sound`); every other band has the level it ends
     at taken from every sample, and nothing added.
 
@@ -767,8 +733,10 @@ def _without_what_it_ends_at(
         )
         cut = _before_it_sounds_again(response, fs)
         if cut is not None and cut.x.size < increments.size:
-            shorter = _up_to_the_later_sound(
-                response, cut, fs, bank, index, analysis, increments, over=over
+            shorter = (
+                _up_to_the_later_sound(cut, fs, bank, index, increments)
+                if over
+                else None
             )
             if shorter is not None:
                 return shorter
@@ -787,6 +755,39 @@ def _without_what_it_ends_at(
         noise_met=True,
         cut_short=bool(settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB),
         buried=True,
+    )
+
+
+def _every_sample(
+    increments: NDArray[np.float64],
+    fs: float,
+    onset: _decay.Onset,
+    analysis: _decay.BandDecay | None,
+) -> _OpenIntegral:
+    """The integral of a band as its record holds it, nothing taken or added.
+
+    :param increments: The increments of the band, up to where it is read to
+        end.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param analysis: The analysis of the band; ``None`` for a record that
+        ends in separate arrivals.
+    """
+    held = increments[onset.start :]
+    energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
+    return _OpenIntegral(
+        energy=energy if energy.size else np.zeros(1),
+        start=onset.start,
+        stop=max(increments.size, onset.start),
+        noise_met=False,
+        cut_short=bool(
+            analysis is not None
+            and analysis.recorded
+            and analysis.integration.seen
+            and settled(analysis.integration.truncation_level)
+            > -_MINIMUM_DECAY_RANGE_DB
+        ),
+        whole=True,
     )
 
 
@@ -836,9 +837,10 @@ def _open_integral(
     can, the band is asked first whether what it ends at is its background,
     and two answers keep that level from being taken from every sample:
 
-    - In a record that sounds again after its decay, a band shown to end over
-      its background ends in the later sound. It is read up to where the
-      record sounds again (:func:`_up_to_the_later_sound`).
+    - In a record that sounds again after its decay, a band with no decay to
+      fit that is shown to end over what it holds before the direct sound is
+      read up to where the record sounds again
+      (:func:`_up_to_the_later_sound`).
     - In a record of one decay, a band shown to end over what it holds
       before the direct sound
       (:func:`phonometry.room._decay.stands_over_its_background`), and to
@@ -849,6 +851,12 @@ def _open_integral(
       buried, and so does one that keeps a level, goes flat or comes up,
       which ends in a background louder than the one before the direct
       sound and not in its decay.
+
+    Before any of this, a band shown to hold a later sound of its record,
+    with a decay line or not, is read as the record cut at its first later
+    sound reads it, as :func:`phonometry.room.room_parameters` reads it
+    (:attr:`phonometry.room._decay.BandDecay.later`): the integral is that of
+    the cut record.
 
     A band :func:`phonometry.room.room_parameters` reads as lying in its
     noise (:attr:`phonometry.room._decay.BandDecay.buried`) has already
@@ -878,25 +886,15 @@ def _open_integral(
     analysis = None
     if not response.ends_in_arrivals:
         analysis = _band_decay(response, fs, bank, index)
+        later = analysis.later
+        if later is not None:
+            left_out = float(np.sum(increments[later.cut :])) / fs
+            cut = response.cut_at(later.cut, later.verdict)
+            return _open_integral(cut, fs, bank, index).leaving_out(left_out, later)
         # Up to where the band is read to end, for a record edited past it.
         increments = increments[: analysis.ends]
     if analysis is None or analysis.integration.whole or analysis.recorded:
-        held = increments[onset.start :]
-        energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
-        return _OpenIntegral(
-            energy=energy if energy.size else np.zeros(1),
-            start=onset.start,
-            stop=max(increments.size, onset.start),
-            noise_met=False,
-            cut_short=bool(
-                analysis is not None
-                and analysis.recorded
-                and analysis.integration.seen
-                and settled(analysis.integration.truncation_level)
-                > -_MINIMUM_DECAY_RANGE_DB
-            ),
-            whole=True,
-        )
+        return _every_sample(increments, fs, onset, analysis)
     integration = analysis.integration
     no_line = not math.isfinite(integration.decay_constant)
     own_power = 0.0
@@ -926,9 +924,12 @@ def _open_integral(
 
 
 #: What a warning of an open integral says of a band: the later sound of its
-#: record was left out of it, or was kept in it, or it was read whole, its
-#: end a sound of its own.
-_OpenNote = Literal["left out", "later", "own"]
+#: record was left out of it, because it ends over its background
+#: (``"left out"``) or is shown to hold that sound, ending in it (``"ends"``, or
+#: ``"unmet"`` where the record cut before it shows no background its decay
+#: meets) or with no decay line for it (``"holds"``); or was kept in it, or it
+#: was read whole, its end a sound of its own.
+_OpenNote = Literal["left out", "ends", "unmet", "holds", "later", "own"]
 _LEFT_OUT: Final = "left out"
 
 
@@ -947,6 +948,11 @@ def _moves_the_level(part: float, whole: float) -> bool:
     if part >= whole:
         return True
     return bool(settled(-10.0 * math.log10(1.0 - part / whole)) > jnd)
+
+
+def _held_note(later: _decay.LaterSound) -> _OpenNote:
+    """What a warning says of a later sound a band is shown to hold."""
+    return later.witness if later.met else "unmet"
 
 
 def _open_notes(
@@ -969,7 +975,8 @@ def _open_notes(
     notes: list[_OpenNote] = []
     if integral.left_out is not None:
         if _moves_the_level(integral.left_out, kept + integral.left_out):
-            notes.append(_LEFT_OUT)
+            later = integral.later
+            notes.append(_LEFT_OUT if later is None else _held_note(later))
     elif (
         not integral.whole
         and not response.ends_in_arrivals
@@ -1010,7 +1017,7 @@ def _warn_open(
         warn_caller(
             f"The {_label(bank, lowest[_LEFT_OUT])} of '{name}' shows no decay to "
             "fit over the level it ends at, and that level stands over its "
-            "background, read before the direct sound or before the record sounds "
+            "background, read before the direct sound, in a record that sounds "
             f"again {seconds:.3f} s after it: the band ends in a later sound and "
             "not in the background its decay met. It was read up to where the "
             "record sounds again, as ISO 3382-1:2009, 5.3.3 reads a band up to its "
@@ -1019,6 +1026,14 @@ def _warn_open(
             "response.",
             AuditoriumWarning,
         )
+    _warn_held_later_sound(
+        response,
+        name,
+        bank,
+        lowest,
+        f"the later sound, which would add more than {jnd:g} dB to its level, was "
+        "left out",
+    )
     if "later" in lowest:
         warn_caller(
             f"'{name}' sounds again {seconds:.3f} s after its direct sound: after "
@@ -1028,8 +1043,8 @@ def _warn_open(
             f"integrated past that sound, which holds more than {jnd:g} dB of its "
             "level, and the record cannot tell whether it belongs to the response. "
             "A band whose decay line meets its background before that sound is "
-            "read up to its t1 and leaves it out, and so is a band shown to end in "
-            "the later sound; this band is neither.",
+            "read up to its t1 and leaves it out, and a band shown to hold that "
+            "sound is read as the record cut before it; this band is neither.",
             AuditoriumWarning,
         )
     if "own" in lowest:
@@ -1044,6 +1059,66 @@ def _warn_open(
             f"would move the level of the band by more than {jnd:g} dB. A decay "
             "that meets a background louder than the one before the direct sound "
             "can read the same.",
+            AuditoriumWarning,
+        )
+
+
+def _warn_held_later_sound(
+    response: _Response,
+    name: str,
+    bank: BandBank | None,
+    lowest: Mapping[_OpenNote, int],
+    done: str,
+) -> None:
+    """Warn of the bands read as the record cut before a later sound they hold.
+
+    One warning for each thing that shows it
+    (:attr:`phonometry.room._decay.LaterSound.witness`), and one for the bands
+    that end in it and meet no background before it, each naming its lowest
+    band.
+
+    :param response: The record.
+    :param name: How the caller named it.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param lowest: The lowest band of each note (:func:`_held_note`).
+    :param done: What was done with the later sound, as the warning says it.
+    """
+    first = _decay.first_later_sound(response.verdict)
+    if first is None:
+        return
+    seconds = f"{first.time:.3f} s after its direct sound"
+    met = (
+        "as ISO 3382-1:2009, 5.3.3 reads a band up to where its decay meets its "
+        "background"
+    )
+    shown: dict[_OpenNote, tuple[str, str]] = {
+        "ends": (
+            f"the level it ends at stands over all that the record cut {seconds}, "
+            "where it first sounds again, holds after its decay",
+            met,
+        ),
+        "unmet": (
+            f"the level it ends at stands over all that the record cut {seconds}, "
+            "where it first sounds again, holds over its last fifth",
+            "which shows no point where the decay of the band meets its background "
+            "(ISO 3382-1:2009, 5.3.3)",
+        ),
+        "holds": (
+            "it shows no decay over the whole record, and what it holds from "
+            f"{seconds}, where the record first sounds again, stands over the "
+            "background its decay meets before that",
+            met,
+        ),
+    }
+    for note, (reason, reading) in shown.items():
+        if note not in lowest:
+            continue
+        warn_caller(
+            f"The {_label(bank, lowest[note])} of '{name}' holds a later sound: "
+            f"{reason}. It was read as the record cut there reads it, {reading}, "
+            f"and {done}: the record cannot tell whether it belongs to the "
+            "response.",
             AuditoriumWarning,
         )
 
@@ -1236,8 +1311,8 @@ def _band_exposure_levels(
 
     A band that shows no decay over a background that runs through the
     record has the noise power taken from all of it, and is NaN where
-    nothing is left; one shown to end in a later sound is read up to that
-    sound, and one shown to end in a sound of its own keeps every sample
+    nothing is left; one shown to hold a later sound is read as the record cut
+    before it, and one shown to end in a sound of its own keeps every sample
     (:func:`_without_what_it_ends_at`), each named where it moves the level
     by more than its just noticeable difference (:func:`_open_notes`).
     ``check_decay`` warns of a room response cut short of
@@ -1351,15 +1426,20 @@ def sound_pressure_exposure_level(
     scatters about it with a standard deviation of up to 2 dB and by up to
     4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
 
-    A band is asked first whether what it ends at is its background, and in two
-    cases keeps what that would take from it. In a record that sounds again
-    after its decay, a band shown to end over its background, read before the
-    direct sound or before the later sound, is read up to where the record
-    sounds again, as 5.3.3 reads a band up to its t1, and the later sound is
-    left out. A band that ends over the background before the direct sound but
-    not over the one before the later sound, and shows no decay over it, is not
-    shortened: that background is louder after the direct sound than before it,
-    and the level is taken from every sample up to its end. In a record of one
+    A band of a record that sounds again after its decay is read as the record
+    cut where it first does so reads it where it is shown to hold that later
+    sound, as :func:`phonometry.room.room_parameters` reads it, with a decay
+    line or without one: 5.3.3 reads a band up to its t1, and the later sound
+    is left out.
+
+    Any other band is asked first whether what it ends at is its background,
+    and in two cases keeps what that would take from it. In a record that
+    sounds again after its decay, a band with no decay to fit that is shown to
+    end over the background before the direct sound is read up to where the
+    record sounds again as well. One that the record cut there finds buried in
+    its noise is not shortened: that background is louder after the direct
+    sound than before it, and the level is taken from every sample up to its
+    end. In a record of one
     decay, a band shown to end over what it holds before the direct sound, and
     to decay all the way to that end, ends in a sound of its own, and nothing
     is taken from it or added. One that holds no more than that level, or keeps
@@ -1415,9 +1495,9 @@ def sound_pressure_exposure_level(
         cannot be told from the background; when the response ends under the
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3);
-        when a band that shows no decay is read up to a later sound, or
-        keeps the level it ends at as a sound of its own, or when a band is
-        integrated past a later sound, and that moves its level by more than
+        when a band is read up to a later sound, or keeps the level it ends
+        at as a sound of its own, or when a band is integrated past a later
+        sound, and that moves its level by more than
         the 1 dB of the just noticeable difference of G (Table A.1).
     """
     fs = resolve_fs(ir, fs, name="ir")
@@ -1847,9 +1927,9 @@ def sound_strength(
         background; when either response ends under the background its decay
         met, faded out or gated, so that every band is integrated to where
         it is read to end (ISO 3382-1:2009, 4.2.2.3); in either response,
-        when a band that shows no decay is read up to a later sound, or
-        keeps the level it ends at as a sound of its own, or when a band is
-        integrated past a later sound, and that moves its level by more than
+        when a band is read up to a later sound, or keeps the level it ends
+        at as a sound of its own, or when a band is integrated past a later
+        sound, and that moves its level by more than
         the 1 dB of the just noticeable difference of G (Table A.1).
     """
     # Every advisory waits for the result: a refusal reached after one is
@@ -2682,7 +2762,7 @@ def late_lateral_sound_level(
         background; when ``lateral_ir`` or ``reference_ir`` ends under the
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in
-        either of those two, when a band that shows no decay is read up to a
+        either of those two, when a band is read up to a
         later sound, or keeps the level it ends at as a sound of its own, or
         when a band is integrated past a later sound, and that moves its
         level by more than the 1 dB of the just noticeable difference of G
@@ -2910,7 +2990,11 @@ def interaural_cross_correlation(
     reverberation time"; here it is the point at which the fitted decay of
     the band meets the noise (5.3.3) in the ear that reaches it first, past
     which the two ears hold their own noise and nothing of the room. A band
-    that never reaches its noise is correlated to the end of the record.
+    that never reaches its noise is correlated to the end of the record. A band
+    shown to hold a later sound in an ear is read there as the record cut before
+    that sound, as :func:`phonometry.room.room_parameters` reads it, so an open
+    window closes before it, with a warning; a window that closes is read whole,
+    with any later sound inside it.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -2946,7 +3030,9 @@ def interaural_cross_correlation(
         from cannot be told from the background; when the window runs to the
         end and either ear ends under the background its decay met, faded out
         or gated, so that every band is correlated up to where it is read to
-        end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past
+        end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
+        band is shown to hold a later sound in either ear, so that the window
+        closes before it; when a window that closes runs past
         the lag up to which the recording either ear was deconvolved from
         holds what its reference played in a band, or one that runs to the
         end opens past it, which leaves that band unread (NaN)
@@ -2990,8 +3076,9 @@ def interaural_cross_correlation(
 
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
+    held: dict[str, dict[_OpenNote, int]] = {"left": {}, "right": {}}
     for index in range(curves.shape[0]):
-        closes, recorded = _correlation_end(
+        closes, recorded, later = _correlation_end(
             (left_ear, right_ear),
             fs,
             bank,
@@ -3001,6 +3088,8 @@ def interaural_cross_correlation(
         )
         if not recorded:
             unread.append(index)
+        for name, sound in later.items():
+            held[name].setdefault(_held_note(sound), index)
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
@@ -3011,8 +3100,8 @@ def interaural_cross_correlation(
     _warn_onset(left_ear, first_ear)
     if stop is None:
         _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
-        _warn_edited_end(left_ear, "left")
-        _warn_edited_end(right_ear, "right")
+        _warn_ear_ends(left_ear, "left", bank, held["left"])
+        _warn_ear_ends(right_ear, "right", bank, held["right"])
     else:
         _warn_unrecorded("'left' or 'right'", bank, unread, stop)
     return InterauralCorrelationResult(
@@ -3021,6 +3110,31 @@ def interaural_cross_correlation(
         delay=np.where(np.isnan(coefficient), np.nan, lags[peak] / fs),
         lag=lags / fs,
         correlation=curves,
+    )
+
+
+def _warn_ear_ends(
+    ear: _Response,
+    name: str,
+    bank: BandBank | None,
+    lowest: Mapping[_OpenNote, int],
+) -> None:
+    """Warn of what an open correlation window leaves out at the end of an ear.
+
+    :param ear: The response of the ear.
+    :param name: How the caller named it.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param lowest: The lowest band of each note of a later sound
+        (:func:`_held_note`).
+    """
+    _warn_edited_end(ear, name)
+    _warn_held_later_sound(
+        ear,
+        name,
+        bank,
+        lowest,
+        "the later sound was left out of the open window, which closes before it",
     )
 
 
@@ -3057,7 +3171,7 @@ def _correlation_window(
 
 def _noise_crossing(
     response: _Response, fs: float, bank: BandBank | None, index: int
-) -> int:
+) -> tuple[int, _decay.LaterSound | None]:
     """Sample at which a band of a response meets its background noise.
 
     The truncation point of ISO 3382-1:2009, 5.3.3: where the line fitted to
@@ -3069,11 +3183,16 @@ def _noise_crossing(
     the size of the record is returned, or where the band is read to end in
     a record that ends under the background its decay met, faded out or gated
     (:attr:`phonometry.room._decay.BandDecay.ends`), or in a response
-    deconvolved from a recording (:meth:`_Response.stop`).
+    deconvolved from a recording (:meth:`_Response.stop`). A band shown to
+    hold a later sound is that of the record cut before it
+    (:attr:`phonometry.room._decay.BandDecay.later`), and meets its noise, or
+    ends, there.
+
+    :return: That sample, and the later sound the band is shown to hold.
     """
     if response.ends_in_arrivals:
         stop = response.stop(bank, index)
-        return response.x.size if stop is None else stop
+        return (response.x.size if stop is None else stop), None
     analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if (
@@ -3082,8 +3201,9 @@ def _noise_crossing(
         or not integration.seen
         or not math.isfinite(integration.decay_constant)
     ):
-        return response.x.size if analysis.ends is None else analysis.ends
-    return _crossing(response, integration)
+        ends = response.x.size if analysis.ends is None else analysis.ends
+        return ends, analysis.later
+    return _crossing(response, integration), analysis.later
 
 
 def _correlation_end(
@@ -3094,7 +3214,7 @@ def _correlation_end(
     window: tuple[int, int],
     *,
     closed: bool,
-) -> tuple[int, bool]:
+) -> tuple[int, bool, dict[str, _decay.LaterSound]]:
     """Where a band stops being correlated, and whether the recording held it.
 
     A window that closes is read whole or not at all: where the recording
@@ -3112,16 +3232,20 @@ def _correlation_end(
     :param index: Which band.
     :param window: First sample of the window and one past its last.
     :param closed: Whether the window closes, or runs to the end.
-    :return: One past the last sample correlated, and whether the recording
-        held the window.
+    :return: One past the last sample correlated, whether the recording held
+        the window, and, for one that runs to the end, the later sound each ear
+        is shown to hold in the band, by the name of the ear.
     """
     first, last = window
     if closed:
         recorded = not _unrecorded(ears, bank, index, last)
-        return (last if recorded else first), recorded
-    closes = min(last, *(_noise_crossing(ear, fs, bank, index) for ear in ears))
+        return (last if recorded else first), recorded, {}
+    left, right = (_noise_crossing(ear, fs, bank, index) for ear in ears)
+    closes = min(last, left[0], right[0])
     shut = first >= closes and _unrecorded(ears, bank, index, closes + 1)
-    return closes, not shut
+    heard = {"left": left[1], "right": right[1]}
+    later = {name: sound for name, sound in heard.items() if sound is not None}
+    return closes, not shut, later
 
 
 def _correlation_curve(

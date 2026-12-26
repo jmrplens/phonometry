@@ -84,7 +84,15 @@ from __future__ import annotations
 import math
 from dataclasses import KW_ONLY, dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Literal,
+    NamedTuple,
+    cast,
+    overload,
+)
 
 import numpy as np
 
@@ -509,7 +517,9 @@ class RoomAcousticsResult(OwnsArrays):
     response sets: ``+inf`` for a steady sound or separate arrivals, and the
     level of the decay a record that stops lacks, or of the energy a later
     sound holds, where that lies above the tail, and ``+inf`` in a band that
-    shows no decay line before the later sound. A response that ends in
+    shows no decay line before the later sound. In a band read as the record
+    cut before a later sound, it is the higher of the level that record gives
+    and of what the band holds after the cut. A response that ends in
     separate arrivals, with digital silence between them (one computed from
     image sources), holds no noise
     and no tail: it is integrated whole, its ``dynamic_range`` is ``inf``,
@@ -856,7 +866,9 @@ class DecayCurve(OwnsArrays):
     arrivals, and for a sound that stops above its background or sounds
     again after its decay, the higher of the tail and the level of the decay
     it lacks or of the energy the later sound holds, and ``+inf`` in a band
-    that shows no decay line before the later sound. A response
+    that shows no decay line before the later sound; in a band read as the
+    record cut before a later sound, the higher of the level that record gives
+    and of what the band holds after the cut. A response
     that ends in separate arrivals, with digital silence between them, is
     integrated whole and nothing is added to it; on its reverberation curve
     the level is ``+inf`` where no decay line could be fitted, as for a
@@ -1145,12 +1157,16 @@ class _Causes:
         (:attr:`phonometry.room._decay.Integration.sounds_again`), each with
         the seconds from the direct sound at which it falls lowest before it
         does and the level there under its whole energy, in dB.
+    :ivar later: Bands read as the record cut at its first later sound
+        (:attr:`phonometry.room._decay.BandDecay.later`), each with the later
+        sound left out of it.
     """
 
     applied: list[int] = field(default_factory=list)
     steady: list[int] = field(default_factory=list)
     withheld: list[int] = field(default_factory=list)
     again: list[tuple[int, float, float]] = field(default_factory=list)
+    later: list[tuple[int, _decay.LaterSound]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -1281,6 +1297,8 @@ class _Record:
             self.causes.again.append(
                 (index, again, analysis.integration.sounds_again_level)
             )
+        if analysis.later is not None:
+            self.causes.later.append((index, analysis.later))
         stopped = self.verdict.kind == "stopped" and not whole
         if steady:
             if stopped and math.isnan(analysis.integration.decay_constant):
@@ -1575,7 +1593,11 @@ class _Record:
             RoomAcousticsWarning,
         )
 
-    def warn_no_decay_held(self, thin: Sequence[int] = ()) -> None:
+    def warn_no_decay_held(
+        self,
+        thin: Sequence[int] = (),
+        cautions: Mapping[int, _CutCaution] | None = None,
+    ) -> None:
         """Why decay times were not read: the record's verdict, or a band's own.
 
         One warning per cause, each naming what was left out. A record that
@@ -1585,6 +1607,11 @@ class _Record:
         ending at the stop would, and needs no word. A record that ends under
         the background its decay met, faded out or gated, always warns: its
         end was left out of every band (:meth:`warn_edited_end`).
+
+        :param thin: Bands whose C, D and Ts rest on an extrapolated tail.
+        :param cautions: For each band read as the record cut before a later
+            sound, what its C, D and Ts rest on there; ``None`` where they
+            were not read.
         """
         verdict = self.verdict
         kind = verdict.kind if self.causes.applied else "decay"
@@ -1626,7 +1653,9 @@ class _Record:
                 "and Ts are the record's own integrals, with it, except in a "
                 "band that meets its background before that sound, which is "
                 "read up to its t1 as 5.3.3 reads a decay and leaves the "
-                "later sound out. If that sound is not part of the response, "
+                "later sound out, and in a band shown to hold that sound, "
+                "which is read as the record cut before it reads it. If that "
+                "sound is not part of the response, "
                 "as a distortion image of a swept sine or a second shot is "
                 "not, the record can be cut before it and read again. The cut "
                 "record need not read the decay times withheld here, can lose "
@@ -1656,6 +1685,7 @@ class _Record:
                 "read there.",
                 RoomAcousticsWarning,
             )
+        self._warn_later_sound(cautions or {})
         for index, again, level in self.causes.again:
             warn_caller(
                 f"The {self.label(index)} sounds again before its decay meets "
@@ -1670,6 +1700,124 @@ class _Record:
                 "background.",
                 RoomAcousticsWarning,
             )
+
+    def _warn_later_sound(self, cautions: Mapping[int, _CutCaution]) -> None:
+        """The lowest band read as the record cut before a later sound, by reading.
+
+        What shows that a band holds that sound is not the same in every band
+        (:attr:`phonometry.room._decay.LaterSound.witness`), nor is what the cut
+        record gives it, so each gets its own warning.
+
+        :param cautions: What C, D and Ts of each such band rest on, where they
+            were read (:func:`_cut_caution`); empty where they were not.
+        """
+        lowest: dict[tuple[str, bool, str], tuple[int, _decay.LaterSound]] = {}
+        for index, sound in self.causes.later:
+            basis = cautions.get(index, _CutCaution()).basis
+            lowest.setdefault((sound.witness, sound.met, basis), (index, sound))
+        for index, sound in lowest.values():
+            side = "over" if sound.level > 0.0 else "under"
+            caution = cautions.get(index, _CutCaution()).text
+            warn_caller(
+                f"The {self.label(index)} {_later_sound_shown(sound)}, and what it "
+                f"holds after the cut, {abs(sound.level):.1f} dB {side} the "
+                "energy it is read with, is left out of C, D, Ts and its decay "
+                "curve: the record cannot tell whether that sound belongs to the "
+                "response. No decay time is read within 10 dB of that level."
+                f"{caution}",
+                RoomAcousticsWarning,
+            )
+
+
+def _later_sound_shown(sound: _decay.LaterSound) -> str:
+    """What shows a later sound in a band, and how the band is read for it.
+
+    ISO 3382-1:2009, 5.3.3 is cited for a band whose decay meets its background
+    on the record cut before that sound; one that ends in the later sound and
+    shows no such point there is said to show none.
+
+    :param sound: The later sound.
+    """
+    cut = (
+        f"the record cut {sound.time:.3f} s after its direct sound, where the "
+        "response first sounds again,"
+    )
+    read = (
+        "It is read as that cut record reads it, as ISO 3382-1:2009, 5.3.3 reads a "
+        "band up to where its decay meets its background"
+        if sound.met
+        else "It is read as that cut record reads it, which shows no point where "
+        "the decay of the band meets its background (ISO 3382-1:2009, 5.3.3)"
+    )
+    if sound.witness == "holds":
+        return (
+            "holds a later sound and shows no decay over the whole record: on "
+            f"{cut} its decay meets its background, and what it holds after that "
+            f"point stands over that background. {read}"
+        )
+    held = "after its decay" if sound.met else "over its last fifth"
+    return (
+        "ends in a later sound: the level it ends at stands over all that "
+        f"{cut} holds {held}. {read}"
+    )
+
+
+class _CutCaution(NamedTuple):
+    """What C, D and Ts of a band rest on, on the record cut before a later sound.
+
+    :ivar basis: A name for it, one for each text.
+    :ivar text: What the warning of the band adds of it, a space first; empty
+        where they need no word.
+    """
+
+    basis: str = ""
+    text: str = ""
+
+
+def _cut_caution(
+    level: float,
+    *,
+    lineless: bool,
+    untailed: bool,
+    buried: bool,
+) -> _CutCaution:
+    """What C, D and Ts of a band rest on, on the record cut before a later sound.
+
+    The cautions :func:`room_parameters` gives of a band of the whole record,
+    said of the cut one: it can show no decay to fit, or end before 30 dB of
+    it.
+
+    :param level: The level of the tail of the early curve, in dB.
+    :param lineless: Whether the band shows no decay line.
+    :param untailed: Whether C, D and Ts were read without that tail.
+    :param buried: Whether the band is read as lying in its noise.
+    """
+    if lineless:
+        held = (
+            "are read up to where the band meets its noise, less its power and "
+            "with nothing added, and rest on the estimate of that noise"
+            if buried
+            else "hold the noise of all of it"
+        )
+        return _CutCaution(
+            "buried" if buried else "noise",
+            f" That record shows no decay to fit there: C, D and Ts {held}.",
+        )
+    if not settled(level) > -_MIN_DECAY_BEFORE_TAIL_DB:
+        return _CutCaution()
+    basis = "untailed" if untailed else "tail"
+    held = (
+        "are read from its samples up to that point, with no tail added"
+        if untailed
+        else "rest on an extrapolated tail"
+    )
+    return _CutCaution(
+        basis,
+        f" On that record the band decays {-level:.0f} dB before its noise floor or "
+        f"the end of the record, so C, D and Ts {held}; ISO 3382-1:2009, A.2.1 "
+        "asks the integrals of sound strength to reach 30 dB of decay and this "
+        "library holds C, D and Ts to the same.",
+    )
 
 
 def _deprecated_zero_phase(function: str, *, zero_phase: bool | None) -> None:
@@ -1774,6 +1922,11 @@ def decay_curve(
     ``truncation_level`` is that of the tail the early curve would have been
     given, re the energy of the samples it holds, which the early decay time
     is read clear of. It starts 1 ms before the direct sound.
+
+    A band shown to hold a later sound of its record is read as the record
+    cut before that sound reads it (:func:`room_parameters`): its curve ends
+    no later than that sound starts, and its ``truncation_level`` is at least
+    the level of what the band holds from there on.
 
     Time zero is the start of the direct sound (A.2.1), found on the
     broadband response (A.3.4).
@@ -2376,8 +2529,25 @@ def room_parameters(
     C50, C80, D50 and Ts are the record's own integrals in each case,
     Equations (A.10), (A.11) and (A.13), which need no decay, except in a
     band that meets its background before a record sounds again, which is
-    read up to its t1 as 5.3.3 reads a decay and leaves the later sound out;
-    a steady sound reads C80 = -10.6 dB. A later sound that is not part of
+    read up to its t1 as 5.3.3 reads a decay and leaves the later sound out,
+    and in a band shown to hold that sound, which is read as the record cut
+    before it reads it; a steady sound reads C80 = -10.6 dB. A band is shown
+    to hold it, on the record cut where it first sounds again, in either of
+    two cases: the level the whole record ends at stands over twice the level
+    the cut one ends at and over twice all the cut one holds after its decay,
+    or over its last fifth where its decay meets no background;
+    or the band shows no decay line over the whole record, meets its
+    background on the cut one, and holds over twice that background from
+    there on, each with 99 % confidence. Its decay curve then ends there, and
+    :func:`decay_time`, :func:`decay_curve` and the measures of Annexes A, B and
+    C read the same band the same way, except that a window with a closing time
+    keeps every sample up to it, a later sound inside it included, and takes from
+    the cut record only the noise it leaves out. Zeros put after the record do
+    not change that, unless the cut record does not end in a background either,
+    as one computed without noise does not: every sample of it then counts. Any
+    other band is read on the whole record. The broadband response is not asked, and
+    each ``decay_filtering`` asks its own band signal, so that a band near the
+    limit can be read so under one of the two alone. A later sound that is not part of
     the response, as a distortion image of a swept sine or a second shot is
     not, can be left out of every band by cutting the record before it and
     reading that. The cut record can give decay times the whole one
@@ -2508,6 +2678,10 @@ def room_parameters(
         level it ends at would move C80 by more than 1 dB were it background
         noise; when the response holds no decay to read, with the cause;
         when a band's own T20 or T30 range holds a steady sound that stops;
+        when a band is shown to hold a later sound and is read as the record
+        cut before it reads it, with what was left out and what C, D and Ts
+        rest on where that record shows no decay to fit in the band, or under
+        30 dB of it;
         when the record ends under the background its decay met, faded out
         or gated, with where every band is read to end (ISO 3382-1:2009,
         4.2.2.3); for a response deconvolved from a recording, when its
@@ -2559,7 +2733,22 @@ def room_parameters(
         record.warn_onset()
         if not record.warn_unresolved("T20", t20, bandwidth, _T20_RANGE):
             record.warn_unresolved("T30", t30, bandwidth, _T30_RANGE)
-        thin = np.flatnonzero(settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB)
+        # A band read as the record cut before a later sound has its own
+        # warning, which says what it was read with and what was left out.
+        cut_short = np.zeros(record.n_bands, dtype=np.bool_)
+        cut_short[[index for index, _ in record.causes.later]] = True
+        cautions = {
+            index: _cut_caution(
+                float(early_level[index]),
+                lineless=bool(np.isposinf(truncation_level[index])),
+                untailed=bool(untailed[index] > 0.0),
+                buried=bool(buried[index] > 0.0),
+            )
+            for index in np.flatnonzero(cut_short).tolist()
+        }
+        thin = np.flatnonzero(
+            (settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB) & ~cut_short
+        )
         if thin.size:
             index = int(thin[0])
             cause = (
@@ -2591,14 +2780,14 @@ def room_parameters(
                 RoomAcousticsWarning,
             )
         record.warn_no_decay(
-            truncation_level,
+            np.where(cut_short, math.nan, truncation_level),
             dynamic_range,
             noise_used,
             floor_noise,
             buried=buried,
             bound=bound,
         )
-        record.warn_no_decay_held(thin.tolist())
+        record.warn_no_decay_held(thin.tolist(), cautions)
         read = result.t20_valid & result.t30_valid
         if record.bank is not None:
             read = result.t20_valid | result.t30_valid
@@ -2635,7 +2824,9 @@ def decay_time(
     (A.2.2). The time is extrapolated to a 60 dB decay in both cases. A
     response that holds no decay to read is read as :func:`room_parameters`
     reads it: no decay time where it holds none, and none within 10 dB of
-    what a later sound holds or of the decay a record that stops lacks.
+    what a later sound holds or of the decay a record that stops lacks. A
+    band shown to hold a later sound is read as the record cut before it, up to
+    ``integration_limit`` where one is given.
 
     ISO 17497-1:2004, 7.5 asks to "set the integration limit at -30 dB". The
     clause does not say what the limit is counted from; this function counts
@@ -2714,7 +2905,9 @@ def decay_time(
         a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the
         response holds no decay to read, with the cause, or a band's own
         range, or the T20 and T30 ranges, holds a steady sound that stops,
-        as :func:`room_parameters` reads them; when the record ends under the
+        as :func:`room_parameters` reads them; when a band is shown to hold a
+        later sound and is read as the record cut before it reads it; when
+        the record ends under the
         background its decay met, with where every band is read to end; for a
         response deconvolved from a recording, when its broadband decay time
         or every band's is not read, as :func:`room_parameters` warns.

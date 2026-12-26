@@ -843,10 +843,10 @@ noise: a decay of T = 2 s cut 0.5 s after a direct sound 10 dB stronger
 than it reads C80 28.5 dB in the 250 Hz octave, where its samples hold
 12.8 dB, and the warning of the lowest band that decays less than 30 dB
 says what that level is not shown to be. Where every band decays 30 dB or
-more nothing is said. Nor is it where digital silence follows the record:
-that record is taken as recorded whole, a sound held to its last sample
-included, and C80 of the 125 Hz octave above stays at -0.18 dB with no
-warning.
+more nothing is said. Nothing is said of that level either where digital
+silence follows the record: it is then taken as recorded whole, a sound held
+to its last sample included, and C80 of the 125 Hz octave above stays at
+-0.18 dB with no warning.
 
 A response that ends in separate arrivals, a direct sound and
 reflections with digital silence between them as one computed from image

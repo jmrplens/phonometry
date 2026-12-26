@@ -36,6 +36,8 @@ pytest.importorskip("svglib")
 pytest.importorskip("pypdf")
 
 import dataclasses
+import functools
+import re
 
 import numpy as np
 from report_assertions import assert_one_page
@@ -45,6 +47,7 @@ from result_factories import (
 )
 
 from phonometry import ReportMetadata, room
+from phonometry._report._i18n import format_number
 from phonometry._report.iso3382 import _table_notes, _validity_marks
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -262,9 +265,18 @@ def test_third_octave_report_renders(tmp_path: Path) -> None:
     "averages over the six one-third-octave bands from 400 Hz to 1 250 Hz".
     A one-third-octave analysis takes the second, and the boxed descriptor
     must say so instead of wearing the octave "500-1000 Hz" label.
+
+    The synthetic response plays one carrier per octave, so the bands between
+    them hold little but the cuts of the window, and the analysis withholds
+    what rests on those.
     """
     pytest.importorskip("matplotlib")
-    res = room.room_parameters(_synthetic_ir(), _FS, limits=(100.0, 5000.0), fraction=3)
+    ir = _synthetic_ir()
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match=r"The 100 Hz band holds too little beside the rest of the response",
+    ):
+        res = room.room_parameters(ir, _FS, limits=(100.0, 5000.0), fraction=3)
     out = tmp_path / "thirds.pdf"
     res.report(str(out), metadata=_full_metadata())
     assert_one_page(str(out))
@@ -431,13 +443,20 @@ def test_octave_report_many_bands_renders(tmp_path: Path) -> None:
 
     The carriers of the synthetic response start at 125 Hz, so what the 16 Hz
     octave holds decays faster than its 11 Hz of bandwidth resolve; the
-    analysis says so, and the fiche marks the value.
+    analysis says so, and the fiche marks the value. They end at 4 kHz, so what
+    the octaves over it hold is mostly the cuts of the window.
     """
     pytest.importorskip("matplotlib")
     ir = _synthetic_ir()
-    with pytest.warns(
-        room.RoomAcousticsWarning,
-        match=r"T20 in the 16 Hz band is 0\.20 s, so B T = 2\.2: not above the 4",
+    with (
+        pytest.warns(
+            room.RoomAcousticsWarning,
+            match=r"The 8k Hz band holds too little beside the rest of the response",
+        ),
+        pytest.warns(
+            room.RoomAcousticsWarning,
+            match=r"T20 in the 16 Hz band is 0\.20 s, so B T = 2\.2: not above the 4",
+        ),
     ):
         res = room.room_parameters(ir, _FS, limits=(16.0, 16000.0), fraction=1)
     assert res.frequencies is not None
@@ -831,6 +850,33 @@ _ENERGY_NOT_EVALUATED_NOTE = {
     "es": (
         "— C50, C80, D50 o TS no evaluado: la banda no tiene energía por "
         "encima de su ruido a un lado del límite temporal."
+    ),
+}
+#: The empty cell of a reading the cuts of the time window deliver most of.
+_CUT_NOTE = {
+    "en": (
+        "— EDT, C50, C80, D50 or TS not evaluated: the band holds too little "
+        "beside the rest of the response, and the cuts of the time window deliver "
+        "most of what would be read (ISO 3382-1:2009, A.3.4)."
+    ),
+    "es": (
+        "— EDT, C50, C80, D50 o TS no evaluado: la banda tiene muy poco al lado "
+        "del resto de la respuesta, y los cortes de la ventana temporal entregan "
+        "la mayor parte de lo que se leería (ISO 3382-1:2009, A.3.4)."
+    ),
+}
+_STRAIGHT_NOTE = {
+    "en": (
+        "c Decay curve too far from a straight line for a reverberation time: "
+        "non-linearity (ISO 3382-2:2008, B.2) over 300 ‰, a level of this "
+        "library; ISO 3382-1:2009, Clause 6 asks for approximately a straight "
+        "line."
+    ),
+    "es": (
+        "c Curva de caída demasiado lejos de una recta para un tiempo de "
+        "reverberación: no linealidad (ISO 3382-2:2008, B.2) de más de 300 ‰, "
+        "nivel de esta biblioteca; la ISO 3382-1:2009, apartado 6, pide "
+        "aproximadamente una recta."
     ),
 }
 _LETTERS_NOTE = {
@@ -1280,6 +1326,77 @@ def test_each_dash_footnote_names_its_own_columns() -> None:
         assert _table_notes(energy, _validity_marks(energy), "en") == [
             _ENERGY_NOT_EVALUATED_NOTE["en"]
         ]
+
+
+@functools.cache
+def _room_over_a_background_that_steps_down() -> room.RoomAcousticsResult:
+    """T = 0.5 s whose T30 runs along a background 50 dB down, then 60 dB."""
+    rng = np.random.default_rng(2)
+    n = 4 * _FS
+    fall = rng.standard_normal(n) * np.exp(-0.5 * _A60 * np.arange(n) / _FS / 0.5)
+    fall /= np.sqrt(np.mean(fall[: _FS // 20] ** 2))
+    level = np.where(np.arange(n) < 0.85 * n, 10.0**-2.5, 10.0**-3.0)
+    x = np.concatenate((np.zeros(_FS // 10), fall + level * rng.standard_normal(n)))
+    return room.room_parameters(x, _FS, limits=(125.0, 4000.0))
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_a_curve_no_straight_line_stands_for(
+    tmp_path: Path, language: Language
+) -> None:
+    """The six T30 of a background read as a second decay carry the letter "c".
+
+    So do the mean of the box and the verdict taken on it: the range suffices
+    and every band resolves its value, so without the letter a T30 of 5 s to
+    10 s in a room of 0.5 s printed bare.
+    """
+    pytest.importorskip("matplotlib")
+    res = _room_over_a_background_that_steps_down()
+    marks = _validity_marks(res)
+    assert marks["t30"] == ["c"] * 6
+    assert marks["t20"] == marks["edt"] == [""] * 6
+    text = _fiche_text(
+        res,
+        tmp_path / "straight.pdf",
+        language,
+        metadata=_full_metadata(requirement=20.0),
+    )
+    times = [format_number(value, language, decimals=2) for value in res.t30]
+    assert all(f" {time}c " in text for time in times)
+    assert len(re.findall(r"Tmid = [\d.,]+ sc", text)) == 1
+    assert len(re.findall(r"Tmid \(500-1000 Hz\) = [\d.,]+ sc", text)) == 1
+    assert _STRAIGHT_NOTE[language] in text
+    assert _RANGE_NOTE[language] not in text
+
+
+def test_a_reading_of_the_cuts_of_the_window_has_a_footnote_of_its_own() -> None:
+    """The dash of a withheld reading is not explained by the noise of the band.
+
+    One footnote for the EDT and the energy parameters the cuts take, the one
+    of a decay time or of an energy parameter only beside a dash of another
+    cause.
+    """
+    plain = _synthetic_result(
+        np.array([250.0, 500.0, 1000.0]),
+        t30=np.ones(3),
+        edt=np.array([1.0, 1.0, np.nan]),
+    )
+    over = np.array([0.0, 0.0, 0.9])
+    cut = dataclasses.replace(
+        plain, ts=np.array([0.1, 0.1, np.nan]), edt_cut_share=over, ts_cut_share=over
+    )
+    assert _table_notes(cut, _validity_marks(cut), "en") == [_CUT_NOTE["en"]]
+    assert _table_notes(cut, _validity_marks(cut), "es") == [_CUT_NOTE["es"]]
+    more = dataclasses.replace(
+        cut,
+        ts=np.array([np.nan, 0.1, np.nan]),
+        edt=np.array([np.nan, 1.0, np.nan]),
+    )
+    assert _table_notes(more, _validity_marks(more), "en") == [
+        _NOT_EVALUATED_NOTE["en"],
+        _CUT_NOTE["en"],
+        _ENERGY_NOT_EVALUATED_NOTE["en"],
+    ]
 
 
 # --------------------------------------------------------------------------

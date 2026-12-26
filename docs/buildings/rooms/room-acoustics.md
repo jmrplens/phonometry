@@ -448,6 +448,66 @@ and 3 dB, and by about 23 ms and 18 ms, in either analysis. From 1 kHz up the
 two analyses agree within 0.1 dB in the octaves and within 0.4 dB in the
 one-third octaves.
 
+**A band that holds little beside the rest.** A cut puts a step into every
+band. The two sides of it, filtered apart, hold more energy than they hold
+together, and half of that excess is what the cut delivers of itself. In a band
+that holds its part of the response nobody would notice. Where a band holds
+little, as above a source that plays no high frequencies or under the lowest
+frequency of a sweep, that step is most of what the filter delivers, and the
+ratio read there is a ratio of two steps. `room_parameters` measures it, and a
+reading is NaN where the cuts it rests on deliver more than half of what the
+band holds of the response. An early decay time is held against its curve as
+well: it is NaN where, over more than half of its span, the cut at each sample
+delivers more than half of what the band holds from there on. One
+`RoomAcousticsWarning` names the band, the readings and the cuts, and says which
+decay times a band left with none of the others lacks:
+
+| Reading | Cuts it rests on | Field with the share |
+| :--- | :--- | :--- |
+| EDT | the start of the integrals, and those over the span of its first 10 dB | `edt_cut_share` |
+| C50 and D50 | the start and 50 ms after the direct sound | `c50_cut_share` |
+| C80 | the start and 80 ms | `c80_cut_share` |
+| $T_\mathrm{S}$ | the start and the larger of 50 ms and 80 ms | `ts_cut_share` |
+
+```python
+import warnings
+
+from scipy import signal
+
+# One decay of 1.8 s, and the same one from a source that plays nothing above 250 Hz.
+rng, t = np.random.default_rng(1), np.arange(4 * fs) / fs
+fall = rng.standard_normal(t.size) * np.exp(-3 * np.log(10) / 1.8 * t)
+played = np.concatenate([np.zeros(fs // 10), fall / np.max(np.abs(fall))])
+played += 1e-3 * rng.standard_normal(played.size)
+dull = signal.sosfilt(signal.butter(8, 250.0, "low", fs=fs, output="sos"), played)
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    full, low = (room.room_parameters(x, fs, limits=(125.0, 2000.0)) for x in (played, dull))
+print(full.c80.round(1))                  # [ 1.6 -0.7 -1.1 -0.5 -0.8] dB
+print(low.c80.round(1))                   # [ 1.7  1.2 -0.3  nan  nan] dB
+print(low.c80_cut_share[:3].round(1))     # [0.  0.  0.3]
+print(low.c80_cut_share[3:].round())      # [118. 232.]
+print(low.edt.round(2))                   # [1.67 2.02 1.93  nan  nan] s
+print(str(caught[0].message)[:56])        # The 500 Hz band holds too little beside the rest of the
+```
+
+The 500 Hz octave keeps its C80 (a share of 0.3) and loses C50, D50 and
+$T_\mathrm{S}$ (3.4). T20 and T30 are read from the band filtered whole, with no
+cut, and are not touched. The level of one half is this library's, and it is no
+test of accuracy: on 324 synthetic records of sources that roll off, each band
+set against the same record not rolled off, 89 % of the C80 kept lie within
+1 dB, but in the bands with a share of 0.2 to 0.5 only a quarter to a third do.
+Read the share beside the value. Of the 304 C50 withheld there 71 were right,
+and of the 334 $T_\mathrm{S}$, 97.
+
+A computed response can hold as little. The arrivals of
+[`image_source_rir`](room-image-sources.md) all have one sign, so
+it holds most of its energy under the lowest octaves, where a loudspeaker plays
+nothing. Of 34 such rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and
+16 no $T_\mathrm{S}$, and three no EDT at 125 Hz. A high-pass filter at 20 Hz
+before the analysis [gives them back](room-image-sources.md#a-high-pass-filter-before-reading-the-low-bands).
+
 ### Reading EDT, T20 and T30 against each other
 
 The three times extrapolate the same 60 dB decay from different windows, so
@@ -645,12 +705,13 @@ for product in (4.0, 5.0, 8.0, 16.0):
 | 8 | +17 % | +9.2 % | +0.4 % | +0.05 % |
 | 16 | +1.2 % | +0.5 % | +0.13 % | +0.01 % |
 
-**The flags.** `t20_valid` and `t30_valid` are true when three tests pass:
+**The flags.** `t20_valid` and `t30_valid` are true when four tests pass:
 the time could be evaluated, the decay curve starts 35 dB (T20) or 45 dB
 (T30) over the background noise, or more in a narrow band
-([below](#how-much-decay-range-the-noise-floor-allows)), and `bandwidth` times
+([below](#how-much-decay-range-the-noise-floor-allows)), `bandwidth` times
 the decay time exceeds the limit of the
-analysis used, 4 by default and 16 with `decay_filtering="forward"`.
+analysis used, 4 by default and 16 with `decay_filtering="forward"`, and the
+line fitted to the curve leaves no more than 300 ‰ of non-linearity.
 `edt_valid` asks for 35 dB and takes the product with six times
 `early_decay_span`, the time the first 10 dB took: the decay time of a
 straight line that falls as fast, which must exceed 16 because the curve EDT
@@ -685,6 +746,25 @@ draw of noise in a band 178 Hz wide wanders that far from a line, and T20
 (1.24 s) and T30 (1.18 s) of that band disagree by 5 %. A measured room does
 the same in its low bands, which is why a reported reverberation time is a
 mean over positions and why the indicator travels with it.
+
+Those levels of Annex B are a reason to look at the curve, not a limit of
+validity: a measured room passes them often. Clause 6 of ISO 3382-1 and of
+ISO 3382-2 asks for more, that a reverberation time be specified from a curve
+that follows approximately a straight line, and `t20_valid` and `t30_valid` are
+false where the line leaves more than 300 ‰. That level is this library's,
+measured and not printed. A second decay up to 15 times longer than the first
+stays under it. Over it lie a background read as a second decay, and the knee of
+a direct sound 20 dB or more over the reverberation: a decay of 0.5 s over a
+background that falls 10 dB before the record ends reads T30 of 4.2 s to 10.5 s
+in the octaves from 125 Hz to 4 kHz, its lines leaving 506 ‰ to 590 ‰. The value
+is kept as it was fitted, no warning is given, and the fiche marks it with the
+letter "c". Some values that are right by chance lose their flag too: of 32 T30
+between 300 ‰ and 400 ‰ read under a direct sound 20 dB to 30 dB over the
+reverberation, 5 lay within 5 % of the true time. And a slope that is not that
+of the room can pass: measured in the Whispering Gallery of St Paul's Cathedral,
+the 63 Hz octave reads T30 16.2 s, flagged valid at 46 ‰, where a single
+resonance at 60.7 Hz with a decay time of about 35 s goes on under a band that
+decays in 8.9 s. Its `curvature` of 49 % is what shows it.
 
 ### How much decay range the noise floor allows
 
@@ -1396,15 +1476,16 @@ print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
 Some records are still read wrong. Three impulses deconvolved from a sweep
-with no noise at all read a broadband EDT of 20.9 s, T20 of 0.96 s and T30
-of 0.93 s, flagged valid. The impulses themselves are set aside as
+with no noise at all read a broadband EDT of 20.9 s and T20 of 0.96 s,
+flagged valid, and a T30 of 0.93 s that is not (365 ‰). The impulses themselves are set aside as
 arrivals; what the deconvolution leaves after the third, 150 dB under them
 and 96 dB over where the record ends, falls like a decay. Two such
 impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
 and so are the three with a background 80 dB under their peak. A single
 arrival seen through a band filter reads as a decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
-and 250 Hz octaves, flagged valid. An arrival, or a response that stands
+and 250 Hz octaves, flagged valid where their line leaves 300 ‰ or less. An
+arrival, or a response that stands
 too little over its background to fall through the part a 5.3.3 line is
 fitted to, is not told from the early part of a louder sound that starts
 within its own reverberation time of it, as the direct sound and the
@@ -1419,7 +1500,8 @@ the response that follows it, the first 5 dB of the decay curve end in the
 gap, and T20 is that of the gap too: a click of 1 ms and, 0.3 s or 0.6 s
 later, the response of a hall of $T$ = 1 s whose direct sound is as loud
 read broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of 0.03 s
-or of 180 s to 740 s, flagged valid, as in 4.1.0. A response
+or of 180 s to 740 s, flagged valid, as in 4.1.0; that T20 is flagged valid
+only where its line leaves 300 ‰ or less. A response
 whose reverberation does not reach the octave at 1 kHz over the noise of
 that octave is not told from a direct sound with what a chain rings at its
 low edge, which is the same record: a direct sound, a reverberation of
@@ -1442,7 +1524,8 @@ to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
 to 90 dB down, 48 read decay times flagged valid, none of those 60 ms
 apart and one over the background 60 dB down; four clicks 15 ms apart
 through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
-read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A hall measured
+read broadband EDT 0.78 s, flagged valid, and T20 1.29 s and T30 0.089 s,
+which are not (952 ‰ and 710 ‰). A hall measured
 through a chain that does not pass the octave at 1 kHz reads as a sound
 after the decay where its direct sound has met the background before the
 reverberation arrives: of 36 responses through a 20 Hz to 250 Hz
@@ -1771,7 +1854,11 @@ curve of T20 and T30, and that of EDT, start over the background noise) with
 to meet that noise, `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
 (‰), `truncation_level` (dB, the level of the compensated tail on the
 reverberation curve), `bandwidth` (Hz), `early_decay_span` (s, the time the
-first 10 dB took), `decay_filtering`, and the
+first 10 dB took), `decay_filtering`, `edt_cut_share`, `c50_cut_share` (C50 and
+D50), `c80_cut_share` and `ts_cut_share` (the part of what the band holds that
+the cuts of the window deliver or, for EDT, the part of its span over which the
+cut at each sample delivers more than half of what the band holds from there on,
+if that is larger; over 0.5 the reading is NaN), and the
 `edt_valid`/`t20_valid`/`t30_valid` flags described in
 [How far to trust a decay time](#how-far-to-trust-a-decay-time).
 

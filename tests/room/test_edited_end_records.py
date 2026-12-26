@@ -505,7 +505,9 @@ def test_a_slow_second_slope_under_a_fade_is_no_edited_end(
     reason=(
         "Not reached: bands gated one after another, 2 kHz at 3 s to 125 Hz at "
         "7 s, leave the broadband response no fall under a level it held, and "
-        "the 125 Hz T30 reads 7.142 s, flagged valid, for T = 1 s"
+        "the 125 Hz T30 reads 7.142 s, no longer flagged valid (471 permille), "
+        "and the 250 Hz and 500 Hz T30 read 1.077 s and 1.142 s, flagged valid, "
+        "for 0.949 s and 1.009 s"
     ),
 )
 def test_bands_gated_one_after_another_read_as_the_record_without_the_gates() -> None:

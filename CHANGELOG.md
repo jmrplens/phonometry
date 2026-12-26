@@ -90,9 +90,15 @@ upgrading guide lists every one with its size.
   in 4.1.0, and reads 6.04 dB and 5.24 dB and 42 ms, for 4.25 dB and 67 ms
   without the noise. The lateral fraction and `stage_support` take that noise
   out of their windows too.
+- EDT, C50, C80, D50, Ts and the auditorium measures of a band that holds too
+  little beside the rest of the response, as above a source that plays no high
+  frequencies: NaN, with a warning, where the cuts of their windows deliver more
+  than half of what the band holds.
 - The flags `edt_valid`, `t20_valid` and `t30_valid`, though no value: they
   read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
   and more in a narrow band, instead of the peak of the band over its noise.
+  Those of T20 and T30 also ask that a straight line stand for the curve, with
+  300 permille of non-linearity at most.
 
 ### Highlights
 
@@ -128,6 +134,10 @@ upgrading guide lists every one with its size.
   record, and the band has at least that range; `DecayTimeResult` carries the
   first and the last. The fiche prints the range in a column of its own, R, as
   "≥ 47" where it is a bound, and says why where a band has none.
+- **How much of a reading the cuts of its window deliver.**
+  `RoomAcousticsResult` carries `edt_cut_share`, `c50_cut_share` (that of C50 and
+  of D50), `c80_cut_share` and `ts_cut_share`, per band and against what the band
+  holds of the response. A reading whose share is over 0.5 is NaN.
 - **A decay time over any evaluation range.** `room.decay_time` evaluates the
   decay of an impulse response between two levels, for the 5 dB to 15 dB of
   ISO 10848-1:2017, 7.3.4, the −5 dB to −20 dB of ISO 17497-1 (with
@@ -678,6 +688,52 @@ upgrading guide lists every one with its size.
   Applications 2019, Chapter 49, within 0.05 dB/ft at the inch sizes of its
   ducts, and `room_effect` cites its relation as Long Eq. 8.85, where it
   named Eq. 14.40.
+
+- **A band that holds too little beside the rest of the response reads no
+  early decay time, C50, C80, D50 or Ts.** The windows of ISO 3382-1:2009,
+  A.3.4 are cut before the band filter, and a cut puts a step into every band.
+  Above a source that plays no high frequencies, or under the lowest frequency
+  of a sweep, that step is most of what the filter delivers, and the value read
+  is of the cut: from a source that plays nothing over 250 Hz, a decay of 1.8 s
+  read C80 -1.1 dB to -2.4 dB in the octaves from 1 kHz to 8 kHz, where the room
+  gives -0.5 dB to -0.9 dB. `room_parameters` measures what
+  each cut delivers against what the band holds, gives it in the new
+  fields `edt_cut_share`, `c50_cut_share` (C50 and D50), `c80_cut_share` and
+  `ts_cut_share` of `RoomAcousticsResult`, and withholds a reading (NaN, with
+  one `RoomAcousticsWarning`) where its cuts deliver more than half, and an EDT
+  also where, over more than half of its span, the cut at each sample delivers
+  more than half of what the band holds from there on.
+  `decay_time` from 0 dB does the same, `decay_curve(quantity="early_decay")`
+  warns, and so do `sound_pressure_exposure_level`, `sound_strength`,
+  `early_lateral_energy_fraction`, `late_lateral_sound_level`,
+  `interaural_cross_correlation` and `stage_support` with the cuts of their own
+  windows, which they withhold with an `AuditoriumWarning`. T20 and T30 are read
+  from the band filtered whole and do not change. The level of one half is this
+  library's, and it takes readings that were right by chance with the rest: on
+  324 synthetic records of sources that roll off, 33 of the 281 C80 withheld lay
+  within 1 dB of the record not rolled off, 71 of the 304 C50, 28 of the 54 EDT
+  within 10 % and 97 of the 334 Ts within 10 ms. Under the level a share is not a
+  test of accuracy: with 0.2 to 0.5, a quarter to a third of the C80 were within
+  1 dB. The responses of `image_source_rir` are touched too: their arrivals all
+  have one sign, so they hold most of their energy under the lowest octaves, and
+  of 34 computed rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and 16
+  no Ts, and three no EDT at 125 Hz. A high-pass filter at 20 Hz before the
+  analysis gives them back.
+
+- **A T20 or a T30 whose curve no straight line stands for is not flagged
+  valid.** ISO 3382-1:2009 and ISO 3382-2:2008, Clause 6, specify a
+  reverberation time from a curve that follows approximately a straight line.
+  `t20_valid`, `t30_valid` and `DecayTimeResult.valid` over the ranges of the two
+  are now false where the line leaves more than 300 permille of non-linearity
+  (ISO 3382-2:2008, Equation (B.3)), a level of this library: a decay of 0.5 s
+  over a background that falls 10 dB before the record ends read T30 of 4.2 s to
+  10.2 s, flagged valid, in the octaves from 125 Hz to 4 kHz. The value is kept,
+  no warning is given for it, and the fiche marks it with the letter "c". What is
+  lost with it: the flag of a few values that were right by chance under a direct
+  sound 20 dB or more over the reverberation (5 of 32 synthetic T30 between 300
+  and 400 permille lay within 5 % of the true time), and that of a coupled room
+  whose second decay is 15 times or more longer than its first. A result built
+  without `nonlinearity_t20` and `nonlinearity_t30` keeps its flags.
 
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The

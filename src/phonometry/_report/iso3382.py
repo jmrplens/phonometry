@@ -20,10 +20,12 @@ evaluated by the integrated impulse-response method of ISO 3382-1:2009, 5.3.3):
   the result's own per-band decay-time plot (drawn by ``plot(ax=...)`` so the
   chart is native to the library). A decay time one of the result's validity
   flags rejects is printed with a footnote letter, and the footnotes under
-  the table say why: the range of the band, or a band too narrow to
-  resolve the decay (ISO 3382-2:2008, 7.3). A footnote of its own names the
+  the table say why: the range of the band, a band too narrow to
+  resolve the decay (ISO 3382-2:2008, 7.3), or a decay curve no straight
+  line stands for (ISO 3382-1:2009, Clause 6). A footnote of its own names the
   empty-cell symbol of a decay time that could not be evaluated, another
-  that of an energy parameter, and a last one says what a letter on the
+  that of an energy parameter, another that of a reading the cuts of the time
+  window deliver most of, and a last one says what a letter on the
   boxed result is;
 * a boxed single-number result, the mid-frequency reverberation time T_mid
   (ISO 3382-1:2009, 9.1: the mean T30 of the 500 Hz and 1000 Hz octave
@@ -59,6 +61,7 @@ from __future__ import annotations
 
 import html
 import math
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import numpy as np
@@ -85,7 +88,7 @@ from ._layout import (
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -140,14 +143,28 @@ _COMPACT_FIGURE_HEIGHT = 1.75
 _THIRD_OCTAVE_FRACTION = 3
 
 #: Footnote letter of a decay time whose band has too short a range
-#: for it, and of one whose band is too narrow to resolve it (ISO 3382-2:2008,
-#: 7.3): the two reasons a validity flag of the result rejects a value that
-#: could be evaluated.
+#: for it, of one whose band is too narrow to resolve it (ISO 3382-2:2008,
+#: 7.3), and of a T20 or T30 whose decay curve is too far from a straight line
+#: (ISO 3382-1:2009, Clause 6): the three reasons a validity flag of the result
+#: rejects a value that could be evaluated.
 _RANGE_MARK = "a"
 _RESOLUTION_MARK = "b"
+_STRAIGHT_MARK = "c"
 
 #: The empty-cell symbol of the table: a parameter that could not be evaluated.
 _NOT_EVALUATED = "—"
+
+#: The field of the result with what the cuts of the window deliver of each
+#: reading that rests on them.
+_CUT_SHARES: Mapping[str, str] = MappingProxyType(
+    {
+        "edt": "edt_cut_share",
+        "c50": "c50_cut_share",
+        "c80": "c80_cut_share",
+        "d50": "c50_cut_share",
+        "ts": "ts_cut_share",
+    }
+)
 
 
 def _cell(
@@ -169,11 +186,13 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     """Per band, the footnote letters of EDT, T20 and T30: why a flag rejects it.
 
     A decay time that could be evaluated is rejected by its flag for one of
-    two reasons, or both: the range of the band is too short for it
-    (``"a"``), or the band is too narrow to resolve the decay (``"b"``;
-    ISO 3382-2:2008, 7.3). The flag of the result answers for both at once,
-    and the result gives the two apart as its flags read them, so no
-    threshold is written here a second time.
+    three reasons, one or more: the range of the band is too short for it
+    (``"a"``), the band is too narrow to resolve the decay (``"b"``;
+    ISO 3382-2:2008, 7.3), or its decay curve is too far from a straight
+    line (``"c"``; ISO 3382-1:2009, Clause 6), which only T20 and T30 are
+    asked. The flag of the result answers for the three at once, and the result
+    gives them apart as its flags read them, so no threshold is written here a
+    second time.
 
     A value that is NaN carries no letter: its cell holds the empty-cell
     symbol, and a footnote of the table says what that means.
@@ -187,13 +206,14 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     names: tuple[Literal["edt", "t20", "t30"], ...] = ("edt", "t20", "t30")
     for name in names:
         finite = np.isfinite(np.asarray(getattr(result, name), dtype=np.float64))
-        ranged, resolved = result._judged(name)
+        ranged, resolved, straight = result._judged(name)
         marks[name] = [
             ", ".join(
                 letter
                 for letter, holds in (
                     (_RANGE_MARK, ranged[i]),
                     (_RESOLUTION_MARK, resolved[i]),
+                    (_STRAIGHT_MARK, straight[i]),
                 )
                 if finite[i] and not holds
             )
@@ -522,13 +542,15 @@ def _table_notes(
     """The footnotes of the parameter table, each only when the table needs it.
 
     One per footnote letter the table carries, saying why the flag of the
-    result rejects the values it marks, and up to three for the empty-cell
-    symbol, which stands in three groups of columns for three reasons: a decay
-    time, with the non-linearity of its fit, has no value where no line could
-    be fitted over its range, an energy parameter has none where one of the
-    two energies it compares is not above the noise of the band, and a band
-    has no decay range where its curve carries no tail that is its noise. Each
-    names the columns it speaks of, so that none is read as the reason of
+    result rejects the values it marks, and up to four for the empty-cell
+    symbol, which stands in the columns for four reasons: a decay time, with
+    the non-linearity of its fit, has no value where no line could be fitted
+    over its range; an energy parameter has none where one of the two energies
+    it compares is not above the noise of the band; neither they nor an EDT
+    have one where the cuts of the time window deliver most of what the band
+    holds; and a band has no decay range where its curve carries no tail that
+    is its noise. Each names the columns it speaks of, so that none is read as
+    the reason of
     a dash in another group. A last one says what a letter on the boxed
     result is, when the result rests on values the table marks.
 
@@ -556,9 +578,22 @@ def _table_notes(
                 language,
             )
         )
+    if _STRAIGHT_MARK in letters:
+        notes.append(
+            f"{_raised(_STRAIGHT_MARK)} "
+            + t(
+                "Decay curve too far from a straight line for a reverberation "
+                "time: non-linearity (ISO 3382-2:2008, B.2) over 300 &#8240;, a "
+                "level of this library; ISO 3382-1:2009, Clause 6 asks for "
+                "approximately a straight line.",
+                language,
+            )
+        )
     fits = [result.nonlinearity_t20, result.nonlinearity_t30]
     printed_fits = [values for values in fits if values is not None]
-    if _any_not_finite(result.edt, result.t20, result.t30, *printed_fits):
+    if _any_unread(result, "edt") or _any_not_finite(
+        result.t20, result.t30, *printed_fits
+    ):
         notes.append(
             f"{_NOT_EVALUATED} "
             + t(
@@ -572,7 +607,17 @@ def _table_notes(
                 language,
             )
         )
-    if _any_not_finite(result.c50, result.c80, result.d50, result.ts):
+    if any(np.any(_withheld_for_cuts(result, name)) for name in _CUT_SHARES):
+        notes.append(
+            f"{_NOT_EVALUATED} "
+            + t(
+                "EDT, C50, C80, D50 or TS not evaluated: the band holds too little "
+                "beside the rest of the response, and the cuts of the time window "
+                "deliver most of what would be read (ISO 3382-1:2009, A.3.4).",
+                language,
+            )
+        )
+    if _any_unread(result, "c50", "c80", "d50", "ts"):
         notes.append(
             f"{_NOT_EVALUATED} "
             + t(
@@ -666,6 +711,37 @@ def _range_reason(
         "Dynamic range of the band under the 46 dB asked of T20, the 54 dB of "
         "T30 or the 35 dB of EDT.",
         language,
+    )
+
+
+def _withheld_for_cuts(result: RoomAcousticsResult, name: str) -> NDArray[np.bool_]:
+    """Per band, whether a reading is empty for what the cuts of its window deliver.
+
+    :param result: The result the fiche prints.
+    :param name: The field of the reading: EDT, an energy parameter or the
+        centre time.
+    """
+    from ..room._window_cuts import MAX_CUT_SHARE
+
+    values = np.asarray(getattr(result, name), dtype=np.float64)
+    share = getattr(result, _CUT_SHARES[name])
+    if share is None:
+        return np.zeros(values.shape, dtype=np.bool_)
+    return np.asarray(
+        ~np.isfinite(values) & (settled(share) > MAX_CUT_SHARE), dtype=np.bool_
+    )
+
+
+def _any_unread(result: RoomAcousticsResult, *names: str) -> bool:
+    """Whether a reading is empty in some band for another reason than the cuts."""
+    return any(
+        bool(
+            np.any(
+                ~np.isfinite(np.asarray(getattr(result, name), dtype=np.float64))
+                & ~_withheld_for_cuts(result, name)
+            )
+        )
+        for name in names
     )
 
 

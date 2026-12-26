@@ -82,9 +82,16 @@ from ..metrology import REFERENCE_VALUES
 from . import _decay
 from ._impulse_response import ImpulseResponseResult
 from ._shared import BandBank, given_onset, validate_ir
+from ._window_cuts import (
+    Cut,
+    WindowCuts,
+    is_of_its_cuts,
+    leading_cuts,
+    withheld_text,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -564,6 +571,179 @@ def _band_decay(
     )
 
 
+def _analysed(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> _decay.BandDecay | None:
+    """The analysis of one band; ``None`` where the record ends in arrivals.
+
+    Such a record holds no noise and no decay (:attr:`_Response.ends_in_arrivals`).
+    """
+    return None if response.ends_in_arrivals else _band_decay(response, fs, bank, index)
+
+
+def _cuts_of(
+    response: _Response,
+    kernel: NDArray[np.float64] | None,
+    increments: NDArray[np.float64],
+) -> WindowCuts | None:
+    """What the cuts of the windows of a response deliver into one of its bands.
+
+    :param response: The record.
+    :param kernel: The kernel of the band, or ``None`` for the broadband
+        response.
+    :param increments: The increments of the early curve of the band
+        (:func:`phonometry.room._decay.early_increments`), up to where it is
+        read to end.
+    :return: The cuts; ``None`` for the broadband response, which no filter
+        spreads a cut in.
+    """
+    if kernel is None:
+        return None
+    x, start = response.centred[: response.live.size], response.onset.start
+    centre = _decay.centre_increments(x, kernel, start)[: increments.size]
+    return _decay.band_cuts(x, kernel, start, (increments, centre))
+
+
+def _band_cuts(
+    responses: Sequence[_Response],
+    bank: BandBank | None,
+    index: int,
+    analyses: Sequence[_decay.BandDecay | None],
+) -> list[WindowCuts | None]:
+    """The cuts of one band of each response, for windows that close.
+
+    On the record as the band is read of it: up to where it is read to end, and
+    cut before a later sound it is shown to hold, as
+    :func:`phonometry.room.room_parameters` reads it.
+
+    :param responses: The records measured together, in the same bands.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param analyses: The analysis of the band in each (:func:`_analysed`).
+    :return: The cuts of each (:func:`_cuts_of`).
+    """
+    if bank is None:
+        return [None] * len(responses)
+    kernel = _decay.band_kernel(bank, index)
+    cuts = []
+    for given, analysis in zip(responses, analyses, strict=True):
+        response, ends = given, given.stop(bank, index)
+        if analysis is not None and analysis.later is not None:
+            later = analysis.later
+            response, ends = given.cut_at(later.cut, later.verdict), None
+        elif analysis is not None and analysis.ends is not None:
+            ends = analysis.ends
+        x = response.centred[: response.live.size]
+        increments = _decay.early_increments(x, kernel)[:ends]
+        cuts.append(_cuts_of(response, kernel, increments))
+    return cuts
+
+
+class _CutWindow(NamedTuple):
+    """A window cut from a response, for one of its bands.
+
+    :ivar name: How the caller named the response.
+    :ivar cuts: The cuts that bound the window.
+    """
+
+    name: str
+    cuts: tuple[Cut, ...]
+
+    @classmethod
+    def between(
+        cls,
+        response: _Response,
+        name: str,
+        cuts: WindowCuts | None,
+        fs: float,
+        *limits: float,
+    ) -> Self:
+        """The window between some limits.
+
+        :param response: The response it is cut from.
+        :param name: How the caller named it.
+        :param cuts: The cuts of the band (:func:`_band_cuts`).
+        :param fs: Sample rate in Hz.
+        :param limits: Its limits in seconds from the direct sound, zero for the
+            start of the integrals. A window with no end has one.
+        """
+        bounds = []
+        for limit in limits:
+            opens = round(limit * fs) == 0
+            sample = response.onset.start if opens else response.sample(limit, fs)
+            share = math.nan if cuts is None else cuts.share(sample)
+            bounds.append(Cut(0.0 if opens else limit, share))
+        return cls(name, tuple(bounds))
+
+
+class _CutBand(NamedTuple):
+    """A band with a value withheld because its windows hold mostly their cuts.
+
+    :ivar band: Which band.
+    :ivar name: The response those windows are cut from, as the caller named it.
+    :ivar readings: The values withheld, as the warning names them.
+    :ivar cuts: Where the cuts that take them lie, in seconds from the direct
+        sound.
+    """
+
+    band: int
+    name: str
+    readings: list[str]
+    cuts: list[float]
+
+
+def _withheld(
+    cut: list[_CutBand], index: int, readings: Mapping[str, Sequence[_CutWindow]]
+) -> list[str]:
+    """The values of a band that rest on a window its cuts deliver most of.
+
+    A value read from several windows is withheld where one of them is so
+    (:func:`phonometry.room._window_cuts.is_of_its_cuts`): the share is taken
+    over what the band holds of the whole response the window is cut from, from
+    the start of the integrals on, as :func:`phonometry.room.room_parameters`
+    takes it.
+
+    :param cut: The bands with a value withheld, to which this one is added if
+        it has one.
+    :param index: Which band.
+    :param readings: The windows each value is read from, by the name the
+        warning gives the value.
+    :return: The names of the values withheld, none for a band that keeps all.
+    """
+    over = {
+        reading: [window for window in windows if is_of_its_cuts(window.cuts)]
+        for reading, windows in readings.items()
+    }
+    lost = [reading for reading, windows in over.items() if windows]
+    if lost:
+        name = over[lost[0]][0].name
+        windows = (window for each in lost for window in over[each])
+        leading = leading_cuts(each.cuts for each in windows if each.name == name)
+        cut.append(_CutBand(index, name, lost, leading))
+    return lost
+
+
+def _warn_window_cuts(bank: BandBank | None, cut: Sequence[_CutBand]) -> None:
+    """The lowest band with a value withheld for the cuts of its windows.
+
+    :param bank: The bands of the analysis.
+    :param cut: Every such band, the lowest first.
+    """
+    if not cut:
+        return
+    first, *others = cut
+    warn_caller(
+        withheld_text(
+            f"{_label(bank, first.band)} of '{first.name}'",
+            first.readings,
+            first.cuts,
+            len(others),
+        ),
+        AuditoriumWarning,
+    )
+
+
 @dataclass(frozen=True)
 class _OpenIntegral:
     """What one band holds of a response from each sample to the end of its decay.
@@ -593,6 +773,9 @@ class _OpenIntegral:
         its end, left out; ``None`` for every other band.
     :ivar later: The later sound left out of a band shown to hold it, with
         what shows it; ``None`` for every other band.
+    :ivar cuts: What the cuts of the windows of the record deliver into the band
+        (:func:`_cuts_of`), on the record it was read of; ``None`` for the
+        broadband response.
     """
 
     energy: NDArray[np.float64]
@@ -605,6 +788,7 @@ class _OpenIntegral:
     own_power: float = 0.0
     left_out: float | None = None
     later: _decay.LaterSound | None = None
+    cuts: WindowCuts | None = None
 
     def leaving_out(
         self, energy: float, later: _decay.LaterSound | None = None
@@ -879,7 +1063,6 @@ def _open_integral(
     :param index: Which band.
     :return: The integral from each sample on.
     """
-    onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     increments = _decay.early_increments(response.centred[: response.live.size], kernel)
     increments = increments[: response.stop(bank, index)]
@@ -893,6 +1076,34 @@ def _open_integral(
             return _open_integral(cut, fs, bank, index).leaving_out(left_out, later)
         # Up to where the band is read to end, for a record edited past it.
         increments = increments[: analysis.ends]
+    integral = _closed_integral(response, fs, bank, index, analysis, increments)
+    if integral.left_out is not None:
+        # Read of the record cut before its later sound, with the cuts of that.
+        return integral
+    return replace(integral, cuts=_cuts_of(response, kernel, increments))
+
+
+def _closed_integral(
+    response: _Response,
+    fs: float,
+    bank: BandBank | None,
+    index: int,
+    analysis: _decay.BandDecay | None,
+    increments: NDArray[np.float64],
+) -> _OpenIntegral:
+    """The integral of :func:`_open_integral`, closed as the record says.
+
+    :param response: The response.
+    :param fs: Sample rate in Hz.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param analysis: The analysis of the band, not shown to hold a later sound;
+        ``None`` for a record that ends in separate arrivals.
+    :param increments: The increments of the band, up to where it is read to
+        end.
+    """
+    onset = response.onset
     if analysis is None or analysis.integration.whole or analysis.recorded:
         return _every_sample(increments, fs, onset, analysis)
     integration = analysis.integration
@@ -1194,7 +1405,7 @@ def _warn_edited_end(response: _Response, name: str) -> None:
 
 
 def _noise_power(
-    response: _Response, fs: float, bank: BandBank | None, index: int
+    response: _Response, fs: float, analysis: _decay.BandDecay | None
 ) -> float:
     """Noise power a band of a response carries through a closed window.
 
@@ -1212,11 +1423,11 @@ def _noise_power(
     keeps of each sample of stationary noise does not depend on where the
     window ends.
     """
-    return _band_noise(response, fs, bank, index)[0]
+    return _band_noise(response, fs, analysis)[0]
 
 
 def _band_noise(
-    response: _Response, fs: float, bank: BandBank | None, index: int
+    response: _Response, fs: float, analysis: _decay.BandDecay | None
 ) -> tuple[float, float]:
     """The noise power of a band where it is known, and the most it can be.
 
@@ -1247,9 +1458,8 @@ def _band_noise(
     The decay analysis of the band reads the energies of all three from
     their samples, and :func:`phonometry.room.room_parameters` gives them so.
     """
-    if response.ends_in_arrivals:
+    if analysis is None:
         return 0.0, 0.0
-    analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if integration.whole or analysis.recorded:
         return 0.0, 0.0
@@ -1325,9 +1535,14 @@ def _band_exposure_levels(
     levels = np.empty(_n_bands(bank), dtype=np.float64)
     thin = False
     lowest: dict[_OpenNote, int] = {}
+    cut: list[_CutBand] = []
     for index in range(levels.size):
         integral = _open_integral(response, fs, bank, index)
         energy = float(integral.energy[0])
+        whole = _CutWindow.between(response, name, integral.cuts, fs, 0.0)
+        if _withheld(cut, index, {"its level": [whole]}):
+            levels[index] = math.nan
+            continue
         thin = thin or integral.cut_short or integral.buried
         for note in _open_notes(response, integral, fs, integral.start):
             lowest.setdefault(note, index)
@@ -1341,6 +1556,7 @@ def _band_exposure_levels(
     _warn_onset(response, name, reference=reference)
     _warn_edited_end(response, name)
     _warn_open(response, name, bank, lowest)
+    _warn_window_cuts(bank, cut)
     if thin and reference:
         _warn_weak_reference(name)
     elif thin and check_decay:
@@ -1404,6 +1620,13 @@ def sound_pressure_exposure_level(
     fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
     while the band still decays is continued along the fitted decay from
     there.
+
+    The cut that opens the window puts a step into every band. In a band that
+    holds little beside the rest of the response, as above a source that plays
+    no high frequencies, that step is most of what the filter delivers: the
+    level is NaN where the cut delivers more than half of what the band holds,
+    as :func:`phonometry.room.room_parameters` withholds its readings, and an
+    ``AuditoriumWarning`` names the band.
 
     A record tells by its exact zeros when there is nothing to subtract or
     to continue. One that 16 zeros or more follow was recorded whole: where
@@ -1498,7 +1721,10 @@ def sound_pressure_exposure_level(
         when a band is read up to a later sound, or keeps the level it ends
         at as a sound of its own, or when a band is integrated past a later
         sound, and that moves its level by more than
-        the 1 dB of the just noticeable difference of G (Table A.1).
+        the 1 dB of the just noticeable difference of G (Table A.1); when
+        the level of a band is withheld (NaN) because the cut that opens the
+        window delivers more than half of what the band holds of the response
+        (A.3.4), said of the lowest such band.
     """
     fs = resolve_fs(ir, fs, name="ir")
     _, levels = _band_exposure_levels(
@@ -1788,6 +2014,27 @@ def sound_strength_from_power(
     return as_float_or_array(strength, like=(pressure_level, power_level))
 
 
+def _given_reference(
+    reference_level: NumericArrayLike, n_bands: int
+) -> NDArray[np.float64]:
+    """The free-field reference level a caller gave, one per band.
+
+    :param reference_level: The level, one for all the bands or one per band.
+    :param n_bands: How many bands the response is measured in.
+    :raises TypeError: if it holds a text or a value that is not a real number.
+    :raises ValueError: if it does not broadcast onto the band axis.
+    """
+    given = real_array(reference_level, "reference_level")
+    try:
+        return np.broadcast_to(given, (n_bands,)).astype(np.float64)
+    except ValueError as exc:
+        msg = (
+            f"'reference_level' has shape {given.shape}, which does not "
+            f"broadcast onto the {n_bands} analysis band(s)."
+        )
+        raise ValueError(msg) from exc
+
+
 @dataclass(frozen=True)
 class SoundStrengthResult(OwnsArrays):
     """Per-band sound strength G and the two levels it is the difference of.
@@ -1930,7 +2177,11 @@ def sound_strength(
         when a band is read up to a later sound, or keeps the level it ends
         at as a sound of its own, or when a band is integrated past a later
         sound, and that moves its level by more than
-        the 1 dB of the just noticeable difference of G (Table A.1).
+        the 1 dB of the just noticeable difference of G (Table A.1); and when
+        a band is withheld (NaN) because the cut that opens the window of
+        either response delivers more than half of what the band holds of it
+        (A.3.4), as :func:`sound_pressure_exposure_level` says, of the lowest
+        such band.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1959,17 +2210,9 @@ def sound_strength(
                 reference=True,
             )
         else:
-            given = real_array(
-                cast("NumericArrayLike", reference_level), "reference_level"
+            reference = _given_reference(
+                cast("NumericArrayLike", reference_level), levels.size
             )
-            try:
-                reference = np.broadcast_to(given, levels.shape).astype(np.float64)
-            except ValueError as exc:
-                msg = (
-                    f"'reference_level' has shape {given.shape}, which does not "
-                    f"broadcast onto the {levels.size} analysis band(s)."
-                )
-                raise ValueError(msg) from exc
 
         return SoundStrengthResult(
             frequencies=frequency,
@@ -2296,6 +2539,71 @@ def _lateral_noise(
     return None
 
 
+def _fraction_of_band(
+    filtered: NDArray[np.float64],
+    noises: tuple[tuple[float, float], tuple[float, float]],
+    lengths: tuple[int, int],
+    fs: float,
+    weighting: LateralWeighting,
+) -> tuple[float, _LateralNoise | None]:
+    """The early lateral energy fraction of one band, less its noise.
+
+    :param filtered: The windows of :func:`_lateral_windows`, filtered; the
+        first holds energy.
+    :param noises: Of each response, the noise power of the band where it is
+        known and the most it can be (:func:`_band_noise`).
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    :param weighting: The weighting of the fraction.
+    :return: The fraction, NaN where nothing is left of a window, and what
+        became of a noise that moves it (:func:`_lateral_noise`).
+    """
+    energies = (_energy(filtered[0], fs), _energy(filtered[1], fs))
+    product = _lateral_product(filtered, fs, weighting)
+    case = _lateral_noise(energies, noises, lengths, fs, product)
+    total, numerator = energies
+    if product is None:
+        total, numerator = _less_the_noise_of_both(
+            energies, (noises[0][0], noises[1][0]), lengths, fs
+        )
+    else:
+        numerator = product.magnitude
+    kept = total > 0.0 and numerator >= 0.0
+    return (numerator / total if kept else math.nan), case
+
+
+def _lateral_cuts(
+    responses: tuple[_Response, _Response],
+    cuts: Sequence[WindowCuts | None],
+    fs: float,
+    weighting: LateralWeighting,
+) -> list[_CutWindow]:
+    """The windows an early lateral energy fraction of one band is read from.
+
+    The numerator of ISO 3382-1:2009, Equation (A.14), from the lateral
+    response, and the denominator, from the omnidirectional one; and, for the
+    product of Equation (A.15), the numerator window of the omnidirectional
+    response as well.
+
+    :param responses: The omnidirectional and the lateral response.
+    :param cuts: The cuts of the band of each (:func:`_band_cuts`).
+    :param fs: Sample rate in Hz.
+    :param weighting: The weighting of the fraction.
+    """
+    (omni, lateral), (of_omni, of_lateral) = responses, cuts
+    windows = [
+        _CutWindow.between(
+            lateral, "lateral_ir", of_lateral, fs, *EARLY_LATERAL_WINDOW_S
+        ),
+        _CutWindow.between(omni, "ir", of_omni, fs, 0.0, EARLY_ENERGY_LIMIT_S),
+    ]
+    if weighting == "cosine":
+        windows.append(
+            _CutWindow.between(omni, "ir", of_omni, fs, *EARLY_LATERAL_WINDOW_S)
+        )
+    return windows
+
+
 def _warn_lateral_noise(
     bank: BandBank | None, lowest: Mapping[_LateralNoise, int]
 ) -> None:
@@ -2393,6 +2701,17 @@ def early_lateral_energy_fraction(
     whole. For Equation (A.15) the omnidirectional response is cut to the
     5 ms to 80 ms of the numerator as well, and the product is taken between
     the two filtered windows.
+
+    **A cut delivers something of itself.** It puts a step into every band, and
+    in a band that holds little beside the rest of the response that step is
+    most of what the filter delivers. The fraction is NaN where the cuts of
+    either window, those at 5 ms and 80 ms of the lateral response or those at
+    the start and at 80 ms of the omnidirectional one, deliver more than half of
+    what the band holds of that response, as
+    :func:`phonometry.room.room_parameters` withholds its readings; Equation
+    (A.15) also asks it of the 5 ms to 80 ms of the omnidirectional one. A pair
+    of responses of T = 1.8 s whose fraction is 0.25 at 500 Hz, low-passed at
+    250 Hz, would read 1.15 there and 14.8 at 1 kHz.
 
     **The noise of each window is taken out of Equation (A.14)**, as it is
     out of the early window of the clarity: where a band of both responses
@@ -2517,7 +2836,10 @@ def early_lateral_energy_fraction(
         windows, could be told in one record only, or, with the cosine
         weighting, could not be taken out; and when a band shows no decay
         line, its record cannot tell the level it ends at from background
-        noise, and that level would move the fraction that much were it noise.
+        noise, and that level would move the fraction that much were it noise;
+        and when the fraction of a band is withheld (NaN) because the cuts of
+        a window deliver more than half of what the band holds of the response
+        it is cut from (A.3.4).
         Each of these is said apart, of the lowest band it holds for.
     """
     # Every advisory waits for the result: a refusal reached after one is
@@ -2549,6 +2871,7 @@ def early_lateral_energy_fraction(
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         unread = []
         noisy: dict[_LateralNoise, int] = {}
+        cut: list[_CutBand] = []
         lengths = (closes - opens, last - first)
         for index in range(fractions.size):
             if _unrecorded((omni, lateral), bank, index, max(last, closes)):
@@ -2556,31 +2879,30 @@ def early_lateral_energy_fraction(
                 unread.append(index)
                 continue
             filtered = _filtered(windows, bank, index)
-            total = _energy(filtered[0], fs)
-            if _decay.holds_no_energy(total):
+            if _decay.holds_no_energy(_energy(filtered[0], fs)):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            lateral_energy = _energy(filtered[1], fs)
-            noises = (
-                _band_noise(omni, fs, bank, index),
-                _band_noise(lateral, fs, bank, index),
+            read = (
+                _analysed(omni, fs, bank, index),
+                _analysed(lateral, fs, bank, index),
             )
-            energies = (total, lateral_energy)
-            product = _lateral_product(filtered, fs, weighting)
-            case = _lateral_noise(energies, noises, lengths, fs, product)
+            cuts = _band_cuts((omni, lateral), bank, index, read)
+            bounds = _lateral_cuts((omni, lateral), cuts, fs, weighting)
+            if _withheld(cut, index, {"the early lateral energy fraction": bounds}):
+                fractions[index] = math.nan
+                continue
+            noises = (
+                _band_noise(omni, fs, read[0]),
+                _band_noise(lateral, fs, read[1]),
+            )
+            fractions[index], case = _fraction_of_band(
+                filtered, noises, lengths, fs, weighting
+            )
             if case is not None:
                 noisy.setdefault(case, index)
-            if product is None:
-                total, numerator = _less_the_noise_of_both(
-                    energies, (noises[0][0], noises[1][0]), lengths, fs
-                )
-            else:
-                numerator = product.magnitude
-            fractions[index] = (
-                numerator / total if total > 0.0 and numerator >= 0.0 else math.nan
-            )
 
         _warn_onset(omni, "ir")
+        _warn_window_cuts(bank, cut)
         _warn_lateral_noise(bank, noisy)
         _warn_unrecorded("'ir' or 'lateral_ir'", bank, unread, EARLY_ENERGY_LIMIT_S)
         if weighting == "squared":
@@ -2704,7 +3026,11 @@ def late_lateral_sound_level(
     comes back NaN. A band whose lateral response holds nothing after 80 ms
     has the level of no energy, minus infinity, unless the recording it was
     deconvolved from stops holding that band before then: what the room gave
-    after 80 ms was not recorded, and the level is NaN with an advisory.
+    after 80 ms was not recorded, and the level is NaN with an advisory. So it
+    is in a band where the cut at 80 ms delivers of itself more than half of
+    what the band holds of the lateral response, or where the cut that opens
+    the reference does of the reference
+    (:func:`sound_pressure_exposure_level`).
 
     **From a first-order Ambisonic (B-format) recording**, the lateral
     response is the figure-of-eight steered as
@@ -2767,7 +3093,11 @@ def late_lateral_sound_level(
         when a band is integrated past a later sound, and that moves its
         level by more than the 1 dB of the just noticeable difference of G
         (Table A.1); when ``lateral_ir`` was deconvolved from a recording
-        that stops holding a band before the 80 ms, so that its level is NaN.
+        that stops holding a band before the 80 ms, so that its level is NaN;
+        when a level is withheld (NaN) because the cut at 80 ms of
+        ``lateral_ir``, or the one that opens ``reference_ir``, delivers more
+        than half of what the band holds of that response (A.3.4), said of the
+        lowest such band of each.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -2804,10 +3134,17 @@ def late_lateral_sound_level(
         lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         lowest: dict[_OpenNote, int] = {}
+        cut: list[_CutBand] = []
         unread = []
         for index in range(levels.size):
             integral = _open_integral(lateral, fs, bank, index)
             levels[index] = _late_level(integral, boundary)
+            late = _CutWindow.between(
+                lateral, "lateral_ir", integral.cuts, fs, LATE_LATERAL_START_S
+            )
+            if _withheld(cut, index, {"the late lateral level": [late]}):
+                levels[index] = math.nan
+                continue
             if math.isinf(levels[index]) and _unrecorded(
                 (lateral,), bank, index, boundary + 1
             ):
@@ -2819,6 +3156,7 @@ def late_lateral_sound_level(
         _warn_unrecorded("'lateral_ir'", bank, unread, LATE_LATERAL_START_S, "opens")
         _warn_edited_end(lateral, "lateral_ir")
         _warn_open(lateral, "lateral_ir", bank, lowest)
+        _warn_window_cuts(bank, cut)
 
         if reference_ir is not None:
             _, reference = _band_exposure_levels(
@@ -2837,17 +3175,9 @@ def late_lateral_sound_level(
                 )
                 raise ValueError(msg)
         else:
-            given = real_array(
-                cast("NumericArrayLike", reference_level), "reference_level"
+            reference = _given_reference(
+                cast("NumericArrayLike", reference_level), levels.size
             )
-            try:
-                reference = np.broadcast_to(given, levels.shape).astype(np.float64)
-            except ValueError as exc:
-                msg = (
-                    f"'reference_level' has shape {given.shape}, which does not "
-                    f"broadcast onto the {levels.size} analysis band(s)."
-                )
-                raise ValueError(msg) from exc
 
         return LateLateralResult(
             frequencies=_frequencies(bank),
@@ -2985,6 +3315,15 @@ def interaural_cross_correlation(
     holds what the filter delayed into it from before, which in the 125 Hz
     octave band is most of an 80 ms window.
 
+    Each of those cuts puts a step into every band, and in a band that holds
+    little beside the rest of the response it is most of what the filter
+    delivers. The coefficient is NaN where, in either ear, the cuts at the
+    limits of the window deliver more than half of what the band holds of that
+    ear, as :func:`phonometry.room.room_parameters` withholds its readings. An
+    open window is asked its lower limit alone. Under that level the
+    coefficient is given and can be off: two ears of T = 1.8 s low-passed at
+    250 Hz read 0.12 at 500 Hz, where they hold 0.08.
+
     **An open window stops at the background noise.** B.4 prints its upper
     limit as infinity and reads it as "a time of the order of the
     reverberation time"; here it is the point at which the fitted decay of
@@ -3035,31 +3374,17 @@ def interaural_cross_correlation(
         closes before it; when a window that closes runs past
         the lag up to which the recording either ear was deconvolved from
         holds what its reference played in a band, or one that runs to the
-        end opens past it, which leaves that band unread (NaN)
+        end opens past it, which leaves that band unread (NaN); when the
+        coefficient of a band is withheld (NaN) because the cuts of the window
+        deliver more than half of what the band holds of an ear (A.3.4), said
+        of the lowest such band
         (ISO 18233:2006, B.2).
     """
     fs = resolve_fs(left, fs, name="left")
-    left_ear = _response(left, fs, onset_time_s)
-    right_ear = _response(right, resolve_fs(right, fs, name="right"), onset_time_s)
-    if left_ear.x.shape != right_ear.x.shape:
-        msg = (
-            f"'left' has {left_ear.x.size} samples and 'right' has "
-            f"{right_ear.x.size}; the two ears hear one event, so their "
-            "responses share a time axis."
-        )
-        raise ValueError(msg)
+    left_ear, right_ear, first_ear = _two_ears(left, right, fs, onset_time_s)
+    onset = left_ear.onset
     start, stop = _correlation_window(window)
     bank = _bands(fs, limits, fraction)
-
-    # Time zero from the two channels together: a head turned away from the
-    # source hears the direct sound in one ear before the other, and the
-    # window must not follow the ear that happens to be farther.
-    onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
-    first_ear = "left" if onset is left_ear.onset else "right"
-    left_ear, right_ear = (
-        _with_onset(left_ear, onset, fs),
-        _with_onset(right_ear, onset, fs),
-    )
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start
     size = left_ear.x.size
@@ -3077,17 +3402,28 @@ def interaural_cross_correlation(
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
     held: dict[str, dict[_OpenNote, int]] = {"left": {}, "right": {}}
+    cut: list[_CutBand] = []
     for index in range(curves.shape[0]):
+        read = (
+            _analysed(left_ear, fs, bank, index),
+            _analysed(right_ear, fs, bank, index),
+        )
         closes, recorded, later = _correlation_end(
             (left_ear, right_ear),
-            fs,
+            read,
             bank,
             index,
             (first, last),
             closed=stop is not None,
         )
+        bounds = _ear_windows(
+            (left_ear, right_ear), read, bank, index, fs, (start, stop)
+        )
         if not recorded:
             unread.append(index)
+        elif _withheld(cut, index, {"the interaural cross correlation": bounds}):
+            curves[index] = np.nan
+            continue
         for name, sound in later.items():
             held[name].setdefault(_held_note(sound), index)
         curves[index] = _correlation_curve(
@@ -3098,6 +3434,7 @@ def interaural_cross_correlation(
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     # After every refusal: the advisory is for a result that stands.
     _warn_onset(left_ear, first_ear)
+    _warn_window_cuts(bank, cut)
     if stop is None:
         _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
         _warn_ear_ends(left_ear, "left", bank, held["left"])
@@ -3110,6 +3447,42 @@ def interaural_cross_correlation(
         delay=np.where(np.isnan(coefficient), np.nan, lags[peak] / fs),
         lag=lags / fs,
         correlation=curves,
+    )
+
+
+def _two_ears(
+    left: Signal | NumericArrayLike,
+    right: Signal | NumericArrayLike,
+    fs: float,
+    onset_time_s: float | None,
+) -> tuple[_Response, _Response, Literal["left", "right"]]:
+    """The two ears of a binaural response, on one time axis and from one start.
+
+    :param left: Impulse response of the left ear.
+    :param right: Impulse response of the right ear.
+    :param fs: Sample rate in Hz.
+    :param onset_time_s: Start of the direct sound the caller gave, or ``None``.
+    :return: Both, timed from the direct sound of the ear it reaches first, and
+        which ear that is.
+    :raises ValueError: if the two are of different lengths.
+    """
+    left_ear = _response(left, fs, onset_time_s)
+    right_ear = _response(right, resolve_fs(right, fs, name="right"), onset_time_s)
+    if left_ear.x.shape != right_ear.x.shape:
+        msg = (
+            f"'left' has {left_ear.x.size} samples and 'right' has "
+            f"{right_ear.x.size}; the two ears hear one event, so their "
+            "responses share a time axis."
+        )
+        raise ValueError(msg)
+    # Time zero from the two channels together: a head turned away from the
+    # source hears the direct sound in one ear before the other, and the
+    # window must not follow the ear that happens to be farther.
+    onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
+    return (
+        _with_onset(left_ear, onset, fs),
+        _with_onset(right_ear, onset, fs),
+        "left" if onset is left_ear.onset else "right",
     )
 
 
@@ -3170,7 +3543,10 @@ def _correlation_window(
 
 
 def _noise_crossing(
-    response: _Response, fs: float, bank: BandBank | None, index: int
+    response: _Response,
+    bank: BandBank | None,
+    index: int,
+    analysis: _decay.BandDecay | None,
 ) -> tuple[int, _decay.LaterSound | None]:
     """Sample at which a band of a response meets its background noise.
 
@@ -3188,12 +3564,16 @@ def _noise_crossing(
     (:attr:`phonometry.room._decay.BandDecay.later`), and meets its noise, or
     ends, there.
 
+    :param response: The response.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param analysis: The analysis of the band (:func:`_analysed`).
     :return: That sample, and the later sound the band is shown to hold.
     """
-    if response.ends_in_arrivals:
+    if analysis is None:
         stop = response.stop(bank, index)
         return (response.x.size if stop is None else stop), None
-    analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if (
         integration.whole
@@ -3208,7 +3588,7 @@ def _noise_crossing(
 
 def _correlation_end(
     ears: tuple[_Response, _Response],
-    fs: float,
+    analyses: tuple[_decay.BandDecay | None, _decay.BandDecay | None],
     bank: BandBank | None,
     index: int,
     window: tuple[int, int],
@@ -3226,7 +3606,7 @@ def _correlation_end(
     closed it before it opened.
 
     :param ears: The left-ear and right-ear responses.
-    :param fs: Sample rate in Hz.
+    :param analyses: The analysis of the band in each (:func:`_analysed`).
     :param bank: The bands of the analysis, or ``None`` for the broadband
         response.
     :param index: Which band.
@@ -3240,12 +3620,44 @@ def _correlation_end(
     if closed:
         recorded = not _unrecorded(ears, bank, index, last)
         return (last if recorded else first), recorded, {}
-    left, right = (_noise_crossing(ear, fs, bank, index) for ear in ears)
+    left, right = (
+        _noise_crossing(ear, bank, index, analysis)
+        for ear, analysis in zip(ears, analyses, strict=True)
+    )
     closes = min(last, left[0], right[0])
     shut = first >= closes and _unrecorded(ears, bank, index, closes + 1)
     heard = {"left": left[1], "right": right[1]}
     later = {name: sound for name, sound in heard.items() if sound is not None}
     return closes, not shut, later
+
+
+def _ear_windows(
+    ears: tuple[_Response, _Response],
+    analyses: tuple[_decay.BandDecay | None, _decay.BandDecay | None],
+    bank: BandBank | None,
+    index: int,
+    fs: float,
+    window: tuple[float, float | None],
+) -> list[_CutWindow]:
+    """The window an interaural correlation is read from, in each ear.
+
+    An open one is asked its start alone: where it closes the band has met its
+    noise, or the record ends.
+
+    :param ears: The left-ear and right-ear responses.
+    :param analyses: The analysis of the band in each (:func:`_analysed`).
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param fs: Sample rate in Hz.
+    :param window: The window, in seconds from the direct sound.
+    """
+    limits = [limit for limit in window if limit is not None]
+    cuts = _band_cuts(ears, bank, index, analyses)
+    return [
+        _CutWindow.between(ear, name, of_ear, fs, *limits)
+        for ear, name, of_ear in zip(ears, ("left", "right"), cuts, strict=True)
+    ]
 
 
 def _correlation_curve(
@@ -3388,6 +3800,58 @@ def _support(energy: float, direct: float, noise: float) -> float:
     return _level(energy, direct)
 
 
+#: The two stage supports, as the warning of a withheld one names them.
+_EARLY_SUPPORT = "the early support"
+_LATE_SUPPORT = "the late support"
+
+
+def _support_windows(
+    response: _Response, fs: float
+) -> tuple[NDArray[np.float64], list[float]]:
+    """The windows of the direct sound and of the two supports, one a row.
+
+    On one time axis, from where the direct one opens: 1 ms before the direct
+    sound, so that it falls inside whole.
+
+    :param response: The response.
+    :param fs: Sample rate in Hz.
+    :return: The windows, and how long each is, in seconds.
+    """
+    opens = response.onset.start
+    bounds = [(opens, response.sample(STAGE_DIRECT_WINDOW_S[1], fs))]
+    bounds += [
+        (response.sample(start, fs), response.sample(stop, fs))
+        for start, stop in (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S)
+    ]
+    windows = np.zeros((len(bounds), bounds[-1][1] - opens), dtype=np.float64)
+    for row, (first, last) in enumerate(bounds):
+        windows[row, first - opens : last - opens] = response.centred[first:last]
+    return windows, [(last - first) / fs for first, last in bounds]
+
+
+def _support_cuts(
+    response: _Response, cuts: WindowCuts | None, fs: float
+) -> dict[str, list[_CutWindow]]:
+    """The windows each stage support of a band is read from.
+
+    Each is read from its own window and from that of the direct sound, whose
+    energy it is referred to.
+
+    :param response: The response.
+    :param cuts: The cuts of the band (:func:`_band_cuts`).
+    :param fs: Sample rate in Hz.
+    """
+    direct, early, late = (
+        _CutWindow.between(response, "ir", cuts, fs, *limits)
+        for limits in (
+            STAGE_DIRECT_WINDOW_S,
+            EARLY_SUPPORT_WINDOW_S,
+            LATE_SUPPORT_WINDOW_S,
+        )
+    )
+    return {_EARLY_SUPPORT: [direct, early], _LATE_SUPPORT: [direct, late]}
+
+
 def stage_support(
     ir: Signal | NumericArrayLike,
     fs: float | None = None,
@@ -3436,6 +3900,15 @@ def stage_support(
     filter gives back is integrated. The direct window opens 1 ms before the
     direct sound, so that it falls inside whole.
 
+    Each cut puts a step into every band, and in a band that holds little
+    beside the rest of the response it is most of what the filter delivers. A
+    support is NaN where the cuts of its own window or of the direct one
+    deliver more than half of what the band holds of the response, as
+    :func:`phonometry.room.room_parameters` withholds its readings. Under that
+    level it is given and can be decibels off: a response of T = 1.8 s
+    low-passed at 1 kHz reads an early support of 4.4 dB in the 2 kHz octave,
+    8.5 dB before the filter.
+
     **The noise of each window is taken out**, as it is out of the early
     window of the clarity: where a band meets its background noise inside
     the record, the noise power of that band times the length of the window
@@ -3478,7 +3951,10 @@ def stage_support(
         (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs
         past the lag up to which the recording the response was deconvolved
         from holds what its reference played in a band, which leaves that
-        support unread (NaN) there (ISO 18233:2006, B.2).
+        support unread (NaN) there (ISO 18233:2006, B.2); when a support of a
+        band is withheld (NaN) because the cuts of its windows deliver more than
+        half of what the band holds of the response (A.3.4), said of the lowest
+        such band.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -3489,39 +3965,23 @@ def stage_support(
         # The first window the record cannot hold is the one the refusal names.
         _refuse_short(response, fs, EARLY_SUPPORT_WINDOW_S[1])
         _refuse_short(response, fs, LATE_SUPPORT_WINDOW_S[1])
-        # The three windows on one time axis, from where the direct one
-        # opens: 1 ms before the direct sound, so that it falls inside whole.
-        opens = response.onset.start
-        closes = response.sample(LATE_SUPPORT_WINDOW_S[1], fs)
-        windows = np.zeros((3, closes - opens), dtype=np.float64)
-        direct_stop = response.sample(STAGE_DIRECT_WINDOW_S[1], fs)
-        windows[0, : direct_stop - opens] = response.centred[opens:direct_stop]
-        for row, (start, stop) in enumerate(
-            (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S), start=1
-        ):
-            first, last = response.sample(start, fs), response.sample(stop, fs)
-            windows[row, first - opens : last - opens] = response.centred[first:last]
-
-        spans = [
-            (direct_stop - opens) / fs,
-            *(
-                (response.sample(stop, fs) - response.sample(start, fs)) / fs
-                for start, stop in (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S)
-            ),
-        ]
+        windows, spans = _support_windows(response, fs)
         early = np.empty(_n_bands(bank), dtype=np.float64)
         late = np.empty(_n_bands(bank), dtype=np.float64)
         unread: dict[float, list[int]] = {
             LATE_SUPPORT_WINDOW_S[1]: [],
             EARLY_SUPPORT_WINDOW_S[1]: [],
         }
+        cut: list[_CutBand] = []
+        supports = {_EARLY_SUPPORT: early, _LATE_SUPPORT: late}
         for index in range(early.size):
             filtered = _filtered(windows, bank, index)
             direct = _energy(filtered[0], fs)
             if _decay.holds_no_energy(direct):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            noise = _noise_power(response, fs, bank, index)
+            analysis = _analysed(response, fs, bank, index)
+            noise = _noise_power(response, fs, analysis)
             energies = [
                 _energy(filtered[row], fs) - noise * spans[row] for row in range(3)
             ]
@@ -3535,10 +3995,15 @@ def stage_support(
                 if _unrecorded((response,), bank, index, response.sample(seconds, fs)):
                     support[index] = math.nan
                     unread[seconds].append(index)
+            (cuts,) = _band_cuts((response,), bank, index, (analysis,))
+            bounds = _support_cuts(response, cuts, fs)
+            for reading in _withheld(cut, index, bounds):
+                supports[reading][index] = math.nan
 
         _warn_onset(response, "ir")
         for seconds, bands in unread.items():
             _warn_unrecorded("'ir'", bank, bands, seconds)
+        _warn_window_cuts(bank, cut)
         _warn_edited_end(response, "ir")
         return StageSupportResult(
             frequencies=_frequencies(bank), early=early, late=late

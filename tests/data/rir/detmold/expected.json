@@ -2,6 +2,124 @@
  "file": "KH_C1S1R1_RevC1.wav",
  "workbook": "StageParameters.xlsx",
  "sheet": "KHoriginalR1",
+ "EDT (s)": {
+  "32": {
+   "value": 0.470461736122767,
+   "cell": "KHoriginalR1!B2"
+  },
+  "40": {
+   "value": 0.432941630482674,
+   "cell": "KHoriginalR1!B3"
+  },
+  "50": {
+   "value": 0.414358789722125,
+   "cell": "KHoriginalR1!B4"
+  },
+  "63": {
+   "value": 0.305927788217862,
+   "cell": "KHoriginalR1!B5"
+  },
+  "80": {
+   "value": 0.206391592820485,
+   "cell": "KHoriginalR1!B6"
+  },
+  "100": {
+   "value": 0.18447221070528,
+   "cell": "KHoriginalR1!B7"
+  },
+  "125": {
+   "value": 0.380065992474556,
+   "cell": "KHoriginalR1!B8"
+  },
+  "155": {
+   "value": 0.461990982294083,
+   "cell": "KHoriginalR1!B9"
+  },
+  "200": {
+   "value": 0.498419150710106,
+   "cell": "KHoriginalR1!B10"
+  },
+  "250": {
+   "value": 0.278509594500065,
+   "cell": "KHoriginalR1!B11"
+  },
+  "315": {
+   "value": 0.227702716986338,
+   "cell": "KHoriginalR1!B12"
+  },
+  "400": {
+   "value": 0.471988648176193,
+   "cell": "KHoriginalR1!B13"
+  },
+  "500": {
+   "value": 0.653787498672803,
+   "cell": "KHoriginalR1!B14"
+  },
+  "630": {
+   "value": 0.879596461852392,
+   "cell": "KHoriginalR1!B15"
+  },
+  "800": {
+   "value": 1.19123915831248,
+   "cell": "KHoriginalR1!B16"
+  },
+  "1000": {
+   "value": 1.55835251013438,
+   "cell": "KHoriginalR1!B17"
+  },
+  "1250": {
+   "value": 1.54432147741318,
+   "cell": "KHoriginalR1!B18"
+  },
+  "1600": {
+   "value": 1.61227130889893,
+   "cell": "KHoriginalR1!B19"
+  },
+  "2000": {
+   "value": 1.6639864842097,
+   "cell": "KHoriginalR1!B20"
+  },
+  "2500": {
+   "value": 1.44916431109111,
+   "cell": "KHoriginalR1!B21"
+  },
+  "3150": {
+   "value": 1.66365923484166,
+   "cell": "KHoriginalR1!B22"
+  },
+  "4000": {
+   "value": 1.60299821694692,
+   "cell": "KHoriginalR1!B23"
+  },
+  "5000": {
+   "value": 1.58136568466822,
+   "cell": "KHoriginalR1!B24"
+  },
+  "6350": {
+   "value": 1.48544029394786,
+   "cell": "KHoriginalR1!B25"
+  },
+  "8000": {
+   "value": 1.10596726338069,
+   "cell": "KHoriginalR1!B26"
+  },
+  "10000": {
+   "value": 0.934507479270299,
+   "cell": "KHoriginalR1!B27"
+  },
+  "12500": {
+   "value": 0.694134036699931,
+   "cell": "KHoriginalR1!B28"
+  },
+  "16000": {
+   "value": 0.542952597141266,
+   "cell": "KHoriginalR1!B29"
+  },
+  "20000": {
+   "value": 0.389730751514435,
+   "cell": "KHoriginalR1!B30"
+  }
+ },
  "T20 (s)": {
   "32": {
    "value": 2.1612655321757,

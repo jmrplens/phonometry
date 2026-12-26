@@ -4,8 +4,9 @@
 From DepositOnce (TU Berlin), BRAS version 3, handle 11303/7506.3, into
 ``tests/data-local/bras/``, checking each file against the SHA-256
 ``make_extract.py`` pins. The scene archives are large (CR1 371 MB, CR2
-587 MB, CR4 749 MB); only the twenty-two recordings used are kept from them,
-and the eight evaluation files from ``4_additional_data.zip`` (22.5 MB).
+587 MB, CR3 706 MB, CR4 749 MB); only the thirty-two recordings used are kept
+from them, and the twelve evaluation files from ``4_additional_data.zip``
+(22.5 MB).
 
     python -I tests/data/rir/bras/fetch.py [--verify] [--dest DIR]
 """
@@ -27,6 +28,7 @@ import rirdata
 
 _BITSTREAM = "https://depositonce.tu-berlin.de/bitstreams/{}/download"
 _RECORDINGS = make_extract.COLLECTION.recordings
+_TABLES = make_extract.COLLECTION.tables
 
 
 def _tail(path: str, parts: int) -> str:
@@ -57,6 +59,11 @@ DOWNLOADS = (
             if rec.file.startswith("CR2")
         },
     ),
+    # 1_scene_descriptions-CR3.zip, read by the local tests only
+    rirdata.Download(
+        _BITSTREAM.format("e7b13112-0306-4596-9d9f-c6db057b0552"),
+        {_tail(path, 3): path for path in _TABLES if path.endswith(".wav")},
+    ),
     # 1_scene_descriptions-CR4.zip
     rirdata.Download(
         _BITSTREAM.format("bad0610b-293c-47cb-9926-c30c32f9b4c8"),
@@ -69,7 +76,7 @@ DOWNLOADS = (
     # 4_additional_data.zip
     rirdata.Download(
         _BITSTREAM.format("5e27800e-78ef-47a8-855e-78ac5a5adff6"),
-        {_tail(path, 3): path for path in make_extract.COLLECTION.tables},
+        {_tail(path, 3): path for path in _TABLES if path.endswith(".txt")},
     ),
 )
 

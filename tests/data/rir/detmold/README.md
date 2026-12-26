@@ -71,10 +71,10 @@ window are the suite's choices, stated in the test. The sheet is that of a
 chain that filters with no phase and drops what the filter puts before
 t = 0: the suite rebuilds that chain, reads the five columns of the sheet
 with it, and holds the library's C80 and Ts to the same chain with that
-energy kept. The EDT of the sheet is set by the ring of that filter, and is
-not asked of the library. On
-the whole record the sweep's images cost the library bands, and the test
-pins which.
+energy kept. The EDT of the sheet is not asked of the library: filtered
+first and cut afterwards, it lies up to 18 just-noticeable differences from
+the same chain cut first. On the whole record the sweep's images cost the
+library bands, and the test pins which.
 
 The three microphones at one point are what the lateral energy fractions
 (omni with figure-of-eight) and the interaural cross-correlation (dummy

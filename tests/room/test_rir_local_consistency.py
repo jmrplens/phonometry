@@ -34,6 +34,9 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.xdist_group("rir-local")
 
 _TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor or the end of the record"
+_UNTAILED = (
+    "RoomAcousticsWarning: The # Hz band decays # dB before the end of the record"
+)
 _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
 _OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
@@ -89,7 +92,8 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_C4DM,
         (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
     ),
-    "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
+    # A third that decays under 15 dB with no noise met, read with no tail.
+    "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _UNTAILED)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "3D-MARCo Impulse Responses/07_Speaker_0deg_3m/0deg_021_2LCube_3_FC.wav": (

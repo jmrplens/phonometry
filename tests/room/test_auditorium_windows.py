@@ -1060,6 +1060,61 @@ class TestWhatABandEndsAt:
         levels, _ = told(cut_chapel(seed, 0.0), FS, self.LIMITS)
         np.testing.assert_allclose(levels, (43.898, 41.130), atol=1.0)
 
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "Known limit: a decay cut where it stands at the level of what the "
+            "record holds before it is read with the line of its direct sound and "
+            "its last tenth taken off as noise; nothing in the record says the "
+            "decay went on."
+        ),
+    )
+    @pytest.mark.parametrize("seed", range(4))
+    @pytest.mark.parametrize("before_s", [0.0, 0.5])
+    def test_a_decay_cut_at_the_level_of_its_background_keeps_its_clarity(
+        self, before_s: float, seed: int
+    ) -> None:
+        # The 1 kHz octave of the cut chapel holds C80 2.13 to 2.42 dB in its own
+        # samples (1.19 dB in the whole response) and reads 4.83 to 5.48 dB with
+        # nothing before its direct sound, 5.16 to 7.68 dB with 0.5 s of noise.
+        record = cut_chapel(seed, before_s)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+            result = room.room_parameters(
+                record, FS, limits=(990.0, 1010.0), fraction=1
+            )
+        # The two windows are cut before the filter, 1 ms ahead of the arrival.
+        bank = BandBank(FS, (990.0, 1010.0), 1)
+        direct = round(before_s * FS) + CHAPEL_DIRECT
+        limit, pad = direct + round(0.080 * FS), bank.pad(0)
+        early, late = (
+            float(np.sum(bank.filter(0, part, lead=pad, trail=pad) ** 2))
+            for part in (record[direct - 48 : limit], record[limit:])
+        )
+        own = 10.0 * math.log10(early / late)
+        assert own == pytest.approx(2.27, abs=0.2)
+        np.testing.assert_allclose(result.c80, [own], atol=1.0)
+
+    @pytest.mark.parametrize("before_s", [0.0, 0.5])
+    def test_the_strength_of_a_cut_decay_names_the_lowest_band_cut_short(
+        self, before_s: float
+    ) -> None:
+        # The exposure level of the same record says nothing of its range: it
+        # reads whatever it is given, a free-field reference too.
+        record, limits = cut_chapel(0, before_s), (125.0, 4000.0)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            room.sound_strength(
+                record, fs=FS, reference_level=np.zeros(6), limits=limits
+            )
+        short = [
+            text for text in map(str, (w.message for w in caught)) if "30 dB" in text
+        ]
+        assert len(short) == 1
+        assert short[0].endswith(": the 125 Hz band, the lowest of 6 such bands.")
+        _, advisories = told(record, FS, limits)
+        assert not [text for text in advisories if "30 dB" in text]
+
     def test_a_band_of_stationary_noise_under_a_later_sound_is_still_buried(
         self,
     ) -> None:

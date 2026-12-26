@@ -97,7 +97,11 @@ integrated whole, so nothing moves for one.
 One thing still needs saying out loud, and `sound_strength` says it with an
 `AuditoriumWarning`: a room response that decays less than 30 dB before it
 meets its noise floor or the record ends, short of the point A.2.1 asks the
-integral to reach. A reference cut close after its arrival is not a problem
+integral to reach. The warning names the lowest such band and says how many
+there are. `sound_pressure_exposure_level` does not give it, since it reads a
+free-field response too: a chapel cut 0.51 s after its direct sound reads
+$L_{pE}$ 1.2 dB to 4.5 dB low in the octaves from 125 Hz to 1 kHz with no word
+of it. A reference cut close after its arrival is not a problem
 of its own: every record is filtered with silence after it, so the band
 filter rings down inside the integral whatever the length of the file. A
 free-field window that ends 5 ms after the arrival of a click gives the same

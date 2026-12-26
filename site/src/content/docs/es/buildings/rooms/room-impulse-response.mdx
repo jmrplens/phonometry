@@ -187,7 +187,12 @@ así que nada de lo que se lee en bandas de octava o de tercio de octava dentro
 del barrido cambia. Un caso conserva la división simple: un barrido demasiado
 corto para caer por debajo de su comienzo (alrededor de 1 s desde 20 Hz) no
 tiene borde inferior, así que el ruido por debajo de su comienzo sigue
-realzado en la cola de banda ancha. Antes de leer la respuesta en banda ancha de
+realzado en la cola de banda ancha. Con un ruido que crece hacia las
+frecuencias bajas esa cola puede leerse como un decaimiento: tras un barrido de
+1 s en una sala de $T$ = 1 s, con un ruido que cae como $1/f^2$ 20 dB por
+debajo, el T20 de banda ancha salió de 3,58 s, marcado como válido. Las octavas
+desde 63 Hz salen bien en esa misma toma, y también `method="farina"`, 1,00 s en
+banda ancha. Antes de leer la respuesta en banda ancha de
 un barrido así (su comienzo, su suelo de ruido, su cola), fíltrala a la banda
 que barriste o usa `method="farina"`.
 

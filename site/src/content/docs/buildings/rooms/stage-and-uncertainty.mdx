@@ -134,7 +134,10 @@ under the direct sound it raised $ST_\mathrm{Late}$ by 0.9 dB to 1.1 dB from
 power is taken out of the three windows, as it is out of C80, and the same
 records read within 0.02 dB in the mean of 12 and within 0.8 dB one by one.
 So is it in a band with no decay line whose record shows it lies in its
-noise, as `room_parameters` reads it.
+noise, as `room_parameters` reads it. A sound that is not part of the response
+and is held between 0.1 s and 1 s after the direct sound is counted as late
+support, and nothing is said of it: with a low-frequency sound after a decay of
+0.4 s, $ST_\mathrm{Late}$ read −4.1 dB in the 250 Hz octave for −20.6 dB.
 At 250 Hz only 4 of those 12 records let the noise be seen, and their mean
 stays 0.6 dB high. An `AuditoriumWarning` says when the start of the direct
 sound, from which the three windows are counted, could not be told from the

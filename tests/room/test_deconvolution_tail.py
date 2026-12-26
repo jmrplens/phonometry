@@ -36,6 +36,7 @@ import soundfile as sf
 from scipy import signal
 
 from phonometry import room
+from phonometry.room import _decay
 
 FS = 48000
 
@@ -291,9 +292,10 @@ def test_a_long_sweep_with_noise_20_db_under_reads_its_125_hz_octave() -> None:
     """A 15 s sweep, a room of 1 s, 2 s of recording after it, noise 20 dB under.
 
     The 125 Hz octave reads T20 and T30 valid within 1.5 % of the room's,
-    truncated 57 dB under its maximum at its stop; the bare array, read on
-    past where the recording holds the sweep in the band, reads a T30 21 %
-    long and valid.
+    truncated 57 dB under its maximum at its stop. So does the bare array,
+    which carries no stop: past where the recording holds the sweep, the
+    noise of each band falls at once, and the band is read to there. Read to
+    the end of the array it gave a T30 21 % long at 125 Hz and of 36 s at 250 Hz.
     """
     limits = (125.0, 250.0)
     response = _room(1.0, 1, length=4.0)
@@ -308,7 +310,8 @@ def test_a_long_sweep_with_noise_20_db_under_reads_its_125_hz_octave() -> None:
     assert read.t30[0] == pytest.approx(clean.t30[0], rel=0.015)
     assert read.truncation_level[0] == pytest.approx(-57.4, abs=0.1)
     assert bool(array.t30_valid[0])
-    assert array.t30[0] / clean.t30[0] - 1.0 == pytest.approx(0.213, abs=0.005)
+    assert array.t30[0] == pytest.approx(clean.t30[0], rel=0.015)
+    assert array.t30[1] == pytest.approx(clean.t30[1], rel=0.02)
 
 
 @pytest.mark.parametrize("silence_s", [0.0, 0.02, 0.05, 0.1, 0.3])
@@ -962,26 +965,110 @@ def test_the_silence_after_the_last_arrival_is_recorded_up_to_the_stop(
 # --------------------------------------------------------------------------
 # What the result does not read, and what a bare array reads
 # --------------------------------------------------------------------------
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit of a bare array: np.asarray(result), result.ir, a slice "
-        "or a file carry the samples alone and are read whole. A room of 1 s, "
-        "a 6 s sweep, 1.6 s of recording after it, noise 30 dB under: past "
-        "the lag N - M + 1 each band of the response holds less and less of "
-        "the sweep, and the 4 kHz octave reads T30 2.739 s, valid, for 1.002 s "
-        "(8 kHz 3.437 s for 0.998 s). Hand the result itself (ISO 18233:2006, "
-        "B.2 and B.5)."
-    ),
-)
-def test_a_bare_array_reads_the_tail_of_its_deconvolution_as_a_decay() -> None:
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_bare_array_is_read_to_where_the_level_of_each_band_falls(
+    decay_filtering: str,
+) -> None:
+    """The noise of each band falls at once where the recording stops holding it.
+
+    ``np.asarray(result)``, ``result.ir``, a slice or a file carry the samples
+    alone. A room of 1 s, a 6 s sweep, 1.6 s of recording after it, noise 30 dB
+    under: past the lag N - M + 1 each band of the response holds less and less
+    of the sweep, "a decaying noise tail that is increasingly low-pass filtered
+    towards its end" (ISO 18233:2006, B.5). Read to the end of the array, the
+    octaves gave T30 up to 3.4 s, all seven valid.
+    """
     limits = (125.0, 8000.0)
     response = _room(1.0, 1, length=1.6)
     sweep = _sweep(6.0)
     result = room.impulse_response(_take(response, sweep, 1.6, 30.0, 1), sweep, FS)
+    options = {"decay_filtering": decay_filtering}
+    read = _read(np.asarray(result), limits, **options)[0]
+    clean = _read(response, limits, **options)[0]
+    assert np.all(read.t30_valid)
+    assert np.all(_deviation(read.t30, clean.t30) <= 0.02)
+    assert np.all(_deviation(read.t20, clean.t20) <= 0.02)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit of a bare array: np.asarray(result), result.ir, a slice "
+        "or a file carry the samples alone. A room of 1 s, a 30 s sweep, 2 s "
+        "of recording after it, noise 30 dB under: the end of the response "
+        "is taken for a later sound, so that no band is asked where its "
+        "background falls, and T30 reads up to 59 % long, flagged valid. Hand the result itself (ISO 18233:2006, B.2 "
+        "and B.5)."
+    ),
+)
+def test_a_bare_array_taken_to_sound_again_reads_its_tail_as_a_decay() -> None:
+    limits = (125.0, 8000.0)
+    response = _room(1.0, 1, length=1.6)
+    sweep = _sweep(30.0)
+    result = room.impulse_response(_take(response, sweep, 2.0, 30.0, 1), sweep, FS)
     read = _read(np.asarray(result), limits)[0]
     clean = _read(response, limits)[0]
     assert np.all(_deviation(read.t30, clean.t30)[read.t30_valid] <= 0.05)
+
+
+@pytest.mark.parametrize(
+    ("snr_db", "flagged"), [(0.0, 0), pytest.param(10.0, 9, id="10 dB")]
+)
+def test_the_thirds_of_a_bare_array_with_loud_noise_read_no_decay_of_its_tail(
+    snr_db: float, flagged: int
+) -> None:
+    """A level 15 dB to 35 dB under the peak that scatters as noise is a background.
+
+    A 12 s sweep, a room of 1 s, 2 s of recording after it, with noise as loud
+    as the sweep and 10 dB under it. Read to the end of the array, the 13
+    one-third octaves gave T20 of 21 s to 48 s and of 24 s to 51 s. Under the
+    louder one no T20, T30 or EDT is read, and C80 lies within 0.35 dB of the
+    room's; under the other, nine T20 are, within 5.1 % of it.
+    """
+    limits = (250.0, 4000.0)
+    response = _room(1.0, 1, length=1.6)
+    sweep = _sweep(12.0)
+    result = room.impulse_response(_take(response, sweep, 2.0, snr_db, 1), sweep, FS)
+    read = _read(np.asarray(result), limits, fraction=3)[0]
+    clean = _read(response, limits, fraction=3)[0]
+    assert read.t20.size == 13
+    assert np.isnan(read.t30).all()
+    assert np.count_nonzero(read.t20_valid) == flagged
+    np.testing.assert_allclose(read.c80, clean.c80, atol=0.35)
+    valid = np.asarray(read.t20_valid)
+    assert np.all(_deviation(read.t20, clean.t20)[valid] <= 0.051)
+    if not flagged:
+        assert np.isnan(read.t20).all()
+        assert not np.any(read.edt_valid)
+
+
+def test_a_noise_that_drops_while_the_recording_runs_is_not_read_as_a_decay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The result itself, of a take whose noise falls 20 dB 1.5 s after the sweep.
+
+    The recording holds the sweep in every band to well past there, so that
+    its stop does not leave the fall out. Read on the noise after it, the
+    octaves from 250 Hz to 4 kHz gave T30 of 7.0 s to 8.6 s, and T20 of 5.1 s
+    and 7.2 s in the upper two, for a room of 0.6 s.
+    """
+    limits = (250.0, 4000.0)
+    response = _room(0.6, 1)
+    sweep = _sweep(2.0)
+    quiet = _take(response, sweep, 6.0, None, 1)
+    noise = _take(response, sweep, 6.0, 20.0, 1) - quiet
+    noise[round(3.5 * FS) :] *= 0.1
+    result = room.impulse_response(quiet + noise, sweep, FS)
+    read = _read(result, limits)[0]
+    clean = _read(response, limits)[0]
+    assert np.all(read.t20_valid)
+    assert np.all(_deviation(read.t20, clean.t20) <= 0.02)
+    assert np.isnan(read.t30[1:]).all()
+    np.testing.assert_allclose(read.ts, clean.ts, atol=5e-4)
+    # A band read to where its background fell ends in it, whatever the
+    # record holds before the direct sound.
+    monkeypatch.setattr(_decay, "_over_its_background", lambda *_: True)
+    np.testing.assert_array_equal(_read(result, limits)[0].ts, read.ts)
 
 
 @pytest.mark.parametrize(
@@ -1480,9 +1567,10 @@ def test_the_thirds_of_a_take_with_noise_20_db_under_read_the_room() -> None:
     the sweep in it, 6.79 s after its direct sound, and its T30, 0.935 s for
     0.939 s, is valid: its decay curve starts 55.3 dB over its noise, of the
     54.7 dB a band 11.5 Hz wide is asked for there, where its peak stands
-    only 53.3 dB over it. The bare array, read 0.76 s further into the tail,
-    reads 0.939 s, valid too; it reads 21 T30 of the 24 thirds, valid, over
-    5 % from the room's, up to 15.6 s.
+    only 53.3 dB over it. The bare array reads 0.939 s there, valid too. Read
+    to its end it gave 21 T30 of the 24 thirds over 5 % from the room's, up to
+    15.6 s; read to where the noise of each band falls, it gives one, 6 % off,
+    and none from 1.6 kHz up, where the noise stands too near.
     """
     limits = (50.0, 10000.0)
     response = _room(1.0, 1, length=4.0)

@@ -143,7 +143,7 @@ broadband response (A.3.4).
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D), e.g. from [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) (ISO 18233). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: the curve is normalised to 0 dB at its start, so a factor on the record moves neither the levels nor the decay times read off them. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read whole: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
+| `ir` | Measured impulse response (1D), e.g. from [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) (ISO 18233). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: the curve is normalised to 0 dB at its start, so a factor on the record moves neither the levels nor the decay times read off them. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read as any measured response, on into the tail of the deconvolution where no band shows its noise fall at once: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `band` | Optional band centre frequency in Hz. When given, the curve is that of the matching IEC 61260 fractional-octave band; when None the broadband response is integrated directly. |
 | `fraction` | Bandwidth fraction of the band filter (1 = octave, 3 = one-third octave). Only used when `band` is not None. |
@@ -241,7 +241,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read whole: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
+| `ir` | Measured impulse response (1D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read as any measured response, on into the tail of the deconvolution where no band shows its noise fall at once: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default octave bands 125 Hz to 4 kHz. `None` analyses the broadband response as a single band (`frequencies` is then `None`). |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |
@@ -772,15 +772,34 @@ earlier, or a slower part that holds less than that, keeps the line of
 the first slope: a decay of T = 1 s and, from 25 dB down, of T = 4 s over
 steady noise, recorded for 2 s after its direct sound, reads T30 1.64 s,
 flagged valid, where recorded for 3 s it reads 1.90 s and without the
-noise 1.94 s. A background that stands and steps down while the record
-runs is told from a slower part, and keeps the line of the decay, where
-the record shows a fall of more than 5 dB with the band resting on the
-background long enough before it. One that falls steadily, or steps down
-where the record does not show it so, is not: over a noise 6 dB louder that dies down
-before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
-1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
-for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.
-A louder or a longer fade reads longer still.
+noise 1.94 s.
+
+A background that stands after the decay of a band and then falls at once
+while the record runs, as when a machine stops, is not the level the
+last tenth of the record holds: each filtered band is read to where it
+falls, and the level it held is its background (5.3.3), which the
+validity flags count from as well. A fall is read where the band shows a
+level of at least four cells, of up to 64 from where the line of its
+decay stands 10 dB over the noise the record ends in, that falls by 5 dB;
+or, of up to 64 from its maximum on, a steady level of eight that falls
+by 10 dB, with the decay 10 dB or more under it at the fall, 35 dB or more
+under that maximum, or 15 dB and scattered no more than noise. That
+reaches the noise of a one-third octave of a response deconvolved linearly
+from a sweep and given as an array (ISO 18233:2006, B.5). In a record that
+sounds again, a band read as the record cut before the later sound is
+read to a fall before that cut in the same way.
+
+The broadband response is not read so, nor is any other band of a record
+that sounds again or one that stops over its background, nor a
+background that falls steadily in decibels, in two steps, by less than
+5 dB or inside the last tenth. One that fades slowly beside the cells may
+not be shown to fall: 10 dB lost over 0.4 s of a record of 4 s are read
+as a fall in the five octaves from 250 Hz to 4 kHz, and over 0.6 s in two
+of them. Read to the end of the record, over a noise 6 dB louder that
+dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
+reads T30 1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder
+that fades for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s
+for 0.49 s. A louder or a longer fade reads longer still.
 
 A band of a record that holds one decay and falls less than 15 dB
 before its noise or the end of the record has C50, C80, D50 and Ts read
@@ -1019,7 +1038,7 @@ function holds them to the same one, with a warning.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every parameter here is a decay time, a ratio of energies or a centre time, and none of them moves with a factor on the record. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read whole: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
+| `ir` | Measured impulse response (1D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every parameter here is a decay time, a ratio of energies or a centre time, and none of them moves with a factor on the record. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, as [`phonometry.room.impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) returns it, is read band by band only as far as its recording holds what the reference played in that band, and its broadband response only as far as the recording runs after the reference (ISO 18233:2006, B.2 and B.5); hand the result itself. An array, a slice or a file is read as any measured response, on into the tail of the deconvolution where no band shows its noise fall at once: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). Use `(100.0, 5000.0)` with `fraction=3` for the one-third-octave engineering/precision range. `None` analyses the broadband response as a single band (`frequencies` is then `None`). |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |

@@ -487,9 +487,13 @@ ventana de 80 ms de `early_lateral_energy_fraction`, lee NaN en ella con un
 abre más allá: el nivel sonoro lateral tardío, o la
 `interaural_cross_correlation` tardía, de una banda que la grabación deja de
 contener antes de los 80 ms que siguen al sonido directo es desconocido, no
-vacío. `np.asarray(ir)`, `ir.ir`, un corte o
-un fichero llevan solo las muestras y se leen enteros, como cualquier
-respuesta medida.
+vacío. `np.asarray(ir)`, `ir.ir`, un corte o un fichero llevan solo las
+muestras y se leen como cualquier respuesta medida: una banda filtrada que
+mantiene su ruido tras el decaimiento se lee hasta donde ese ruido baja de
+golpe, lo que deja fuera casi toda la cola, y la respuesta de banda ancha y una
+banda cuyo ruido se va apagando despacio se leen también sobre la cola. Donde el
+final de la cola se toma por un sonido posterior, una banda en la que se ve se
+lee como el registro cortado antes de él, y las demás también sobre la cola.
 
 ```python
 fs = 48000
@@ -509,8 +513,9 @@ print(np.round(read.t30, 2), bool(read.t30_valid.all()))   # [1.01 1.01 0.99 1.0
 print(np.round(bare.t30, 2), bool(bare.t30_valid.all()))   # [1.02 1.04 1.05 1.1  1.32 2.9  3.8 ] True
 ```
 
-El array a secas lee el T30 de 8 kHz en 3,8 s para una sala de 1 s, marcado
-como válido, de la cola de la deconvolución. Pasa a las funciones de sala el
+El final de este array a secas se toma por un sonido posterior, con un
+`RoomAcousticsWarning`, y su T30 de 8 kHz se lee de la cola de la
+deconvolución: 3,8 s para una sala de 1 s, marcado como válido. Pasa a las funciones de sala el
 propio resultado, y graba tras el barrido lo bastante para que el decaimiento
 llegue a su fondo en cada banda que leas, sobre todo en las más altas, que se
 reproducen al final. La respuesta de banda ancha se lee solo hasta donde la

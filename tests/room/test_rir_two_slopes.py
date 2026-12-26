@@ -14,9 +14,10 @@ Over the 2346 measured records of the catalogue, in octaves from 63 Hz to
 8 kHz and broadband, and over 429 of them in one-third octaves from 50 Hz to
 10 kHz, 28 values flagged valid are read no more, or come without their
 flag, and :data:`LOST` holds every one of them. The other tests hold what is
-not a slower part: the background of the Ely Lady Chapel, which stands and
-steps down while the record runs, and that of St Paul's Hall in its 63 Hz
-octave, which falls for seconds and is read as one. The records are read from
+not a slower part: a background that stands and steps down while the record
+runs, as that of the Ely Lady Chapel does, to which the band is read, and that
+of St Paul's Hall in its 63 Hz octave, which falls for seconds and is read as
+one. The records are read from
 the full sets the folders of ``tests/data/rir`` pin and download, and the
 tests skip without them.
 """
@@ -82,6 +83,10 @@ _RECORDS: dict[str, tuple[oracle_data.LocalDataset, str]] = {
     "Ely R05": (
         oracle_data.RIR_ELY,
         "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R05_Bformat.wav",
+    ),
+    "St Nicholas R19": (
+        oracle_data.RIR_STNICHOLAS,
+        "Nikolauskapelle_Source1_BRIR/S1-Do_R19.wav",
     ),
     "St Paul's Hall +15 deg rear": (
         oracle_data.RIR_3D_MARCO,
@@ -305,38 +310,41 @@ def _on_the_first_line(
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
 @pytest.mark.parametrize(
-    ("record", "t30", "drawn"), [("Ely R02", 2.827, None), ("Ely R05", 1.774, 2.051)]
+    ("record", "band_hz", "t20", "t30"),
+    [
+        ("Ely R02", 8000, 1.630, None),
+        ("Ely R05", 8000, 1.643, 1.638),
+        ("St Nicholas R19", 630, 4.526, 4.496),
+    ],
 )
-def test_a_background_that_steps_down_is_not_read_as_a_slower_part(
-    record: str, t30: float, drawn: float | None, decay_filtering: DecayFiltering
+def test_a_band_is_read_to_where_the_background_it_met_steps_down(
+    record: str,
+    band_hz: int,
+    t20: float,
+    t30: float | None,
+    decay_filtering: DecayFiltering,
 ) -> None:
-    """The 8 kHz one-third octave of the Ely Lady Chapel keeps the line of its decay.
+    """The background a decay met, and not the lower one the record ends in.
 
-    The band meets a background that stands from 1.8 s or 2.2 s on, and the
-    background falls by 7 dB or 10 dB at once 2.5 s after the direct sound. A
-    line drawn through that level to the noise past the step read T30 2.051 s
-    at the fifth position, where the record cut before the step reads
-    1.638 s, and withheld that of the second. With the line of the decay both
-    read what they read before a second line was drawn.
-
-    Declared: over the step they read long, 8 % at the fifth position and
-    2.827 s, flagged valid, at the second. The noise is read from the last
-    tenth, 5.3.3 takes it as steady, and the decay above the louder one is
-    integrated with that louder noise in it.
+    The 8 kHz one-third octave of the Ely Lady Chapel meets a background that
+    stands from 1.8 s or 2.2 s on and falls at once 2.5 s after the direct
+    sound. Read over that fall, on the noise of the last tenth, the second
+    position gave T30 2.827 s and the fifth 1.774 s, flagged valid, the record
+    cut before the fall 1.638 s. The decay of the second starts less than
+    45 dB over the background it met, and its T30 is not read. The 630 Hz
+    band of St. Nicholas gave 4.855 s, where its authors print 4.525 s.
     """
     result = _analysed(record, "third", decay_filtering)
-    band = _band(result, 8000)
-    assert bool(result.t30_valid[band])
-    np.testing.assert_allclose(result.t30[band], t30, rtol=2e-3)
-    first = _on_the_first_line(record, "third", decay_filtering)
-    np.testing.assert_allclose(result.t30[band], first.t30[band], rtol=1e-9)
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(_decay, "_stops_as_a_level", lambda *_: False)
-        through = _analysed.__wrapped__(record, "third", decay_filtering)
-    if drawn is None:
-        assert np.isnan(through.t30[band])
+    band = _band(result, band_hz)
+    np.testing.assert_allclose(result.t20[band], t20, rtol=4e-3)
+    assert bool(result.t20_valid[band])
+    if t30 is None:
+        assert np.isnan(result.t30[band])
+        assert result.decay_range is not None
+        assert 35.0 < result.decay_range[band] < 45.0
     else:
-        np.testing.assert_allclose(through.t30[band], drawn, rtol=2e-3)
+        np.testing.assert_allclose(result.t30[band], t30, rtol=2e-3)
+        assert bool(result.t30_valid[band])
 
 
 @pytest.mark.parametrize(

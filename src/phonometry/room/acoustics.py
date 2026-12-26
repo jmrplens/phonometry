@@ -527,8 +527,16 @@ class RoomAcousticsResult(OwnsArrays):
     its record without being seen to meet its noise. The record then shows
     only that the noise is no higher than the mean of its last tenth, the
     decay there included: the two ranges are taken over the C of that level,
-    and the range of the band is at least the one given, to within what the
-    mean of so short a stretch scatters.
+    and the range of the band is at least the one given where the record ends
+    within the decay. Where it ends past the point at which the band meets its
+    noise, that mean is an estimate of the noise from 2 B tau independent
+    values (tau the length of the tenth), and the band is read this way only
+    where the estimate came out low, so that the range given can stand over the
+    one a longer record shows: on decays of 0.5 s to 4 s, by more than 3 dB in
+    fewer than 1 of 100 such bands where the record ends with the decay line
+    5 dB under the noise, in 2 to 5 of 100 with it 10 dB under and in 6 to 30
+    of 100 with it 15 dB under, where few bands are still read this way, and in
+    1 of 12 905 with 32 values or more.
     The two ranges are NaN in a band with no tail (no decay line could be
     fitted, or the response is integrated whole) and in every band of a
     response that holds no single decay (:func:`room_parameters`), where the
@@ -543,31 +551,15 @@ class RoomAcousticsResult(OwnsArrays):
     for T30 (5.3.2), and in a narrow band or a short decay 10 lg(P/(B T)) dB
     more, B T the product of ``bandwidth`` and the decay time: P is 250 for
     T20 and 100 for T30, from which product up nothing is added, and EDT asks
-    for more under a product of 38. Those products were measured on this
-    analysis and are not the standard's
-    (:meth:`t20_valid`). A band whose range is NaN, and a
-    result built without the ranges, is judged on ``dynamic_range`` instead,
-    from 35 dB (EDT), 46 dB (T20) and 54 dB (T30). The range bounds what
-    noise and the end of the record leave in a straight decay; it says
-    nothing of a decay that is not straight, as one a strong direct sound
-    bends, which ``nonlinearity_t20``, ``nonlinearity_t30`` and ``curvature``
-    show. A reverberation time is specified from a curve that follows
-    approximately a straight line (ISO 3382-1:2009, Clause 6;
-    ISO 3382-2:2008, Clause 6), and T20 or T30 is not valid where its line
-    leaves more than 300 permille. That level is this library's, measured, and
-    not the standard's, whose Annex B calls more than 10 permille suspicious: a
-    second decay up to 15 times longer than the first stays under it, and above
-    it lie a background read as a second decay and the knee of a direct sound
-    20 dB or more over the reverberation. The value is kept as it was fitted.
-    The band resolves the decay with
-    ``bandwidth`` times the decay time above 4 for the
-    time-reversed analysis and above 16 for the forward one
-    (ISO 3382-2:2008, 7.3 and its NOTE). For the early decay time the product
-    is taken with six times ``early_decay_span``, the decay time of a
-    straight decay that falls its first 10 dB in that span, and must exceed
-    16: that is this library's reading, the clause states its limit for a
-    reverberation time. A result built without ``bandwidth`` or
-    ``early_decay_span`` is judged on the range alone.
+    for more under a product of 38. The 35 dB of EDT are those of the curve it
+    is read from: 95 of 100 values of its fit hold within 5 % from about 30 dB
+    where the product of bandwidth and EDT is 120 or more, and not before
+    32 dB, or the level asked under a product of 38, where it is less
+    (:meth:`edt_valid`). The products P and 38 were measured on this analysis
+    and are not the standard's (:meth:`t20_valid`). A band whose range is NaN,
+    and a result built without the ranges, is judged on
+    ``dynamic_range`` instead, from 35 dB (EDT), 46 dB (T20) and 54 dB (T30). The range bounds what noise and the end of the record leave in a straight decay; it says nothing of a decay that is not straight, as one a strong direct sound bends, which ``nonlinearity_t20``, ``nonlinearity_t30`` and ``curvature`` show. A reverberation time is specified from a curve that follows approximately a straight line (ISO 3382-1:2009, Clause 6; ISO 3382-2:2008, Clause 6), and T20 or T30 is not valid where its line leaves more than 300 permille. That level is this library's, measured, and not the standard's, whose Annex B calls more than 10 permille suspicious: a second decay up to 15 times longer than the first stays under it, and above it lie a background read as a second decay and the knee of a direct sound 20 dB or more over the reverberation. The value is kept as it was fitted. The band resolves the decay with ``bandwidth`` times the decay time above 4 for the time-reversed analysis and above 16 for the forward one (ISO 3382-2:2008, 7.3 and its NOTE). For the early decay time the product is taken with six times ``early_decay_span``, the decay time of a straight decay that falls its first 10 dB in that span, and must exceed 16: that is this library's reading, the clause states its limit for a reverberation time. A result built without ``bandwidth`` or ``early_decay_span``
+    is judged on the range alone.
 
     ``curvature`` is C = 100*(T30/T20 - 1) in percent (ISO 3382-2:2008, B.3);
     values above 10 % indicate an unreliable, non-straight decay.
@@ -812,6 +804,26 @@ class RoomAcousticsResult(OwnsArrays):
         (ISO 3382-2:2008, 7.3, read for a decay that is a straight line over
         its first 10 dB). A band with no early decay range is judged on a
         ``dynamic_range`` of 35 dB instead.
+
+        The 35 dB are the level 5.3.2 asks of a decay curve, and A.2.2 reads
+        the EDT from that curve ("as the conventional reverberation time")
+        without a level of its own: they say that the curve meets the standard,
+        not where an EDT turns wrong. An EDT that is given and not flagged is
+        of two kinds. Where
+        ``bandwidth`` times six times ``early_decay_span`` does not exceed 16, the band filter cannot follow the fall of the first 10 dB and the value is not the room's, whatever its range. Where that product is exceeded and only ``early_decay_range``
+        is short, the value is that of a curve the standard does not accept, to
+        be reported with its range and not as measured to ISO 3382-1.
+
+        Of 22 measured responses with stationary noise added, an EDT of that
+        second kind with 30 dB to 35 dB of range lay within 5 %, the just
+        noticeable difference of Table A.1, of that of the response without the
+        noise in 99 of 100 bands with a product of ``bandwidth`` and EDT from
+        120, in 92 of 100 from 38 to 120 and in 82 of 100 under 38; with 25 dB
+        to 30 dB in 94, 77 and 60 of 100; with 20 dB to 25 dB in 75, 44 and 33
+        of 100. Synthetic decays agree from a product of 120, 98 of 100 at
+        30 dB to 35 dB, unless the direct sound stands 10 dB over the
+        reverberation: then 39 of 100, and 63 of 100 with the flag at 35 dB to
+        40 dB, a decay that is not straight, of which the range says nothing.
         """
         return self._flag("edt")
 
@@ -1086,19 +1098,13 @@ class DecayTimeResult(OwnsArrays):
     :class:`RoomAcousticsResult` gives it for the two curves, NaN where the
     curve carries no tail, and ``decay_range_is_lower_bound`` whether the record
     ends before the band is seen to meet that noise, so that the range is at
-    least the one given. ``truncation_level`` is the level in dB re the start
-    of the decay curve of the tail the integration was compensated with,
-    ``bandwidth`` the bandwidth of each band in Hz (``inf`` for a broadband
-    analysis) and ``nonlinearity`` the parameter 1000 (1 - r²) of
-    ISO 3382-2:2008, Equation (B.3), in permille. ``truncation_level`` is
-    ``-inf`` where nothing was added: the integration stopped at an
-    integration limit, or the range starts at 0 dB and no decay line could
-    be fitted, the early curve being then the whole of what was recorded.
-    For a range that starts below 0 dB it is ``+inf`` where no decay line
-    could be fitted. A response that ends in separate arrivals is integrated
-    whole, as :class:`RoomAcousticsResult` says, and its level is the one
-    under which its curve holds no more decay; for a range that starts at
-    0 dB, the level of its last arrival alone, 0 dB for a single impulse.
+    least the one given where the record ends within the decay, and an estimate
+    of few values where it ends just past the point at which the band meets its
+    noise (:class:`RoomAcousticsResult`).
+    ``truncation_level`` is the level in dB re the start of the decay curve of the tail the integration was compensated with, ``bandwidth`` the bandwidth of each band in Hz (``inf`` for a broadband analysis) and ``nonlinearity`` the parameter 1000 (1 - r²) of ISO 3382-2:2008, Equation (B.3), in permille. ``truncation_level`` is ``-inf`` where nothing was added: the integration stopped at an integration limit, or the range starts at 0 dB and no decay line could be fitted, the early curve being then the whole of what was recorded. For a range that starts below 0 dB it is ``+inf`` where no decay line could be fitted. A response that ends in separate arrivals is integrated whole, as :class:`RoomAcousticsResult`
+    says, and its level is the one under which its curve holds no more decay;
+    for a range that starts at 0 dB, the level of its last arrival alone, 0 dB
+    for a single impulse.
 
     ``early_decay_span`` is the time, in seconds from the start of the direct
     sound, the early curve takes to fall to the lower level of a range that

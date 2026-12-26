@@ -98,7 +98,10 @@ maximum, and every band counts its time from that sample: $t = 0$ is the same
 instant at 125 Hz and at 4 kHz. Any propagation or system delay the recording
 carries is removed, so a measured IR needs no manual trimming. Each integral
 that starts at $t = 0$ opens 1 ms earlier, so that its edge falls in the
-background and not inside the rise of the direct sound.
+background and not inside the rise of the direct sound. What the record holds
+before that 1 ms is left out of every integral: in the thirty dodecahedron
+responses of three rooms of the BRAS benchmark it is 0.009 % of the energy of
+a one-third octave from 50 Hz to 10 kHz in the median, and 9.5 % at most.
 
 **Each band is filtered with the time-reversal technique.** A band filter
 rings after whatever it is fed, for a time of the order of the reciprocal of
@@ -794,23 +797,26 @@ decay curve stands over C by exactly what the decay stands over the noise.
 `decay_range` is that level for the curve T20 and T30 are read from, and
 `early_decay_range` for the one EDT is, in dB per band. It is not
 `dynamic_range`, the level of the peak of the band over its noise floor (the
-**impulse-to-noise ratio**, INR): a strong direct sound lifts the peak and
-adds next to nothing to the decay.
+**peak-to-noise ratio**, PNR, of Hak, Wenmaekers, & van Luxemburg, 2012): a
+strong direct sound lifts the peak and adds next to nothing to the decay. What
+those authors call the **impulse response to noise ratio**, INR, takes the
+energy of the whole response normalised to its decay time over the noise, and
+is the decay range.
 
 The flags ask those two levels, **35 dB for T20 and EDT and 45 dB for T30**,
 which are also the 10 dB the analysis keeps between the end of a fit and the
 truncation (25 + 10 and 35 + 10). In a band of low $B\,T$ the noise a decay ends
 in moves the line further, and the level asked grows by
 $10\lg(P / (B\,T))$ where $B\,T$ is under $P$: 250 for T20, 100 for T30 and
-1200 for the 10 dB of EDT, whose level is already 15 dB over the least its fit
-needs, so it only grows under $B\,T$ = 38. In the 100 Hz one-third octave and a
-decay of 1 s, $B\,T$ = 23, T20 is asked for 45.4 dB, T30 for 51.4 dB and EDT
-for 37.2 dB. The products are measured on this analysis, not printed in the
-standard: at them the noise keeps 95 of 100 straight decays within the 5 %
-just noticeable difference, and they grow with the range as the variance of a
-decay time does in ISO 3382-2, Equation (A.4). A value under its flag may
-still be returned; one whose fit ends within 10 dB of the compensated tail is
-NaN.
+1200 for the 10 dB of EDT, whose 35 dB already stand 15 dB over the sum of its
+range and that margin (10 + 10), so it only grows under $B\,T$ = 38. In the
+100 Hz one-third octave and a decay of 1 s, $B\,T$ = 23, T20 is asked for
+45.4 dB, T30 for 51.4 dB and EDT for 37.2 dB. The products are measured on
+this analysis, not printed in the standard: at them the noise keeps 95 of 100
+straight decays within the 5 % just noticeable difference, and they grow with
+the range as the variance of a decay time does in ISO 3382-2, Equation (A.4).
+A value under its flag may still be returned; one whose fit ends within 10 dB
+of the compensated tail is NaN.
 
 ```python
 # `np`, `fs` and `room` come from the first block. A decay of 1 s cut 0.8 s
@@ -839,11 +845,33 @@ tenth of the record, its own decay included. `decay_range` is then the range
 over that level, `decay_range_is_lower_bound` is true, and the fiche prints it
 with a ≥ sign. That is less than the record decays, by about 2 dB for a decay of
 35 dB and 3 dB for one of 60 dB, and it is a bound in the sense a measured level can be: the
-mean of a last tenth that lasts a few periods of the band scatters. In one-third
-octaves from 100 Hz to 1 kHz, a decay of 1 s over a noise 35 dB down recorded for
-0.05 s to 0.15 s past where they meet read at worst 3.4 dB more than the same
-signal recorded for 3 s, and 2 dB to 5 dB less in the median. The flags hold such
-a band to the same levels, because the record proves no more than that.
+mean of a last tenth that lasts a few periods of the band scatters.
+
+A record that ends within the decay never showed more range than the same
+signal recorded on: not by 0.1 dB in 5547 bands of synthetic decays of 0.5 s
+to 2 s, nor in 2125 bands of 22 measured responses cut 20 dB to 45 dB into
+their decay. A record that ends after the band has met its noise is another
+matter. The mean of its last tenth is then an estimate of the noise from
+$2B\tau$ independent values, $\tau$ the length of that tenth, and the band is
+still read this way only where the estimate came out low, so the range given
+can stand over the true one. How often grows with how far the decay line has
+fallen under the noise by the end of the record, and falls with the number of
+values. In one-third octaves from 100 Hz to 5 kHz of decays of 0.5 s to 4 s
+over noise 33 dB to 48 dB down, against the same signal recorded on: with the
+line 2 dB under the noise, two bands in three are still read this way and 3 of
+14 754 gave over 3 dB more; 5 dB under, 18 to 52 in 100 are, by decay time,
+and 1 to 7 in 1000 of them gave over 3 dB more; 10 dB under, 3 to 34 in 100
+and 2 to 5 in 100; 15 dB under, at most 23 in 100 and 6 to 30 in 100, by up to
+9.4 dB; a decay of 0.5 s recorded 0.5 s past its noise gave 11.8 dB more in
+one of the 21 bands, 2 in 100, still read this way. With 32 values or more in
+the last tenth, 3 of 22 735 bands gave over 3 dB more, 3.4 dB the most seen.
+The flags hold such a band to the same levels, and the values they pass stay
+at the accuracy those levels were set for: of the T20 flagged there, 1.0 to
+2.6 in 100 by decay time were more than 5 % off the decay without noise, with
+a 95th percentile of 3.6 % to 4.1 %, against 0.4 in 100 in bands seen to meet
+their noise; within 3 dB over their level, 3 to 8 in 100. A range seen to meet
+its noise is an estimate too: against the noise actually added it read over
+3 dB high in 4 of 100 bands, and the bound in 2 of 100.
 
 **What a flag says, and what it does not.** It bounds the error that noise and
 truncation leave on a decay that is a straight line. It does not bound a decay
@@ -851,20 +879,56 @@ bent by a strong direct sound or by a second slope: `nonlinearity_t20`,
 `nonlinearity_t30` and `curvature` (ISO 3382-2, Annex B, above) tell those.
 And one record of a narrow band is still one draw: up to a $B\,T$ of about 100,
 1 to 4 in 100 of the T20 at the edge of their flag are more than 5 % off, by up
-to 12 %; in one-third octaves whose record ends within 0.2 s of where they meet
-their noise, 6 in 100. A band the analysis reads with no tail of its own
-(separate arrivals, a second sound later in the record, a decay gated above its
-background) has no decay range to measure, `decay_range` is NaN, and its flags
-ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
+to 12 %; in one-third octaves whose record ends within 0.2 s past where they
+meet their noise, 2 in 100 for a decay of 2 s, 5 in 100 for one of 1 s and 7
+in 100 for one of 0.5 s. A band the analysis reads with no tail of its own
+(separate arrivals, a second sound later in the record, a decay gated above
+its background) has no decay range to measure, `decay_range` is NaN, and its
+flags ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
+
+**What an EDT without its flag is worth.** ISO 3382-1 gives the EDT no level
+of its own: A.2.2 reads it from the same integrated curve as the reverberation
+time, and 5.3.2 asks that curve to start 35 dB over the background noise.
+`edt_valid` asks those 35 dB of `early_decay_range`, and an EDT given without
+its flag is of two kinds, which `bandwidth * 6 * early_decay_span > 16` tells
+apart. Where that product is not exceeded, the first 10 dB fell faster than
+the band filter can follow: the value is the filter's and not the room's,
+whatever its range, and is not to be reported. Where it is exceeded and only
+the range is short, the value is that of a curve the standard does not accept,
+and how right it is depends on the band. Twenty-two measured responses,
+analysed with stationary noise of their own spectrum added at eight levels,
+gave an EDT within 5 % of that of the response without the noise (the just
+noticeable difference of Table A.1) with an `early_decay_range` of 30 dB to
+35 dB in 99 of 100 bands whose $B\,\mathrm{EDT}$ is 120 or more, in 92 of 100
+from 38 to 120 and in 82 of 100 under 38; with 25 dB to 30 dB in 94, 77 and 60
+of 100; with 20 dB to 25 dB in 75, 44 and 33 of 100. In a wide band the fit of
+the first 10 dB therefore holds from about 30 dB, 5 dB under the level of the
+standard; in a narrow one it needs that level, and from 35 dB to 40 dB 3 in
+100 with a product of 38 to 120 are still further off. Synthetic decays say
+the same of a wide band, 98 of 100 at 30 dB to 35 dB, unless the direct sound
+stands 10 dB over the reverberation: then 39 of 100, and 63 of 100 with the
+flag at 35 dB to 40 dB, because the range bounds what noise leaves in a
+straight decay and that one is not. Hak, Wenmaekers, & van Luxemburg (2012,
+Table III) find 95 of 100 octave values within one just noticeable difference
+from a decay range of 31 dB for EDT, 37 dB for T20 and 43 dB for T30; their
+measure of it, the INR, is the level `decay_range` and `early_decay_range`
+give, not the peak over the noise. Report an EDT of the second kind with its
+`early_decay_range`, and not as a value measured to ISO 3382-1.
 
 When a band fails its flag, the order of remedies is: use T20 instead of T30
 (it needs 10 dB less in a band of $B\,T$ over 250, 6 dB less under 100, where
 both are asked for more, and 8 dB less of `dynamic_range` in a band with no
 decay range); raise the level at acquisition, since doubling the sweep
 length or the number of synchronous averages buys 3 dB each time; and only
-then fall back to EDT, never to a fit stretched into the noise. Hak,
-Wenmaekers, & van Luxemburg (2012) study what the decay range does to each
-derived parameter.
+then fall back to EDT, never to a fit stretched into the noise. EDT is asked
+the same 35 dB as T20, of the curve that starts at the direct sound, so beside
+a T20 that lost its flag for want of range it keeps its own only where T20 was
+asked for more, in a band of $B\,T$ under 250: over octaves with each
+filtering, and broadband, of 2346 measured responses, in 633 of 1130 such
+bands, and in none of 1085 wider ones. Elsewhere the EDT comes without its
+flag, to be reported with its range as said above. Hak, Wenmaekers, &
+van Luxemburg (2012) study what the decay range does to each derived
+parameter.
 
 **Where the noise floor comes from.** The noise power is the mean of the last
 tenth of the record, so the recording should hold the room's steady
@@ -1915,7 +1979,7 @@ what you want.
 
 Returns a `RoomAcousticsResult`: `frequencies` (band centres, or `None`
 broadband), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
-`dynamic_range` (dB, the per-band INR: peak of the squared band signal over
+`dynamic_range` (dB, the per-band peak-to-noise ratio: peak of the squared band signal over
 its noise floor), `decay_range` and `early_decay_range` (dB, how far the decay
 curve of T20 and T30, and that of EDT, start over the background noise) with
 `decay_range_is_lower_bound`, true where the record ends before the band is seen
@@ -2106,30 +2170,57 @@ of each band, most of it direct sound: the clarity reads lower and the centre
 time longer. At 100 Hz the sheet gives $C_{80}$ = 12.5 dB and
 $T_\mathrm{S}$ = 21.9 ms; the same chain with that energy kept gives 14.4 dB
 and 11.2 ms, and `room_parameters` 14.2 dB and 11.2 ms over the same six
-capsules. Run on the ten responses of each of two rooms of the BRAS benchmark,
-the same chain gives the published EDT, T20, C80 and D50 within 0.003 JND.
-With its windows cut before the filter, as ISO 3382-1, A.3.4 has it, and its
-filter, background and tail left as they are, it reads what `room_parameters`
-reads, within 0.13 dB of C80 and 0.28 JND of EDT in the mean of a room
+capsules. The EDT of that sheet is set by the ring of its filter as well. A
+lone impulse run through the chain reads 2.93 over the width of the band,
+0.128 s at 100 Hz, where the sheet gives 0.184 s; in the front capsule, whose
+direct sound falls 10 dB faster than the band filter can follow,
+`room_parameters` reads 0.037 s and does not flag it valid.
+
+Run on the ten responses of each of three rooms of the BRAS benchmark, the
+same chain gives the published EDT, T20, C80 and D50, the mean of the ten,
+within 0.003 JND. ISO 3382-1, A.3.4 calls cutting the windows before the
+filter the best approach for the measures with a short early part; A.2.2 asks
+for the EDT the regression line of the first 10 dB and names no order. With
+its windows cut first, and its filter, background and tail left as they are,
+the chain reads what `room_parameters` reads, within 0.13 dB of C80 and
+0.28 JND of EDT in the mean of a room, but for one EDT, 0.72 JND at 100 Hz in
+the chamber music hall. A figure printed for a room is the value of none of
+its responses: read one at a time by the toolbox's own chain, the thirty give
+an EDT within one JND of the mean of their room in 231 of 540 bands
 ([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
 
-OpenAIR prints one table for each space and names neither the response nor
-the method. For four spaces the table reads as one response through six
-poles run forward over the whole of it, cut afterwards at the broadband start,
-with nothing done about the background. That chain was chosen on $C_{80}$ from
-500 Hz to 8 kHz alone, and it reads the octaves from 62.5 Hz to 250 Hz too,
-which took no part in the choice, within 0.17 dB of $C_{80}$ and $C_{50}$.
-Its $T_{30}$ is the table's within 2.5 % in every octave but those of 62.5 Hz
-and 125 Hz of All Saints, where the table reads 30.04 s and 18.76 s and the
-chain more than 60 s: that record holds no decay that either reads. The
-table's EDT it does not give. Each value is six times the time from the onset
-of the chain to the end of a block of 10.67 ms, and the blocks are counted from
-the first sample of the record, not from that onset. The block is the one in
-which the chain's curve crosses -10 dB or the next one, and no chain tried gives
-the table's block in every octave.
-In the 62.5 Hz octave `room_parameters` reads $C_{80}$ 0.6 dB to 1.9 dB over
-the table, which is the order of that chain and the width of its band
-([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), where the responses are at hand).
+OpenAIR prints one table for each space and names neither the response nor the
+method. In 39 of its 57 spaces one response at hand gives the $C_{80}$ of the
+table within 0.25 dB in every octave from 500 Hz to 8 kHz, through four, six
+or eight poles run forward over the whole of it and cut afterwards at the
+broadband start; the other 18 tables are tied to no response. From there the
+tables part. In 26 the EDT is counted in blocks: six times the time from the
+onset to the end of a block of 10.67 ms, the blocks counted from the first
+sample of the record and not from that onset, and the block the one in which
+the chain's curve crosses -10 dB or the next. No chain tried gives the table's
+block in every octave, and six times a time is not the slope of a line. In
+four tables the EDT is the least-squares line of the first 10 dB, the
+regression line of A.2.2, and there `room_parameters` reads it within one JND,
+flagged valid, in 28 of the 32 octaves and in all 20 from 500 Hz up. The other
+nine follow neither. Of $T_{30}$, part of the tables take the mean power of
+the last tenth of the band off before the line is drawn, and part leave the
+background in.
+
+Four spaces are held closer: R1 Nuclear Reactor Hall, All Saints North Street,
+St. Patrick's Church and York Minster. Their chain has six poles, was chosen
+on $C_{80}$ from 500 Hz to 8 kHz alone, and reads the octaves from 62.5 Hz to
+250 Hz too, which took no part in the choice, within 0.17 dB of $C_{80}$ and
+$C_{50}$. Its $T_{30}$, with the background left in, is the table's within
+2.5 % in every octave but those of 62.5 Hz and 125 Hz of All Saints, where the
+table reads 30.04 s and 18.76 s and the chain more than 60 s: that record
+holds no decay that either reads. In the 8 kHz octave the six poles let in the
+longer decay of the frequencies below and read $T_{30}$ 5 % to 25 % over
+twelve: at York Minster 2.02 s, 2.00 s in the table, against 1.61 s through
+twelve and 1.60 s by `room_parameters`. In the 62.5 Hz octave
+`room_parameters` reads $C_{80}$ 0.6 dB to 1.9 dB over the table, which is the
+order of that chain and the width of its band
+([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py),
+where the responses are at hand).
 
 EDT is over the published value by 6.7 % at 160 Hz, 5.04 % at 200 Hz and
 7.1 % at 5 kHz, against a JND of 5 %, and the same two things account for it.
@@ -2352,7 +2443,11 @@ Each band of the impulse response is turned into a decay curve by Schroeder back
 
 ### How much decay range do I need for a valid T20 or T30?
 
-The decay curve must start 35 dB over the background noise of its band for T20 and 45 dB for T30 (ISO 3382-1 5.3.2), and `res.decay_range` is that level, measured on the response. `room_parameters` flags T20 and EDT valid from 35 dB and T30 from 45 dB, and asks more where the product of bandwidth and decay time is low: 45.4 dB, 37.2 dB and 51.4 dB in the 100 Hz one-third octave with a decay of 1 s. Where the record ends before the band is seen to meet its noise, the range is a lower bound and `res.decay_range_is_lower_bound` is true. The noise floor is estimated from the last tenth of the record, so the recording should contain the background after the decay.
+The decay curve must start 35 dB over the background noise of its band for T20 and 45 dB for T30 (ISO 3382-1 5.3.2), and `res.decay_range` is that level, measured on the response. `room_parameters` flags T20 and EDT valid from 35 dB and T30 from 45 dB, and asks more where the product of bandwidth and decay time is low: 45.4 dB, 37.2 dB and 51.4 dB in the 100 Hz one-third octave with a decay of 1 s. Where the record ends before the band is seen to meet its noise, the range is a lower bound and `res.decay_range_is_lower_bound` is true: a bound where the record ends within the decay, and an estimate of few values, which can read high, where it ends just past the point at which the band meets its noise. The noise floor is estimated from the last tenth of the record, so the recording should contain the background after the decay.
+
+### Is an EDT that is not flagged valid wrong?
+
+It depends on why. Besides the value, `edt_valid` asks that the decay curve start 35 dB over the background noise, the level ISO 3382-1 5.3.2 asks of a decay curve, and that the bandwidth times six times `res.early_decay_span` exceed 16. Where that product is not exceeded the band filter cannot follow the first 10 dB and the value is not the room's. Where only `res.early_decay_range` is short the value is often right: with 30 dB to 35 dB, 99 of 100 EDT of measured responses with noise added were within 5 % of the value without the noise in bands whose product of bandwidth and EDT is 120 or more, and 89 of 100 under that product; with 25 dB to 30 dB, 94 and 72 of 100. Report such a value with its range, and not as measured to ISO 3382-1.
 
 ### How short a reverberation time can a band resolve?
 

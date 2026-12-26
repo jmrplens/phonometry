@@ -158,7 +158,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 from functools import cached_property, partial
-from typing import TYPE_CHECKING, Literal, Self, cast
+from typing import TYPE_CHECKING, Literal, NamedTuple, Self, cast
 
 import numpy as np
 from scipy import fft, optimize, signal, special
@@ -319,8 +319,9 @@ _SETTLED_WITHIN_DB = 1.0
 
 #: A band whose noise steps down is told from a slower part by three measures
 #: of what it holds from the t1 of its first line on, taken together
-#: (:func:`_stops_as_a_level`): two levels leave less than this share of the
-#: squared level the line drawn again leaves,
+#: (:func:`_stops_as_a_level`), and keeps its first line, also where it is not
+#: read to the step (:func:`_background_falls`): two levels leave less than
+#: this share of the squared level the line drawn again leaves,
 _STEP_OVER_LINE = 0.6
 
 #: the second lies more than this many decibels under the first,
@@ -334,6 +335,26 @@ _LEVEL_FALL_OVER_LINE = 0.4
 _STEP_CELLS = 64
 _MIN_STEP_CELLS = 8
 _MIN_LEVEL_CELLS = 4
+
+#: A level a band held after its decay is taken to fall where what follows it
+#: lies this many decibels or more under it, read from the peak of the band on
+#: (:func:`_background_falls`). Read from where the first line stands 10 dB
+#: over the noise, where the decay is no longer in the cells, :data:`_STEP_DB`
+#: are enough.
+_LEVEL_FALL_DB = 10.0
+
+#: Read from the peak, the level drifts by no more than this over its cells.
+_LEVEL_DRIFT_DB = 3.0
+
+#: Read from the peak, the level stands this far under it, the least decay
+#: range a decay time is read over (ISO 3382-1:2009, 4.2.1), or its cells
+#: scatter no more than noise of the band's width does.
+_LEVEL_UNDER_PEAK_DB = 35.0
+
+#: Variance of a least-squares line through k levels where it is continued k
+#: cells past their middle, over that of their mean: 1 for the mean and 12 for
+#: the slope.
+_CONTINUED_LINE_VARIANCE = 13.0
 
 #: Lines drawn at most from one 5.3.3 line: the first, and the five
 #: iterations Lundeby et al. (1995) allow.
@@ -1676,6 +1697,395 @@ def _under_its_background(
     return 0, 0
 
 
+@dataclass(frozen=True)
+class _HeldLevel:
+    """A level a band held over some cells, and where it falls.
+
+    :ivar fall: How far what follows lies under the level continued, in dB.
+    :ivar sample: Samples from the start of the integration to the fall.
+    :ivar level: Mean level of the cells, in dB.
+    :ivar as_noise: Whether the levels of the cells scatter about their line
+        no more than those of noise of the band's width do.
+    """
+
+    fall: float
+    sample: int
+    level: float
+    as_noise: bool
+
+
+class _CellLines(NamedTuple):
+    """The least-squares lines through the k cells before one, for several k.
+
+    Over the levels in dB and the cell index.
+
+    :ivar level: Mean level of the k cells.
+    :ivar rate: Slope of the line, in dB per cell.
+    :ivar left: Sum of the squares the line leaves.
+    """
+
+    level: NDArray[np.float64]
+    rate: NDArray[np.float64]
+    left: NDArray[np.float64]
+
+
+@dataclass(frozen=True)
+class _Cells:
+    """A stretch of the smoothed band in cells of one length, to a sample.
+
+    :ivar edges: Sample each cell starts at, and where the last one ends.
+    :ivar levels: Level of the mean power of each cell, in dB.
+    :ivar energy: Sum of the smoothed band before each edge.
+    :ivar dof: Degrees of freedom of the mean power of one cell, 2 B T.
+    """
+
+    edges: NDArray[np.intp]
+    levels: NDArray[np.float64]
+    energy: NDArray[np.float64]
+    dof: float
+
+    @classmethod
+    def of(cls, band: _Band, bandwidth: float, first: int) -> Self | None:
+        """The cells of a band from a sample to its usable end.
+
+        Up to :data:`_STEP_CELLS` of them, none shorter than the smoothing
+        window; ``None`` where fewer than :data:`_MIN_STEP_CELLS` fit.
+        """
+        smoothed, window, fs = band.smoothed, band.window, band.fs
+        last = min(band.span.stop - band.span.start - window, smoothed.size - 1)
+        count = min((last - first) // window, _STEP_CELLS)
+        if count < _MIN_STEP_CELLS:
+            return None
+        edges = np.linspace(first, last, count + 1).astype(np.intp)
+        sums = np.add.reduceat(smoothed[: edges[-1]], edges[:-1])
+        levels = 10.0 * np.log10(np.maximum(sums / np.diff(edges), _TINY))
+        width = float(np.mean(np.diff(edges)))
+        return cls(
+            edges=edges,
+            levels=levels,
+            energy=np.concatenate(([0.0], np.cumsum(sums))),
+            dof=2.0 * min(bandwidth, 0.5 * fs) * width / fs,
+        )
+
+    @property
+    def count(self) -> int:
+        """How many cells there are."""
+        return self.levels.size
+
+    @property
+    def width(self) -> float:
+        """Mean length of a cell, in samples."""
+        return float(np.mean(np.diff(self.edges)))
+
+    @cached_property
+    def blocks(self) -> NDArray[np.float64]:
+        """Level of each run of :data:`_MIN_LEVEL_CELLS` cells, in dB."""
+        power = self.power(
+            np.arange(self.count - _MIN_LEVEL_CELLS + 1),
+            np.arange(_MIN_LEVEL_CELLS, self.count + 1),
+        )
+        return np.asarray(10.0 * np.log10(np.maximum(power, _TINY)), dtype=np.float64)
+
+    def power(
+        self, first: int | NDArray[np.intp], end: NDArray[np.intp]
+    ) -> NDArray[np.float64]:
+        """Mean power from one cell up to each of others."""
+        return np.asarray(
+            (self.energy[end] - self.energy[first])
+            / (self.edges[end] - self.edges[first]),
+            dtype=np.float64,
+        )
+
+    def lines_before(self, cell: int, sizes: NDArray[np.intp]) -> _CellLines:
+        """The line through the last ``sizes`` cells before *cell*, for each size."""
+        levels = self.levels[:cell][::-1]
+        back = np.arange(1.0, cell + 1.0)
+        n = 1.0 * sizes
+        # Sums over the cells counted back from the one asked about.
+        mean = np.cumsum(levels)[sizes - 1] / n
+        product = np.cumsum(back * levels)[sizes - 1] / n
+        square = np.cumsum(levels * levels)[sizes - 1]
+        middle = 0.5 * (n + 1.0)
+        rate = (middle * mean - product) * 12.0 / (n * n - 1.0)
+        spread = n * (n * n - 1.0) / 12.0
+        left = np.maximum(square - n * mean * mean - rate * rate * spread, 0.0)
+        return _CellLines(mean, rate, left)
+
+    def scatter(self) -> float:
+        """Variance of the level of one cell of noise of the band's width, in dB^2."""
+        neper = 10.0 / math.log(10.0)
+        return neper * neper * float(special.polygamma(1, 0.5 * self.dof))
+
+
+def _holds_a_level(power: NDArray[np.float64], dof: float) -> bool:
+    """Whether no cell stands out of the powers of several, each over its line.
+
+    The loudest is not shown over the mean of the others, nor that mean over
+    the quietest (:func:`shown_over`): a burst is no level.
+
+    :param power: The mean power of each cell over that of its line.
+    :param dof: Degrees of freedom of one cell.
+    """
+    others = power.size - 1
+    total, loud, quiet = (
+        float(np.sum(power)),
+        float(np.max(power)),
+        float(np.min(power)),
+    )
+    return not (
+        shown_over(loud, dof, (total - loud) / others, others * dof)
+        or shown_over((total - quiet) / others, others * dof, quiet, dof)
+    )
+
+
+def _levels_that_fall_at(
+    cells: _Cells, cell: int, fewest: int, *, fall_db: float, steady: bool
+) -> list[_HeldLevel]:
+    """The levels that end at one cell and fall there (:func:`_held_levels`).
+
+    :param cells: The cells of the band.
+    :param cell: The cell the levels end before.
+    :param fewest: The fewest cells a level holds.
+    :param fall_db: The least fall, in dB.
+    :param steady: Whether the level is asked to keep steady.
+    """
+    if fewest > cell:
+        return []
+    resumes = cell + 1
+    sizes = np.arange(fewest, cell + 1)
+    lines = cells.lines_before(cell, sizes)
+    ends = np.minimum(resumes + sizes, cells.count)
+    after = cells.power(resumes, ends)
+    ahead = 0.5 * (sizes + ends - resumes) + 1.0
+    continued = lines.level + np.minimum(lines.rate, 0.0) * ahead
+    fall = continued - 10.0 * np.log10(np.maximum(after, _TINY))
+    half = continued - 0.5 * fall
+    falls = (
+        (fall >= fall_db)
+        & (float(np.max(cells.blocks[resumes:])) <= half)
+        & (float(np.min(cells.blocks[: cell - _MIN_LEVEL_CELLS + 1])) >= half)
+    )
+    if steady:
+        falls &= np.abs(lines.rate) * sizes <= _LEVEL_DRIFT_DB
+    found = []
+    for i in np.flatnonzero(falls):
+        size = int(sizes[i])
+        along = np.arange(size) - 0.5 * (size - 1)
+        line = lines.level[i] + min(float(lines.rate[i]), 0.0) * along
+        held = 10.0 ** ((cells.levels[cell - size : cell] - line) / 10.0)
+        if _holds_a_level(held, cells.dof) and shown_over(
+            10.0 ** (float(continued[i]) / 10.0),
+            size * cells.dof / _CONTINUED_LINE_VARIANCE,
+            float(after[i]),
+            float(ends[i] - resumes) * cells.dof,
+            times=10.0 ** (fall_db / 10.0),
+        ):
+            most = float(special.chdtri(size - 2, 1.0 - _OWN_SOUND_CONFIDENCE))
+            found.append(
+                _HeldLevel(
+                    fall=float(fall[i]),
+                    sample=int(cells.edges[cell]),
+                    level=float(lines.level[i]),
+                    as_noise=float(lines.left[i]) <= most * cells.scatter(),
+                )
+            )
+    return found
+
+
+def _held_levels(
+    band: _Band,
+    bandwidth: float,
+    first: int,
+    *,
+    fall_db: float,
+    least: int,
+    steady: bool,
+) -> list[_HeldLevel]:
+    """The levels a band held from a sample on that fall at once, largest fall first.
+
+    The smoothed band from ``first`` to its usable end is read in cells
+    (:meth:`_Cells.of`). The k cells that end at a cell s hold a level that
+    falls there where:
+
+    - the k cells after the one that follows s (one cell is left out: the
+      fall can lie anywhere in it) lie ``fall_db`` or more under the
+      least-squares line through the levels of the k before, continued to the
+      middle of those after and never rising, and are shown to (:func:`shown_over`
+      at that ratio, the line with the degrees of freedom of its k cells over
+      :data:`_CONTINUED_LINE_VARIANCE`);
+    - no :data:`_MIN_LEVEL_CELLS` cells after the fall come back within half
+      the fall of the line, and none before the fall lie lower than that;
+    - the fall lies before the last tenth of the band;
+    - no cell of the k stands out of their line (:func:`_holds_a_level`);
+    - and, where ``steady``, the line moves no more than
+      :data:`_LEVEL_DRIFT_DB` over the k cells, up or down, and the k cells
+      span the last tenth of the band read to the fall.
+
+    :param band: The band.
+    :param bandwidth: Its bandwidth in Hz.
+    :param first: Sample of the smoothed band the cells start at.
+    :param fall_db: The least fall, in dB.
+    :param least: The fewest cells a level holds.
+    :param steady: Whether the last two conditions are asked.
+    :return: The levels, one for each s and k, the largest fall first.
+    """
+    cells = _Cells.of(band, bandwidth, first)
+    if cells is None:
+        return []
+    before_tail = band.span.stop - band.span.start - band.tail
+    found: list[_HeldLevel] = []
+    for cell in range(_MIN_LEVEL_CELLS, cells.count - _MIN_LEVEL_CELLS):
+        ends = int(cells.edges[cell])
+        if ends > before_tail:
+            break
+        fewest = least
+        if steady:
+            fewest = max(least, math.ceil(NOISE_TAIL_FRACTION * ends / cells.width))
+        found += _levels_that_fall_at(
+            cells, cell, fewest, fall_db=fall_db, steady=steady
+        )
+    found.sort(key=lambda held: -held.fall)
+    return found
+
+
+def _decay_is_under(band: _Band, sample: int, meeting: float) -> bool:
+    """Whether the decay of a band lies 10 dB under the level it is read to.
+
+    The band read to ``sample`` has its noise in the last tenth before it. Its
+    5.3.3 line, continued to that sample, lies :data:`_LATE_RATE_SPAN_DB` or
+    more under that noise where the level stood while the decay would have
+    fallen that far: a decay cut while it still falls has its line at the
+    level it is cut at.
+
+    :param band: The band.
+    :param sample: Samples from the start of the integration it is read to.
+    :param meeting: As for :func:`_read_band`.
+    """
+    cut = _read_band(
+        band.q, band.fs, band.span.read_to(band.span.start + sample), meeting
+    )
+    line = cut.decay_line()
+    if line is None or not cut.noise > 0.0:
+        return False
+    at = (sample + 0.5 * band.window) / band.fs
+    return _level_db(cut.noise) - (line[1] + line[0] * at) >= _LATE_RATE_SPAN_DB
+
+
+def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | None:
+    """Where the background a band rests on after its decay falls, if it does.
+
+    ISO 3382-1:2009, 5.3.3 draws "a horizontal line through the background
+    noise" the decay line meets, and 4.2.2.3 asks for "the final background
+    level following the decay". A background that stands and then falls while
+    the record runs, as the noise of each band of a response deconvolved
+    linearly from a sweep does (ISO 18233:2006, B.5: "a decaying noise tail
+    that is increasingly low-pass filtered towards its end", not to be
+    confused "with the reverberant tail of the room"), leaves in the last
+    tenth a level the decay never met. The band is then read to where the
+    level it held falls, and that level is its background.
+
+    Asked twice (:func:`_held_levels`). From where the first 5.3.3 line
+    stands 10 dB over the noise, where the decay is no longer in the cells: a
+    level of :data:`_MIN_LEVEL_CELLS` cells or more that falls by
+    :data:`_STEP_DB` or more. Where that finds none, from the peak of the
+    smoothed band: a steady level of :data:`_MIN_STEP_CELLS` cells or more
+    that falls by :data:`_LEVEL_FALL_DB` or more, stands
+    :data:`_LEVEL_UNDER_PEAK_DB` or more under the peak, or
+    :data:`_TAIL_READ_BELOW_DB` or more and scatters as noise does, and under
+    which the decay lies (:func:`_decay_is_under`). The largest fall is taken.
+
+    Not reached, and read as before: a level that falls in steps or by less,
+    one that stood for too few cells or is not steady, a fall inside the last
+    tenth, a background that falls steadily in decibels, which no reading of
+    the decay tells from a slower part of it, and one that fades slowly
+    beside the cells. No one length of fade divides the last from a fall: a
+    noise 10 dB louder until 3 s of a record of 4 s, which the octaves from
+    250 Hz to 4 kHz show to fall at once, is read to its fall in the five of
+    them where it fades over 0.4 s, some 9 to 15 cells, and in two where it
+    fades over 0.6 s.
+
+    The fall lies four smoothing windows or more after the start of the
+    integration, and so inside the record, which the integration starts less
+    than one window before.
+
+    :param band: The band, read as its record ends.
+    :param bandwidth: Its bandwidth in Hz.
+    :param meeting: As for :func:`_read_band`.
+    :return: Samples from the start of the integration to the fall, or
+        ``None``.
+    """
+    smoothed, window, fs = band.smoothed, band.window, band.fs
+    line = band.decay_line()
+    if line is not None:
+        slope, intercept = line
+        t1 = (_level_db(band.noise) - intercept) / slope
+        first = max(math.ceil((t1 + _LATE_RATE_SPAN_DB / slope) * fs - 0.5 * window), 0)
+        near = _held_levels(
+            band,
+            bandwidth,
+            first,
+            fall_db=_STEP_DB,
+            least=_MIN_LEVEL_CELLS,
+            steady=False,
+        )
+        if near:
+            return near[0].sample
+    last = min(band.span.stop - band.span.start - window, smoothed.size - 1)
+    if last <= 0:
+        return None
+    first = int(np.argmax(smoothed[: last + 1]))
+    peak_db = _level_db(float(smoothed[first]))
+    for held in _held_levels(
+        band,
+        bandwidth,
+        first,
+        fall_db=_LEVEL_FALL_DB,
+        least=_MIN_STEP_CELLS,
+        steady=True,
+    ):
+        under = peak_db - held.level
+        if under < _TAIL_READ_BELOW_DB or (
+            under < _LEVEL_UNDER_PEAK_DB and not held.as_noise
+        ):
+            continue
+        if _decay_is_under(band, held.sample, meeting):
+            return held.sample
+    return None
+
+
+def _ends_where_its_background_falls(
+    q: NDArray[np.float64],
+    fs: float,
+    span: BandSpan,
+    bandwidth: float,
+    reading: Verdict,
+) -> BandSpan:
+    """Where a band ends whose background stood after its decay and then fell.
+
+    At the fall (:func:`_background_falls`), in a record that holds one decay.
+    The broadband response is not asked: its spectrum is not flat, so that its
+    levels scatter more than their degrees of freedom say, and the decay of a
+    hall can then pass for a background that fell.
+
+    :param q: The squared band signal.
+    :param fs: Sample rate in Hz.
+    :param span: Where it was recorded and where the integration starts.
+    :param bandwidth: Its bandwidth in Hz; infinite for the broadband
+        response.
+    :param reading: What the broadband response says of the record.
+    :return: The span up to the fall, or *span* itself.
+    """
+    if (
+        math.isinf(bandwidth)
+        or reading.kind != "decay"
+        or span.usable < _MIN_BAND_SAMPLES
+    ):
+        return span
+    band = _read_band(q, fs, span, reading.meeting)
+    fell = _background_falls(band, bandwidth, reading.meeting)
+    return span if fell is None else span.read_to(span.start + fell)
+
+
 def _last_fall(
     line: tuple[float, float],
     window: int,
@@ -2025,7 +2435,9 @@ def _stops_as_a_level(
     rests on the louder background from the t1 of its first line to the step,
     and a line from that level to the noise read past the step can pass for
     that of a slower part. The slower part falls all the way at the rate of
-    its line; the background stands, and falls at once.
+    its line; the background stands, and falls at once. A band shown to hold
+    such a fall is also read to it (:func:`_background_falls`); one whose fall
+    is not shown there keeps here the line of its decay.
 
     From the t1 of ``line`` to where ``drawn`` has fallen
     :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under the noise, the
@@ -3433,11 +3845,14 @@ def _edited_end(
     read further, a record whose fall starts inside a window reads as one
     that stops there.
 
-    Two edited ends are not reached: a record whose bands are gated one
+    Two edited ends are not found here: a record whose bands are gated one
     after another, so that its broadband response never falls under a level
     it held, and the tail a linear deconvolution of a sweep leaves at the
     end of a response handed over as a bare array (ISO 18233:2006, B.5),
-    whose broadband response holds no fall from a level it held either.
+    whose broadband response holds no fall from a level it held either. Each
+    band of such a record is read to where the level it holds after its decay
+    falls at once (:func:`_background_falls`). A band whose level fades
+    instead, and the broadband response, are read to the end of the record.
 
     :param x: The record, cut at its live length.
     :param fs: Sample rate in Hz.
@@ -5683,9 +6098,11 @@ class BandDecay:
         the samples it holds, nothing taken out and nothing added.
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
-        (:attr:`Verdict.faded`), or where the band is read as the record cut
-        at its first later sound (``later``): what both curves hold ends
-        there at the latest. ``None`` where the record is read whole.
+        (:attr:`Verdict.faded`), where the background the band rests on after
+        its decay falls (:func:`_background_falls`), or where the band is read
+        as the record cut at its first later sound (``later``): what both
+        curves hold ends there at the latest. ``None`` where the record is
+        read whole.
     :ivar buried: Whether the band shows no decay line and the record shows
         that it lies in its noise from where it meets it
         (:func:`_lies_in_its_noise`): its energies are then those of its
@@ -5763,7 +6180,10 @@ class _BandSetup:
         not asked for or the response is broadband.
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
-        (:attr:`Verdict.faded`); ``None`` where it is read whole.
+        (:attr:`Verdict.faded`), or where the background the band rests on
+        after its decay falls (:func:`_background_falls`): the level it ends
+        at is then that background, whatever follows the record. ``None``
+        where it is read whole.
     """
 
     bandwidth: float
@@ -6594,6 +7014,8 @@ class _TwoReadings:
 
         From where its decay line meets its background, the t1 of 5.3.3, to
         the end of the cut record, or over its last fifth where it has none.
+        A band read to an earlier end (:attr:`BandDecay.ends`), as one whose
+        background falls before the later sound, ends there.
 
         :return: That power with its degrees of freedom, and whether the band
             has its t1.
@@ -6601,6 +7023,8 @@ class _TwoReadings:
         setup, q = self._squared(self.live, arrivals=False)
         first = max(setup.start, setup.lead)
         last = setup.lead + self.live - setup.guard
+        if self.before.ends is not None:
+            last = min(last, setup.lead + self.before.ends)
         integration = self.before.integration
         if (
             integration.seen
@@ -6690,7 +7114,7 @@ class _TwoReadings:
                 integration, truncation_level=max(integration.truncation_level, level)
             ),
             early=early,
-            ends=self.cut,
+            ends=self.cut if read.ends is None else read.ends,
             later=LaterSound(
                 witness=witness,
                 met=self.held_after_decay[1],
@@ -6738,6 +7162,7 @@ def _band_as_recorded(
         complete
         and integration_limit is None
         and not integration.whole
+        and setup.ends is None
         and not (integration.seen and _meets_its_background(record, integration))
     )
     if integration.whole:
@@ -6955,6 +7380,8 @@ def _integrated_band(
     )
     whole = setup
     span = _ends_where_the_record_does(q, fs, recorded, reading.faded)
+    if not arrivals:
+        span = _ends_where_its_background_falls(q, fs, span, setup.bandwidth, reading)
     if span is not recorded:
         setup = replace(setup, ends=span.stop - setup.lead)
     last_arrival = record.last_arrival() if arrivals else 0.0
@@ -6973,6 +7400,7 @@ def _integrated_band(
         record.source is not None
         and reading.kind == "decay"
         and integration.seen
+        and setup.ends is None
         and _over_its_background(record, integration)
     ):
         # Read to a stop its reference sets, the band can end in its own

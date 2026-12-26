@@ -433,7 +433,12 @@ sound level, or the late `interaural_cross_correlation`, of a band the
 recording stops holding within 80 ms of the direct sound is unknown, not
 empty.
 `np.asarray(ir)`, `ir.ir`, a slice or a file carry the samples alone and are
-read whole, as any measured response is.
+read as any measured response is: a filtered band that holds its noise after
+the decay is read to where that noise falls at once, which leaves most of the
+tail out, and the broadband response and a band whose noise fades slowly
+instead are read on into the tail. Where the end of the tail is taken for a
+later sound, a band shown to hold it is read as the record cut before it, and
+every other band on into the tail.
 
 ```python
 fs = 48000
@@ -453,8 +458,9 @@ print(np.round(read.t30, 2), bool(read.t30_valid.all()))   # [1.01 1.01 0.99 1.0
 print(np.round(bare.t30, 2), bool(bare.t30_valid.all()))   # [1.02 1.04 1.05 1.1  1.32 2.9  3.8 ] True
 ```
 
-The bare array reads the 8 kHz T30 3.8 s for a room of 1 s, flagged valid,
-from the tail of the deconvolution. Give the room functions the result
+The end of this bare array is taken for a later sound, with a
+`RoomAcousticsWarning`, and its 8 kHz T30 is read from the tail of the
+deconvolution: 3.8 s for a room of 1 s, flagged valid. Give the room functions the result
 itself, and record long enough after the sweep for the decay to reach its
 background in every band you read, the highest ones, played last, above
 all. The broadband response

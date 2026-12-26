@@ -1329,13 +1329,13 @@ def test_each_dash_footnote_names_its_own_columns() -> None:
 
 
 @functools.cache
-def _room_over_a_background_that_steps_down() -> room.RoomAcousticsResult:
-    """T = 0.5 s whose T30 runs along a background 50 dB down, then 60 dB."""
+def _room_over_a_background_that_fades() -> room.RoomAcousticsResult:
+    """T = 0.5 s whose T30 runs along a background 50 dB down that fades 12 dB."""
     rng = np.random.default_rng(2)
     n = 4 * _FS
     fall = rng.standard_normal(n) * np.exp(-0.5 * _A60 * np.arange(n) / _FS / 0.5)
     fall /= np.sqrt(np.mean(fall[: _FS // 20] ** 2))
-    level = np.where(np.arange(n) < 0.85 * n, 10.0**-2.5, 10.0**-3.0)
+    level = 10.0 ** (np.interp(np.arange(n) / _FS, [3.0, 3.6], [-50.0, -62.0]) / 20.0)
     x = np.concatenate((np.zeros(_FS // 10), fall + level * rng.standard_normal(n)))
     return room.room_parameters(x, _FS, limits=(125.0, 4000.0))
 
@@ -1347,11 +1347,11 @@ def test_fiche_marks_a_curve_no_straight_line_stands_for(
     """The six T30 of a background read as a second decay carry the letter "c".
 
     So do the mean of the box and the verdict taken on it: the range suffices
-    and every band resolves its value, so without the letter a T30 of 5 s to
-    10 s in a room of 0.5 s printed bare.
+    and every band resolves its value, so without the letter a T30 of 3 s to
+    9 s in a room of 0.5 s printed bare.
     """
     pytest.importorskip("matplotlib")
-    res = _room_over_a_background_that_steps_down()
+    res = _room_over_a_background_that_fades()
     marks = _validity_marks(res)
     assert marks["t30"] == ["c"] * 6
     assert marks["t20"] == marks["edt"] == [""] * 6

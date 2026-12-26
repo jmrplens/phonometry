@@ -371,8 +371,8 @@ upgrading guide lists every one with its size.
   within 1.5 % of the room's; a recording stopped with the sweep keeps every
   octave from 125 Hz to 4 kHz within 1.3 %, and the one-third octaves from
   50 Hz to 10 kHz of the first take, noise 20 dB under, read within 3 % where
-  the array read 21 T30 over 5 % off, flagged valid. The record is judged as
-  a whole on the part the recording holds whole if that part ends in its
+  the array read to its end gave 21 T30 over 5 % off, flagged valid. The record
+  is judged as a whole on the part the recording holds whole if that part ends in its
   background, and is otherwise read as one decay, unless the whole record
   holds none (a steady sound, separate arrivals). A band whose decay has not
   met its background where it is read to has its line fitted down to there
@@ -726,8 +726,9 @@ upgrading guide lists every one with its size.
   `t20_valid`, `t30_valid` and `DecayTimeResult.valid` over the ranges of the two
   are now false where the line leaves more than 300 permille of non-linearity
   (ISO 3382-2:2008, Equation (B.3)), a level of this library: a decay of 0.5 s
-  over a background that falls 10 dB before the record ends read T30 of 4.2 s to
-  10.2 s, flagged valid, in the octaves from 125 Hz to 4 kHz. The value is kept,
+  over a background that fades by 12 dB between 3.0 s and 3.6 s of a record of
+  4 s read T30 of 3.0 s to 8.2 s, flagged valid, in the octaves from 125 Hz to
+  4 kHz. The value is kept,
   no warning is given for it, and the fiche marks it with the letter "c". What is
   lost with it: the flag of a few values that were right by chance under a direct
   sound 20 dB or more over the reverberation (5 of 32 synthetic T30 between 300
@@ -1298,12 +1299,13 @@ upgrading guide lists every one with its size.
   within one just noticeable difference of the median of its implementers. St.
   Margaret's Church in York, whose bands end in gates one after another, read
   83 T20 and T30 over 3 s flagged valid in its 78 responses, and 152 in
-  one-third octaves, read on the level the gates leave: two remain, and three.
-  Two edited ends are not reached: a record whose bands are gated one after
-  another so that its broadband response never falls under a level it held,
-  and the tail a linear deconvolution of a sweep leaves at the end of a
-  response handed over as a bare array (ISO 18233:2006, B.5), whose broadband
-  response holds no such fall either.
+  one-third octaves, read on the level the gates leave: none remains.
+  The broadband response of two edited ends holds no such fall, and is still
+  read to the end of the record: a record whose bands are gated one after
+  another so that it never falls under a level it held, and the tail a linear
+  deconvolution of a sweep leaves at the end of a response handed over as a
+  bare array (ISO 18233:2006, B.5). Each of their bands is read to where the
+  level it holds falls at once, as an entry below says.
   Values that move or are no longer read, each held in the tests: in St.
   Margaret's Church, six decay times under 3 s of three responses, whose
   record read before its gates sounds again, and seven T30 that move out of
@@ -1331,8 +1333,8 @@ upgrading guide lists every one with its size.
   the slower part until two successive lines agree within 1 dB, as Lundeby et
   al. (1995) iterate that point, and gives t1 and the rate of the tail where
   it is 10 dB under the noise before that tenth begins. A band seen to rest on
-  a background that steps down by more than 5 dB while the record runs keeps
-  the line of its decay. A decay of T = 1 s
+  a background that steps down while the record runs keeps the line of its
+  decay, and is read to the step, as the next entry says. A decay of T = 1 s
   and, from 25 dB down, of T = 4 s, whose 1 kHz octave reads T30 1.94 s with
   no noise, read 1.73 s over a steady noise 50 dB under its
   start in 4.1.0, and reads 1.89 s. `integration_limit` of `decay_time` is
@@ -1365,7 +1367,8 @@ upgrading guide lists every one with its size.
   that line meets the noise, 11 of 96 synthetic records of a decay that bends
   30 dB down reading a valid T30 6 % to 15 % short; and a noise that falls
   steadily while the band decays, which passes for a slower part: over one
-  6 dB louder than in the last tenth, stepping down or fading, the 125 Hz
+  6 dB louder than in the last tenth, stepping down near the end of the record
+  or fading, the 125 Hz
   octave of a decay of 1 s reads T30 1.15 s for 1.04 s, over one 10 dB louder that fades for 3 s the
   4 kHz octave of a decay of 0.5 s reads 0.67 s for 0.49 s, and a louder or
   longer fade reads longer still.
@@ -1377,6 +1380,76 @@ upgrading guide lists every one with its size.
   source at +45 degrees 3.38 s for 3.04 s, and two of the source at -30
   degrees T30 2.74 s for 2.45 s and, forward, 2.69 s for 2.44 s, where the
   sources at 0 and -15 degrees read T20 1.9 s to 2.5 s.
+- **A band whose background stood and then fell at once is read to where it
+  falls.** ISO 3382-1:2009, 5.3.3 has the line of the decay meet "a horizontal
+  line through the background noise", and 4.2.2.3 asks for "the final background
+  level following the decay". A noise that stands after the decay and falls
+  while the record runs, as when a machine stops, or as the noise of each band
+  of a response deconvolved linearly from a sweep and given as an array does
+  (ISO 18233:2006, B.5), leaves in the last tenth of the record a level the
+  decay never met, and the band was integrated over the louder noise down to it.
+  `room_parameters`, `decay_curve`, `decay_time` and the auditorium measures now
+  read such a filtered band to where that noise falls, and the level it held is
+  its background, from which the validity flags count too. The band has to show
+  the fall: in up to 64 cells, a level of four or more that falls by 5 dB near
+  where the decay met it, or a steady one of eight or more that falls by 10 dB
+  anywhere after the decay, with the decay 10 dB under it at the fall, 35 dB
+  under the maximum of the band, or 15 dB under it and scattered no more than
+  noise. A decay of T = 0.5 s over a noise 60 dB under its start, 10 dB louder
+  until 3.4 s of 4 s, read T30 10.6 s in the 500 Hz octave, flagged valid, and
+  reads 0.51 s. Six seconds of sweep, 1.6 s recorded after it, a room of 1 s and
+  noise 30 dB under read as an array gave T30 up to 3.4 s in the octaves from
+  125 Hz to 8 kHz, all flagged valid, and gives each within 2 % of the room's.
+  In the Ely Lady Chapel, whose noise falls by 5 dB to 10 dB, the 8 kHz
+  one-third octave of one position read T30 1.90 s, and reads 1.63 s. A band of
+  a record that sounds again, read as the record cut before the later sound, is
+  read to a fall before that cut too: with a decay of 0.3 s, a noise 34 dB under
+  its start that falls 12 dB at 1.6 s, and a burst at 2.1 s with a louder noise
+  after it, the octaves from 1 kHz to 4 kHz read Ts within 0.5 ms of the 20 ms
+  to 23 ms of the decay alone, and C80 within 0.1 dB of it. Against the level
+  just before the burst Ts would read 47 ms to 61 ms, and C80 3.2 dB to 3.5 dB
+  low. A band read to such an end, its own or that of the whole record, ends in
+  its background also where digital silence follows the record: the 1 kHz octave
+  of a decay of 0.6 s over a noise 25 dB under it that falls 12 dB, with zeros
+  after it, read Ts 0.20 s in 4.1.0 and reads 43 ms, as without them. Of 2346
+  measured responses in octaves, and in one-third octaves too where a band of
+  them shows such a fall, 25 change with one filtering of the decay or both: 61
+  values move by more than one just noticeable difference, 27 are read valid
+  that were not read and 15 get their flag. No broadband value moves. In 57 of
+  the measured responses with a lateral or a second ear channel the auditorium
+  measures move by 0.02 dB at most, but in three where the 4 kHz or the 3.15 kHz
+  band loses a noise that falls: ST_late by up to 2.4 dB and L_J by 0.7 dB in a
+  mine. Seven T30 of one-third octaves are no longer read, with either
+  filtering, because their decay starts less than 45 dB over the level it rests
+  on: two of Ely (2.82 s and 3.45 s), three of the ACE corpus (1.12 s, 1.39 s
+  and 2.35 s) and two of BBC Maida Vale (0.70 s and 0.76 s). One of them agreed
+  with a published value, the 5 kHz T30 of the first response of ACE room 403a
+  (1.124 s, for the authors' 1.125 s), by half a decibel of range; the others
+  lay 66 % to 181 % over the T20 their band reads now. On synthetic records,
+  right T30 are withheld for the same reason: 32 of 1944, 28 of 3888 and 5 of 72
+  readings of three families. A table that was read with the noise left in moves
+  away: the 1 kHz octave of St. Margaret's Church from its receiver 5 reads T30
+  1.330 s, 1.01 just noticeable differences under OpenAIR's 1.40 s, for 1.355 s.
+  Others end further from their published value too, all shorter than before.
+  Four of them were already over three of those differences under it: the 63 Hz
+  octave of St. Margaret's receiver 14, third configuration, goes from 8.5 to
+  9.5 of them under it and that of receiver 8 from 5.9 to 7.2, and the 8 kHz
+  octaves of Terry's Factory Warehouse from 3.4 to 4.7 and of York Minster from
+  3.8 to 4.1. Four more move by 0.6 of one at most: the 1.25 kHz one-third
+  octave of St. Nicholas receiver 19, which stays within one, and in All Saints
+  North Street the 8 kHz octaves of receivers 2 and 3 and the 500 Hz octave of
+  receiver 4. Read to the end of the record as before: the broadband response,
+  which the same 10 dB step still makes read T30 11.8 s; a band not shown to
+  hold the later sound of a record judged to sound again, as the end of a
+  deconvolved array can be, and every band of one that stops over its
+  background; a noise that falls in two steps, by less than 5 dB or inside the
+  last tenth of the record, or that is not steady; one that falls steadily in
+  decibels; and one that fades slowly beside the cells: 10 dB lost over 0.4 s of
+  a record of 4 s are read as a fall in the octaves from 250 Hz to 4 kHz, and
+  over 0.6 s in two of the five. `nonlinearity_t30` over 10 permille and
+  `curvature` over 10 % show most of these.
+  `tests/room/test_no_decay_records.py` and
+  `tests/room/test_deconvolution_tail.py` hold the rule and its limits.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

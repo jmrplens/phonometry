@@ -2120,8 +2120,10 @@ def decay_curve(
         reference played in that band, and its broadband response only as far
         as the recording runs after the reference (ISO 18233:2006, B.2 and
         B.5); hand the result itself. An array, a slice or a file is read
-        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
-        where the silence after the sweep holds the whole decay.
+        as any measured response, on into the tail of the deconvolution where
+        no band shows its noise fall at once: a cut at
+        ``len(recorded) - len(reference) + 1`` is right only where the silence
+        after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -2676,19 +2678,27 @@ def room_parameters(
     last tenth of the record holds: each filtered band is read to where it
     falls, and the level it held is its background (5.3.3), which the
     validity flags count from as well. A fall is read where the band shows a
-    level of at least four cells, of up to 64 between where its decay has met
-    the noise and its usable end, that falls by 5 dB, or a steady one of eight
-    cells from its maximum on that falls by 10 dB, 35 dB or more under that
-    maximum, or 15 dB and scattered no more than noise. That reaches the noise
-    of a one-third octave of a response deconvolved linearly from a sweep and
-    given as an array (ISO 18233:2006, B.5). A background that falls steadily
-    in decibels, fades over more than a cell, falls in two steps, by less
-    than 5 dB or inside the last tenth, and the broadband response, are read
-    as before: over a noise 6 dB louder that dies down
-    before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
-    1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
-    for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.
-    A louder or a longer fade reads longer still.
+    level of at least four cells, of up to 64 from where the line of its
+    decay stands 10 dB over the noise the record ends in, that falls by 5 dB;
+    or, of up to 64 from its maximum on, a steady level of eight that falls
+    by 10 dB, with the decay 10 dB or more under it at the fall, 35 dB or more
+    under that maximum, or 15 dB and scattered no more than noise. That
+    reaches the noise of a one-third octave of a response deconvolved linearly
+    from a sweep and given as an array (ISO 18233:2006, B.5). In a record that
+    sounds again, a band read as the record cut before the later sound is
+    read to a fall before that cut in the same way.
+
+    The broadband response is not read so, nor is any other band of a record
+    that sounds again or one that stops over its background, nor a
+    background that falls steadily in decibels, in two steps, by less than
+    5 dB or inside the last tenth. One that fades slowly beside the cells may
+    not be shown to fall: 10 dB lost over 0.4 s of a record of 4 s are read
+    as a fall in the five octaves from 250 Hz to 4 kHz, and over 0.6 s in two
+    of them. Read to the end of the record, over a noise 6 dB louder that
+    dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
+    reads T30 1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder
+    that fades for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s
+    for 0.49 s. A louder or a longer fade reads longer still.
 
     A band of a record that holds one decay and falls less than 15 dB
     before its noise or the end of the record has C50, C80, D50 and Ts read
@@ -2934,8 +2944,10 @@ def room_parameters(
         reference played in that band, and its broadband response only as far
         as the recording runs after the reference (ISO 18233:2006, B.2 and
         B.5); hand the result itself. An array, a slice or a file is read
-        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
-        where the silence after the sweep holds the whole decay.
+        as any measured response, on into the tail of the deconvolution where
+        no band shows its noise fall at once: a cut at
+        ``len(recorded) - len(reference) + 1`` is right only where the silence
+        after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -3300,8 +3312,10 @@ def decay_time(
         reference played in that band, and its broadband response only as far
         as the recording runs after the reference (ISO 18233:2006, B.2 and
         B.5); hand the result itself. An array, a slice or a file is read
-        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
-        where the silence after the sweep holds the whole decay.
+        as any measured response, on into the tail of the deconvolution where
+        no band shows its noise fall at once: a cut at
+        ``len(recorded) - len(reference) + 1`` is right only where the silence
+        after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.

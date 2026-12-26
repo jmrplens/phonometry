@@ -226,13 +226,19 @@ La última décima parte del registro contiene entonces un nivel que el
 decaimiento nunca llegó a cortar. Donde una banda filtrada muestra la bajada, se
 lee hasta ella, y el nivel que mantenía es su fondo, el que 5.3.3 hace cortar a
 la recta del decaimiento y desde el que cuentan los indicadores de validez. La
-banda se lee en 64 celdas como mucho, y muestra una bajada donde mantiene tras su
-decaimiento un nivel de al menos cuatro celdas que baja 5 dB o más, o uno
-estable de al menos ocho que baja 10 dB o más, 35 dB por debajo del máximo de
-la banda, o 15 dB por debajo y sin dispersarse más que el ruido. Un decaimiento
-de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo de él que es
-10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s en la octava de 500 Hz, marcado como
-válido; ahora da 0,51 s. La bajada que la banda no muestra así se traza como una
+banda se lee en 64 celdas como mucho, y muestra una bajada de una de estas dos
+maneras:
+
+- desde donde la recta de su decaimiento queda 10 dB por encima del ruido en el
+  que acaba el registro, un nivel de al menos cuatro celdas que baja 5 dB o más;
+- desde el máximo de la banda, un nivel estable de al menos ocho celdas que baja
+  10 dB o más. El decaimiento tiene que quedar en la bajada 10 dB o más por
+  debajo de él, y el nivel 35 dB o más por debajo del máximo, o 15 dB y sin
+  dispersarse más que el ruido.
+
+Un decaimiento de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo
+de él que es 10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s
+en la octava de 500 Hz, marcado como válido; ahora da 0,51 s. La bajada que la banda no muestra así se traza como una
 parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
 registro, la octava de 125 Hz de un decaimiento de 1 s, filtrada hacia delante,
 da un T30 de 1,15 s donde su primera recta daba 1,07 s.
@@ -1964,11 +1970,13 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   por debajo de un nivel que mantenía. Una banda de cualquiera de los dos se
   lee hasta donde baja de golpe el nivel que mantiene tras su decaimiento, si
   mantiene uno. La respuesta de banda ancha se lee hasta el final del registro,
-  igual que una banda cuyo nivel se va apagando y que todas las bandas de un
-  registro del que se juzga que vuelve a sonar tras su decaimiento, como puede
-  pasar con el final de una cola así: le pasa a uno de cuatro arrays sin más
-  tras un barrido de 30 s con 2 s de silencio, y dos de sus siete octavas dan
-  un T30 un 13 % y un 59 % largo, marcado como válido. Entrega el propio resultado de
+  igual que una banda cuyo nivel se va apagando despacio. El final de una cola
+  así también se puede tomar por un sonido posterior. Una banda en la que se ve
+  ese sonido se lee como el registro cortado antes de él, y hasta la bajada de
+  su fondo si la hay antes de ese corte; las demás se leen hasta el final del
+  registro. Le pasa a uno de cuatro arrays sin más tras un barrido de 30 s con
+  2 s de silencio, y dos de sus siete octavas dan un T30 un 13 % y un 59 %
+  largo, marcado como válido. Entrega el propio resultado de
   `impulse_response()`, o corta a mano un registro así donde empieza su
   edición.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
@@ -2000,8 +2008,10 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   a menos de 45 dB de ese ruido no dan ninguno, y una, cuya bajada mide 4,8 dB,
   sigue dando 1,77 s. También se leen como si el fondo fuera estable la
   respuesta de banda ancha, un ruido que baja en dos escalones o dentro de la
-  última décima parte del registro, y el que se mantuvo menos de cuatro celdas
-  o no era estable. Dos señales de que algo falla son una `nonlinearity_t30` por
+  última décima parte del registro, el que se mantuvo menos de cuatro celdas
+  o no era estable, y el que se apaga despacio al lado de las celdas: 10 dB
+  perdidos en 0,4 s de un registro de 4 s se leen como una bajada en las octavas
+  de 250 Hz a 4 kHz, y en 0,6 s en dos de las cinco. Dos señales de que algo falla son una `nonlinearity_t30` por
   encima de 10 por mil y una `curvature` por encima del 10 %. Mira el registro,
   o graba el fondo solo, y corta donde cambie.
 

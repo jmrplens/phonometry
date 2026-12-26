@@ -141,7 +141,11 @@ integra entera, así que para ella no se mueve nada.
 Queda una cosa que conviene decir en voz alta, y `sound_strength` la dice
 con un `AuditoriumWarning`: una respuesta de sala que decae menos de 30 dB
 antes de llegar a su suelo de ruido o al final del registro, corta del punto
-al que A.2.1 pide que llegue la integral. Una referencia cortada poco después
+al que A.2.1 pide que llegue la integral. El aviso nombra la más baja de esas
+bandas y dice cuántas son. `sound_pressure_exposure_level` no lo da, porque
+también lee respuestas de campo libre: una capilla cortada 0,51 s después de su
+sonido directo da un $L_{pE}$ entre 1,2 dB y 4,5 dB bajo en las octavas de
+125 Hz a 1 kHz sin decir nada. Una referencia cortada poco después
 de su llegada ya no es un problema aparte: cada registro se filtra con
 silencio detrás, así que el filtro de banda termina de sonar dentro de la
 integral sea cual sea la longitud del fichero. Una ventana de campo libre que

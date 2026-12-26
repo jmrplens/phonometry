@@ -1127,6 +1127,34 @@ cuatro octavas más bajas dan $C_{80}$ unos 13 dB bajo y el aviso nombra la
 de 125 Hz; con el ruido 25 dB por debajo, cada banda tiene su recta y no se
 dice nada.
 
+Un registro también puede contener un fondo antes de su sonido directo y
+acabar por encima de él. No muestra entonces «the final background level
+following the decay», el nivel de fondo final que le pide la ISO 3382-1:2009,
+4.2.2.3: aquello en que acaba es la respuesta que aún decae, un sonido
+posterior o un fondo más fuerte, y nada en el registro dice cuál. A una banda
+suya sin recta de decaimiento no se le resta ni se le añade nada; el aviso
+nombra la más baja en que ese nivel movería $C_{80}$ más de 1 dB. Un
+decaimiento de $T$ = 0,8 s al que sigue, 1,15 s después de su sonido directo,
+un sonido grave 10 dB por debajo de su comienzo que dura hasta el final del
+registro da un $C_{80}$ de −0,18 dB en la octava de 125 Hz, frente a los
+10,14 dB sin ese sonido; cortado donde el sonido empieza, da 10,15 dB.
+[`sound_strength`](/es/buildings/rooms/sound-strength/),
+`sound_pressure_exposure_level` y `late_lateral_sound_level` dicen lo mismo de
+sus niveles. Una banda que sí tiene recta en un registro así toma por ruido el
+nivel que corta, y puede desviarse más. Cortado 0,5 s después de un sonido
+directo 10 dB más fuerte que él, un decaimiento de $T$ = 2 s da un $C_{80}$ de
+28,5 dB en la octava de 250 Hz, cuyas muestras contienen 12,8 dB: la recta es
+ahí la del sonido directo. El aviso de la banda más baja que cae menos de 30 dB
+añade entonces que no se ve que el nivel que corta sea ruido de fondo. Donde
+todas las bandas caen 30 dB o más no se dice nada, ni donde el registro acaba a
+menos de 10 dB de lo que contiene antes de su sonido directo. Tampoco se pone
+en duda ese nivel, ni aquí ni en `sound_strength` y las demás, cuando al
+registro lo sigue silencio digital: se toma entonces por grabado entero, y un
+sonido que dura hasta su última muestra se lee como parte de la respuesta. Unos
+ceros añadidos al registro de antes dejan su $C_{80}$ en −0,18 dB y quitan el
+aviso. Sigue grabando hasta que el nivel se quede donde estaba antes de que
+sonara la fuente.
+
 **Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
 calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,
 contiene silencio digital entre sus llegadas y tras la última: la mayor parte
@@ -1143,7 +1171,10 @@ le siguen ceros. Ningún tiempo de decaimiento, EDT incluido, se lee a menos
 de 10 dB de la energía de la última llegada o del decaimiento que le falta al
 registro, así que un par no da T20 ni T30, ni EDT mientras su reflexión
 quede a menos de 20 dB de la energía total, mientras que el tren largo de una
-respuesta de fuentes imagen conserva su T30. Cuando la última llegada
+respuesta de fuentes imagen conserva su T30. La excepción es una banda que
+muestra una recta propia en un registro con fondo: se lee hasta donde esa recta
+corta el nivel en que acaba la banda, menos ese nivel, y el aviso nombra la más
+baja. Cuando la última llegada
 precede a 50 ms u 80 ms y el registro sigue en ceros más allá de ese límite,
 la parte tardía es nula: $D_{50}$ vale 1, y $C_{50}$ o $C_{80}$, el cociente
 entre la parte temprana y nada, es NaN; los ceros tras una llegada posterior
@@ -1944,11 +1975,21 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   máximo, es demasiado corta para sostener una cola que lleve una décima
   parte o más de la energía, y C, D y $T_\mathrm{S}$ se leen de las muestras
   hasta el suelo de ruido o el final del registro, como 5.3.3 lee un
-  decaimiento hasta su punto $t_1$. Un decaimiento de 1 s cortado 0,3 s
+  decaimiento hasta su punto $t_1$. Una banda cuya recta llegó al ruido se lee
+  hasta ahí, menos ese ruido. Una cuya recta no había llegado a él donde acaba
+  el registro se lee hasta el final sin restarle nada, y puede faltarle el resto
+  de su decaimiento o contener su ruido. Cada una de las dos tiene un aviso
+  propio, junto al de una banda más baja que conserva su cola, y dice cuánto
+  moverían $C_{80}$ y $T_\mathrm{S}$ las lecturas que no se dan: con la cola y,
+  para la segunda, restando a cada muestra la potencia de su última décima
+  parte. Esas cifras no son cotas: una cola ajustada a un decaimiento tan corto
+  es demasiado larga más veces que no, y la verdad puede quedar fuera de las
+  dos. El $T_\mathrm{S}$ de un decaimiento largo justo por debajo de los 15 dB
+  sale bajo sin la cola. Un decaimiento de 1 s cortado 0,3 s
   después de su sonido directo cae 8 dB en la octava de 1 kHz: con la cola
   daba $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
-  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso dice cuál de
-  los dos tuvo cada banda.
+  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso da las dos: 2,2 dB
+  menos y 72 ms más con la cola, 0,5 dB más y 5 ms menos quitando el ruido.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
   pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
   registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de

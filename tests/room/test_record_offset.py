@@ -594,10 +594,21 @@ def test_a_lateral_record_reads_its_background_up_to_the_direct_sound(
     0.195, IACC 0.71 and L_J 0.10 dB low. Up to the omnidirectional direct
     sound at 50 ms, its background is 1e-6 and the end is sound: no offset
     is taken, and J_LF, L_J and IACC are those of the records read as given,
-    J_LF 1e-5 and IACC 5e-7.
+    J_LF 1e-5 and IACC 5e-7. The record ends over that background, and L_J says
+    that what its broadband response ends at is not shown to be noise.
     """
     omni, lateral = lateral_after_its_sound()
     assert background_offset(lateral) == pytest.approx(0.02)
+
+    def late_level() -> np.ndarray:
+        with pytest.warns(room.AuditoriumWarning) as caught:
+            late = room.late_lateral_sound_level(
+                omni, lateral, fs=FS, reference_level=0.0, limits=None
+            )
+        (text,) = (str(warning.message) for warning in caught)
+        assert text.startswith("The broadband response of 'lateral_ir' shows no decay")
+        assert "does not show the final background level of the band" in text
+        return late.levels
 
     def measures() -> list[np.ndarray]:
         return [
@@ -606,9 +617,7 @@ def test_a_lateral_record_reads_its_background_up_to_the_direct_sound(
             ).energy_fraction
             for weighting in ("cosine", "squared")
         ] + [
-            room.late_lateral_sound_level(
-                omni, lateral, fs=FS, reference_level=0.0, limits=None
-            ).levels,
+            late_level(),
             room.interaural_cross_correlation(
                 omni, lateral, FS, limits=None
             ).coefficient,

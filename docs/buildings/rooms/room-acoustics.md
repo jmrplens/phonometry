@@ -1000,6 +1000,32 @@ of a 1 s decay and the record starting at its direct sound, the four lowest
 octaves read $C_{80}$ some 13 dB low and the warning names the 125 Hz one;
 with the noise 25 dB under, every band has its line and nothing is said.
 
+A record can also hold a background before its direct sound and end over it.
+It does not show "the final background level following the decay" that ISO
+3382-1:2009, 4.2.2.3 asks of it: what it ends at is the response still
+decaying, a later sound or a louder background, and nothing in the record
+tells which. Nothing is taken off a band of it with no decay line, and
+nothing is added; the warning names the lowest such band where that level
+would move $C_{80}$ by more than 1 dB. A decay of $T$ = 0.8 s followed,
+1.15 s after its direct sound, by a low-frequency sound 10 dB under its start
+that lasts to the end of the record reads $C_{80}$ −0.18 dB in the 125 Hz
+octave, for 10.14 dB without that sound; cut where the sound starts, it reads
+10.15 dB. [`sound_strength`](sound-strength.md),
+`sound_pressure_exposure_level` and `late_lateral_sound_level` say the same of
+their levels. A band that does have a line in such a record takes the level it
+meets for its noise, and can be further off. Cut 0.5 s after a direct sound
+10 dB stronger than it, a decay of $T$ = 2 s reads $C_{80}$ 28.5 dB in the
+250 Hz octave, whose samples hold 12.8 dB: there the line is that of the
+direct sound. The warning of the lowest band that falls less than 30 dB then
+adds that the level it meets is not shown to be background noise. Where every
+band falls 30 dB or more nothing is said, nor where the record ends within
+10 dB of what it holds before its direct sound. Nor is that level doubted, here or
+in `sound_strength` and the others, where digital silence follows the record:
+it is then taken as recorded whole, and a sound held to its last sample is read
+as part of the response. Zeros appended to the record above leave its $C_{80}$
+at −0.18 dB and take the warning away. Record on until the level stays where it
+was before the source sounded.
+
 **When the response is a set of separate arrivals.** A response computed from
 image sources, or a direct sound and a few reflections, holds digital silence
 between its arrivals and after the last one: most of its last tenth is exact
@@ -1015,7 +1041,9 @@ zeros follow it. No decay time, EDT included, is read within 10 dB of the
 energy of the last arrival or of the decay the record lacks, so a pair gives
 no T20 or T30, and no EDT while its reflection lies within 20 dB of the
 whole energy, while the long train of an image-source response keeps its
-T30. When
+T30. A band that shows a line of its own in a record with a background is the
+exception: it is read up to where that line meets the level the band ends at,
+less that level, and the warning names the lowest. When
 the last arrival comes before 50 ms or 80 ms and the record runs on past
 that limit in zeros, the late part there is none: $D_{50}$ is 1, and
 $C_{50}$ or $C_{80}$, the ratio of the early part to nothing, is NaN; zeros
@@ -1756,11 +1784,22 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   added at all: a line through less than that, from 5 dB under the peak, is
   too short to carry a tail that holds a tenth or more of the energy, and
   C, D and $T_\mathrm{S}$ are read from the samples up to the noise floor or
-  the end of the record, as 5.3.3 reads a decay up to its point $t_1$. A
+  the end of the record, as 5.3.3 reads a decay up to its point $t_1$.
+  A band whose line met the noise is read to there, less that noise. One
+  whose line had not met it where the record ends is read to the end with
+  nothing taken off, and can lack the rest of its decay or hold its noise.
+  Each of the two has a warning of its own, beside that of a lower band that
+  keeps its tail, and it says what the readings not given would move $C_{80}$
+  and $T_\mathrm{S}$ by: with the tail and, for the second, with the power of
+  its last tenth taken off every sample. Those figures are no bounds: a tail
+  fitted to so short a decay is too long more often than not, and the truth can
+  lie outside both. The $T_\mathrm{S}$ of a long decay just under the 15 dB
+  reads low without the tail. A
   1 s decay cut 0.3 s after its direct sound falls 8 dB in the 1 kHz octave:
   with the tail it read $C_{80}$ 1.26 dB and $T_\mathrm{S}$ 138 ms for the
   3.28 dB and 71 ms of the whole record, and without it it reads 3.49 dB
-  and 66 ms. The warning says which of the two a band had.
+  and 66 ms. The warning gives both ways: 2.2 dB lower and 72 ms higher with
+  the tail, 0.5 dB higher and 5 ms lower less the noise.
 - **EDT in narrow bands.** The first 10 dB of a decay are over before a
   narrow filter has much to say about them. On single records of decaying
   noise with $T$ = 1 s (60 records, 70 dB of range), EDT in the 100 Hz

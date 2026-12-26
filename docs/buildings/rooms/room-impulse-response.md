@@ -143,7 +143,11 @@ default one and 123.4 dB by the Farina filter. Filtered from 88 Hz to
 one-third-octave bands inside the sweep changes. One case keeps the plain
 division: a sweep too short to fall away below its start (about 1 s from
 20 Hz) has no lower edge, so the noise below its start is still enhanced in
-the broadband tail. Before reading the broadband response of such a sweep
+the broadband tail. With noise that rises towards the low frequencies that tail
+can read as a decay: after a 1 s sweep in a room of $T$ = 1 s, with noise
+falling as $1/f^2$ 20 dB under it, the broadband T20 came out at 3.58 s,
+flagged valid. The octaves from 63 Hz up read right in the same take, and so
+does `method="farina"`, 1.00 s broadband. Before reading the broadband response of such a sweep
 (its start, its noise floor, its tail), filter it to the band you swept or use
 `method="farina"`.
 

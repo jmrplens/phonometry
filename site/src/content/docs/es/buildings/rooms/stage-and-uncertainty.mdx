@@ -134,7 +134,11 @@ bajo el sonido directo subía el $ST_\mathrm{Late}$ de 0,9 dB a 1,1 dB entre
 del ruido se resta de las tres ventanas, como se resta del C80, y los mismos
 registros quedan a menos de 0,02 dB en la media de 12 y a menos de 0,8 dB uno
 a uno. Así se hace también en una banda sin recta de decaimiento cuyo registro
-muestra que yace en su ruido, como la lee `room_parameters`. A 250 Hz solo 4 de esos 12 registros dejan ver el ruido, y su media
+muestra que yace en su ruido, como la lee `room_parameters`. Un sonido que no es
+parte de la respuesta y se mantiene entre 0,1 s y 1 s después del sonido directo
+cuenta como soporte tardío, y no se avisa de ello: con un sonido grave tras un
+decaimiento de 0,4 s, $ST_\mathrm{Late}$ dio −4,1 dB en la octava de 250 Hz
+frente a −20,6 dB. A 250 Hz solo 4 de esos 12 registros dejan ver el ruido, y su media
 sigue 0,6 dB alta. Un `AuditoriumWarning` avisa cuando el inicio del sonido
 directo, desde el que se cuentan las tres ventanas, no se pudo distinguir del
 fondo. `onset_time_s` da ese inicio, en segundos desde la primera muestra de la

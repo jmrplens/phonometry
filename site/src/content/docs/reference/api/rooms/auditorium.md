@@ -810,7 +810,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 | Name | Description |
 | :--- | :--- |
 | `ir` | Impulse response measured with the omnidirectional microphone at the measurement point (1D), for its direct sound. |
-| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -1377,7 +1377,7 @@ $L_{pE,10}$.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). `None` integrates the broadband response as a single band. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
@@ -1451,7 +1451,7 @@ the pressure is $\sqrt{2}\,W$
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured in the room under test (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Impulse response measured in the room under test (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -1691,7 +1691,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the 250 Hz to 2 kHz octave bands C.2.4 averages over. `None` measures the broadband response. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). C.2.4 asks for octave bands. |

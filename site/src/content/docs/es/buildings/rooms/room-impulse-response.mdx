@@ -490,9 +490,10 @@ contener antes de los 80 ms que siguen al sonido directo es desconocido, no
 vacío. `np.asarray(ir)`, `ir.ir`, un corte o un fichero llevan solo las
 muestras y se leen como cualquier respuesta medida: una banda filtrada que
 mantiene su ruido tras el decaimiento se lee hasta donde ese ruido baja de
-golpe, lo que deja fuera casi toda la cola, y la respuesta de banda ancha, una
-banda cuyo ruido se va apagando y una respuesta de la que se juzga que vuelve a
-sonar tras su decaimiento se leen también sobre la cola.
+golpe, lo que deja fuera casi toda la cola, y la respuesta de banda ancha y una
+banda cuyo ruido se va apagando despacio se leen también sobre la cola. Donde el
+final de la cola se toma por un sonido posterior, una banda en la que se ve se
+lee como el registro cortado antes de él, y las demás también sobre la cola.
 
 ```python
 fs = 48000

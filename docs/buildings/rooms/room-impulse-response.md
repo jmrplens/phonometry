@@ -435,8 +435,10 @@ empty.
 `np.asarray(ir)`, `ir.ir`, a slice or a file carry the samples alone and are
 read as any measured response is: a filtered band that holds its noise after
 the decay is read to where that noise falls at once, which leaves most of the
-tail out, and the broadband response, a band whose noise fades instead, and a
-response judged to sound again after its decay are read on into the tail.
+tail out, and the broadband response and a band whose noise fades slowly
+instead are read on into the tail. Where the end of the tail is taken for a
+later sound, a band shown to hold it is read as the record cut before it, and
+every other band on into the tail.
 
 ```python
 fs = 48000

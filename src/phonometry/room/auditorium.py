@@ -1061,6 +1061,10 @@ def _open_integral(
     holding what the reference played in it (:meth:`_Response.stop`). Its
     increments are those of the whole record, read up to there.
 
+    A filtered band whose background stands after its decay and falls at once
+    while the record runs ends at that fall too, and the level it held is the
+    noise taken from it (:func:`phonometry.room._decay._background_falls`).
+
     :param response: The response, timed from the direct sound the integral
         counts from.
     :param fs: Sample rate in Hz.
@@ -1700,7 +1704,7 @@ def sound_pressure_exposure_level(
         An :class:`~phonometry.room.ImpulseResponseResult` that carries its
         reference is read band by band only as far as its recording holds what
         the reference played in that band (ISO 18233:2006, B.2 and B.5); an
-        array is read whole.
+        array is read as any measured response.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -2140,7 +2144,7 @@ def sound_strength(
         An :class:`~phonometry.room.ImpulseResponseResult` that carries its
         reference is read band by band only as far as its recording holds what
         the reference played in that band (ISO 18233:2006, B.2 and B.5); an
-        array is read whole.
+        array is read as any measured response.
     :param reference_ir: Impulse response of the same source at 10 m in a
         free field (1D). Mutually exclusive with ``reference_level``.
     :param fs: Sample rate in Hz. Required for bare arrays; a
@@ -3053,7 +3057,7 @@ def late_lateral_sound_level(
         An :class:`~phonometry.room.ImpulseResponseResult` that carries its
         reference is read band by band only as far as its recording holds what
         the reference played in that band (ISO 18233:2006, B.2 and B.5); an
-        array is read whole.
+        array is read as any measured response.
     :param reference_ir: Impulse response of the same source at 10 m in a
         free field (1D). Mutually exclusive with ``reference_level``.
     :param fs: Sample rate in Hz. Required for bare arrays; a
@@ -3931,7 +3935,7 @@ def stage_support(
         An :class:`~phonometry.room.ImpulseResponseResult` that carries its
         reference is read band by band only as far as its recording holds what
         the reference played in that band (ISO 18233:2006, B.2 and B.5); an
-        array is read whole.
+        array is read as any measured response.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own.
     :param limits: ``(f_min, f_max)`` band-centre limits in Hz; default the

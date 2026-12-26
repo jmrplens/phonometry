@@ -1176,6 +1176,82 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     assert t30(result) == (pytest.approx(noise_free, rel=0.01), True)
 
 
+#: A take whose sweep is too short to fall away below its start: T = 1 s, a sweep
+#: of 1 s from 20 Hz, 1.6 s after it and noise falling as 1 / f^2, 20 dB under.
+_SHORT_SWEEP = (1.0, 1.0, 1.6, "brown", 20, 1610)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit. A sweep from 20 Hz of about 1 s has no lower edge, and noise "
+        "that rises towards the low frequencies is divided by what little it plays "
+        "there: of 144 takes with sweeps of 0.5 s to 1.2 s, 36 hold a broadband T20 "
+        "or T30 over 5 % off that reads as valid with nothing said, all of them with "
+        "1 / f^2 noise, and none of 24 with sweeps of 2 s or 6 s does. This one "
+        "reads T20 3.581 s for 0.997 s, and the plain division 3.496 s."
+    ),
+)
+def test_a_sweep_too_short_for_a_lower_edge_reads_its_broadband_decay() -> None:
+    """The broadband T20 of a room measured with a sweep of 1 s from 20 Hz."""
+    recorded, sweep, _ = _take(*_SHORT_SWEEP)
+    noise_free, _ = _broadband_times(_room(1.0, 1, length=4.0))
+    read, _ = _broadband_times(room.impulse_response(recorded, sweep, FS))
+    assert not read.t20_valid[0] or read.t20[0] == pytest.approx(
+        noise_free.t20[0], rel=0.05
+    )
+
+
+def test_the_farina_filter_reads_the_broadband_decay_of_a_short_sweep() -> None:
+    """The way out for such a sweep: T20 1.002 s for 0.997 s noise-free.
+
+    The inverse filter is that of the whole sweep and ends where it starts, so
+    the noise under 20 Hz is not enhanced.
+    """
+    recorded, sweep, _ = _take(*_SHORT_SWEEP)
+    noise_free, _ = _broadband_times(_room(1.0, 1, length=4.0))
+    read, advisories = _broadband_times(
+        room.impulse_response(
+            recorded, sweep, FS, method="farina", f_range=(20.0, 20000.0)
+        )
+    )
+    assert advisories == []
+    assert read.t20_valid[0]
+    assert read.t20[0] == pytest.approx(noise_free.t20[0], rel=0.01)
+
+
+@pytest.mark.parametrize("seconds", [0.8, 1.0])
+def test_the_octaves_of_a_sweep_too_short_for_a_lower_edge_read_their_decay(
+    seconds: float,
+) -> None:
+    """What reads wrong with such a sweep is the broadband response alone.
+
+    Twelve draws of the same noise with sweeps of 1 s and 0.8 s: every decay time
+    of the octaves from 63 Hz to 8 kHz that reads as valid lies within 5 % of the
+    noise-free one.
+    """
+    limits = (63.0, 8000.0)
+
+    def octaves(response: object) -> room.RoomAcousticsResult:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+            return room.room_parameters(response, FS, limits=limits)
+
+    noise_free = octaves(_room(1.0, 1, length=4.0))
+    for seed in range(1600, 1612):
+        recorded, sweep, _ = _take(1.0, seconds, 1.6, "brown", 20, seed)
+        read = octaves(room.impulse_response(recorded, sweep, FS))
+        for name in ("edt", "t20", "t30"):
+            valid = np.asarray(getattr(read, f"{name}_valid"))
+            assert name == "t30" or np.count_nonzero(valid) >= 6
+            np.testing.assert_allclose(
+                getattr(read, name)[valid],
+                getattr(noise_free, name)[valid],
+                rtol=0.05,
+                err_msg=f"{name}, seed {seed}",
+            )
+
+
 @pytest.mark.parametrize("seconds", [2.0, 3.0, 4.0])
 @pytest.mark.parametrize(
     ("colour", "under", "draw"), [("brown", 20, 0), ("brown", 30, 1), ("pink", 30, 2)]

@@ -763,7 +763,11 @@ def impulse_response(
         finds the fade of a sweep into the Nyquist frequency nor the lower
         edge of a sweep from 20 Hz shorter than 2 s. A sweep too short to fall
         away below its start (20 Hz in about 1 s) has no lower edge and is
-        divided as before, and so is one that fades in over several octaves (a
+        divided as before: under noise that rises towards the low frequencies
+        its broadband response can read a long decay time as valid (T20 3.58 s
+        for 1.00 s, with noise falling as 1/f^2 20 dB under the sweep), while
+        the octaves from 63 Hz read right, and ``method="farina"`` reads
+        1.00 s broadband. So is one that fades in over several octaves (a
         linear sweep from 20 Hz faded over its first 200 Hz), whose fade is a
         slope. Default 0.05.
     :param remove_dc: Subtract the mean of the recording before

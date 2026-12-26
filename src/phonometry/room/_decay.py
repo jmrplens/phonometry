@@ -1027,6 +1027,25 @@ def holds_background_before(x: NDArray[np.float64], fs: float, onset: Onset) -> 
     return _median_power(x[:stop] * x[:stop]) is not None
 
 
+def ends_over_its_background(x: NDArray[np.float64], fs: float, onset: Onset) -> bool:
+    """Whether a record holds a background before its direct sound and ends over it.
+
+    ISO 3382-1:2009, 4.2.2.3 asks for a recording time "sufficiently long to
+    enable determination of the final background level following the decay".
+    Such a record does not show that level: what it ends at is the response
+    still decaying, a later sound or a louder background, and the record cannot
+    tell which.
+
+    :param x: The record, cut at its live length.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: Whether it does.
+    """
+    return holds_background_before(x, fs, onset) and not ends_in_its_background(
+        x, fs, onset
+    )
+
+
 def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     """The constant offset of the background a record ends in.
 
@@ -6113,6 +6132,10 @@ class BandDecay:
     :ivar later: The later sound of the record left out of the band, which is
         read as the record cut before it reads it (:func:`analyse_band`);
         ``None`` for a band not shown to hold one.
+    :ivar less_noise: The energies of an untailed band whose line had not met
+        the noise where it is read to end, with the power of its last tenth
+        taken off every sample; told by the advisory, read by no measure.
+        ``None`` for every other band.
     """
 
     bandwidth: float
@@ -6123,6 +6146,7 @@ class BandDecay:
     ends: int | None = None
     buried: bool = False
     later: LaterSound | None = None
+    less_noise: EarlyCurve | None = None
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -7178,6 +7202,7 @@ def _band_as_recorded(
         recorded=recorded,
         ends=setup.ends if setup.ends is not None or source is None else x.size,
         buried=curves.meeting is not None,
+        less_noise=curves.less_noise,
     )
 
 
@@ -7464,12 +7489,15 @@ class _BandCurves:
         not asked for.
     :ivar meeting: The sample at which a band with no decay line is shown to
         lie in its noise (:func:`_lies_in_its_noise`), or ``None``.
+    :ivar less_noise: ``energies`` less the noise that was not taken off them
+        (:attr:`BandDecay.less_noise`), or ``None``.
     """
 
     integration: Integration
     early: EarlyCurve | None = None
     energies: EarlyCurve | None = None
     meeting: int | None = None
+    less_noise: EarlyCurve | None = None
 
 
 def _band_curves(
@@ -7513,7 +7541,7 @@ def _band_curves(
         )
     if centre is None:
         return _BandCurves(integration, meeting=meeting)
-    curve, energies = _early_curves(
+    curve, energies, less_noise = _early_curves(
         record,
         read,
         centre[: setup.ends],
@@ -7540,7 +7568,11 @@ def _band_curves(
             (read, centre[: setup.ends]),
         )
     return _BandCurves(
-        integration, replace(curve, floor=floor, cuts=cuts), energies, meeting
+        integration,
+        replace(curve, floor=floor, cuts=cuts),
+        energies,
+        meeting,
+        less_noise,
     )
 
 
@@ -7552,12 +7584,16 @@ def _early_curves(
     *,
     recorded: bool,
     shallow: bool,
-) -> tuple[EarlyCurve, EarlyCurve]:
+) -> tuple[EarlyCurve, EarlyCurve, EarlyCurve | None]:
     """The early curve the early decay time reads, and the one the energies read.
 
     Where ``shallow``, a band whose early curve is truncated less than
     :data:`_TAIL_READ_BELOW_DB` under its energy has its energies read from
-    the same curve without its tail.
+    the same curve without its tail. Where its line had not met the noise
+    either, nothing was taken off them, and a third curve says what they would
+    be if the level of the last tenth of the band were its noise: that power
+    taken off every sample up to the same end (:func:`_buried_curve`). No
+    measure reads it.
 
     :param record: The record and the band.
     :param increments: The increments of the early curve.
@@ -7570,26 +7606,35 @@ def _early_curves(
         that holds one decay (:attr:`Verdict.kind`), whose line was fitted
         10 dB over a noise it met or over the level of the last tenth of the
         record, and not drawn down to a stop short of it (:func:`integrate`).
+    :return: Both curves, and the third or ``None``.
     """
     fs, onset = record.fs, record.onset
     curve = early_curve(increments, fs, onset, integration, centre=centre)
     if integration.whole:
         curve = _whole_early_curve(curve, record.centred, fs, record.bank, record.index)
-        return curve, curve
+        return curve, curve, None
     if not recorded:
-        if shallow and settled(curve.truncation_level) > -_TAIL_READ_BELOW_DB:
-            # Under 15 dB of decay the tail would outweigh what was measured.
-            return curve, early_curve(
-                increments, fs, onset, integration, centre=centre, tail=False
-            )
-        return curve, curve
+        if not (shallow and settled(curve.truncation_level) > -_TAIL_READ_BELOW_DB):
+            return curve, curve, None
+        # Under 15 dB of decay the tail would outweigh what was measured.
+        energies = early_curve(
+            increments, fs, onset, integration, centre=centre, tail=False
+        )
+        noise = integration.noise
+        if integration.seen or not noise > 0.0:
+            return curve, energies, None
+        return (
+            curve,
+            energies,
+            _buried_curve(increments, centre, fs, onset, noise, energies.stop),
+        )
     energies = _recorded_curve(increments, fs, onset, centre=centre)
     if integration.seen:
         # Truncated at the end of a window the curve falls too soon;
         # the early decay time reads the samples instead, kept as far
         # from their end as from the tail the line would have added.
         curve = _kept_clear_of_tail(energies, curve)
-    return curve, energies
+    return curve, energies, None
 
 
 def _early_floor(

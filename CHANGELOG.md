@@ -289,6 +289,26 @@ upgrading guide lists every one with its size.
 
 ### Changed
 
+- **A band read without its tail has a warning of its own.** Under 15 dB of
+  decay C, D and Ts are read with no tail added, and that was said only where the
+  lowest band under 30 dB was such a band. `room_parameters` now gives it beside
+  the warning of a lower band that keeps its tail, and apart for two classes: the
+  bands whose decay line met the noise, read less that noise, and those read to
+  the end with nothing taken off, which can lack the rest of their decay or hold
+  their noise. Each warning says what the readings not given would move C80 and
+  Ts by: the one with the tail and, for the second class, the one with the power
+  of the last tenth of the band taken off every sample. Neither is a bound on the
+  error. No value moves.
+- **The 30 dB warning of `sound_strength` names the band.** It says which is the
+  lowest band that decays less than the 30 dB ISO 3382-1:2009, A.2.1 asks and how
+  many there are. The docstring of `sound_pressure_exposure_level`, which gives
+  no such warning because it reads a free-field response as well, says how far
+  off a room response cut short can be.
+- **The documentation says what a sweep of about 1 s from 20 Hz does to the
+  broadband response.** It has no lower edge, and with noise that rises towards
+  the low frequencies its broadband T20 can read long and valid: 3.58 s for
+  1.00 s in the worst of 144 takes. The octaves from 63 Hz read right, and so
+  does `method="farina"`.
 - **`sti_from_impulse_response` warns of a response shorter than 1.6 s.** IEC
   60268-16:2011 (Edition 4), 6.2 b) and 8.3 a), asks for an impulse response
   of at least 1.6 s and of no less than half of the reverberation time. A
@@ -1487,8 +1507,8 @@ upgrading guide lists every one with its size.
   1.26 dB and Ts 138 ms for the 3.28 dB and 71 ms of the whole record. Such a
   band now reads C50, C80, D50 and Ts from its samples up to its noise floor
   or the end of the record, as 5.3.3 reads a decay up to its point t1, and
-  reads 3.49 dB and 66 ms; EDT, T20 and T30 keep the line, and the
-  `RoomAcousticsWarning` that names the band says no tail was added. A band
+  reads 3.49 dB and 66 ms; EDT, T20 and T30 keep the line, and a
+  `RoomAcousticsWarning` of its own says no tail was added. A band
   read to a stop short of its record, its line drawn down to the stop, keeps
   its tail.
 - **A band buried in its noise has the noise taken out where the record shows
@@ -1517,6 +1537,27 @@ upgrading guide lists every one with its size.
   noise, would move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
   of a 1 s decay, the four lowest octaves of such a record read C80 some 13 dB
   low and said nothing, and now the 125 Hz one is named.
+- **A record that ends over its background says so.** A record that holds a
+  background before its direct sound and ends over it does not show the final
+  background level that ISO 3382-1:2009, 4.2.2.3 asks of it, and what it ends at
+  is the response still decaying, a later sound or a louder background. The bands
+  of such a record were read with nothing said of it. A band with no decay line
+  keeps every sample, and `room_parameters` now names the lowest one where that
+  level would move C80 by more than 1 dB: a decay of T = 0.8 s with a
+  low-frequency sound over the end of the record reads C80 -0.18 dB in the
+  125 Hz octave, for the 10.14 dB of the decay alone. The warning of the lowest
+  band that decays less than 30 dB says besides that the level it meets is not
+  shown to be background noise, and `sound_pressure_exposure_level`,
+  `sound_strength` and `late_lateral_sound_level` give an `AuditoriumWarning`
+  for a level it would move by more than 1 dB. A band on a decay line of its own
+  in a record of separate arrivals is read up to where that line meets the level
+  it ends at, and the warning, which said that its C, D and Ts were those of the
+  record, now names it. The bound given for a band of a record that holds nothing
+  before its direct sound is no longer given for one whose noise was taken off.
+  No value and no flag moves. Not said: a record in which every band decays
+  30 dB or more, one that ends within 10 dB of what it holds before its direct
+  sound, and `stage_support`, whose late window counts a sound held between 0.1 s
+  and 1 s as support.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

@@ -36,15 +36,19 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import warnings
 
 import numpy as np
 import pytest
+from scipy import signal
 from signal_contract import assert_same
 
 from phonometry import room
 from phonometry.filters import OctaveFilterBank
 from phonometry.io import Signal
+from phonometry.room import _decay, acoustics
 from phonometry.room._shared import BandBank
+from phonometry.room._untailed import Shift, UntailedBand, untailed_text
 
 FS = 48000
 #: 6 ln 10: an energy that falls as exp(-A60 t / T) falls 60 dB in T seconds.
@@ -609,6 +613,22 @@ def test_zeros_after_the_record_change_nothing_but_its_tail(
     assert np.all(np.isfinite(result.dynamic_range))
 
 
+def _advised(
+    x: np.ndarray,
+    limits: tuple[float, float] | None,
+    fraction: int = 1,
+    onset_time_s: float | None = None,
+) -> tuple[room.RoomAcousticsResult, list[str]]:
+    """The parameters of ``x``, and the text of every advisory given of them."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            x, FS, limits=limits, fraction=fraction, onset_time_s=onset_time_s
+        )
+    assert all(item.category is room.RoomAcousticsWarning for item in caught)
+    return result, [str(item.message) for item in caught]
+
+
 def _cut_record() -> np.ndarray:
     """Decaying noise (T = 1 s) after 10 ms of silence, noise some 70 dB down."""
     rng = np.random.default_rng(3)
@@ -618,13 +638,41 @@ def _cut_record() -> np.ndarray:
     return np.asarray(base + 0.3e-3 * rng.standard_normal(base.size))
 
 
+#: What an advisory says of a record that ends over the background it holds
+#: before its direct sound: of the band it names, and of a band with no line.
+NOT_SHOWN = "so the level this decay meets is not shown to be background noise"
+NO_FINAL_LEVEL = "it does not show the final background level of the band"
+
+
 @pytest.mark.parametrize(
-    ("limits", "fraction", "warned"),
-    [((99.0, 101.0), 3, False), ((990.0, 1010.0), 1, True)],
+    ("limits", "fraction", "cuts"),
+    [
+        (
+            (99.0, 101.0),
+            3,
+            (
+                (
+                    0.3,
+                    ("stands 7 dB above", "where nothing of the band stands over it"),
+                ),
+                (0.5, ("stands 22 dB above", "where C80 is 1 dB off")),
+            ),
+        ),
+        (
+            (990.0, 1010.0),
+            1,
+            (
+                (0.3, ("under 15 dB of decay no tail is added", NOT_SHOWN)),
+                (0.5, ("rest on an extrapolated tail", NOT_SHOWN)),
+            ),
+        ),
+    ],
     ids=["100 Hz third", "1 kHz octave"],
 )
 def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
-    limits: tuple[float, float], fraction: int, *, warned: bool
+    limits: tuple[float, float],
+    fraction: int,
+    cuts: tuple[tuple[float, tuple[str, ...]], ...],
 ) -> None:
     """A decay time whose range reaches the extrapolated tail is NaN.
 
@@ -636,20 +684,32 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
     and the band decays less than 30 dB before the cut, C, D and Ts rest on
     the tail and the result says so; under 15 dB, as the octave does 0.3 s
     in (8 dB), no tail is added and they are read from the samples up to the
-    cut, which the result says too.
+    cut, which the result says too. The third shows no line at the first two
+    and is read whole: C80 4.30 dB and 4.11 dB and Ts 76.9 ms and 80.8 ms for
+    the 4.10 dB and 81.1 ms of the whole record.
+
+    The record holds a background before its direct sound and ends over it, so
+    it does not show the final background level that ISO 3382-1:2009, 4.2.2.3
+    asks of it, and the one warning says so: of the level the band with no line
+    ends at, or of the one the decay of the band with a line meets.
     """
     record = _cut_record()
     whole = room.room_parameters(record, FS, limits=limits, fraction=fraction)
-    for seconds, match in (
-        (0.3, "under 15 dB of decay no tail is added"),
-        (0.5, "rest on an extrapolated tail"),
-    ):
+    for seconds, said in cuts:
         cut = record[: 480 + round(seconds * FS)]
-        if warned:
-            with pytest.warns(room.RoomAcousticsWarning, match=match):
-                result = room.room_parameters(cut, FS, limits=limits, fraction=fraction)
-        else:
-            result = room.room_parameters(cut, FS, limits=limits, fraction=fraction)
+        result, (text,) = _advised(cut, limits, fraction)
+        for part in said:
+            assert part in text
+        if fraction == 3:
+            assert NO_FINAL_LEVEL in text
+            assert result.c80[0] == pytest.approx(
+                {0.3: 4.2965, 0.5: 4.1063}[seconds], abs=1e-3
+            )
+            assert result.ts[0] == pytest.approx(
+                {0.3: 0.0769, 0.5: 0.0808}[seconds], abs=1e-4
+            )
+            assert whole.c80[0] == pytest.approx(4.098, abs=2e-3)
+            assert whole.ts[0] == pytest.approx(0.0811, abs=1e-4)
         assert np.isnan(result.t20[0])
         assert np.isnan(result.t30[0])
         assert not bool(result.t20_valid[0])
@@ -724,6 +784,292 @@ def test_the_tail_is_left_out_only_within_fifteen_decibels(
     assert cut.ts[0] == pytest.approx(ts, abs=1e-4)
     assert abs(cut.c80[0] - whole.c80[0]) < 1.0
     assert abs(cut.ts[0] - whole.ts[0]) < 0.010
+
+
+def _curves(
+    x: np.ndarray, limits: tuple[float, float], index: int, onset_time_s: float | None
+) -> tuple[_decay.EarlyCurve, _decay.EarlyCurve, tuple[float, float], float]:
+    """The curve of a band with its tail, the one it is read from, and its noise.
+
+    Between them, its early and late energy at 80 ms on the curve it is read
+    from; and last, the energy a sample of the level it ends at holds.
+    """
+    record = acoustics._record(x, FS, limits, 1, "time_reversed", onset_time_s)
+    analysis = record.analyse(index)
+    assert analysis.early is not None
+    assert analysis.energies is not None
+    pairs = acoustics._early_energies(record, index, analysis.energies, whole=False)
+    return analysis.early, analysis.energies, pairs[1], analysis.integration.noise / FS
+
+
+def _with_its_tail(
+    x: np.ndarray,
+    limits: tuple[float, float],
+    index: int,
+    onset_time_s: float | None = None,
+) -> Shift:
+    """What its tail would move an untailed band by, in closed form.
+
+    The tail is a constant added to its late part and to its whole, and brings
+    the first moment of the decay it stands for: Ts is read from the curve that
+    carries it.
+    """
+    tailed, read, (_, late), _ = _curves(x, limits, index, onset_time_s)
+    tail = float(tailed.energy[0] - read.energy[0])
+    return Shift(
+        10.0 * math.log10(late / (late + tail)), tailed.centre_time - read.centre_time
+    )
+
+
+def _less_its_noise(x: np.ndarray, limits: tuple[float, float], index: int) -> Shift:
+    """What the level it ends at, taken off, would move an untailed band by.
+
+    In closed form: that power times the length of each part comes off each
+    part, and off the moment of the whole that of a constant power over the same
+    samples.
+    """
+    _, read, (early, late), noise = _curves(x, limits, index, None)
+    limit = read.onset + round(0.080 * FS)
+    span, whole = read.stop - read.start, float(read.energy[0])
+    middle = ((read.start + read.stop - 1) / 2.0 - read.onset) / FS
+    centre = (read.centre_time * whole - noise * span * middle) / (whole - noise * span)
+    early_left = early - noise * (limit - read.start)
+    late_left = late - noise * (read.stop - limit)
+    return Shift(
+        10.0 * math.log10(early_left / late_left * late / early),
+        centre - read.centre_time,
+    )
+
+
+def _way(value: float) -> str:
+    return "lower" if value < 0.0 else "higher"
+
+
+def _figures(shift: Shift, would: str = "would read ") -> str:
+    """The clause an advisory gives of what a reading would move a band by."""
+    return (
+        f"C80 {would}{abs(shift.c80):.1f} dB {_way(shift.c80)} and Ts "
+        f"{1000.0 * abs(shift.ts):.0f} ms {_way(shift.ts)}"
+    )
+
+
+#: How the advisory of a band read without its tail ends.
+LEVEL_ASKED = (
+    " ISO 3382-1:2009, 5.3.3 gives the tail as an optional correction, and A.2.1 "
+    "asks the integrals of sound strength to reach 30 dB of decay; this library "
+    "holds C, D and Ts to the same."
+)
+
+
+def test_a_band_read_to_the_end_with_no_noise_met_is_told_both_ways() -> None:
+    """A band with no tail and no noise taken off can be off either way.
+
+    The 1 kHz octave of the 1 s decay cut 0.3 s in falls 8 dB before the end of
+    the record, where its line has not met the noise. It lacks the rest of its
+    decay, as here, or it holds a noise it met before, and the record tells
+    neither: with the tail C80 would read 2.23 dB lower and Ts 72 ms higher, and
+    with the power of its last tenth taken off every sample 0.52 dB higher and
+    5 ms lower. The advisory gives both, and nothing in it is a value: C80 stays
+    3.494 dB and Ts 66.4 ms.
+    """
+    cut, limits = _cut_record()[: 480 + round(0.3 * FS)], (990.0, 1010.0)
+    result, (text,) = _advised(cut, limits)
+    tail, noise = _with_its_tail(cut, limits, 0), _less_its_noise(cut, limits, 0)
+    assert tail == pytest.approx((-2.2311, 0.0718), abs=1e-3)
+    assert noise == pytest.approx((0.5210, -0.0049), abs=1e-3)
+    assert text.startswith(
+        "The 1k Hz band decays 8 dB before the end of the record, where its decay "
+        "line has not yet met the noise: under 15 dB of decay no tail is added, and "
+        "no noise was taken off, so C, D and Ts are those of every sample up to "
+        "there. If the band still decays there, they lack the rest of the decay: "
+        f"with the tail its decay line gives, {_figures(tail)}. If it met its noise "
+        "before, they hold that noise: with the power of its last tenth taken off "
+        f"every sample, {_figures(noise)}. Nothing here tells which of the two it "
+        f"is.{LEVEL_ASKED}"
+    )
+    assert result.c80[0] == pytest.approx(3.4938, abs=1e-3)
+    assert result.ts[0] == pytest.approx(0.0664, abs=1e-4)
+
+
+def test_an_untailed_band_counts_the_others_with_their_figures() -> None:
+    """One more band read the same way is counted, with its own figures.
+
+    Over the octaves 250 Hz to 4 kHz of the same cut record the 2 kHz octave
+    decays 9 dB and is read as the 1 kHz octave is: 1.26 dB lower and 32 ms
+    higher with its tail, 0.92 dB higher and 8 ms lower less the noise.
+    """
+    cut, limits = _cut_record()[: 480 + round(0.3 * FS)], (250.0, 4000.0)
+    _, (text,) = _advised(cut, limits)
+    tail, noise = _with_its_tail(cut, limits, 3), _less_its_noise(cut, limits, 3)
+    assert tail == pytest.approx((-1.2567, 0.0319), abs=1e-3)
+    assert noise == pytest.approx((0.9163, -0.0079), abs=1e-3)
+    assert text.startswith("The 1k Hz band decays 8 dB before the end of the record,")
+    assert (
+        f"Nothing here tells which of the two it is. 1 other band is read so, "
+        f"{_figures(tail, '')} with its tail, {_figures(noise, '')} with that power "
+        f"taken off.{LEVEL_ASKED}"
+    ) in text
+
+
+def test_a_band_read_without_its_tail_is_told_beside_a_lower_one_that_keeps_it() -> (
+    None
+):
+    """A lower band under 30 dB does not hide a band read without its tail.
+
+    A 1 s decay over white noise 30 dB down and noise above 1.4 kHz 15 dB down:
+    the 1 kHz octave decays 25 dB and rests on its tail, and the 2 kHz octave
+    decays 8 dB to its noise and is read without one, which its own advisory
+    says with what the tail would move: C80 1.95 dB lower, Ts 251 ms higher. Its
+    noise was taken off, so no other reading is given, and the text says the
+    difference is no bound.
+    """
+    rng, n = np.random.default_rng(5), 3 * FS
+    decay = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / FS)
+    base = np.concatenate([np.zeros(480), decay])
+    low = 10.0**-1.5 * rng.standard_normal(base.size)
+    above = signal.butter(8, 1400.0, "high", fs=FS, output="sos")
+    high = 10.0**-0.75 * signal.sosfilt(above, rng.standard_normal(base.size))
+    x, limits, onset = base + low + high, (250.0, 4000.0), 480 / FS
+    result, texts = _advised(x, limits, onset_time_s=onset)
+    tail = _with_its_tail(x, limits, 3, onset)
+    assert tail == pytest.approx((-1.9455, 0.2506), abs=1e-3)
+    assert texts[0].startswith("The 1k Hz band decays 25 dB before its noise floor or")
+    assert "rest on an extrapolated tail" in texts[0]
+    assert texts[1] == (
+        "The 2k Hz band decays 8 dB before its noise floor, too little to continue "
+        "it by: under 15 dB of decay no tail is added, and C, D and Ts are read from "
+        "the samples up to that point, less the noise. With the tail its decay line "
+        f"gives, {_figures(tail)}; a tail fitted to so short a decay is too long "
+        "more often than not, and the difference is no bound on the error of either "
+        f"reading.{LEVEL_ASKED}"
+    )
+    assert texts[2].startswith("No decay could be told from the background noise in")
+    assert len(texts) == 3
+    assert result.c80[3] == pytest.approx(2.8283, abs=1e-3)
+
+
+def _direct_and_short_decay(diffuse_db: float, seed: int) -> np.ndarray:
+    """A direct sound and, 20 ms after it, a 0.2 s decay, over noise 45 dB down."""
+    rng = np.random.default_rng([seed, 20, int(diffuse_db + 20), 20])
+    size, start = round(1.5 * FS), 2400 + round(0.02 * FS) + 1
+    x = np.zeros(size)
+    x[2400] = 1.0
+    times = np.arange(size - start) / FS
+    tail = rng.standard_normal(times.size) * np.exp(-6.907755 * times / 0.2)
+    x[start:] += tail * math.sqrt(10.0 ** (-diffuse_db / 10.0) / np.sum(tail**2))
+    return np.asarray(x + rng.standard_normal(size) * 10.0 ** (-45.0 / 20.0))
+
+
+def test_the_other_untailed_bands_give_the_largest_figures_among_them() -> None:
+    """With two more bands the advisory gives the largest of each figure.
+
+    A direct sound and a decay of 0.2 s as strong, 20 ms after it: the octaves 1
+    to 4 kHz fall 8 to 10 dB to their noise. With its tail the 1 kHz octave would
+    read C80 8.2 dB lower and Ts 58 ms higher, and of the other two the 4 kHz
+    octave moves C80 the most, 15.9 dB, and the 2 kHz octave Ts, 91 ms.
+    """
+    x, limits = _direct_and_short_decay(0.0, 7), (1000.0, 4000.0)
+    _, (text,) = _advised(x, limits, onset_time_s=0.05)
+    named, *rest = (_with_its_tail(x, limits, i, 0.05) for i in range(3))
+    most = Shift(min(each.c80 for each in rest), max(each.ts for each in rest))
+    assert named == pytest.approx((-8.2, 0.058), abs=0.05)
+    assert most == pytest.approx((-15.9, 0.091), abs=0.05)
+    assert text.startswith("The 1k Hz band decays 9 dB before its noise floor,")
+    assert f"With the tail its decay line gives, {_figures(named)};" in text
+    assert (
+        f" 2 other bands are read so, C80 up to {-most.c80:.1f} dB lower and Ts up "
+        f"to {1000.0 * most.ts:.0f} ms higher with their tails.{LEVEL_ASKED}"
+    ) in text
+
+
+def test_a_figure_an_untailed_band_does_not_have_is_left_out() -> None:
+    """A band with no C80 is told what the tail moves of Ts alone.
+
+    With the decay 5 dB weaker nothing over the noise is left after 80 ms in any
+    of the three octaves, and C80 is NaN: the tail would give it one, and there
+    is no difference to state.
+    """
+    x = _direct_and_short_decay(5.0, 1)
+    result, texts = _advised(x, (1000.0, 4000.0), onset_time_s=0.05)
+    assert np.all(np.isnan(result.c80))
+    (text,) = (each for each in texts if "no tail is added" in each)
+    assert "With the tail its decay line gives, Ts would read 128 ms higher;" in text
+    assert "C80" not in text
+
+
+#: A band read to its end with nothing taken off, with a figure of each value.
+UNTAILED = UntailedBand(
+    label="1k Hz band",
+    decay=12.0,
+    met=False,
+    shortened=False,
+    tail=Shift(-1.0, 0.02),
+    less_noise=Shift(0.5, -0.004),
+)
+
+
+def test_a_band_read_to_an_end_short_of_the_record_says_where() -> None:
+    """A record faded out, or a background that fell, ends a band before its end."""
+    assert "decays 12 dB before the point the record is read to, where its" in (
+        untailed_text([UNTAILED._replace(shortened=True)])
+    )
+    assert "decays 12 dB before the end of the record, where its" in (
+        untailed_text([UNTAILED])
+    )
+
+
+def test_the_words_of_an_untailed_band_follow_the_sign_of_its_figures() -> None:
+    """Nothing says beforehand which way a reading moves a band."""
+    text = untailed_text(
+        [UNTAILED._replace(tail=Shift(1.0, -0.02), less_noise=Shift(-0.5, 0.004))]
+    )
+    assert "C80 would read 1.0 dB higher and Ts 20 ms lower." in text
+    assert "C80 would read 0.5 dB lower and Ts 4 ms higher." in text
+
+
+def test_an_untailed_band_with_no_figure_says_what_it_rests_on() -> None:
+    """A clause with nothing to give is left out, and its sentence stands.
+
+    A band met has no second sentence then. One that met no noise keeps both, and
+    where it has no noise estimate to take off, the second goes, and with it the
+    sentence on which of the two it is.
+    """
+    none = Shift(math.nan, math.inf)
+    met = untailed_text([UNTAILED._replace(met=True, tail=none, less_noise=None)])
+    assert met == (
+        "The 1k Hz band decays 12 dB before its noise floor, too little to continue "
+        "it by: under 15 dB of decay no tail is added, and C, D and Ts are read from "
+        f"the samples up to that point, less the noise.{LEVEL_ASKED}"
+    )
+    unmet = untailed_text([UNTAILED._replace(tail=none, less_noise=none)])
+    assert (
+        "they lack the rest of the decay. If it met its noise before, they hold that "
+        f"noise. Nothing here tells which of the two it is.{LEVEL_ASKED}"
+    ) in unmet
+    silent = untailed_text(
+        [UNTAILED._replace(less_noise=None), UNTAILED._replace(label="2k Hz band")]
+    )
+    assert (
+        "with the tail its decay line gives, C80 would read 1.0 dB lower and Ts 20 ms "
+        "higher. 1 other band is read so, C80 1.0 dB lower and Ts 20 ms higher with "
+        f"its tail.{LEVEL_ASKED}"
+    ) in silent
+
+
+def test_the_other_untailed_bands_leave_out_what_none_of_them_has() -> None:
+    """The largest of what they have; with no figure at all, how many they are."""
+    none = Shift(math.nan, math.nan)
+    bands = [UNTAILED, UNTAILED._replace(tail=none, less_noise=none)]
+    assert " 1 other band is read so. ISO" in untailed_text(bands)
+    some = [
+        UNTAILED,
+        UNTAILED._replace(tail=Shift(math.nan, 0.03), less_noise=None),
+        UNTAILED._replace(tail=Shift(math.nan, 0.09), less_noise=Shift(0.7, math.nan)),
+    ]
+    assert (
+        " 2 other bands are read so, Ts up to 90 ms higher with their tails, C80 up "
+        "to 0.7 dB higher with that power taken off. ISO"
+    ) in untailed_text(some)
 
 
 def _corridor(noise_db: float) -> np.ndarray:

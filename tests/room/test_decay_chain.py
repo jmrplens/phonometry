@@ -891,6 +891,33 @@ def test_a_band_read_to_the_end_with_no_noise_met_is_told_both_ways() -> None:
     assert result.ts[0] == pytest.approx(0.0664, abs=1e-4)
 
 
+def test_a_band_with_no_noise_estimate_is_held_against_what_it_ends_at() -> None:
+    """The level a band ends at bounds it where no noise was estimated of it.
+
+    Read as a band with no line, the 1 kHz octave of the same cut record would
+    move by 0.521 dB of C80 with its noise estimate taken off every sample, and with
+    no estimate the last tenth of the curve C80 is read from stands for it. A band
+    whose noise was taken off has no bound: it was not read whole.
+    """
+    cut = _cut_record()[: 480 + round(0.3 * FS)]
+    record = acoustics._record(cut, FS, (990.0, 1010.0), 1, "time_reversed", None)
+    analysis = record.analyse(0)
+    energies = analysis.energies
+    assert energies is not None
+    pair = acoustics._early_energies(record, 0, energies, whole=False)[1]
+
+    def bound(**changed: float) -> float:
+        integration = dataclasses.replace(
+            analysis.integration, truncation_level=math.inf, **changed
+        )
+        lineless = dataclasses.replace(analysis, integration=integration)
+        return acoustics._background_bound(record, lineless, energies, pair)
+
+    assert bound() == pytest.approx(0.521, abs=0.005)
+    assert bound(noise=0.0) == pytest.approx(0.482, abs=0.005)
+    assert math.isnan(bound(noise_used=analysis.integration.noise))
+
+
 def test_an_untailed_band_counts_the_others_with_their_figures() -> None:
     """One more band read the same way is counted, with its own figures.
 

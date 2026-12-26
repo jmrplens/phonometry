@@ -1233,9 +1233,11 @@ def test_the_octaves_of_a_sweep_too_short_for_a_lower_edge_read_their_decay(
     limits = (63.0, 8000.0)
 
     def octaves(response: object) -> room.RoomAcousticsResult:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", room.RoomAcousticsWarning)
-            return room.room_parameters(response, FS, limits=limits)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.room_parameters(response, FS, limits=limits)
+        assert all(item.category is room.RoomAcousticsWarning for item in caught)
+        return result
 
     noise_free = octaves(_room(1.0, 1, length=4.0))
     for seed in range(1600, 1612):

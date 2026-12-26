@@ -1078,11 +1078,12 @@ class TestWhatABandEndsAt:
         # samples (1.19 dB in the whole response) and reads 4.83 to 5.48 dB with
         # nothing before its direct sound, 5.16 to 7.68 dB with 0.5 s of noise.
         record = cut_chapel(seed, before_s)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
             result = room.room_parameters(
                 record, FS, limits=(990.0, 1010.0), fraction=1
             )
+        assert all(item.category is room.RoomAcousticsWarning for item in caught)
         # The two windows are cut before the filter, 1 ms ahead of the arrival.
         bank = BandBank(FS, (990.0, 1010.0), 1)
         direct = round(before_s * FS) + CHAPEL_DIRECT

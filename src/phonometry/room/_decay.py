@@ -1994,11 +1994,19 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
     :data:`_TAIL_READ_BELOW_DB` or more and scatters as noise does, and under
     which the decay lies (:func:`_decay_is_under`). The largest fall is taken.
 
-    Not reached, and read as before: a level that fades over more than one
-    cell or falls in steps, one that falls by less, one that stood for too
-    few cells or is not steady, a fall inside the last tenth, and a
-    background that falls steadily in decibels, which no reading of the
-    decay tells from a slower part of it.
+    Not reached, and read as before: a level that falls in steps or by less,
+    one that stood for too few cells or is not steady, a fall inside the last
+    tenth, a background that falls steadily in decibels, which no reading of
+    the decay tells from a slower part of it, and one that fades slowly
+    beside the cells. No one length of fade divides the last from a fall: a
+    noise 10 dB louder until 3 s of a record of 4 s, which the octaves from
+    250 Hz to 4 kHz show to fall at once, is read to its fall in the five of
+    them where it fades over 0.4 s, some 9 to 15 cells, and in two where it
+    fades over 0.6 s.
+
+    The fall lies four smoothing windows or more after the start of the
+    integration, and so inside the record, which the integration starts less
+    than one window before.
 
     :param band: The band, read as its record ends.
     :param bandwidth: Its bandwidth in Hz.
@@ -2006,8 +2014,6 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
     :return: Samples from the start of the integration to the fall, or
         ``None``.
     """
-    if not band.noise > 0.0:
-        return None
     smoothed, window, fs = band.smoothed, band.window, band.fs
     line = band.decay_line()
     if line is not None:
@@ -2077,12 +2083,7 @@ def _ends_where_its_background_falls(
         return span
     band = _read_band(q, fs, span, reading.meeting)
     fell = _background_falls(band, bandwidth, reading.meeting)
-    if fell is None:
-        return span
-    ends = span.start + fell
-    if ends - max(span.start, span.record_start) < _MIN_BAND_SAMPLES:
-        return span
-    return span.read_to(ends)
+    return span if fell is None else span.read_to(span.start + fell)
 
 
 def _last_fall(
@@ -6179,11 +6180,10 @@ class _BandSetup:
         not asked for or the response is broadband.
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
-        (:attr:`Verdict.faded`), or where the background of the band falls
-        (``falls``); ``None`` where it is read whole.
-    :ivar falls: Whether the band is read to where the background it rests on
+        (:attr:`Verdict.faded`), or where the background the band rests on
         after its decay falls (:func:`_background_falls`): the level it ends
-        at is then that background.
+        at is then that background, whatever follows the record. ``None``
+        where it is read whole.
     """
 
     bandwidth: float
@@ -6193,7 +6193,6 @@ class _BandSetup:
     smooth: int
     kernel: NDArray[np.float64] | None
     ends: int | None = None
-    falls: bool = False
 
 
 def _band_energy(
@@ -7163,10 +7162,8 @@ def _band_as_recorded(
         complete
         and integration_limit is None
         and not integration.whole
-        and not (
-            integration.seen
-            and (setup.falls or _meets_its_background(record, integration))
-        )
+        and setup.ends is None
+        and not (integration.seen and _meets_its_background(record, integration))
     )
     if integration.whole:
         reading = Verdict()
@@ -7383,12 +7380,10 @@ def _integrated_band(
     )
     whole = setup
     span = _ends_where_the_record_does(q, fs, recorded, reading.faded)
-    held = span
     if not arrivals:
-        span = _ends_where_its_background_falls(q, fs, held, setup.bandwidth, reading)
+        span = _ends_where_its_background_falls(q, fs, span, setup.bandwidth, reading)
     if span is not recorded:
-        ends = span.stop - setup.lead
-        setup = replace(setup, ends=ends, falls=span is not held)
+        setup = replace(setup, ends=span.stop - setup.lead)
     last_arrival = record.last_arrival() if arrivals else 0.0
     integration = integrate(
         q,
@@ -7405,7 +7400,7 @@ def _integrated_band(
         record.source is not None
         and reading.kind == "decay"
         and integration.seen
-        and not setup.falls
+        and setup.ends is None
         and _over_its_background(record, integration)
     ):
         # Read to a stop its reference sets, the band can end in its own

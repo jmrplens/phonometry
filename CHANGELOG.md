@@ -1276,9 +1276,10 @@ upgrading guide lists every one with its size.
   again itself. Of 74 measured records that sound again, each cut 50 ms before
   the instant its warning gives, 32 gain valid decay times in the octaves from
   63 Hz to 8 kHz, 75 in all, 12 lose 55 and six still sound again; in one-third
-  octaves 135 are gained and 262 lost. The warning of a single band that sounds
-  again says nothing of a cut: over 34 records, one before that band gives 15
-  valid decay times and takes 166.
+  octaves 136 are gained and 258 lost. The warning of a single band that sounds
+  again says nothing of a cut: over the 38 records with such a band in octaves,
+  one-third octaves or broadband, one before that band gives 11 valid decay
+  times in the octaves from 63 Hz to 8 kHz and takes 196.
 - **A band shown to hold a later sound is read as the record cut before it.**
   Where a record sounds again, `sound_strength` and `late_lateral_sound_level`
   left the later sound out of a band that ends in it, and `room_parameters`,

@@ -5684,7 +5684,7 @@ class BandDecay:
         times /= fs
         return times
 
-    def clear_of(self, left: float, later: LaterSound) -> BandDecay:
+    def clear_of(self, left: float, later: LaterSound) -> Self:
         """This analysis, of a record cut at a later sound, as the band is read.
 
         Both curves are kept clear of the energy the band holds after the cut

@@ -1254,7 +1254,8 @@ def band_cuts(
     before = (
         float(np.sum(early_increments(x[:start], kernel[:start]))) if start else 0.0
     )
-    return window_cuts(*increments, start, before)
+    of_the_curve, of_the_centre = increments
+    return window_cuts(of_the_curve, of_the_centre, start, before)
 
 
 def sum_of_products(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:

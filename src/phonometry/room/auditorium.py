@@ -801,6 +801,13 @@ class _OpenIntegral:
         """
         return replace(self, left_out=energy, later=later)
 
+    def bounded_by(self, cuts: WindowCuts | None) -> Self:
+        """The same integral, with what the cuts of its windows deliver into it.
+
+        :param cuts: The cuts; ``None`` for the broadband response.
+        """
+        return replace(self, cuts=cuts)
+
 
 def _before_it_sounds_again(response: _Response, fs: float) -> _Response | None:
     """A record that sounds again, cut where it does.
@@ -1080,7 +1087,7 @@ def _open_integral(
     if integral.left_out is not None:
         # Read of the record cut before its later sound, with the cuts of that.
         return integral
-    return replace(integral, cuts=_cuts_of(response, kernel, increments))
+    return integral.bounded_by(_cuts_of(response, kernel, increments))
 
 
 def _closed_integral(

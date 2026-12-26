@@ -2402,7 +2402,7 @@ class _ReadingCuts(NamedTuple):
             )
         return cls(*map(Cut, _CUT_TIMES_S, shares))
 
-    def of(self, reading: _CutReading) -> tuple[Cut, ...]:
+    def of(self, reading: _CutReading) -> list[Cut]:
         """The cuts one value rests on, whose shares are added.
 
         The early part of C50 is bounded by the cut at the start and the one at
@@ -2414,12 +2414,12 @@ class _ReadingCuts(NamedTuple):
         or on those over its span.
         """
         if reading in {"C50", "D50"}:
-            return self.start, self.at_50
+            return [self.start, self.at_50]
         if reading == "C80":
-            return self.start, self.at_80
+            return [self.start, self.at_80]
         if reading == "Ts":
-            return self.start, max(self.at_50, self.at_80, key=_share_of)
-        return (max(self.start, self.span, key=_share_of),)
+            return [self.start, max(self.at_50, self.at_80, key=_share_of)]
+        return [max(self.start, self.span, key=_share_of)]
 
 
 def _share_of(cut: Cut) -> float:

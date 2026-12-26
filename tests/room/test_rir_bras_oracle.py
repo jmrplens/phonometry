@@ -364,9 +364,10 @@ def test_the_library_reads_the_chain_with_its_windows_cut_first(
     both. The mean of the ten responses within a quarter of one JND in the 18
     bands, and 0.3 JND in EDT, whose start moves it by about 0.1 JND
     (``_FIRST_JNDS``); measured, 0.28 JND at most in EDT, 0.13 in C80 and
-    0.19 in D50. The EDT of CR3 at 100 Hz is held apart: 0.72 JND. The library gives the D50 at 100 Hz of nine responses of CR2,
-    and the chain that of ten. Each cell the library holds beyond one JND of the sheet,
-    this reading holds beyond it too.
+    0.19 in D50. The EDT of CR3 at 100 Hz is held apart: 0.72 JND. The library
+    gives the D50 at 100 Hz of nine responses of CR2, and the chain that of ten.
+    Each cell the library holds beyond one JND of the sheet, this reading holds
+    beyond it too.
     """
     name = parameter.lower()
     first = _chain_means(scene)[f"{parameter} first"]

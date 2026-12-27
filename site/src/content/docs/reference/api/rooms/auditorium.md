@@ -1753,9 +1753,12 @@ its background there. A decay of T = 0.4 s with a sound under 400 Hz held from
 125 Hz, 250 Hz and 500 Hz octaves, and reads none there; its 1 kHz octave, and
 the early support of every octave, are read.
 
-Two sounds inside a window are not told, and are in the support: one of a
+Three sounds inside a window are not told, and are in the support: one of a
 record that goes back to its background after it, in a band that is read up to
-where it met that background, and one that comes in before the band has met any.
+where it met that background; one that comes in before the band has met any; and
+one that ends the record less than 10 dB over the background it held before its
+direct sound, a comparison made on the broadband response, though it stands
+higher in its own band.
 The broadband response is not asked either.
 
 **Parameters**

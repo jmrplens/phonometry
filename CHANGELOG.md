@@ -1734,11 +1734,12 @@ upgrading guide lists every one with its size.
   would lose 65 right coefficients.
 
   Declared: a sound inside a window is still read with nothing said in a record
-  that goes back to its background after it, in a band where the sound comes in
-  before the decay has met a background, and within the first 80 ms, where
-  `early_lateral_energy_fraction` and the C80 and D50 of `room_parameters`
-  close: of 2268 synthetic readings of T = 0.05 s to 0.15 s none is shown to
-  hold a sound that early.
+  that goes back to its background after it, in one whose broadband level ends
+  less than 10 dB over the one before the direct sound, in a band where the
+  sound comes in before the decay has met a background, and within the first 80
+  ms, where `early_lateral_energy_fraction` and the C80 and D50 of
+  `room_parameters` close: of 2268 synthetic readings of T = 0.05 s to 0.15 s
+  none is shown to hold a sound that early.
 - **A window that closes is asked the cuts of the samples it is cut from.** A
   cut puts a step into every band (ISO 3382-1:2009, A.3.4), and in a band read
   as the record cut before a later sound `stage_support`,

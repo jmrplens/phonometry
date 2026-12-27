@@ -317,6 +317,23 @@ def test_a_burst_over_a_background_inside_the_late_window_is_told() -> None:
     assert texts or not off.any()
 
 
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="the record ends near its background"
+)
+def test_a_low_sound_in_a_record_that_ends_near_its_background_is_told() -> None:
+    """The broadband response ends within 10 dB of what it holds before the direct sound.
+
+    The low sound lifts the 125 Hz octave more than 10 dB over the background it
+    met, and ST_Late reads -15.3 dB, for the -21.5 dB of the decay. Whether a record
+    ends over its background is asked of the broadband response, which does not.
+    """
+    alone, x = low_sound_to_the_end(2, low=5.2e-4, wide_db=-99.0, background_db=-40.0)
+    limits = (125.0, 126.0)
+    read, texts = recorded(room.stage_support, x, FS, limits=limits)
+    quiet, _ = recorded(room.stage_support, alone, FS, limits=limits)
+    assert texts or read.late[0] == pytest.approx(quiet.late[0], abs=1.0)
+
+
 # --- the cuts of a window ----------------------------------------------------
 
 

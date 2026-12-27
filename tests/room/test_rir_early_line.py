@@ -125,7 +125,12 @@ def test_an_early_decay_far_over_its_t20_is_flagged_by_its_line(
     """
     x, fs = _samples(band.record)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        # St. Margaret's Church, whose bands end in gates; the others raise none.
+        warnings.filterwarnings(
+            "ignore",
+            message="The record ends under the background its decay met",
+            category=room.RoomAcousticsWarning,
+        )
         read = room.room_parameters(
             x,
             fs,

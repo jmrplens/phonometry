@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from .._internal.boundary import settled
+from ._shared import NOISE_TAIL_FRACTION
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -97,6 +98,25 @@ class WindowCuts:
         return (
             max(float(self.leak[at]) / whole, 0.0) if 0 <= at < self.leak.size else 0.0
         )
+
+    @property
+    def share_at_the_end(self) -> float:
+        """What the end of the record can deliver over what the band holds.
+
+        A record that stops while its response still sounds ends on a step as
+        well, and what comes after it is not there to be read. The cuts just
+        before it lie on nearly the same response, so the most that a cut in the
+        last tenth (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`) delivers
+        stands for it. The most, and not the mean: what a cut delivers swings with
+        the phase of the band at that sample.
+
+        :return: The share, as :meth:`share`; NaN where the band holds nothing.
+        """
+        whole = self.whole
+        if math.isnan(whole):
+            return math.nan
+        tenth = max(int(NOISE_TAIL_FRACTION * self.leak.size), 1)
+        return max(float(np.max(self.leak[-tenth:])) / whole, 0.0)
 
     def share_of_span(self, first: int, last: int) -> float:
         """Over how much of a span its cuts deliver most of what the band holds.

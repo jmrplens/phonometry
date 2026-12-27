@@ -363,21 +363,107 @@ def test_ts_asks_every_cut_where_the_one_at_the_start_is_not_small() -> None:
     assert "to read EDT, C50, C80, D50 and Ts: " in text
 
 
+def stopped(
+    low_pass: float | None, seconds: float, fallen: float, *, before: str = "noise"
+) -> NDArray[np.float64]:
+    """A record that stops while its decay still sounds, a noise 80 dB under its peak.
+
+    :param low_pass: Where the source stops playing, Hz; ``None`` for nowhere.
+    :param seconds: Its reverberation time.
+    :param fallen: How far its decay has fallen where it stops, in dB.
+    :param before: What it holds before its direct sound: 0.12 s of the
+        ``"noise"``, as long of digital ``"silence"``, or ``"nothing"``.
+    """
+    rng = np.random.default_rng(13)
+    pre, size = round(0.12 * FS), round(1.2 * seconds * FS)
+    fall = rng.standard_normal(size) * np.exp(-A60 * np.arange(size) / FS / seconds)
+    noise = 1e-4 * rng.standard_normal(pre + size)
+    x = through(np.concatenate((np.zeros(pre), fall)), low_pass)
+    x /= np.max(np.abs(x))
+    if before == "silence":
+        noise[:pre] = 0.0
+    x += noise
+    first = pre if before == "nothing" else 0
+    return x[first : pre + round(seconds * fallen / 60.0 * FS)]
+
+
+@pytest.mark.parametrize("before", ["noise", "silence", "nothing"])
+def test_ts_is_not_read_from_the_step_a_record_ends_on(before: str) -> None:
+    """Low-passed at 250 Hz and stopped 30 dB down, in the third at 630 Hz.
+
+    Filtered forward the band shows a decay line, and the cut at the start
+    delivers 0.0004 of what it holds: asked alone it would leave a Ts of 0.186 s,
+    just before the record ends at 0.2 s, where the record not filtered reads
+    0.044 s. The band holds the step the record ends on, which delivers 1.5 times
+    as much, so the cuts at 50 ms and 80 ms are asked as well. What the record
+    holds before its direct sound has no part in it.
+    """
+    result, texts = listened(
+        lambda: room.room_parameters(
+            stopped(250.0, 0.4, 30.0, before=before),
+            FS,
+            limits=(630.0, 640.0),
+            fraction=3,
+            decay_filtering="forward",
+        )
+    )
+    assert np.isfinite(result.truncation_level).all()
+    assert np.isnan(result.ts).all()
+    assert result.ts_cut_share == pytest.approx(np.array([3.44]), abs=0.01)
+    (text,) = texts
+    assert "D50 and Ts: what the cuts of the window 50 ms" in text
+
+
+def test_ts_is_read_in_a_record_that_stops_where_its_end_delivers_little() -> None:
+    """Low-passed at 500 Hz and stopped 30 dB down, in the octave at 1 kHz.
+
+    The step the record ends on delivers 0.024 of what the octave holds. C50 is of
+    its cuts there and Ts is not: 0.032 s for the 0.028 s of the record not
+    filtered. In the 2 kHz octave the step delivers six times what the octave
+    holds, and Ts is withheld.
+    """
+    record, whole = (
+        listened(
+            lambda low_pass=low_pass: room.room_parameters(
+                stopped(low_pass, 0.4, 30.0), FS, limits=(1000.0, 2000.0)
+            )
+        )[0]
+        for low_pass in (500.0, None)
+    )
+    assert np.isnan(record.c50).all()
+    assert record.ts[0] == pytest.approx(whole.ts[0], abs=0.005)
+    assert record.ts_cut_share[0] == pytest.approx(0.0, abs=1e-3)
+    assert np.isnan(record.ts[1])
+
+
+def test_the_end_of_a_record_delivers_what_the_cuts_just_before_it_do() -> None:
+    """The most of the last tenth, over what the band holds; NaN for nothing."""
+    held, leak = np.linspace(2.0, 0.1, 20), np.zeros(20)
+    leak[[3, 18]] = 1.8, 0.4
+    cuts = _window_cuts.WindowCuts(start=5, held=held, leak=leak)
+    assert cuts.share_at_the_end == pytest.approx(0.2)
+    leak[18:] = -0.4
+    assert _window_cuts.WindowCuts(5, held, leak).share_at_the_end <= 0.0
+    nothing = _window_cuts.WindowCuts(5, np.zeros(0), np.zeros(0))
+    assert np.isnan(nothing.share_at_the_end)
+
+
 @pytest.mark.parametrize(
-    ("start", "lined", "asked"),
+    ("start", "end", "lined", "asked"),
     [
-        (0.1, True, (0.0,)),
-        (0.1000001, True, (0.0, 0.08)),
-        (0.0, False, (0.0, 0.08)),
+        (0.1, 0.1, True, (0.0,)),
+        (0.1000001, 0.0, True, (0.0, 0.08)),
+        (0.0, 0.1000001, True, (0.0, 0.08)),
+        (0.0, 0.0, False, (0.0, 0.08)),
     ],
 )
 def test_ts_asks_the_cut_at_the_start_alone_up_to_a_tenth_and_with_a_line(
-    start: float, *, lined: bool, asked: tuple[float, ...]
+    start: float, end: float, *, lined: bool, asked: tuple[float, ...]
 ) -> None:
-    """Up to a tenth, that share included, in a band that shows a decay line."""
+    """Up to a tenth at each end, included, in a band that shows a decay line."""
     shares = (start, 0.2, 0.9, 0.0)
     first, *others = map(_window_cuts.Cut, acoustics._CUT_TIMES_S, shares)
-    cuts = acoustics._ReadingCuts(first, *others, lined=lined)
+    cuts = acoustics._ReadingCuts(first, *others, end=end, lined=lined)
     assert tuple(cut.at for cut in cuts.of("Ts")) == asked
 
 
@@ -425,7 +511,7 @@ WHOLE = "T20 and T30 are read from the band filtered whole."
     [
         # The band named has both, and the lowest with neither is another.
         (250.0, WIDE, 0.0, f"{WHOLE} The 2k Hz band shows no decay a line can be "),
-        # Every band with a value withheld has both, or keeps a C, D or Ts.
+        # Every band with a value withheld has both, or keeps a C or a D.
         (1000.0, (500.0, 2000.0), 0.0, WHOLE),
         # The band named has neither, for it shows no decay line.
         (1000.0, (4000.0, 8000.0), 0.0, "The 4k Hz band shows no decay a line can be "),
@@ -456,6 +542,26 @@ def test_the_warning_says_which_decay_times_a_band_with_no_readings_has(
         assert text.endswith(rest)
     else:
         assert text.endswith("so its EDT, T20 and T30 are NaN as well.")
+
+
+def test_a_band_left_with_its_ts_alone_is_said_to_have_no_decay_time() -> None:
+    """The one-third octave at 1 kHz of the take low-passed at 500 Hz, over a noise.
+
+    It falls 23 dB before the noise: a line stands for that decay and it keeps
+    its Ts, but the noise leaves no room for T20 or T30. The warning on the tail
+    its Ts rests on says nothing of them, and the warning of the cuts does.
+    """
+    x = decay(500.0)
+    x += 1e-4 * np.random.default_rng(3).standard_normal(x.size)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(x, FS, limits=(990.0, 1010.0), fraction=3)
+    assert np.isnan([result.edt, result.t20, result.t30, result.c80, result.c50]).all()
+    assert result.ts == pytest.approx(np.array([0.127]), abs=0.001)
+    tail, cuts = (str(item.message) for item in caught)
+    assert "decays 23 dB before its noise floor" in tail
+    assert "to read EDT, C50, C80 and D50: " in cuts
+    assert cuts.endswith(" The 1k Hz band has no T20 or T30 either.")
 
 
 def test_only_a_value_the_cuts_took_is_said_to_be_taken_by_them() -> None:

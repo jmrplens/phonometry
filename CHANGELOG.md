@@ -94,7 +94,8 @@ upgrading guide lists every one with its size.
   little beside the rest of the response, as above a source that plays no high
   frequencies: NaN, with a warning, where the cuts of their windows deliver more
   than half of what the band holds. In a band that decays Ts asks the cut at the
-  start alone, where that one delivers no more than a tenth.
+  start alone, where neither that one nor the step the record ends on delivers
+  more than a tenth.
 - The flags `edt_valid`, `t20_valid` and `t30_valid`, though no value: they
   read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
   and more in a narrow band, instead of the peak of the band over its noise.
@@ -765,9 +766,10 @@ upgrading guide lists every one with its size.
   also where, over more than half of its span, the cut at each sample delivers
   more than half of what the band holds from there on. What the cuts at 50 ms and
   80 ms deliver cancels in Ts, the centre of gravity of the band filtered whole,
-  so in a band that shows a decay line, and where the cut at the start delivers no
-  more than a tenth, Ts asks that cut alone and is given whatever the other two
-  deliver; elsewhere it asks the cut at the start and the larger of the two.
+  so in a band that shows a decay line, and where neither the cut at the start nor
+  the step the record ends on delivers more than a tenth, Ts asks the cut at the
+  start alone and is given whatever the other two deliver; elsewhere it asks the
+  cut at the start and the larger of the two.
   `decay_time` from 0 dB does the same, `decay_curve(quantity="early_decay")`
   warns, and so do `sound_pressure_exposure_level`, `sound_strength`,
   `early_lateral_energy_fraction`, `late_lateral_sound_level`,

@@ -620,8 +620,9 @@ class RoomAcousticsResult(OwnsArrays):
     (:func:`room_parameters`). That of C50, and of D50, is the share of the cut
     at the start of the integrals and of the one at 50 ms, added; that of C80
     takes the one at 80 ms instead. That of Ts is the share of the cut at the
-    start alone where the band shows a decay line and that share is no more than
-    0.1; elsewhere it is that share and the larger of the two inner ones, added.
+    start alone where the band shows a decay line and neither that share nor that
+    of the step the record ends on is over 0.1; elsewhere it is that share and the
+    larger of the two inner ones, added.
     That of EDT is the larger of the share of the cut at the start and of the part
     of ``early_decay_span`` over which the cut at each sample delivers more
     than half of what the band holds from there on. A reading is NaN where its
@@ -2683,16 +2684,27 @@ def _decay_ranges(
 #: Where the cuts of :class:`_ReadingCuts` lie, in seconds from the direct sound.
 _CUT_TIMES_S = (0.0, *_EARLY_LIMITS_S, OVER_THE_EARLY_DECAY)
 
-#: The most of what a band with a decay line holds that the cut at the start can
-#: deliver for its Ts to be asked that cut alone, whatever those at 50 ms and
-#: 80 ms deliver. The level is this library's, measured on the one-third octaves
-#: up to 400 Hz of 223 room responses. Of the centre times the two inner cuts
+#: The most of what a band with a decay line holds that the cut at the start, and
+#: the step the record ends on, can each deliver for its Ts to be asked the cut at
+#: the start alone, whatever those at 50 ms and 80 ms deliver. The level is this
+#: library's, measured for the start on the one-third octaves up to 400 Hz of 223
+#: room responses. Of the centre times the two inner cuts
 #: would have withheld, those that move by more than the just noticeable
 #: difference of 10 ms (ISO 3382-1:2009, Table A.1) when nothing is cut at the
 #: start are 3.4 % where the cut at the start delivers under 0.05 and 18 % from
 #: 0.05 to 0.1, against 15 % there of those the inner cuts do not touch. Past
 #: the level they are 43 % from 0.1 to 0.2 and 50 % from 0.2 to 0.5.
-_MAX_START_SHARE_OF_TS = 0.1
+#:
+#: For the end it was measured on 864 synthetic records of a source that rolls
+#: off, stopped 20 dB to 50 dB down, each band set against the same record not
+#: rolled off. Of the centre times the inner cuts would have withheld, those off
+#: by more than 10 ms are 9 % where the end delivers under 0.02, 14 % from 0.02 to
+#: 0.05, 25 % from 0.05 to 0.1, 31 % from 0.1 to 0.2, 37 % from 0.2 to 0.5 and
+#: 73 % above, up to one of -0.19 s where the record not rolled off reads 0.03 s.
+#: Asked at the start alone 32 % of those given would be off, and with the end
+#: 12 %, most of them in records stopped 50 dB down, where a band that holds that
+#: little holds the noise of the record.
+_MAX_END_SHARE_OF_TS = 0.1
 
 #: A value read from the windowed response, as a warning names it.
 _CutReading = Literal["EDT", "C50", "C80", "D50", "Ts", "the decay time"]
@@ -2705,15 +2717,18 @@ class _ReadingCuts(NamedTuple):
     (:meth:`phonometry.room._window_cuts.WindowCuts.share`) and of those over the
     span of the early decay
     (:meth:`~phonometry.room._window_cuts.WindowCuts.share_of_span`). NaN for a
-    broadband response and in a band that holds nothing. ``lined`` is whether
-    the band shows a decay line, which only Ts asks.
+    broadband response and in a band that holds nothing. Only Ts asks the last
+    two: ``end``, what the step the record ends on delivers
+    (:attr:`~phonometry.room._window_cuts.WindowCuts.share_at_the_end`), and
+    ``lined``, whether the band shows a decay line.
     """
 
     start: Cut
     at_50: Cut
     at_80: Cut
     span: Cut
-    lined: bool = True
+    end: float
+    lined: bool
 
     @classmethod
     def of_band(
@@ -2733,8 +2748,9 @@ class _ReadingCuts(NamedTuple):
         :param lined: Whether the band shows a decay line.
         """
         onset, fs, cuts = record.onset, record.fs, early.cuts
-        shares = (math.nan,) * 4
+        shares, end = (math.nan,) * 4, math.nan
         if cuts is not None:
+            end = cuts.share_at_the_end
             at_50, at_80 = (onset.index + round(at * fs) for at in _EARLY_LIMITS_S)
             last = -1 if math.isnan(stop) else onset.index + round(stop * fs)
             shares = (
@@ -2744,7 +2760,7 @@ class _ReadingCuts(NamedTuple):
                 cuts.share_of_span(onset.index, last),
             )
         start, first, second, span = map(Cut, _CUT_TIMES_S, shares)
-        return cls(start, first, second, span, lined=lined)
+        return cls(start, first, second, span, end=end, lined=lined)
 
     def of(self, reading: _CutReading) -> list[Cut]:
         """The cuts one value rests on, whose shares are added.
@@ -2756,19 +2772,21 @@ class _ReadingCuts(NamedTuple):
         Ts is the centre time of the band filtered whole from the start of the
         integrals on, with the modulus of its filter and no phase
         (:func:`phonometry.room._decay.centre_increments`). What the cuts at
-        50 ms and 80 ms deliver cancels in that first moment, and only the cut
-        at the start is a cut of it. The two inner ones are asked with it, the
-        larger of the two, where the band shows no decay line, since Ts then
-        holds the noise of the whole record, and where the cut at the start
-        delivers over :data:`_MAX_START_SHARE_OF_TS`, since a band that holds so
-        little beside the rest is read from the cut.
+        50 ms and 80 ms deliver cancels in that first moment, and only the two
+        ends of what is integrated are cuts of it: the start of the integrals and
+        the last sample of the record. The two inner ones are asked with the cut
+        at the start, the larger of the two, where the band shows no decay line,
+        since Ts then holds the noise of the whole record, and where either end
+        delivers over :data:`_MAX_END_SHARE_OF_TS`, since a band that holds so
+        little beside the rest is read from that step.
         """
         if reading in {"C50", "D50"}:
             return [self.start, self.at_50]
         if reading == "C80":
             return [self.start, self.at_80]
         if reading == "Ts":
-            if self.lined and settled(self.start.share) <= _MAX_START_SHARE_OF_TS:
+            ends = max(self.start.share, self.end)
+            if self.lined and settled(ends) <= _MAX_END_SHARE_OF_TS:
                 return [self.start]
             return [self.start, max(self.at_50, self.at_80, key=_share_of)]
         return [max(self.start, self.span, key=_share_of)]
@@ -2988,10 +3006,12 @@ def room_parameters(
     of its span, the cut at each sample delivers more than half of what the
     band holds from there on. Ts is read from the band filtered whole from the
     start of the integrals on, and what the cuts at 50 ms and 80 ms deliver
-    cancels in it: where the band shows a decay line and the cut at the start
-    delivers no more than a tenth of what the band holds, Ts is given whatever
-    those two deliver, and elsewhere the cut at the start and the larger of the
-    two are asked together. A ``RoomAcousticsWarning`` names the band. T20
+    cancels in it, but not what its two ends do: the cut at the start, and the
+    step a record ends on that stops while it still sounds, read from the cuts in
+    its last tenth. Where the band shows a decay line and neither end delivers
+    more than a tenth of what the band holds, Ts is given whatever the cuts at
+    50 ms and 80 ms deliver, and elsewhere the cut at the start and the larger of
+    those two are asked together. A ``RoomAcousticsWarning`` names the band. T20
     and T30, read from the band filtered whole, are not touched. The levels are
     this library's, and ``edt_cut_share``, ``c50_cut_share``,
     ``c80_cut_share`` and ``ts_cut_share`` give the share of each reading. A
@@ -3493,7 +3513,8 @@ def room_parameters(
         )
         record.warn_no_decay_held(thin.tolist(), cautions, record.causes.lined)
         lineless = np.isposinf(truncation_level)
-        record.warn_window_cuts(_decay_times_beside(record, result, emptied, lineless))
+        ratios = _without_energies(record, (c50, c80, d50))
+        record.warn_window_cuts(_decay_times_beside(record, result, ratios, lineless))
         # How long the recording runs says nothing of a line that is not
         # straight: the advisory asks the rest of the two flags.
         asked = replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
@@ -3507,10 +3528,11 @@ def room_parameters(
 def _without_energies(
     record: _Record, energies: Sequence[NDArray[np.float64]]
 ) -> NDArray[np.bool_]:
-    """Per band, whether the cuts of the window left it with no C, D or Ts.
+    """Per band, whether the cuts of the window left it with none of some values.
 
     :param record: The record, its bands read.
-    :param energies: Those values of every band, the withheld ones NaN.
+    :param energies: The values asked for, C, D and Ts or C and D alone, of every
+        band, the withheld ones NaN.
     """
     emptied = np.zeros(record.n_bands, dtype=np.bool_)
     for index, lost, _ in record.causes.cut:
@@ -3529,14 +3551,16 @@ def _decay_times_beside(
     """What the warning of the cuts of the window says of the decay times.
 
     That T20 and T30 are read from the band filtered whole, where the band it
-    names has either. And, of the lowest band left with no C, D or Ts that has
+    names has either. And, of the lowest band left with no C or D that has
     neither, which decay times are NaN there and whether it shows no decay
-    line: the warnings that would say it speak of what C, D and Ts rest on
-    (:meth:`_Record.warn_no_decay`), and are not given of such a band.
+    line. The warnings that would say so speak of what C, D and Ts rest on
+    (:meth:`_Record.warn_no_decay`): they are not given of a band left with none
+    of the three, and of one left with its Ts they say how far it decays and not
+    that its decay times are NaN.
 
     :param record: The record, its bands read.
     :param result: Its parameters.
-    :param emptied: Per band, whether the cuts left it with no C, D or Ts
+    :param emptied: Per band, whether the cuts left it with no C or D
         (:func:`_without_energies`).
     :param lineless: Per band, whether it shows no decay line.
     :return: The sentences, each with a space first; empty for neither.

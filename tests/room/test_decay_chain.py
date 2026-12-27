@@ -662,8 +662,8 @@ NO_FINAL_LEVEL = "it does not show the final background level of the band"
             (990.0, 1010.0),
             1,
             (
-                (0.3, ("under 15 dB of decay no tail is added", NOT_SHOWN)),
-                (0.5, ("rest on an extrapolated tail", NOT_SHOWN)),
+                (0.3, ("under 15 dB of decay no tail is added",)),
+                (0.5, ("rest on an extrapolated tail",)),
             ),
         ),
     ],
@@ -690,8 +690,9 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
 
     The record holds a background before its direct sound and ends over it, so
     it does not show the final background level that ISO 3382-1:2009, 4.2.2.3
-    asks of it, and the one warning says so: of the level the band with no line
-    ends at, or of the one the decay of the band with a line meets.
+    asks of it, and the one warning says so of the level the band with no line
+    ends at. The decay of the band with a line has met no level at the cut, so
+    there is none to doubt.
     """
     record = _cut_record()
     whole = room.room_parameters(record, FS, limits=limits, fraction=fraction)
@@ -700,6 +701,7 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
         result, (text,) = _advised(cut, limits, fraction)
         for part in said:
             assert part in text
+        assert NOT_SHOWN not in text
         if fraction == 3:
             assert NO_FINAL_LEVEL in text
             assert result.c80[0] == pytest.approx(

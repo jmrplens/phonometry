@@ -1737,14 +1737,14 @@ upgrading guide lists every one with its size.
 
   Declared: a window laid on purpose keeps its C, D, Ts, T20 and T30 and its
   levels, and can carry the second warning (29 of 229 windows of 50 ms to 500 ms
-  laid over 59 measured responses). 31 EDT of those windows are no longer read, 7
-  of them flagged valid, and in 512 synthetic windows cut while the sound decays
-  so are 100 that were within 5 % and not flagged. In the records with a later
-  sound above 4 right T20 are no longer read, and 25 right EDT lose their flag: the
-  band is read as without the zeros, where its first 10 dB leave no straight line.
-  A later sound that starts before the decay has met the
-  background stays in the values with zeros after the record, and is said: with
-  sounds of that kind 263 of 432 octave C80 are within 1 dB, for 234 before.
+  laid over 59 measured responses). 31 EDT of those windows are no longer read,
+  7 of them flagged valid, and in 512 synthetic windows cut while the sound
+  decays so are 100 that were within 5 % and not flagged. In the records with a
+  later sound above 4 right T20 are no longer read, and 25 right EDT lose their
+  flag: the band is read as it is without the zeros, and has none there either.
+  A later sound that starts before the decay has met the background stays in the
+  values with zeros after the record, and is said: with sounds of that kind 263
+  of 432 octave C80 are within 1 dB, for 234 before.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

@@ -1286,8 +1286,8 @@ of the Ts of the bands beside them, against 98 % of the rest of the same
 records, and most of the ones apart at 50 Hz and 63 Hz. The decay line is
 that of `decay_filtering`, so the two filterings can disagree on whether
 a band has one. No range of decay is asked of Ts: in a band whose line stops
-a few decibels under its start it holds the noise of the band, and the
-warning of a band read without its tail says what that can be.
+a few decibels under its start it holds the noise of the band, and where that
+band is read without its tail the warning says what that can be.
 
 **Attributes**
 

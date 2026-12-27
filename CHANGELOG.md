@@ -100,7 +100,8 @@ upgrading guide lists every one with its size.
   read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
   and more in a narrow band, instead of the peak of the band over its noise.
   Those of T20 and T30 also ask that a straight line stand for the curve, with
-  300 permille of non-linearity at most.
+  300 permille of non-linearity at most, and so does that of an EDT over twice
+  a valid T20 of its band.
 
 ### Highlights
 
@@ -188,8 +189,8 @@ upgrading guide lists every one with its size.
   `DecayCurve` it returns carries `quantity` and `truncation_level`.
 - **`RoomAcousticsResult` says what each decay time rests on.** It carries
   `truncation_level`, `bandwidth`, `early_decay_span`, `decay_filtering` and
-  the non-linearity of each fit, `nonlinearity_t20` and `nonlinearity_t30`
-  (ISO 3382-2:2008, Equation (B.3)).
+  the non-linearity of each fit, `nonlinearity_edt`, `nonlinearity_t20` and
+  `nonlinearity_t30` (ISO 3382-2:2008, Equation (B.3)).
 - **`room.RoomAcousticsWarning`.** `room_parameters`, `decay_curve` and
   `decay_time` warn when the peak stands less than 35 dB above the noise
   before it, so that the start of the direct sound cannot be found.
@@ -804,6 +805,37 @@ upgrading guide lists every one with its size.
   whose second decay is 15 times or more longer than its first. A result built
   without `nonlinearity_t20` and `nonlinearity_t30` keeps its flags.
 
+- **An EDT over twice the T20 of its band is not flagged valid where no
+  straight line stands for it.** A direct sound that falls shortens the EDT and
+  bends its line, and that is the EDT of ISO 3382-1:2009, A.2.2, near a source.
+  An EDT over twice the late decay on a line that is not straight is a
+  regression over a shelf and a step: after the direct sound too little follows
+  for the curve to fall, until more of it comes and goes. `edt_valid` is now
+  false where the EDT is over twice a valid T20 of its band and its line leaves
+  more than 300 permille of non-linearity, two levels of this library, and
+  `RoomAcousticsResult.nonlinearity_edt` gives that of the line. In the
+  Whispering Gallery of St Paul's Cathedral seven one-third octaves of three
+  responses read EDT of 15.3 s to 16.8 s, flagged valid, where T20 is 2.2 s to
+  4.5 s, on lines of 753 to 826 permille. The value is kept, no warning is given,
+  and the fiche marks it with the letter "c". Of 2346 measured records, read with
+  the default analysis, 29 lose 29 of 16 426 flags in octaves, 106 lose 137 of
+  43 654 in one-third octaves, 98 of those from 5 kHz to 10 kHz, and none loses
+  one broadband. No EDT
+  read within one just noticeable difference of a published value loses its
+  flag: the highest is 1.95 times its T20, on a line of 61 permille. The rule
+  leaves flagged an EDT over twice its T20 on a straighter line, which in a low
+  band can be a slow build-up of the sound (8 bands in octaves and 88 in
+  one-third octaves of those records, 2.0 to 3.9 times T20), and one that starts
+  on a shelf and stays under twice T20, as in the same gallery the 10.3 s to
+  12.3 s of its one-third octaves at 400 Hz, 500 Hz and 800 Hz beside a T20 of
+  6.4 s to 7.4 s. A synthetic direct sound 9 dB over the rest of a decay of 2 s,
+  most of which comes 0.3 s later, reads 26.8 s in the 500 Hz octave beside a T20
+  of 2.59 s on a line of 251 permille, flagged valid. A result built without
+  `nonlinearity_edt` keeps its flags.
+- **A room fiche with every footnote fits its page.** The figure of decay times
+  gives up the height of an eighth footnote. A table that carried all of them and
+  the letter "c" raised a `ValueError` for being longer than the sheet.
+
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The
   time-reversal technique starts its band filter from rest on the last
@@ -1222,7 +1254,7 @@ upgrading guide lists every one with its size.
   as the rest and read as separate arrivals. `decay_curve` gives on its early
   curve the level the early decay time keeps clear of. Some records are still
   read wrong: three impulses deconvolved from a sweep with no noise read a
-  broadband EDT of 20.9 s and T20 of 0.96 s, flagged valid, because what the
+  broadband T20 of 0.96 s, flagged valid, and an EDT of 20.9 s, because what the
   deconvolution leaves after the third, 150 dB under them, falls like a decay
   (a pair, which read 18.2 s in 4.1.0, is read as separate arrivals); and a
   single arrival seen through a band filter reads as a decay, as a direct sound
@@ -1233,19 +1265,19 @@ upgrading guide lists every one with its size.
   early part of a louder sound that starts within its own reverberation time of
   it, as 8 orders of image sources followed 0.3 s or 0.8 s later by a decay of
   T = 1 s 15 dB louder, over a background 50 dB under that decay, show, reading
-  broadband EDT 3.5 s and 12.9 s and T20 1.00 s, flagged valid, and as 210 of
+  broadband EDT 3.5 s and 12.9 s and T20 1.00 s, that flagged valid, and as 210 of
   216 records of a click followed within that time by a decay of T = 0.3 s or 1
   s do, with a broadband EDT of 3.5 s to 8.8 s, and where the arrival holds
   more energy than the response that follows it T20 is that of the gap too, as
   a click of 1 ms and, 0.3 s or 0.6 s later, the response of a hall of T = 1 s
   whose direct sound is as loud show, reading broadband T20 2.1 s to 5.0 s in 6
-  of 8 records, with an EDT of 0.03 s or of 180 s to 740 s, flagged valid, as
-  in 4.1.0; a response whose reverberation does not reach the octave at 1 kHz
+  of 8 records, with an EDT of 0.03 s or of 180 s to 740 s, as in 4.1.0;
+  a response whose reverberation does not reach the octave at 1 kHz
   over the noise of that octave is not told from a direct sound with what a
   chain rings at its low edge, as a direct sound, a reverberation of T = 0.4 s
   under 250 Hz that holds a tenth of its energy and, 0.3 s after that has
   fallen 60 dB, a decay of T = 1 s as loud show over a background 70 dB down,
-  reading broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged valid, as 19
+  reading broadband T20 1.00 s and T30 1.00 s, flagged valid, and EDT 10.3 s, as 19
   of 216 such records do, with a broadband EDT of 3.5 s to 15.7 s; clicks heard
   through a measuring chain 30 ms apart or closer, over a background 80 dB or
   more under them, are not told from a decay, because the ringing of the octave

@@ -1301,8 +1301,9 @@ def _draw_decay_times(
     A bar is hatched where ``edt_valid``, ``t20_valid`` or ``t30_valid`` of
     the result is false: the value could not be evaluated, the range of the
     band is too short for it, the band is too narrow to resolve the decay
-    (ISO 3382-2:2008, 7.3), or the curve T20 or T30 is fitted to is far from a
-    straight line (ISO 3382-1:2009, Clause 6).
+    (ISO 3382-2:2008, 7.3), or the curve it is fitted to is far from a
+    straight line (ISO 3382-1:2009, Clause 6), which EDT is asked only where it
+    is over twice the T20 of its band.
 
     The legend is not left to the bars. Matplotlib draws the entry of a group
     of bars from its first bar, so a result whose lowest band is rejected,

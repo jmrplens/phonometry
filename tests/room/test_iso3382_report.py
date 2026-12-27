@@ -869,13 +869,15 @@ _STRAIGHT_NOTE = {
     "en": (
         "c Decay curve too far from a straight line for a reverberation time: "
         "non-linearity (ISO 3382-2:2008, B.2) over 300 ‰, a level of this "
-        "library; ISO 3382-1:2009, Clause 6 asks for approximately a straight "
+        "library, asked of an EDT only where it is over twice the T20 of its "
+        "band; ISO 3382-1:2009, Clause 6 asks for approximately a straight "
         "line."
     ),
     "es": (
         "c Curva de caída demasiado lejos de una recta para un tiempo de "
         "reverberación: no linealidad (ISO 3382-2:2008, B.2) de más de 300 ‰, "
-        "nivel de esta biblioteca; la ISO 3382-1:2009, apartado 6, pide "
+        "nivel de esta biblioteca, que a un EDT solo se le pide donde supera "
+        "el doble del T20 de su banda; la ISO 3382-1:2009, apartado 6, pide "
         "aproximadamente una recta."
     ),
 }
@@ -1369,6 +1371,41 @@ def test_fiche_marks_a_curve_no_straight_line_stands_for(
     assert _RANGE_NOTE[language] not in text
 
 
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_an_early_decay_over_twice_t20_on_a_bent_line(
+    tmp_path: Path, language: Language
+) -> None:
+    """An EDT of 9.47 s beside a T20 of 2.48 s carries the letter "c".
+
+    The one of 2 kHz, on a line as bent, is under twice its T20 and prints bare,
+    and so does every one of the same result without the line of its early fits,
+    which the table prints no column of.
+    """
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _synthetic_result(
+            np.array([500.0, 2000.0, 4000.0]),
+            t30=np.array([2.24, 2.3, 2.35]),
+            edt=np.array([9.47, 4.6, 12.53]),
+        ),
+        t20=np.array([2.48, 2.5, 2.69]),
+        nonlinearity_edt=np.array([359.0, 400.0, 361.0]),
+    )
+    marks = _validity_marks(res)
+    assert marks == {"edt": ["c", "", "c"], "t20": [""] * 3, "t30": [""] * 3}
+    text = _fiche_text(res, tmp_path / "early.pdf", language)
+    first, bare, last = (
+        format_number(value, language, decimals=2) for value in res.edt
+    )
+    assert f" {first}c " in text
+    assert f" {bare} " in text
+    assert f" {last}c " in text
+    assert _STRAIGHT_NOTE[language] in text
+    assert "ξ" not in text
+    unasked = dataclasses.replace(res, nonlinearity_edt=None)
+    assert _validity_marks(unasked)["edt"] == [""] * 3
+
+
 def test_a_reading_of_the_cuts_of_the_window_has_a_footnote_of_its_own() -> None:
     """The dash of a withheld reading is not explained by the noise of the band.
 
@@ -1657,6 +1694,41 @@ def test_fullest_fiche_fits_one_page(
     assert _LETTERS_NOTE[language] in text
     assert "sa, b" in text  # the letters after the unit of the boxed value
     assert ("PASS" if language == "en" else "CUMPLE") in text
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+@pytest.mark.parametrize(
+    ("frequencies", "fraction"),
+    [
+        ((125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0), 1),
+        ((63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0), 1),
+        (_THIRD_OCTAVES_100_5000, 3),
+    ],
+    ids=["six octaves", "eight octaves", "eighteen thirds"],
+)
+def test_the_fullest_fiche_has_room_for_a_line_that_is_not_straight(
+    tmp_path: Path, frequencies: tuple[float, ...], fraction: int, language: Language
+) -> None:
+    """The footnote of the letter "c", an eighth one, does not cost a page.
+
+    The figure gives up the height it takes. Without that the report of such a
+    result raised, saying that its table was longer than the sheet holds.
+    """
+    pytest.importorskip("matplotlib")
+    res = _result_with_every_footnote(frequencies, fraction)
+    last = len(frequencies) - 1
+    edt = np.where(np.arange(last + 1) == last, 3.0, res.edt)
+    lines = np.where(np.arange(last + 1) == last, 500.0, 1.0)
+    res = dataclasses.replace(res, edt=edt, nonlinearity_edt=lines)
+    assert _validity_marks(res)["edt"][last] == "c"
+    text = _fiche_text(
+        res,
+        tmp_path / "fullest_c.pdf",
+        language,
+        metadata=_full_metadata(requirement=1.30),
+    )
+    assert _STRAIGHT_NOTE[language] in text
+    assert _LETTERS_NOTE[language] in text
 
 
 # --------------------------------------------------------------------------

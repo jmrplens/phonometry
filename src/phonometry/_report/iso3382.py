@@ -137,6 +137,13 @@ _ROOMY_FIGURE_STEP = 0.3
 _ROOMY_FULL_FIGURE_ROWS = 6
 _COMPACT_FIGURE_HEIGHT = 1.75
 
+#: The footnotes a table has room for under the figure of its height, and the
+#: height of the compact figure under a table of more of them. The roomy figure
+#: gives up for each one past them what it does for a row; the compact one has no
+#: more to give, its panel being as low as its axis labels let it be.
+_FULL_FIGURE_NOTES = 7
+_COMPACT_LOW_FIGURE_HEIGHT = 1.42
+
 #: The one-third-octave bandwidth fraction as returned by
 #: ``_internal.bands._infer_band_fraction`` (3 bands per octave, vs 1 for
 #: octaves).
@@ -144,9 +151,10 @@ _THIRD_OCTAVE_FRACTION = 3
 
 #: Footnote letter of a decay time whose band has too short a range
 #: for it, of one whose band is too narrow to resolve it (ISO 3382-2:2008,
-#: 7.3), and of a T20 or T30 whose decay curve is too far from a straight line
-#: (ISO 3382-1:2009, Clause 6): the three reasons a validity flag of the result
-#: rejects a value that could be evaluated.
+#: 7.3), and of one whose decay curve is too far from a straight line
+#: (ISO 3382-1:2009, Clause 6), which an EDT is asked only where it is over twice
+#: the T20 of its band: the three reasons a validity flag of the result rejects a
+#: value that could be evaluated.
 _RANGE_MARK = "a"
 _RESOLUTION_MARK = "b"
 _STRAIGHT_MARK = "c"
@@ -189,8 +197,8 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     three reasons, one or more: the range of the band is too short for it
     (``"a"``), the band is too narrow to resolve the decay (``"b"``;
     ISO 3382-2:2008, 7.3), or its decay curve is too far from a straight
-    line (``"c"``; ISO 3382-1:2009, Clause 6), which only T20 and T30 are
-    asked. The flag of the result answers for the three at once, and the result
+    line (``"c"``; ISO 3382-1:2009, Clause 6), which EDT is asked only where it
+    is over twice the T20 of its band. The flag of the result answers for the three at once, and the result
     gives them apart as its flags read them, so no threshold is written here a
     second time.
 
@@ -584,7 +592,8 @@ def _table_notes(
             + t(
                 "Decay curve too far from a straight line for a reverberation "
                 "time: non-linearity (ISO 3382-2:2008, B.2) over 300 &#8240;, a "
-                "level of this library; ISO 3382-1:2009, Clause 6 asks for "
+                "level of this library, asked of an EDT only where it is over "
+                "twice the T20 of its band; ISO 3382-1:2009, Clause 6 asks for "
                 "approximately a straight line.",
                 language,
             )
@@ -1143,17 +1152,23 @@ def _measurement_basis(metadata: ReportMetadata | None, language: Language) -> s
     )
 
 
-def _figure_height(n_bands: int, *, compact: bool) -> float:
-    """Height of the decay-time figure, in inches, for a table of ``n_bands``.
+def _figure_height(n_bands: int, n_notes: int, *, compact: bool) -> float:
+    """Height of the decay-time figure, in inches, for the table over it.
 
-    The compact figure of a one-third-octave range is fixed; the roomy one of
-    an octave range gives up the height of each row the table has past six.
+    The roomy figure of an octave range gives up the height of each row the
+    table has past six, and as much for each footnote past seven. The compact one
+    of a one-third-octave range has two heights, the lower for a table of more
+    than seven footnotes.
+
+    :param n_bands: The rows of the table.
+    :param n_notes: The footnotes under it (:func:`_table_notes`).
+    :param compact: Whether the table is in the compact layout.
     """
+    crowded = max(0, n_notes - _FULL_FIGURE_NOTES)
     if compact:
-        return _COMPACT_FIGURE_HEIGHT
-    return _ROOMY_FIGURE_HEIGHT - _ROOMY_FIGURE_STEP * max(
-        0, n_bands - _ROOMY_FULL_FIGURE_ROWS
-    )
+        return _COMPACT_LOW_FIGURE_HEIGHT if crowded else _COMPACT_FIGURE_HEIGHT
+    longer = max(0, n_bands - _ROOMY_FULL_FIGURE_ROWS)
+    return _ROOMY_FIGURE_HEIGHT - _ROOMY_FIGURE_STEP * (longer + crowded)
 
 
 def _plot_drawer(
@@ -1238,7 +1253,7 @@ def render_iso3382_report(
     gap = 3 if compact else 8
     marks = _validity_marks(result)
     notes = _table_notes(result, marks, language)
-    fig_height = _figure_height(n_bands, compact=compact)
+    fig_height = _figure_height(n_bands, len(notes), compact=compact)
 
     header_pairs = (
         _metadata_pairs(metadata, language)

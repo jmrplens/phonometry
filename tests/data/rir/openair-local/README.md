@@ -11,7 +11,8 @@ Alcuin College, Clifford's Tower, the Ron Cooke Hub, the Tyndall Bruce
 Monument and Saint Lawrence Church, Molenbeek-Wersbeek) read only for the
 bands whose decay starts too close to its noise for a valid EDT or T30, and
 three more (the Innocent Railway Tunnel, St. Paul's Cathedral and Wheldrake
-Wood) read only for bands whose decay has two slopes, and twenty-four more
+Wood) read only for bands whose decay has two slopes, or whose first 10 dB no
+line stands for, and twenty-four more
 whose one response is read only beside OpenAIR's own table for the space.
 **None of them is committed**; the tests that
 read them skip without them, and in CI they skip by design. They live in
@@ -22,7 +23,7 @@ built from. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and one response of each of thirty-nine spaces, with the table of the thirty-three that publish it as a workbook, for `tests/room/test_rir_openair_tables.py` (those of P/L/001 and Terry's Factory Warehouse are pinned in `tests/data/rir/openair`); fourteen responses of the six spaces from the T2 Hangar to Saint Lawrence Church, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py`; five responses of the T2 Hangar, Alcuin College and the last three spaces, and those of the others whose decay has two slopes, for `tests/room/test_rir_two_slopes.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and one response of each of thirty-nine spaces, with the table of the thirty-three that publish it as a workbook, for `tests/room/test_rir_openair_tables.py` (those of P/L/001 and Terry's Factory Warehouse are pinned in `tests/data/rir/openair`); fourteen responses of the six spaces from the T2 Hangar to Saint Lawrence Church, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py`; five responses of the T2 Hangar, Alcuin College and the last three spaces, and those of the others whose decay has two slopes, for `tests/room/test_rir_two_slopes.py`; one more of St. Paul's Cathedral, and one of St. Margaret's Church and that of the Tyndall Bruce Monument, for `tests/room/test_rir_early_line.py` |
 
 ## Source and authorship
 
@@ -48,7 +49,7 @@ served from `https://webfiles.york.ac.uk/OPENAIR/IRs/`.
 | Tyndall Bruce Monument | `?page_id=764` | CC BY 4.0 today, CC BY-SA 3.0 in 2019; attribute to www.openairlib.net, Audiolab, University of York, Damian T. Murphy. Kept as the T2 Hangar. |
 | Saint Lawrence Church, Molenbeek-Wersbeek | `?page_id=638` | CC BY 4.0 today, public domain on its first archived capture; attribute to www.openairlib.net. Kept as the T2 Hangar. |
 | Innocent Railway Tunnel, Edinburgh | `?page_id=525` | CC BY 4.0 today, CC BY-SA 3.0 in 2019; attribute to www.openairlib.net, Andrew Chadwick and Simon Shelley. Kept as the T2 Hangar. |
-| St. Paul's Cathedral, London | `?page_id=1516` | CC BY 4.0; the B-format response read here holds 23 MB, over the 8 MB a committed file may hold. |
+| St. Paul's Cathedral, London | `?page_id=1516` | CC BY 4.0; the two B-format responses read here hold 23 MB each, over the 8 MB a committed file may hold. |
 | Abies Grandis Forest, Wheldrake Wood | `?page_id=1293` | CC BY 4.0; attribute to www.openairlib.net, Sinuo Feng, Frank Stevens, Andrew Chadwick and Richie Cully. Kept as the T2 Hangar. |
 
 Read only beside OpenAIR's table for the space, in
@@ -88,7 +89,8 @@ Saints, St. Patrick's and York Minster were checked against the server
 byte for byte on 2026-12-20, and that of Saint Lawrence Church on 2026-12-23.
 The thirteen responses of the five spaces above it, and the six read for a
 decay of two slopes, were found on the server at the same size that day, and
-the files of the twenty-four spaces of the second table on 2026-12-26.
+the files of the twenty-four spaces of the second table on 2026-12-26 and the
+response of the Whispering Gallery of St. Paul's Cathedral on 2026-12-27.
 
 ## Purpose and scope of use
 
@@ -104,7 +106,9 @@ to the table where the two read the same quantity
 For the six spaces from the T2 Hangar to Saint Lawrence Church it holds
 which bands a flag withholds, beside the value of the table for the space
 (`tests/room/test_rir_decay_range_cells.py`), and for five responses which
-decay times of two slopes a later t1 withholds (`tests/room/test_rir_two_slopes.py`). **None of the responses is committed.** **This
+decay times of two slopes a later t1 withholds (`tests/room/test_rir_two_slopes.py`).
+For three responses it holds which early decay times are not flagged valid
+because no line stands for them (`tests/room/test_rir_early_line.py`). **None of the responses is committed.** **This
 repository's MIT licence does not cover them.**
 
 ## Getting the full set
@@ -116,8 +120,8 @@ repository's MIT licence does not cover them.**
   Room, forty-eight of St. Margaret's Church, two of Hendrix Hall and of All
   Saints North Street, one each of St Matthew's Church, R1, St. Patrick's,
   York Minster, Clifford's Tower, the Tyndall Bruce Monument, Saint Lawrence
-  Church, the Innocent Railway Tunnel, St. Paul's Cathedral and Wheldrake
-  Wood, two of the T2 Hangar, five of Alcuin College and six of the Ron
+  Church, the Innocent Railway Tunnel and Wheldrake Wood, two of St. Paul's
+  Cathedral and of the T2 Hangar, five of Alcuin College and six of the Ron
   Cooke Hub; one more of the Usina del Arte, of St. Margaret's Church, of the
   Innocent Railway Tunnel, of Wheldrake Wood, of the T2 Hangar and of Alcuin
   College, and one of each space of the second table but Terry's Factory
@@ -214,6 +218,7 @@ repository's MIT licence does not cover them.**
 | `extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav` | `c2139088eea63e076bb905db30800d5600435b5dbdac9dc58241d5fa9277e6e4` |
 | `extracted/innocent-railway-tunnel/innocent-railway-tunnel/innocent-railway-tunnel/b-format/tunnel_entrance_b_1way_bformat.wav` | `9717ae8dea8a5985870a7341d31e3c01c97ea127b40834b0075b8b918089626b` |
 | `extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P4T1 - S Choir R Choir .wav` | `f514b88452072f68d800d04e3a6a8cf2f7e43f4d5b852ab00b1db05ed2c13cee` |
+| `extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P7T1 - WG Facing (33).wav` | `ccd25b5c43e4c6f4d5d45ddc1501ff4297a31ab3bb812a17d8caebfdf19ed1c2` |
 | `extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav` | `448b321ecfc6098c5dc48032639b4fe69f351face224b2c768ca6f3ffdf044bc` |
 | `extracted/1st-baptist-nashville/1st-baptist-nashville/1st-baptist-nashville/stereo/1st_baptist_nashville_balcony.wav` | `2fb3f2fb3ec5a9db2e27428b7fd96ed14b28688073390ac099b08d57828584c8` |
 | `files/1st-baptist-nashville/Data Tables/1st-baptist-nashville.xlsx` | `66a2d6859d7eb17b9882948a3a3cfdf276bbacecf6dd85f82efb7452dd565b85` |

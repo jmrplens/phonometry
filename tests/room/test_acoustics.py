@@ -449,7 +449,7 @@ def test_parameters_off_the_band_axis_are_refused() -> None:
     res = room.room_parameters(ir, FS)
     per_band = [f.name for f in dataclasses.fields(res) if f.name != "decay_filtering"]
     assert {"truncation_level", "bandwidth", "early_decay_span"} <= set(per_band)
-    assert {"nonlinearity_t20", "nonlinearity_t30"} <= set(per_band)
+    assert {f"nonlinearity_{name}" for name in ("edt", "t20", "t30")} <= set(per_band)
     for field in per_band:
         band_axis = np.asarray(getattr(res, field))
         slipped = np.insert(band_axis, 0, band_axis[0])

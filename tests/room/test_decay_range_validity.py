@@ -16,7 +16,10 @@ measured responses the rule withholds a value of, or gives one back, are in
 A reverberation time is specified from a curve that follows approximately a
 straight line (ISO 3382-1:2009, Clause 6), so the flags of T20 and T30 also ask
 that of their line: 300 permille of non-linearity (ISO 3382-2:2008, Equation
-(B.3)) at most, a level of this library.
+(B.3)) at most, a level of this library. That of EDT asks it only of a value
+over twice the T20 of its band: near the source a direct sound that falls bends
+the first 10 dB of a curve that is a decay, and shortens it. The measured
+responses that rule was set on are in ``test_rir_early_line.py``.
 """
 
 from __future__ import annotations
@@ -791,3 +794,187 @@ def test_only_the_ranges_of_t20_and_t30_are_asked_for_a_line(
         bandwidth=np.array([_WIDE]),
     )
     assert far is not asked
+
+
+# --------------------------------------------------------------------------
+# The straight line of an early decay time, beside T20
+# --------------------------------------------------------------------------
+def _reverberation(t60: float, fs: int = 48000) -> NDArray[np.float64]:
+    """Gaussian noise that decays 60 dB in ``t60``, of unit energy."""
+    n = round(1.5 * t60 * fs)
+    fall = np.random.default_rng(3).standard_normal(n)
+    fall *= 10.0 ** (-3.0 * np.arange(n) / fs / t60)
+    return fall / math.sqrt(float(np.sum(fall**2)))
+
+
+def _under_a_direct_sound(
+    later: NDArray[np.float64], direct_db: float, fs: int = 48000
+) -> NDArray[np.float64]:
+    """``later``, 0.1 s of lead before it, under a direct sound of one sample.
+
+    ``direct_db`` is the energy of the direct sound over that of the rest, and a
+    background 120 dB under the rest runs through the record.
+    """
+    x = np.concatenate((np.zeros(fs // 10), later))
+    x[fs // 10] = 10.0 ** (direct_db / 20.0)
+    return x + 1e-6 * np.random.default_rng(4).standard_normal(x.size)
+
+
+def _shelf_and_step(direct_db: float, fs: int = 48000) -> NDArray[np.float64]:
+    """T = 2 s, 85 % of whose energy comes 0.3 s after the direct sound.
+
+    The 15 % before it starts 3 ms after the direct sound. The curve drops from
+    the direct sound to a shelf and stays there until the rest arrives.
+    """
+    fall = _reverberation(2.0, fs)
+    later = np.zeros(fall.size)
+    later[144:] = math.sqrt(0.15) * fall[:-144]
+    step = round(0.3 * fs)
+    later[step:] += math.sqrt(0.85) * fall[: fall.size - step]
+    return _under_a_direct_sound(later, direct_db, fs)
+
+
+def _near_the_source(direct_db: float, fs: int = 48000) -> NDArray[np.float64]:
+    """T = 1 s, its reverberation 3 ms after a direct sound that much over it."""
+    fall = _reverberation(1.0, fs)
+    later = np.concatenate((np.zeros(144), fall[:-144]))
+    return _under_a_direct_sound(later, direct_db, fs)
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_an_early_decay_over_a_shelf_and_a_step_is_not_flagged_valid(
+    filtering: room.DecayFiltering,
+) -> None:
+    """EDT of 9.5 s and 12.5 s beside a T20 of 2.5 s and 2.7 s.
+
+    The range suffices in the two octaves and each resolves its value, so the
+    flag stood. The value is kept, T20 keeps its flag, and a result that does
+    not carry the line of its early fit is not asked. The octaves between are
+    read as a sound that starts again, with no decay time.
+    """
+    result = _quiet_at_48_khz(_shelf_and_step(6.0), filtering)
+    assert result.nonlinearity_edt is not None
+    given = [0, 3]
+    np.testing.assert_allclose(result.edt[given], [9.470, 12.531], rtol=1e-3)
+    np.testing.assert_allclose(result.t20[given], [2.48, 2.69], rtol=5e-3)
+    np.testing.assert_allclose(result.nonlinearity_edt[given], [359.2, 361.5], atol=0.5)
+    assert result.edt_valid.tolist() == [False] * 4
+    assert result.t20_valid[given].tolist() == [True, True]
+    alone = dataclasses.replace(result, nonlinearity_edt=None)
+    assert alone.edt_valid[given].tolist() == [True, True]
+    np.testing.assert_array_equal(result.t20_valid, alone.t20_valid)
+    np.testing.assert_array_equal(result.t30_valid, alone.t30_valid)
+
+
+def test_a_result_of_one_range_does_not_compare_an_early_decay_with_t20() -> None:
+    """``decay_time`` from 0 dB reads the value and the line, and flags both.
+
+    Its result holds no T20, which is the one part of ``edt_valid`` that
+    ``valid`` lacks.
+    """
+    x = _shelf_and_step(6.0)
+    result = _quiet_at_48_khz(x)
+    with pytest.warns(room.RoomAcousticsWarning, match="sounds again"):
+        found = room.decay_time(
+            x, 48000, limits=(500.0, 4000.0), evaluation_range=(0.0, -10.0)
+        )
+    np.testing.assert_array_equal(found.times, result.edt)
+    np.testing.assert_array_equal(found.nonlinearity, result.nonlinearity_edt)
+    alone = dataclasses.replace(result, nonlinearity_edt=None)
+    np.testing.assert_array_equal(found.valid, alone.edt_valid)
+    assert found.valid.tolist() == [True, False, False, True]
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_a_line_bent_near_the_source_keeps_the_flag_of_its_early_decay(
+    filtering: room.DecayFiltering,
+) -> None:
+    """EDT of 0.7 s to 1.6 s in a room of 1 s, a direct sound 9 dB over the rest.
+
+    Three of the four lines leave over 300 permille and none is over twice T20:
+    a direct sound that falls is part of the early decay (ISO 3382-1:2009,
+    A.2.2), whatever it does to the line.
+    """
+    result = _quiet_at_48_khz(_near_the_source(9.0), filtering)
+    assert result.nonlinearity_edt is not None
+    np.testing.assert_allclose(result.edt, [0.715, 1.565, 1.280, 1.118], rtol=1e-3)
+    assert (result.nonlinearity_edt > 300.0).tolist() == [False, True, True, True]
+    assert np.all(result.t20_valid)
+    assert np.all(result.edt_valid)
+
+
+def test_an_early_decay_far_over_t20_on_a_straighter_line_keeps_its_flag() -> None:
+    """The limit of the rule: 26.8 s in a room of 2 s, on 251 permille.
+
+    With the direct sound 9 dB over the rest the curve is nearly level over all
+    of its first 10 dB in the 500 Hz octave, and a level line is a straight one.
+    The 4 kHz octave, at 536 permille, loses its flag.
+    """
+    result = _quiet_at_48_khz(_shelf_and_step(9.0))
+    assert result.nonlinearity_edt is not None
+    given = [0, 3]
+    np.testing.assert_allclose(result.edt[given], [26.81, 17.72], rtol=1e-3)
+    np.testing.assert_allclose(result.t20[given], [2.59, 2.87], rtol=5e-3)
+    np.testing.assert_allclose(result.nonlinearity_edt[given], [251.5, 536.4], atol=0.5)
+    assert result.edt_valid[given].tolist() == [True, False]
+
+
+def _quiet_at_48_khz(
+    x: NDArray[np.float64], filtering: room.DecayFiltering = "time_reversed"
+) -> room.RoomAcousticsResult:
+    """The octaves from 500 Hz to 4 kHz, less what is said of a second sound."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore", message=".*sounds again", category=room.RoomAcousticsWarning
+        )
+        return room.room_parameters(
+            x, 48000, limits=(500.0, 4000.0), decay_filtering=filtering
+        )
+
+
+@pytest.mark.parametrize(
+    ("edt", "nonlinearity", "valid"),
+    [
+        (2.0, 500.0, True),
+        (2.001, 500.0, False),
+        (2.001, 300.0, True),
+        (2.001, 300.1, False),
+        (2.001, math.nan, True),
+        (2.001, None, True),
+        (0.5, 999.0, True),
+    ],
+)
+def test_the_line_of_an_early_decay_is_asked_over_twice_t20(
+    edt: float, nonlinearity: float | None, *, valid: bool
+) -> None:
+    """At either level the EDT is valid, and so is one whose fit gives no line."""
+    given = None if nonlinearity is None else np.array([nonlinearity])
+    held = {"decay_range": np.array([60.0]), "early_decay_range": np.array([60.0])}
+    result = _result(edt=np.array([edt]), nonlinearity_edt=given, **held)
+    assert bool(result.edt_valid[0]) is valid
+    assert bool(result.t20_valid[0] and result.t30_valid[0])
+
+
+@pytest.mark.parametrize(
+    "t20",
+    [
+        {"t20": np.array([math.nan])},
+        {"decay_range": np.array([30.0])},
+        {"nonlinearity_t20": np.array([400.0])},
+    ],
+    ids=["not read", "short of range", "on a bent line of its own"],
+)
+def test_a_t20_that_is_not_valid_is_not_compared_with(
+    t20: dict[str, NDArray[np.float64]],
+) -> None:
+    """An EDT three times its T20 keeps its flag where T20 has none."""
+    held: dict[str, object] = {
+        "edt": np.array([3.0]),
+        "nonlinearity_edt": np.array([500.0]),
+        "decay_range": np.array([60.0]),
+        "early_decay_range": np.array([60.0]),
+    }
+    assert not bool(_result(**held).edt_valid[0])
+    beside = _result(**{**held, **t20})
+    assert not bool(beside.t20_valid[0])
+    assert bool(beside.edt_valid[0])

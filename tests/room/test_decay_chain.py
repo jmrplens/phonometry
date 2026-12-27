@@ -1799,6 +1799,8 @@ def test_a_curve_built_by_hand_keeps_its_defaults() -> None:
 
 def test_nonlinearity_is_zero_on_a_straight_decay() -> None:
     result = room.room_parameters(exponential(1.0, 3.0), FS, limits=None)
+    assert result.nonlinearity_edt is not None
+    assert abs(float(result.nonlinearity_edt[0])) < 0.01
     assert result.nonlinearity_t20 is not None
     assert result.nonlinearity_t30 is not None
     assert abs(float(result.nonlinearity_t20[0])) < 0.01
@@ -1851,6 +1853,8 @@ def test_decay_time_over_the_ranges_of_room_parameters() -> None:
     assert t20.early_decay_span is None
     np.testing.assert_array_equal(t20.frequencies, result.frequencies)
     np.testing.assert_array_equal(t20.nonlinearity, result.nonlinearity_t20)
+    np.testing.assert_array_equal(t30.nonlinearity, result.nonlinearity_t30)
+    np.testing.assert_array_equal(edt.nonlinearity, result.nonlinearity_edt)
     np.testing.assert_array_equal(t20.bandwidth, result.bandwidth)
     np.testing.assert_array_equal(t20.truncation_level, result.truncation_level)
     assert t20.evaluation_range == (-5.0, -25.0)

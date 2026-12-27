@@ -6842,7 +6842,8 @@ def _level_before_silence(
     first = max(span.start, span.record_start)
     tenth = max(round(NOISE_TAIL_FRACTION * (span.stop - first)), 1)
     end = _mean_power(q, span.stop - tenth, span.stop)
-    if end > 0.0 and settled(_ratio_db(integration.noise, end)) <= -TRUST_MARGIN_DB:
+    under_db = settled(_ratio_db(integration.noise, end))
+    if not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB:
         return "under"
     if _can_be_its_own(record, integration, reading) and not _own_level(
         record, integration, reading, q, span.stop

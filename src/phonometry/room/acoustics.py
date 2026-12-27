@@ -1055,8 +1055,8 @@ class RoomAcousticsResult(OwnsArrays):
             ``"es"`` (Spanish, with a comma decimal separator).
         :return: The written ``path`` as a :class:`str`.
         :raises ValueError: If ``engine`` is not ``"reportlab"``, or the table
-            and its footnotes are longer than the page, as those of 21 or more
-            one-third-octave bands with a full header can be.
+            and its footnotes are longer than the page, as those of a
+            one-third-octave range under a full header can be.
         :raises ImportError: If reportlab is not installed
             (the ``[report]`` extra), or matplotlib is missing for
             the embedded figure (the ``[plot]`` extra).

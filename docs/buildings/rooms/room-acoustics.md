@@ -823,7 +823,11 @@ band. An EDT over twice its T20 on a straighter line stays: in a low band it can
 be sound that builds up slowly. So does the EDT of a shelf that stays under twice
 T20. A direct sound 9 dB over the rest of a decay of 2 s, most of which comes
 0.3 s later, reads 26.8 s in the 500 Hz octave where T20 is 2.59 s, on a line of
-251 ‰, flagged valid.
+251 ‰, flagged valid. And where T20 is not flagged valid, or is not given, the
+EDT is compared with nothing and keeps its flag however bent its line: of 2346
+measured responses, 2 octave bands and 19 one-third-octave bands give an EDT over
+twice such a T20 on a line over 300 ‰, flagged valid, one of 3.62 s where T20 is
+1.72 s, on a line of 416 ‰. Compare those with T30.
 
 ### How much decay range the noise floor allows
 
@@ -1653,8 +1657,11 @@ the response that follows it, the first 5 dB of the decay curve end in the
 gap, and T20 is that of the gap too: a click of 1 ms and, 0.3 s or 0.6 s
 later, the response of a hall of $T$ = 1 s whose direct sound is as loud
 read broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of 0.03 s
-or of 180 s to 740 s, as in 4.1.0; that T20, and an EDT over twice it, are
-flagged valid only where their lines leave 300 ‰ or less. A response
+or of 180 s to 740 s, as in 4.1.0. That T20 is flagged valid only where its line
+leaves 300 ‰ or less, and an EDT is compared only with a T20 that is: 0.3 s
+apart, an EDT of 182 s beside a valid T20 of 2.0 s is not flagged valid, and
+0.6 s apart one of 727 s is, on a line of 997 ‰, because its T20 of 4.4 s is not
+(453 ‰). A response
 whose reverberation does not reach the octave at 1 kHz over the noise of
 that octave is not told from a direct sound with what a chain rings at its
 low edge, which is the same record: a direct sound, a reverberation of

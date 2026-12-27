@@ -1364,7 +1364,12 @@ which in a low band can be a slow build-up of the sound, and one that
 starts on a shelf and stays under twice T20. A direct sound 9 dB over the
 rest of a decay of 2 s, most of which comes 0.3 s later, reads 26.8 s in
 the 500 Hz octave beside a T20 of 2.59 s on a line of 251 permille,
-flagged valid. Compare an EDT with the T20 of its band.
+flagged valid. And an EDT beside a T20 that is not flagged valid, or is
+not given, is compared with nothing, however bent its line: of 2346
+measured responses, 2 octave bands and 19 one-third-octave bands keep the
+flag of an EDT over twice such a T20 on a line over 300 permille, one of
+3.62 s beside 1.72 s on a line of 416 permille. Compare an EDT with the
+T20 of its band, and with T30 where that T20 has no flag.
 
 ### RoomAcousticsResult.plot()
 
@@ -1448,7 +1453,7 @@ band (the box names that band, the verdict line does not).
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If `engine` is not `"reportlab"`. |
+| ValueError | If `engine` is not `"reportlab"`, or the table and its footnotes are longer than the page, as those of a one-third-octave range under a full header can be. |
 | ImportError | If reportlab is not installed (the `[report]` extra), or matplotlib is missing for the embedded figure (the `[plot]` extra). |
 
 ### RoomAcousticsResult.t20_valid

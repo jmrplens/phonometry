@@ -1742,8 +1742,9 @@ upgrading guide lists every one with its size.
   bands, none that was within 1 dB is lost, and the readings with one further off
   and no warning go from 310 of 1152 to none. The EDT flagged valid and more than
   5 % off go from 814 to 26, and those within 5 % from 3712 to 4334. Of 2346
-  measured responses no value moves; 16 of them end in zeros, and the one of those
-  that ends over its background gains the warning of a level met.
+  measured responses 219 end in zeros, 24 end over their background and one does
+  both: it gains the warning of a level met, and one of its bands moves, by
+  0.0003 dB of C80 in the 10 kHz one-third octave.
 
   Declared: a window laid on purpose keeps its C, D, Ts, T20 and T30 and its
   levels unless it closes just after an echo that comes in once the decay has

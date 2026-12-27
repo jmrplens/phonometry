@@ -93,15 +93,26 @@ under the direct sound it raised $ST_\mathrm{Late}$ by 0.9 dB to 1.1 dB from
 power is taken out of the three windows, as it is out of C80, and the same
 records read within 0.02 dB in the mean of 12 and within 0.8 dB one by one.
 So is it in a band with no decay line whose record shows it lies in its
-noise, as `room_parameters` reads it. A sound that is not part of the response
-and is held between 0.1 s and 1 s after the direct sound is counted as late
-support, and nothing is said of it: with a low-frequency sound after a decay of
-0.4 s, $ST_\mathrm{Late}$ read −4.1 dB in the 250 Hz octave for −20.6 dB.
-At 250 Hz only 4 of those 12 records let the noise be seen, and their mean
-stays 0.6 dB high. An `AuditoriumWarning` says when the start of the direct
-sound, from which the three windows are counted, could not be told from the
-background. `onset_time_s` gives that start, in seconds from the first sample of
-the response, and nothing is searched for or warned about.
+noise, as `room_parameters` reads it. At 250 Hz only 4 of those 12 records let the
+noise be seen, and their mean stays 0.6 dB high. An `AuditoriumWarning` says when
+the start of the direct sound, from which the three windows are counted, could not
+be told from the background. `onset_time_s` gives that start, in seconds from the
+first sample of the response, and nothing is searched for or warned about.
+
+**With another sound in the window.** The windows close at 0.1 s and 1 s
+whatever the record holds. Where a band holds inside one of them a sound that is
+not shown to be its decay, and that sound moves the level of the window by more
+than 1 dB, the support is NaN and an `AuditoriumWarning` names the bands. The
+record cannot tell whether such a sound belongs to the response, and a window cut
+short would not be the printed quantity. A decay of $T$ = 0.4 s with a sound under
+400 Hz held from 0.8 s after the direct sound on read $ST_\mathrm{Late}$ −4.1 dB
+to −11.3 dB in the octaves from 125 Hz to 500 Hz, for the −18.6 dB to −20.6 dB of
+the decay, and reads none; the 1 kHz octave reads −20.1 dB, and the early support
+is read in every octave. Two sounds are still counted as support with nothing
+said: one in a record that goes back to its background after it, as a door that
+slams inside the late window does, and one that comes in before the band has met a
+background. Listen to the first second of the response before trusting a late support
+that stands out from its neighbours.
 
 ## 2. Two integration limits that are in the equations and not in the prose
 

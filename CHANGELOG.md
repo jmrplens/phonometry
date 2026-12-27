@@ -1638,57 +1638,72 @@ upgrading guide lists every one with its size.
   it, and what it ends at is the response still decaying, a later sound or a
   louder background. Its bands took that level for their noise, or held it whole,
   with nothing said. A band that rises to that level from a lower stretch is now
-  read as the record cut there reads it, as a decay does not rise: a decay of
-  T = 0.8 s with a low-frequency sound over the end of the record reads C80
-  10.15 dB in the 125 Hz octave, for the 10.14 dB of the decay alone, where it
-  read -0.18 dB. It is cut only where that moves its C80 or its Ts by more than a
-  just noticeable difference (Table A.1), no decay time of it is read within
-  10 dB of what was left out, and a warning says where the cut is. A band whose
-  decay line met that level while the band goes on falling after it is read to its
-  last sample with nothing taken off: a decay of T = 2 s cut 0.5 s after a direct
-  sound 10 dB stronger reads C80 12.4 dB in the 250 Hz octave, for 12.6 dB in the
-  record not cut, where it read 28.5 dB. `decay_time`, `decay_curve`,
-  `sound_pressure_exposure_level`, `sound_strength`, `late_lateral_sound_level`,
-  `early_lateral_energy_fraction`, `stage_support` and
-  `interaural_cross_correlation` read the bands the same way.
+  read as the record cut there reads it, as a decay does not rise: a decay of T =
+  0.8 s with a low-frequency sound over the end of the record reads C80 10.15 dB
+  in the 125 Hz octave, for the 10.14 dB of the decay alone, where it read -0.18
+  dB. It is cut only where that moves its C80 or its Ts by more than a just
+  noticeable difference (Table A.1), no decay time of it is read within 10 dB of
+  what was left out, and a warning says where the cut is. A band whose decay line
+  met that level while the band goes on falling after it is read to its last
+  sample with nothing taken off: a decay of T = 2 s cut 0.5 s after a direct
+  sound 10 dB stronger reads C80 12.4 dB in the 250 Hz octave, for 12.5 dB in the
+  record not cut, where it read 28.5 dB. The standard prints no reading of such a
+  record: these, and the levels they are held to, are this library's. A constant
+  offset that runs through the record does not hide that it ends over its
+  background: the two powers are compared about it where it stands 10 dB or more
+  over the noise. `decay_time`, `decay_curve`, `sound_pressure_exposure_level`,
+  `sound_strength`, `late_lateral_sound_level`, `early_lateral_energy_fraction`,
+  `stage_support` and `interaural_cross_correlation` read the bands the same way.
 
   Any other band says that the record does not show the level: `room_parameters`
   names the lowest one with no decay line where that level would move C80 by more
-  than 1 dB, `decay_curve` says it of the curve of such a band, and the warning of
-  the lowest band that decays less than 30 dB says that the level it meets is not
-  shown to be background noise, or that it was read as the decay.
-  `sound_pressure_exposure_level`, `sound_strength` and `late_lateral_sound_level`
-  give an `AuditoriumWarning` for a band that was cut and for a level that would
-  move by more than 1 dB. `decay_curve` also says when it reads a band as the
-  record cut before a later sound, which it did without a word. The warning of a
-  record of separate arrivals, which said that the C, D and Ts of a band on a
-  decay line of its own were those of the record, now names it, and that of
-  `decay_time`, which gives none of the three, no longer speaks of them. The bound
-  given for a band of a record that holds nothing before its direct sound is no
-  longer given for one whose noise was taken off.
+  than 1 dB, `decay_curve` says it of the curve of such a band, and the warning
+  of the lowest band that decays less than 30 dB says that the level it meets is
+  not shown to be background noise, or that it was read as the decay.
+  `sound_pressure_exposure_level`, `sound_strength` and
+  `late_lateral_sound_level` give an `AuditoriumWarning` for a band that was cut
+  and for a level that would move by more than 1 dB. Only `room_parameters` says
+  that a band was read to its last sample, though the levels, the decay times and
+  the curve move with it: the late lateral level of the 250 Hz octave above goes
+  from 1.1 dB to 17.3 dB, for 17.1 dB in the record not cut. `decay_curve` also
+  says when it reads a band as the record cut before a later sound, which it did
+  without a word. The warning of a record of separate arrivals, which said that
+  the C, D and Ts of a band on a decay line of its own were those of the record,
+  now names it, and that of `decay_time`, which gives none of the three, no
+  longer speaks of them. The bound given for a band of a record that holds
+  nothing before its direct sound is no longer given for one whose noise was
+  taken off.
 
   Over synthetic records of that kind in octaves, C80 within 1 dB of the record
   not cut goes from 4602 to 5488 of 6144 bands of decays cut short, and from 7411
-  to 8636 of 8640 with a later sound over the end; none that was within 1 dB is
-  lost. Of 2346 measured responses it moves four 125 Hz octaves of the C4DM Great
-  Hall, whose Ts goes from between 477 ms and 652 ms to between 106 ms and 198 ms,
-  and one-third octaves up to 250 Hz in 21 responses, by up to 7.5 dB of C80; no
-  validity flag changes.
+  to 8636 of 8640 with a later sound over the end; none of these that was within
+  1 dB is lost. Of 2346 measured responses it moves four 125 Hz octaves of the
+  C4DM Great Hall, whose Ts goes from between 477 ms and 652 ms to between 106 ms
+  and 198 ms, and one-third octaves up to 250 Hz in 21 responses, by up to 7.5 dB
+  of C80; no validity flag changes.
 
-  Declared: a steady sound louder than the background before the direct sound can
-  be read as the decay of a band cut while it falls into it (2 of 167 octave C80
-  within 1 dB are lost in 32 synthetic readings, and 1 of 459 in one-third
-  octaves); a narrow band can be read as still decaying by its own scatter (one
-  T20 and one T30 flag in 72 synthetic readings in one-third octaves of a noise
-  that steps up, and a C80 of 9.7 dB for 17.7 dB in the 125 Hz one-third octave
-  of a record with a later sound); two EDT that were right in decays cut short
-  lose their flag and keep their value; and the two filterings can answer apart
-  for one band. Nothing is asked of a record in which every band decays 30 dB or
-  more and none rises, of one that ends within 10 dB of what it holds before its
-  direct sound, and of one that digital silence follows, which is taken as
-  recorded whole with any sound held to its last sample. `stage_support` says
-  nothing of a band it cut: its late window counts a sound held between 0.1 s and
-  1 s as support.
+  Declared: a late sound of the response itself, a strong reflection or the
+  energy of a coupled space, is left out as a later sound is where the record is
+  cut soon after it, and C80 can then read more than 10 dB high (in 320 readings
+  of 160 synthetic responses with such a sound, 43 of 1662 octave C80 within 1 dB
+  are lost and 59 gained, and 79 of 5034 and 171 in one-third octaves); a steady
+  sound louder than the background before the direct sound can be read as the
+  decay of a band cut while it falls into it (2 of 167 octave C80 within 1 dB are
+  lost in 32 synthetic readings, and 1 of 459 in one-third octaves); a narrow
+  band can be read as still decaying by its own scatter (one T20 and one T30 flag
+  in 72 synthetic readings in one-third octaves of a noise that steps up, and a
+  C80 of 9.7 dB for 17.7 dB in the 125 Hz one-third octave of a record with a
+  later sound); an EDT of a band read to its last sample can lose its flag and
+  keep its value, as its `early_decay_range` is then a lower bound (18 of 202
+  right octave EDT in 80 synthetic readings of two slopes cut short, where the
+  wrong T20 flagged valid go from 122 to 56); and the two filterings can answer
+  apart for one band. Where every band decays 30 dB or more and none rises
+  nothing is said, though a band can still be read as its own decay. Nothing is
+  asked of a record that ends within 10 dB of what it holds before its direct
+  sound, nor of one that digital silence follows, which is taken as recorded
+  whole with any sound held to its last sample. `stage_support` and
+  `early_lateral_energy_fraction` say nothing of a band they cut: the late window
+  of the first counts a sound held between 0.1 s and 1 s as support.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

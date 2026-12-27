@@ -857,8 +857,10 @@ of the whole record.
 A record that holds a background before its direct sound and ends over it
 does not show the final background level that 4.2.2.3 asks of it: what it
 ends at is the response still decaying, a later sound or a louder
-background, and the record cannot tell which. A band of it takes that
-level for its background only where nothing shows otherwise:
+background, and the record cannot tell which. The clause says nothing of
+how to read a record without that level, so what follows, and the levels it
+is held to, are this library's. A band of such a record takes the level it
+ends at for its background only where nothing shows otherwise:
 
 - A band that rises to it, shown to stand over twice what the band holds
   over the lowest tenth of its length with 99 % confidence, is read as the
@@ -869,18 +871,25 @@ level for its background only where nothing shows otherwise:
   left out as a later sound is, and no decay time is read within 10 dB of
   it. A sound held from 1.15 s after the direct sound to the end of the
   record, 10 dB under the start of a decay of T = 0.8 s, leaves C80 of the
-  125 Hz octave at 10.15 dB, for 10.14 dB without that sound.
+  125 Hz octave at 10.15 dB, for 10.14 dB without that sound. A strong
+  late reflection, or the late energy of a coupled space, is left out in
+  the same way where the record is cut soon after it, and C80 can then read
+  10 dB high: the record cannot tell it from a sound that is not of the
+  response.
 - A band whose decay line meets that level, more than 10 dB over what it
   holds before the direct sound, is read to its last sample with nothing
   taken off where the level is shown to be its own decay: where the band
   falls 3 dB or more after that point, by two standard errors; where it
-  does by its best estimate and the broadband response meets no level
-  before the record ends; or where the record holds separate arrivals. The
+  does by its best estimate and the broadband response still decays where
+  the record ends; or where the record holds separate arrivals. The
   first two are not asked of a band shown to keep its level after that
   point, which has met a steady one. A decay of T = 2 s cut 0.5 s after a
   direct sound 10 dB stronger than it reads C80 12.4 dB in the 250 Hz
-  octave, for 12.6 dB in the record not cut, and the warning of the lowest
-  band that decays less than 30 dB says what that level was taken for. A
+  octave, for 12.5 dB in the record not cut, and the warning of the lowest
+  band that decays less than 30 dB says what that level was taken for. Its
+  decay ranges are then lower bounds (`decay_range_is_lower_bound`), so an
+  EDT can lose its flag and keep its value, as in decays of two slopes cut
+  short. A
   steady sound louder than the background before the direct sound can be
   taken so for the decay of a band that falls into it.
 - Any other band with no decay line has nothing taken off and nothing

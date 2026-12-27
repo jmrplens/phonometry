@@ -7617,11 +7617,8 @@ class _BandReader:
         read = whole.energies
         if read is None:
             read = self.with_curves().read(x, verdict, complete=True).energies
-        kernel = None if self.bank is None else band_kernel(self.bank, self.index)
-        centred = x - self.offset
-        increments = early_increments(centred, kernel)
-        centre = centre_increments(centred, kernel, onset.start)
-        samples = _recorded_curve(increments, self.fs, onset, centre=centre)
+        record = _BandRecord(x, x - self.offset, self.fs, onset, self.bank, self.index)
+        samples = record.every_sample()
         tenth = max(round(NOISE_TAIL_FRACTION * samples.energy.size), 1)
         ends_at = float(samples.energy[-tenth]) * self.fs / tenth
         met = integration.stop - integration.record_start - onset.index
@@ -8213,6 +8210,18 @@ class _BandRecord:
         if not centred:
             return early, None
         return early, centre_increments(self.filtered, kernel, self.onset.start)[:stop]
+
+    def every_sample(self) -> EarlyCurve:
+        """The early curve of the energy its samples hold, nothing off or added."""
+        kernel = None if self.bank is None else band_kernel(self.bank, self.index)
+        return _recorded_curve(
+            early_increments(self.filtered, kernel)[: self.x.size],
+            self.fs,
+            self.onset,
+            centre=centre_increments(self.filtered, kernel, self.onset.start)[
+                : self.x.size
+            ],
+        )
 
     def later_energy(
         self,

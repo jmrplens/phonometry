@@ -41,14 +41,14 @@ class SilenceTexts(NamedTuple):
     """How the warnings end, by what a caller read of the band.
 
     :ivar rises: How a band that rises to the level it ends at was read.
-    :ivar rises_met: The same of one whose decay line met that level.
+    :ivar rises_stopped: The same of one whose decay line met that level.
     :ivar met: What was done with the level the decay line of a band met.
     :ivar moves: What the part left out after a background would move, as a clause
         between commas.
     """
 
     rises: str
-    rises_met: str
+    rises_stopped: str
     met: str
     moves: str
 
@@ -72,7 +72,7 @@ def of_its_samples(rises: str, met: str, moves: str = "") -> SilenceTexts:
     )
     return SilenceTexts(
         rises=kept,
-        rises_met=kept,
+        rises_stopped=kept,
         met=(
             f"{_WHOLE}, so that level was read as part of the band and nothing was "
             f"taken off: if it is a background noise, {met} it, and the record cannot "
@@ -91,7 +91,7 @@ OF_THE_BACKWARD_INTEGRAL = SilenceTexts(
         "sound it ends in, which the record cannot tell from the response "
         "(ISO 3382-1:2009, 4.2.2.3)."
     ),
-    rises_met=(
+    rises_stopped=(
         "the band is not cut there. Its decay curve stops where its decay line meets "
         "the level of that sound, and has it taken off as background noise "
         "(ISO 3382-1:2009, 5.3.3), which the record cannot tell from the response "
@@ -116,7 +116,7 @@ class BandsBeforeSilence:
     :ivar labels: How a warning names each band noted.
     :ivar rises: Bands that rise to the level they end at and were not cut, with the
         seconds from the direct sound at which each starts to.
-    :ivar rises_met: The ones of them whose decay line met that level, in any
+    :ivar rises_stopped: The ones of them whose decay line met that level, in any
         response.
     :ivar met: Bands that hold the level their decay line met.
     :ivar past: Bands read up to a background they met inside the record, with what
@@ -125,7 +125,7 @@ class BandsBeforeSilence:
 
     labels: dict[int, str] = field(default_factory=dict)
     rises: dict[int, dict[str, float]] = field(default_factory=dict)
-    rises_met: set[int] = field(default_factory=set)
+    rises_stopped: set[int] = field(default_factory=set)
     met: dict[int, dict[str, None]] = field(default_factory=dict)
     past: dict[int, dict[str, PastItsBackground]] = field(default_factory=dict)
 
@@ -145,7 +145,7 @@ class BandsBeforeSilence:
         if silence.rises is not None:
             self.rises.setdefault(index, {})[name] = silence.rises
             if silence.level:
-                self.rises_met.add(index)
+                self.rises_stopped.add(index)
         if silence.level == "end":
             self.met.setdefault(index, {})[name] = None
         if silence.past is not None:
@@ -160,7 +160,7 @@ class BandsBeforeSilence:
         if self.rises:
             index = min(self.rises)
             seconds = self.rises[index]
-            read = ends.rises_met if index in self.rises_met else ends.rises
+            read = ends.rises_stopped if index in self.rises_stopped else ends.rises
             texts.append(
                 f"The {self.labels[index]}{_of(seconds)} rises to the level it ends at from "
                 f"a stretch it holds lower, {_after(seconds.values())}, {_RECORD}. "

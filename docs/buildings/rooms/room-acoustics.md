@@ -1147,12 +1147,13 @@ its background:
 [`sound_strength`](sound-strength.md),
 `sound_pressure_exposure_level` and `late_lateral_sound_level` read the bands
 the same way and say so of their levels, and so do the curve and the warnings
-of `decay_curve`. Three things stay as the record leaves them. A record cut
+of `decay_curve`. Four things stay as the record leaves them. A record cut
 while it decays over a steady sound louder than what precedes its direct sound
 can have that sound read as its decay: in 16 synthetic records of that kind the
 worst $C_{80}$ of an octave is 3.8 dB off (22.7 dB if the level is taken for
 noise), but 2 of the 167 octave readings that were within 1 dB no longer are.
-The two filterings can answer differently for one band, whose lowest stretch
+A narrow band can be read as still decaying by its own scatter: one-third
+octaves at low frequencies are the ones to look at twice. The two filterings can answer differently for one band, whose lowest stretch
 they deliver differently. And nothing is asked where every band falls 30 dB or
 more and none rises, where the record ends within 10 dB of what it holds before
 its direct sound, nor where digital silence follows it: the record is then taken

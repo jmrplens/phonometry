@@ -1678,15 +1678,17 @@ upgrading guide lists every one with its size.
   Declared: a steady sound louder than the background before the direct sound can
   be read as the decay of a band cut while it falls into it (2 of 167 octave C80
   within 1 dB are lost in 32 synthetic readings, and 1 of 459 in one-third
-  octaves); a narrow band can be read as still decaying by its own scatter (one T20
-  and one T30 flag in 72 synthetic readings in one-third octaves of a noise that
-  steps up, and a C80 of 9.7 dB for 17.7 dB in one-third octave of a later sound); and the
-  two filterings can answer apart for one band. Nothing is asked of a record in
-  which every band decays 30 dB or more and none rises, of one that ends within
-  10 dB of what it holds before its direct sound, and of one that digital silence
-  follows, which is taken as recorded whole with any sound held to its last
-  sample. `stage_support` says nothing of a band it cut: its late window counts a
-  sound held between 0.1 s and 1 s as support.
+  octaves); a narrow band can be read as still decaying by its own scatter (one
+  T20 and one T30 flag in 72 synthetic readings in one-third octaves of a noise
+  that steps up, and a C80 of 9.7 dB for 17.7 dB in the 125 Hz one-third octave
+  of a record with a later sound); two EDT that were right in decays cut short
+  lose their flag and keep their value; and the two filterings can answer apart
+  for one band. Nothing is asked of a record in which every band decays 30 dB or
+  more and none rises, of one that ends within 10 dB of what it holds before its
+  direct sound, and of one that digital silence follows, which is taken as
+  recorded whole with any sound held to its last sample. `stage_support` says
+  nothing of a band it cut: its late window counts a sound held between 0.1 s and
+  1 s as support.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

@@ -261,7 +261,7 @@ def test_a_band_shown_to_fall_needs_no_word_of_the_broadband_response(
 
 
 def test_a_record_that_took_a_level_for_noise_says_it_is_not_shown_to_be() -> None:
-    """The 125 Hz octave met a level that was taken off, and falls 30 dB no more.
+    """The 125 Hz octave decays under 30 dB, and the level it met was taken off.
 
     The record ends over its background, so nothing shows that level to be noise,
     and the advisory of the lowest band under 30 dB says so.

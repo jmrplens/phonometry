@@ -12,7 +12,8 @@ Monument and Saint Lawrence Church, Molenbeek-Wersbeek) read only for the
 bands whose decay starts too close to its noise for a valid EDT or T30, and
 three more (the Innocent Railway Tunnel, St. Paul's Cathedral and Wheldrake
 Wood) read only for bands whose decay has two slopes, or whose first 10 dB no
-line stands for, and twenty-four more
+line stands for, one more response of the Ron Cooke Hub, whose record ends over
+its background with digital silence after it, and twenty-four more spaces
 whose one response is read only beside OpenAIR's own table for the space.
 **None of them is committed**; the tests that
 read them skip without them, and in CI they skip by design. They live in
@@ -23,7 +24,7 @@ built from. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and one response of each of thirty-nine spaces, with the table of the thirty-three that publish it as a workbook, for `tests/room/test_rir_openair_tables.py` (those of P/L/001 and Terry's Factory Warehouse are pinned in `tests/data/rir/openair`); fourteen responses of the six spaces from the T2 Hangar to Saint Lawrence Church, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py`; five responses of the T2 Hangar, Alcuin College and the last three spaces, and those of the others whose decay has two slopes, for `tests/room/test_rir_two_slopes.py`; one more of St. Paul's Cathedral, and one of St. Margaret's Church and that of the Tyndall Bruce Monument, for `tests/room/test_rir_early_line.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and one response of each of thirty-nine spaces, with the table of the thirty-three that publish it as a workbook, for `tests/room/test_rir_openair_tables.py` (those of P/L/001 and Terry's Factory Warehouse are pinned in `tests/data/rir/openair`); fourteen responses of the six spaces from the T2 Hangar to Saint Lawrence Church, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py`; five responses of the T2 Hangar, Alcuin College and the last three spaces, and those of the others whose decay has two slopes, for `tests/room/test_rir_two_slopes.py`; one more of St. Paul's Cathedral, and one of St. Margaret's Church and that of the Tyndall Bruce Monument, for `tests/room/test_rir_early_line.py`; one more of the Ron Cooke Hub for `tests/room/test_rir_end_over_background.py` |
 
 ## Source and authorship
 
@@ -214,6 +215,7 @@ repository's MIT licence does not cover them.**
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav` | `5efdd4b0e54a65b12bc281403fa557ca8a7d187a6428da54e92090b51457abb5` |
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav` | `756ad39675a197fd52a206b1a47352f57ebc97f8abe52fe1839d232f54a7cca6` |
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav` | `0049ababf3530eab8c05e9ab366233ee68330a11aad302f177b057f35a3e300c` |
+| `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tstr_ir.wav` | `b483b4c14f3f62cf9b417acdecc1ba3930ca6c72f99522393fe9bac11edf2838` |
 | `extracted/tyndall-bruce-monument/tyndall-bruce-monument/tyndall-bruce-monument/b-format/tyndall_bruce_b_format.wav` | `7466e3792792dad698bf840285a69cea11cdf8aeefb6b02db63541e1d6bb200b` |
 | `extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav` | `c2139088eea63e076bb905db30800d5600435b5dbdac9dc58241d5fa9277e6e4` |
 | `extracted/innocent-railway-tunnel/innocent-railway-tunnel/innocent-railway-tunnel/b-format/tunnel_entrance_b_1way_bformat.wav` | `9717ae8dea8a5985870a7341d31e3c01c97ea127b40834b0075b8b918089626b` |

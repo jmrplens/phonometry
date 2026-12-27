@@ -232,29 +232,30 @@ presiones, no de potencias, y de ella no se resta nada. A una banda sin
 recta de decaimiento se le resta el ruido donde su registro muestra que yace
 en él, con la prueba que aplica
 [`room_parameters`](/es/buildings/rooms/room-acoustics/#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido).
-Donde el ruido mueve $J_\mathrm{LF}$ más que su diferencia apenas
-perceptible de 0,05 (ISO 3382-1:2009, Tabla A.1), un `AuditoriumWarning`
-dice si se restó de las dos ventanas, se distinguió en un solo registro y se
-dejó en los dos o, con la ponderación por coseno, no pudo restarse. Con esa
-ponderación se avisa también donde el ruido mueve $J_\mathrm{LFC}$ esa cantidad y
-$J_\mathrm{LF}$ menos, como hace un ruido que ocupa la misma parte de dos
-respuestas proporcionales: la suma de sus productos baja y la razón de sus
-energías se mantiene. Una banda
-sin recta cuyo registro no puede distinguir de un ruido de fondo el nivel en
-que acaba se deja como está, y donde ese nivel, si fuera ruido, movería
-$J_\mathrm{LF}$ más de 0,05, un aviso lo dice. Cada caso se dice aparte, de
-la banda más baja en que se da. Un registro que acaba por encima del fondo que
-contiene antes del sonido directo acaba en sonido, y de su final no se dice
-nada.
-Con ruido 7 dB bajo el comienzo de un decaimiento de 1 s, se avisa de los
-seis registros probados, con o sin 50 ms antes del sonido directo (su peor
-banda a 3,5 y 5,2 veces esa diferencia); con el ruido 25 dB, 40 dB o 60 dB
-por debajo, de ninguno, y ninguna banda de ninguno pasa de 0,4 veces. Todas las ventanas
-se cuentan desde el inicio del sonido directo de la respuesta
-omnidireccional, y un `AuditoriumWarning` avisa cuando ese inicio no se pudo
-distinguir del fondo, con el pico a menos de 35 dB de lo que lo precede.
-`onset_time_s` da entonces ese inicio, en segundos desde la primera muestra de
-esa respuesta, y no se busca nada ni se avisa de nada.
+Donde el ruido mueve $J_\mathrm{LF}$ más que su diferencia apenas perceptible de
+0,05 (ISO 3382-1:2009, Tabla A.1), un `AuditoriumWarning` dice si se restó de las
+dos ventanas, se distinguió en un solo registro y se dejó en los dos o, con la
+ponderación por coseno, no pudo restarse. Con esa ponderación se avisa también
+donde el ruido mueve $J_\mathrm{LFC}$ esa cantidad y $J_\mathrm{LF}$ menos, como
+hace un ruido que ocupa la misma parte de dos respuestas proporcionales: la suma
+de sus productos baja y la razón de sus energías se mantiene. Una banda sin recta
+cuyo registro no puede distinguir de un ruido de fondo el nivel en que acaba se
+deja como está, y donde ese nivel, si fuera ruido, movería $J_\mathrm{LF}$ más de
+0,05, un aviso lo dice. Cada caso se dice aparte, de la banda más baja en que se
+da. Un registro que acaba por encima del fondo que contiene antes del sonido
+directo acaba en sonido, y de su final no se dice nada. Tampoco se dice nada de un
+sonido que entra dentro de los 80 ms, que se lee como la respuesta: un decaimiento
+de $T$ = 0,1 s con un sonido por debajo de 400 Hz que se mantiene desde los 50 ms,
+igual de fuerte en las dos respuestas, da $J_\mathrm{LF}$ 0,68 en la octava de 125
+Hz, frente al 0,04 del decaimiento. Con ruido 7 dB bajo el comienzo de un
+decaimiento de 1 s, se avisa de los seis registros probados, con o sin 50 ms antes
+del sonido directo (su peor banda a 3,5 y 5,2 veces esa diferencia); con el ruido
+25 dB, 40 dB o 60 dB por debajo, de ninguno, y ninguna banda de ninguno pasa de
+0,4 veces. Todas las ventanas se cuentan desde el inicio del sonido directo de la
+respuesta omnidireccional, y un `AuditoriumWarning` avisa cuando ese inicio no se
+pudo distinguir del fondo, con el pico a menos de 35 dB de lo que lo precede.
+`onset_time_s` da entonces ese inicio, en segundos desde la primera muestra de esa
+respuesta, y no se busca nada ni se avisa de nada.
 
 ## 3. Envolvimiento: el nivel de lo que llega tarde
 
@@ -370,7 +371,12 @@ posterior del registro, en uno u otro oído, se detiene donde lo hace el registr
 cortado antes de ese sonido, y un `AuditoriumWarning` lo dice: dos oídos que no
 comparten tras el sonido directo más que uno posterior dan 0,73 desde los 80 ms en la
 octava de 125 Hz con ese sonido en la ventana, y 0,23 sin él. Una ventana con
-tiempo de cierre se lee entera, con el sonido posterior que contenga.
+tiempo de cierre se correla entera, con el sonido posterior que contenga, y un
+`AuditoriumWarning` nombra las bandas cuyo coeficiente mueve ese sonido más de 0,075.
+Dos oídos de $T$ = 0,4 s, cada uno con un sonido propio por debajo de 400 Hz desde
+los 0,8 s, dan 0,57 hasta 1 s en la octava de 250 Hz, frente al 0,76 de los dos
+decaimientos. No se avisa de un sonido tras el que el registro vuelve a su fondo, ni
+de uno dentro de los primeros 80 ms.
 
 Una correlación de banda ancha es un pico y dice muy poco. Hay que medir por
 bandas, que es lo que hace la opción por defecto y lo que dibuja el panel de

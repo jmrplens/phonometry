@@ -7189,7 +7189,7 @@ def test_the_levels_of_a_band_that_rises_to_a_later_sound_leave_it_out() -> None
     They are those of the decay alone within 0.03 dB, and L_J, of the record at
     half its amplitude, within 0.04 dB; with the later sound in it the 125 Hz
     octave held 2.7 dB and 10.3 dB more. Each names the lowest band it cut. The
-    supports of the stage read their closed windows from the record as it is.
+    windows of the stage supports close before that sound, and both are read.
     """
     clean, x, _ = sound_until_the_end("sus10", 0.8)
     limits, zero = FOUR_OCTAVES["limits"], np.zeros(4)

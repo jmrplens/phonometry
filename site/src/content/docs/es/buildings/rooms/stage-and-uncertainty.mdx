@@ -134,15 +134,28 @@ bajo el sonido directo subía el $ST_\mathrm{Late}$ de 0,9 dB a 1,1 dB entre
 del ruido se resta de las tres ventanas, como se resta del C80, y los mismos
 registros quedan a menos de 0,02 dB en la media de 12 y a menos de 0,8 dB uno
 a uno. Así se hace también en una banda sin recta de decaimiento cuyo registro
-muestra que yace en su ruido, como la lee `room_parameters`. Un sonido que no es
-parte de la respuesta y se mantiene entre 0,1 s y 1 s después del sonido directo
-cuenta como soporte tardío, y no se avisa de ello: con un sonido grave tras un
-decaimiento de 0,4 s, $ST_\mathrm{Late}$ dio −4,1 dB en la octava de 250 Hz
-frente a −20,6 dB. A 250 Hz solo 4 de esos 12 registros dejan ver el ruido, y su media
-sigue 0,6 dB alta. Un `AuditoriumWarning` avisa cuando el inicio del sonido
-directo, desde el que se cuentan las tres ventanas, no se pudo distinguir del
-fondo. `onset_time_s` da ese inicio, en segundos desde la primera muestra de la
-respuesta, y no se busca nada ni se avisa de nada.
+muestra que yace en su ruido, como la lee `room_parameters`. A 250 Hz solo 4 de
+esos 12 registros dejan ver el ruido, y su media sigue 0,6 dB alta. Un
+`AuditoriumWarning` avisa cuando el inicio del sonido directo, desde el que se
+cuentan las tres ventanas, no se pudo distinguir del fondo. `onset_time_s` da ese
+inicio, en segundos desde la primera muestra de la respuesta, y no se busca nada
+ni se avisa de nada.
+
+**Con otro sonido en la ventana.** Las ventanas se cierran a 0,1 s y a 1 s
+contenga lo que contenga el registro. Donde una banda contiene dentro de una de
+ellas un sonido que no se demuestra que sea su decaimiento, y ese sonido mueve el
+nivel de la ventana más de 1 dB, el soporte es NaN y un `AuditoriumWarning` nombra
+las bandas. El registro no puede decir si un sonido así forma parte de la
+respuesta, y una ventana recortada no sería la magnitud impresa. Un decaimiento de
+$T$ = 0,4 s con un sonido por debajo de 400 Hz que se mantiene desde 0,8 s después
+del sonido directo daba $ST_\mathrm{Late}$ de −4,1 dB a −11,3 dB en las octavas de
+125 Hz a 500 Hz, frente a los −18,6 dB a −20,6 dB del decaimiento, y ya no da
+ninguno; la octava de 1 kHz da −20,1 dB, y el soporte temprano se lee en todas.
+Dos sonidos siguen contando como soporte sin que se avise: el de un registro que
+vuelve a su fondo después de él, como un portazo dentro de la ventana tardía, y el
+que entra antes de que la banda haya alcanzado un fondo. Conviene escuchar el
+primer segundo de la respuesta antes de fiarse de un soporte tardío que se aparta
+de sus vecinos.
 
 ## 2. Dos límites de integración que están en las ecuaciones y no en la prosa
 

@@ -1014,7 +1014,7 @@ def test_the_cuts_of_a_closed_window_are_read_up_to_where_its_band_ends() -> Non
 
     What each cut delivers is held against the band as it is read, up to before
     that fall, as :func:`phonometry.room.room_parameters` holds it, and not
-    against what the gate left after it.
+    against what the gate left after it. It is asked of every sample of the record.
     """
     x = two_channels()[0]
     x[PRE + 3 * FS :] *= 10.0**-1.5
@@ -1031,7 +1031,10 @@ def test_the_cuts_of_a_closed_window_are_read_up_to_where_its_band_ends() -> Non
     integral = auditorium._open_integral(response, FS, bank, 0)
     assert integral.cuts is not None
     np.testing.assert_array_equal(integral.cuts.held, cuts.held)
-    np.testing.assert_array_equal(integral.cuts.leak, cuts.leak)
+    asked = cuts.leak[: cuts.held.size]
+    np.testing.assert_allclose(integral.cuts.leak, asked, atol=1e-12 * cuts.whole)
+    # A window that closes later is cut from the samples past that end.
+    assert cuts.start + cuts.leak.size == x.size
 
 
 def test_the_product_of_two_channels_asks_the_cuts_of_both() -> None:

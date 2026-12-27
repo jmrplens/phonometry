@@ -13,7 +13,9 @@ is not the same in every such band:
 - where it had not, every sample is read and nothing is taken off. The band can
   still decay at its last sample, and then lacks the same tail; or it can have
   met its noise before, and then holds that noise, which lowers C80 and raises
-  Ts. Nothing in the band tells the two apart.
+  Ts. Nothing in the band tells the two apart, but where its line met a level
+  shown to be its own decay (:attr:`phonometry.room._decay.Integration.unmet`):
+  the band is then read as still decaying.
 
 Each class has its own warning, with what the other readings would move C80 and
 Ts by. They are the two readings the clause allows, or the two the record
@@ -48,6 +50,8 @@ class UntailedBand(NamedTuple):
     :ivar decay: How far its early curve falls before its tail, in dB.
     :ivar met: Whether its decay line met the noise inside the record, so that
         the band is read up to there and less that noise.
+    :ivar own: Whether that line met a level read as the band's own decay, and
+        nothing was taken off for it.
     :ivar shortened: Whether the band is read to an end short of the record
         (:attr:`phonometry.room._decay.BandDecay.ends`).
     :ivar tail: What the tail of its decay line would move its values by.
@@ -59,6 +63,7 @@ class UntailedBand(NamedTuple):
     label: str
     decay: float
     met: bool
+    own: bool
     shortened: bool
     tail: Shift
     less_noise: Shift | None
@@ -145,11 +150,16 @@ def _unmet_text(band: UntailedBand) -> str:
     )
     moved = _moved(band.tail, would=True)
     with_tail = f": with the tail its decay line gives, {moved}" if moved else ""
+    met = (
+        "and the level its decay line met before is read as its own decay"
+        if band.own
+        else "where its decay line has not yet met the noise"
+    )
+    lacking = "They lack" if band.own else "If the band still decays there, they lack"
     text = (
-        f"The {band.label} decays {band.decay:.0f} dB before {end}, where its decay "
-        "line has not yet met the noise: under 15 dB of decay no tail is added, and "
-        "no noise was taken off, so C, D and Ts are those of every sample up to "
-        "there. If the band still decays there, they lack the rest of the decay"
+        f"The {band.label} decays {band.decay:.0f} dB before {end}, {met}: under "
+        "15 dB of decay no tail is added, and no noise was taken off, so C, D and "
+        f"Ts are those of every sample up to there. {lacking} the rest of the decay"
         f"{with_tail}."
     )
     if band.less_noise is None:
@@ -160,6 +170,8 @@ def _unmet_text(band: UntailedBand) -> str:
         if moved
         else ""
     )
+    if band.own:
+        return f"{text} Were that level a noise, they would hold it{less}."
     return (
         f"{text} If it met its noise before, they hold that noise{less}. Nothing "
         "here tells which of the two it is."

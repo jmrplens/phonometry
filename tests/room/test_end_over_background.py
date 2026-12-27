@@ -10,9 +10,9 @@ with nothing taken off where the level its decay line met is shown to be its own
 decay. The anchors are the same decays with no noise and no later sound, not
 cut.
 
-Each test here holds one condition of those two readings, on a record where that
-condition alone decides. The records of the two readings themselves are in
-``test_no_decay_records.py``.
+The tests here hold conditions of those two readings on records where they
+decide, what the readings cost, and what is said of them. The records of the two
+readings themselves are in ``test_no_decay_records.py``.
 """
 
 from __future__ import annotations
@@ -140,6 +140,43 @@ def gap_after_the_direct_sound(seed: int) -> NDArray[np.float64]:
     return x[: direct + round(0.2 * FS)]
 
 
+def a_second_sound_of_the_response(
+    seed: int,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """A response with a second sound of its own, cut soon after it.
+
+    A decay of 1.4 s, and 0.45 s after its direct sound another of 1.2 s with a
+    direct sound of its own, 1 dB under the first, as a far wall or a coupled space
+    sends back. The background is 53 dB under the start of the first decay. The
+    record is cut 0.53 s after the direct sound.
+
+    :return: The response, not cut, and the record.
+    """
+    rng = np.random.default_rng([105, seed])
+    clean, power, direct = decay(rng, 0.05, 1.4, 6.0, 4.5)
+    second, _, _ = decay(rng, 0.0, 1.2, 6.0, 4.5)
+    back = direct + round(0.45 * FS)
+    clean[back:] += second[: clean.size - back] * 10.0 ** (-1.0 / 20.0)
+    size = direct + round(0.53 * FS)
+    noise = math.sqrt(power * 10.0**-5.3) * rng.standard_normal(size)
+    return clean, clean[:size] + noise
+
+
+def two_slopes_cut_short() -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """A decay of 0.6 s over one of 2.5 s that starts 18 dB under it, cut 0.55 s in.
+
+    :return: The decays, not cut, and the record, over a background 60 dB down.
+    """
+    rng = np.random.default_rng([106, 0])
+    clean, power, direct = decay(rng, 0.05, 0.6, 6.0, 5.0)
+    decay(rng, 0.05, 3.0, 6.0, 5.0)
+    times = np.arange(clean.size - direct - 80) / FS
+    slower = rng.standard_normal(times.size) * np.exp(-A60 * times / 2.5)
+    clean[direct + 80 :] += math.sqrt(power * 10.0**-1.8) * slower
+    size = direct + round(0.55 * FS)
+    return clean, clean[:size] + math.sqrt(power * 1e-6) * rng.standard_normal(size)
+
+
 class LevelMet(NamedTuple):
     """What a band holds after its decay line met the level it ends at.
 
@@ -260,6 +297,29 @@ def test_a_band_shown_to_fall_needs_no_word_of_the_broadband_response(
     assert result.c80[3] == pytest.approx(float(alone.c80[3]), abs=0.15)
 
 
+def test_a_band_that_ends_near_its_own_background_has_met_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The 1 kHz octave of a record whose low octaves end in a later sound.
+
+    The level its line met lies within 10 dB of what the octave holds before the
+    direct sound, so it is a noise whatever the octave falls after it. Integrated to
+    30 dB under its maximum, its T20 is 1.605 s for the 1.597 s of the decay
+    alone; asked whether the level is its decay, it would read 1.624 s.
+    """
+    _, x = sound_inside_a_long_decay()
+
+    def time() -> float:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            read = room.decay_time(x, FS, limits=(990.0, 1010.0), integration_limit=-30)
+        return float(read.times[0])
+
+    assert time() == pytest.approx(1.605, abs=0.002)
+    monkeypatch.setattr(_decay, "_over_its_background", lambda *_: True)
+    assert time() == pytest.approx(1.624, abs=0.002)
+
+
 def test_a_record_that_took_a_level_for_noise_says_it_is_not_shown_to_be() -> None:
     """The 125 Hz octave decays under 30 dB, and the level it met was taken off.
 
@@ -307,6 +367,67 @@ def test_a_filter_that_delays_the_rise_is_cut_at_the_middle_of_the_stretch() -> 
     assert result.c80[0] == pytest.approx(float(alone.c80[0]), abs=0.05)
 
 
+def test_a_cut_band_that_meets_no_level_is_told_of_none() -> None:
+    """The same band: its decay has met nothing where the record is cut.
+
+    Its advisory says that the cut record shows no such point, and does not go on
+    to doubt the level the decay meets there. Its level leaves the sound out, and
+    the warning of it says so.
+    """
+    clean, x = sound_inside_a_long_decay()
+    limits = (195.0, 205.0)
+    _, advisories = advised(x, (limits, 3))
+    (told,) = (text for text in advisories if RISES in text)
+    assert "which shows no point where the decay of the band meets its" in told
+    assert "On that record the band decays 23 dB before its noise floor" in told
+    assert "that decay meets is not shown" not in told
+    with pytest.warns(room.AuditoriumWarning, match=RISES):
+        level = room.sound_pressure_exposure_level(x, FS, limits=limits, fraction=3)
+    alone = room.sound_pressure_exposure_level(clean, FS, limits=limits, fraction=3)
+    np.testing.assert_allclose(level, alone, atol=0.02)
+
+
+def test_a_late_sound_of_the_response_is_left_out_as_a_later_one_is() -> None:
+    """Declared: the record cannot tell that the sound belongs to the response.
+
+    Every octave rises to the second sound the record is cut in, and is read
+    before it: C80 reads 8 dB to 13 dB high and Ts a tenth of its value. The
+    warning of the lowest says what was left out and that the record cannot tell.
+    In the response not cut the same sound counts in every value.
+    """
+    clean, x = a_second_sound_of_the_response(0)
+    result, advisories = advised(x)
+    alone, _ = advised(clean)
+    np.testing.assert_allclose(
+        result.c80, [12.86, 10.64, 9.09, 9.83, 9.63, 9.99], atol=0.01
+    )
+    np.testing.assert_allclose(alone.c80, [0.41, 0.28, 0.2, 0.1, 0.03, 0.09], atol=0.01)
+    assert np.all(result.ts < 0.025)
+    assert np.all(alone.ts > 0.21)
+    told = next(text for text in advisories if RISES in text)
+    assert told.startswith("The 125 Hz band")
+    assert "cannot tell whether that sound belongs to the response" in told
+
+
+def test_an_edt_read_to_the_last_sample_can_lose_its_flag_and_keeps_its_value() -> None:
+    """Declared: how far such a band falls is then known only from below.
+
+    The 125 Hz octave of two slopes cut short met its own decay and is read to
+    the last sample. Its EDT is that of the response not cut within 1 %, and its
+    range is a lower bound of 32 dB, under the 35 dB the flag asks.
+    """
+    clean, x = two_slopes_cut_short()
+    result, _ = advised(x)
+    alone, _ = advised(clean)
+    assert result.edt[0] == pytest.approx(float(alone.edt[0]), rel=0.01)
+    assert alone.edt_valid[0]
+    assert not result.edt_valid[0]
+    assert result.early_decay_range is not None
+    assert result.decay_range_is_lower_bound is not None
+    assert result.early_decay_range[0] == pytest.approx(32.4, abs=0.1)
+    assert result.decay_range_is_lower_bound[0]
+
+
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_the_gap_after_a_direct_sound_is_no_end_of_a_decay(seed: int) -> None:
     """A band is not cut before the first reflections.
@@ -322,22 +443,19 @@ def test_the_gap_after_a_direct_sound_is_no_end_of_a_decay(seed: int) -> None:
     reads_apart = _decay._BandReader.reads_apart
 
     def listening(
-        self: _decay._BandReader,
-        samples: NDArray[np.float64],
-        verdict: _decay.Verdict | None,
-        whole: _decay.BandDecay,
-        before: _decay._CutReading,
+        self: _decay._BandReader, whole: _decay.BandDecay, short: _decay.BandDecay
     ) -> bool:
-        apart = reads_apart(self, samples, verdict, whole, before)
-        readers.append((self.index, before.cut, apart))
+        apart = reads_apart(self, whole, short)
+        integration = short.integration
+        readers.append((integration.stop - integration.record_start, apart))
         return apart
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_decay._BandReader, "reads_apart", listening)
         advised(x)
     assert readers
-    assert not any(apart for _, _, apart in readers)
-    assert all(cut < 800 + round(0.03 * FS) for _, cut, _ in readers)
+    assert not any(apart for _, apart in readers)
+    assert all(end < 800 + round(0.03 * FS) for end, _ in readers)
 
 
 def test_a_curve_with_no_decay_says_what_its_record_ends_at() -> None:
@@ -360,6 +478,18 @@ def test_a_curve_with_no_decay_says_what_its_record_ends_at() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         room.decay_curve(np.concatenate([x, np.zeros(FS)]), FS, band=125.0)
+
+
+def test_a_curve_with_no_decay_in_a_record_that_ends_in_its_background_says_nothing() -> (
+    None
+):
+    """A click over a steady noise shows no decay, and the record its final level."""
+    x = 1e-2 * np.random.default_rng(4).standard_normal(2 * FS)
+    x[FS // 2] += 1.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        curve = room.decay_curve(x, FS, band=125.0)
+    assert np.isposinf(curve.truncation_level)
 
 
 @pytest.mark.parametrize("measure", ["room", "level"])

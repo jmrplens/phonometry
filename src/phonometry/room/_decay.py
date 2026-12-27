@@ -214,6 +214,10 @@ _MIN_PRE_ROLL_SAMPLES = 16
 #: sound (:func:`ends_in_its_background`).
 _BACKGROUND_OVER_TAIL_DB = 10.0
 
+#: The same margin as a ratio of powers, for what a record holds about its
+#: constant offset (:class:`_AboutItsOffset`).
+_BACKGROUND_OVER_TAIL_RATIO: float = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
+
 #: Decibels under the whole energy of a band at which the tail cut off at its
 #: noise must lie for that noise to be believed in a record that digital
 #: silence follows and that holds no background before its sound to compare
@@ -568,7 +572,7 @@ class Integration:
         which is then read to its last sample with nothing taken off
         (:func:`_own_level`), what shows it: ``"falls"`` where the band is shown
         to fall after that point, ``"record"`` where its broadband response
-        meets no level before the record ends and the band falls by its best
+        still decays where the record ends and the band falls by its best
         estimate, ``"arrivals"`` where the record holds separate arrivals.
         Empty for every other band.
     """
@@ -1077,14 +1081,21 @@ def ends_over_its_background(x: NDArray[np.float64], fs: float, onset: Onset) ->
     still decaying, a later sound or a louder background, and the record cannot
     tell which.
 
+    A constant offset counts in both powers that comparison takes, and one that
+    stands well over the noise of the record hides the level it ends at. Both are
+    then taken about that offset instead (:attr:`_AboutItsOffset.runs_on`).
+
     :param x: The record, cut at its live length.
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
     :return: Whether it does.
     """
-    return holds_background_before(x, fs, onset) and not ends_in_its_background(
-        x, fs, onset
-    )
+    if not holds_background_before(x, fs, onset):
+        return False
+    if not ends_in_its_background(x, fs, onset):
+        return True
+    about = _AboutItsOffset.of(x, fs, onset)
+    return about is not None and about.runs_on and about.ends_over_it
 
 
 def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
@@ -1112,7 +1123,7 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     60 dB per second on that offset, cut 80 ms later, ends with a tone of
     0.043 rms over its offset, and the mean of its last tenth is 0.00045,
     the tone's mean and not the offset. So the last tenth must also hold no
-    sound of its own besides the offset (:func:`_holds_only_its_offset`);
+    sound of its own besides the offset (:attr:`_AboutItsOffset.holds_only_it`);
     the same decay followed for 6 s, long enough to fall into its offset,
     gives the offset 0.0100.
 
@@ -1125,18 +1136,15 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     if not ends_in_its_background(x, fs, onset):
         return 0.0
     tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
-    if not _holds_only_its_offset(x, fs, onset, tail):
+    about = _AboutItsOffset.of(x, fs, onset)
+    if about is None or not about.holds_only_it:
         return 0.0
     return float(np.mean(tail))
 
 
-def _holds_only_its_offset(
-    x: NDArray[np.float64],
-    fs: float,
-    onset: Onset,
-    tail: NDArray[np.float64],
-) -> bool:
-    """Whether the end of a record holds its offset and its noise and no sound.
+@dataclass(frozen=True)
+class _AboutItsOffset:
+    """The offset of a record, and the powers it holds about it before and after.
 
     The offset is the median of the samples up to 1 ms before the onset,
     exact zeros left out, and the noise their power about it, from the
@@ -1155,34 +1163,79 @@ def _holds_only_its_offset(
     from the whole record (:func:`_grid_step`), which tells no grid where
     the peak stands less than 40 dB over the step.
 
-    What the last tenth holds besides the offset is its power about that
-    same offset: a decay still running there, and a mean of its own. It is
-    the background's when it lies within :data:`_BACKGROUND_OVER_TAIL_DB`
-    of the noise, the margin of :func:`ends_in_its_background` with the
-    offset out of both sides, or at least that margin under the power of
-    the offset: the mean of the last tenth then differs from the offset by
-    no more than the root mean square of what it holds, a third of the
-    offset, and taking it off still takes the offset 10 dB down.
-
-    :param x: The record, cut at its live length (:func:`live_length`).
-    :param fs: Sample rate in Hz.
-    :param onset: Where the direct sound starts.
-    :param tail: The last tenth of the record.
-    :return: Whether the last tenth is the background of the record.
+    :ivar offset: The offset.
+    :ivar noise: The power of the noise about it before the direct sound.
+    :ivar mean: The mean of the last tenth of the record.
+    :ivar held: The power that tenth holds about the offset.
     """
-    guard = round(ONSET_GUARD_S * fs)
-    stretch = x[: max(onset.index - guard, 0)]
-    before = stretch[exactly_nonzero(stretch)]
-    if not before.size:
-        return False
-    offset = float(np.median(before))
-    noise = max(
-        float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
-        _background_step(x, stretch) ** 2,
-    )
-    held = float(np.mean((tail - offset) ** 2))
-    margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
-    return bool(held <= margin * noise or margin * held <= offset * offset)
+
+    offset: float
+    noise: float
+    mean: float
+    held: float
+
+    @classmethod
+    def of(cls, x: NDArray[np.float64], fs: float, onset: Onset) -> Self | None:
+        """The offset of a record and what it holds about it.
+
+        :param x: The record, cut at its live length (:func:`live_length`).
+        :param fs: Sample rate in Hz.
+        :param onset: Where the direct sound starts.
+        :return: Them; ``None`` where nothing comes before the direct sound.
+        """
+        guard = round(ONSET_GUARD_S * fs)
+        stretch = x[: max(onset.index - guard, 0)]
+        before = stretch[exactly_nonzero(stretch)]
+        if not before.size:
+            return None
+        offset = float(np.median(before))
+        noise = max(
+            float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
+            _background_step(x, stretch) ** 2,
+        )
+        tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+        held = float(np.mean((tail - offset) ** 2))
+        return cls(offset, noise, float(np.mean(tail)), held)
+
+    @property
+    def holds_only_it(self) -> bool:
+        """Whether the last tenth holds the offset and its noise and no sound.
+
+        What it holds besides the offset is its power about that same offset: a
+        decay still running there, and a mean of its own. It is the background's
+        when it lies within :data:`_BACKGROUND_OVER_TAIL_DB` of the noise, the
+        margin of :func:`ends_in_its_background` with the offset out of both
+        sides, or at least that margin under the power of the offset: the mean of
+        the last tenth then differs from the offset by no more than the root mean
+        square of what it holds, a third of the offset, and taking it off still
+        takes the offset 10 dB down.
+        """
+        return bool(
+            self.held <= _BACKGROUND_OVER_TAIL_RATIO * self.noise
+            or _BACKGROUND_OVER_TAIL_RATIO * self.held <= self.offset * self.offset
+        )
+
+    @property
+    def runs_on(self) -> bool:
+        """Whether the offset stands well over its noise and runs to the end.
+
+        Its power is :data:`_BACKGROUND_OVER_TAIL_DB` or more over that of the
+        noise about it, and over that of what the mean of the last tenth differs
+        from it by. The second tells a constant of the record from the slow noise
+        a few milliseconds before the direct sound hold: 33 of 2283 measured
+        responses read an offset 10 dB to 15 dB over its noise in the 4 ms to 7 ms
+        they hold there, and end about zero. ``False`` where there is no noise
+        about it: the offset alone, as digital silence, is no background to end
+        over.
+        """
+        apart = (self.mean - self.offset) ** 2
+        least = _BACKGROUND_OVER_TAIL_RATIO * max(self.noise, apart)
+        return self.noise > 0.0 and least <= self.offset * self.offset
+
+    @property
+    def ends_over_it(self) -> bool:
+        """Whether the last tenth holds ten times the power of that noise."""
+        return self.held > _BACKGROUND_OVER_TAIL_RATIO * self.noise
 
 
 def _background_step(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> float:
@@ -2669,8 +2722,8 @@ class Verdict:
         the direct sound at which it is read to end: every band ends there
         (:func:`integrate`); NaN otherwise.
     :ivar still_decays: For a record of one decay that ends over the background
-        it holds before its direct sound, whether its broadband response meets no
-        level before the record ends (:func:`_still_decays`).
+        it holds before its direct sound, whether its broadband response still
+        decays where the record ends (:func:`_still_decays`).
     """
 
     steadiness: float = -math.inf
@@ -6146,7 +6199,7 @@ class LaterSound:
         it: its energies then hold the noise of that record, or rest on a
         tail continued from its end.
     :ivar cut: The sample of the record its first later sound starts at, or the
-        end of that lower stretch, where the band is read to end.
+        end or the middle of that lower stretch, where the band is read to end.
     :ivar time: Seconds from the direct sound to that sample.
     :ivar level: Level of what the band holds from there on, less its noise
         and its own decay, continued, under the energy it is read with, in dB;
@@ -6655,8 +6708,9 @@ def _own_level(
     - ``"falls"``: the band is shown to fall :data:`_OWN_DECAY_FALL_DB` or more
       after t1, that far less :data:`_LEVEL_STANDARD_ERRORS` standard errors;
     - ``"record"``: its best estimate falls so far, and the broadband response,
-      which has more degrees of freedom, meets no level before the record ends
-      (:attr:`Verdict.still_decays`). Not asked of the broadband response.
+      which has more degrees of freedom, still decays where the record ends
+      (:attr:`Verdict.still_decays`). Not asked of the broadband response itself,
+      as the other two are.
 
     The last two are not asked of a band whose second half after t1 is shown to
     keep its level within :data:`_OWN_DECAY_FALL_DB` (:func:`_shown_level`): it
@@ -6700,11 +6754,13 @@ def _still_decays(
 
     Asked of a record of one decay that ends over the background it holds before
     its direct sound. Read as a band is (:func:`_integrated_band`), its broadband
-    response meets no level before the record ends, and either follows a decay
-    line there or, where it offers none, is shown to fall
+    response has no level taken off, and either follows a decay line to its last
+    sample or, where it offers none, is shown to fall
     :data:`_OWN_DECAY_FALL_DB` or more over the second half of what the record
     holds after its direct sound. The record was then cut while the response
-    decays, whatever a band with fewer degrees of freedom can show.
+    decays, whatever a band with fewer degrees of freedom can show. Its line can
+    have met a level on the way, itself shown to be its own decay
+    (:func:`_own_level`), and it is then read past it as a band is.
 
     :param x: The record, cut at its live length, as it was given.
     :param fs: Sample rate in Hz.
@@ -7259,15 +7315,15 @@ class _BandReader:
 
         :param x: The record, cut at its live length.
         :param cut: The sample.
-        :return: The reading; ``None`` where the band shows no decay line there,
-            or one truncated less than :data:`_TAIL_READ_BELOW_DB` under its whole
-            energy.
+        :return: The reading, with its early curves; ``None`` where the band shows
+            no decay line there, or one truncated less than
+            :data:`_TAIL_READ_BELOW_DB` under its whole energy.
         """
         live = live_length(x[:cut])
         if live <= self.onset.start:
             return None
         verdict = record_verdict(x[:live], self.fs, self.onset, self.offset)
-        analysis = self.read(x[:live], verdict)
+        analysis = self.with_curves().read(x[:live], verdict)
         integration = analysis.integration
         if (
             integration.whole
@@ -7277,33 +7333,31 @@ class _BandReader:
             return None
         return _CutReading(cut, live, verdict, analysis)
 
-    def reads_apart(
-        self,
-        x: NDArray[np.float64],
-        verdict: Verdict | None,
-        whole: BandDecay,
-        before: _CutReading,
-    ) -> bool:
+    def with_curves(self) -> Self:
+        """The same band, read with its early curves whatever the caller asked."""
+        return replace(self, early=True)
+
+    def as_asked(self, analysis: BandDecay) -> BandDecay:
+        """An analysis read with its early curves, without them if not asked for."""
+        if self.early:
+            return analysis
+        return replace(analysis, early=None, energies=None, less_noise=None)
+
+    def reads_apart(self, whole: BandDecay, short: BandDecay) -> bool:
         """Whether the cut record reads the band otherwise, and as a band of its own.
 
         The cut record has to give the band a C80 and a centre time: cut in the
         gap between the direct sound and the first reflections it holds nothing
         after 80 ms, and is no reading of the band. Either of them has then to
         move by more than its just noticeable difference (ISO 3382-1:2009, Table
-        A.1), or to be one the whole record does not give. Both readings are asked
-        with their early curves, whatever the caller asked for, so that every
-        measure cuts the same bands.
+        A.1), or to be one the whole record does not give. Both readings have
+        their early curves (:meth:`with_curves`), whatever the caller asked for,
+        so that every measure cuts the same bands.
 
-        :param x: The record, cut at its live length.
-        :param verdict: What its broadband response says of it.
-        :param whole: The analysis of the band on it, with no integration limit.
-        :param before: The band on the cut record.
+        :param whole: The analysis of the band on the whole record, with no
+            integration limit.
+        :param short: Its analysis on the cut record.
         """
-        short = before.analysis
-        if not self.early:
-            curves = replace(self, early=True)
-            whole = curves.read(x, verdict)
-            short = curves.read(x[: before.live], before.verdict)
         was, now = self._clarity_and_centre(whole), self._clarity_and_centre(short)
         if not all(map(math.isfinite, now)):
             return False
@@ -7428,11 +7482,14 @@ def _before_it_rises(
     ):
         return None
     unlimited = whole if limit is None else reader.read(x, verdict)
-    for cut in reader.rises_from(x, unlimited):
+    cuts = reader.rises_from(x, unlimited)
+    if cuts and unlimited.early is None:
+        unlimited = reader.with_curves().read(x, verdict)
+    for cut in cuts:
         short = reader.on_the_record_cut_at(x, cut)
-        if short is None or not reader.reads_apart(x, verdict, unlimited, short):
+        if short is None or not reader.reads_apart(unlimited, short.analysis):
             continue
-        read = short.analysis
+        read = reader.as_asked(short.analysis)
         if limit is not None:
             read = reader.read(x[: short.live], short.verdict, limit=limit)
         readings = _TwoReadings(

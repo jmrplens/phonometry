@@ -1458,7 +1458,7 @@ _OWN_LEVEL_SHOWN: Mapping[_decay.OwnLevel, str] = MappingProxyType(
             "line met the level it ends at"
         ),
         "record": (
-            "its broadband response meets no level before the record ends, while the "
+            "its broadband response still decays where the record ends, while the "
             "band falls 3 dB or more after the point where its decay line met the "
             "level it ends at, by the best estimate of that fall, and is not shown to "
             "keep that level"
@@ -1906,8 +1906,8 @@ class _Record:
 
         Its own decay, where the band is read so (:attr:`_Causes.unmet`), and
         nothing was then taken off. A noise not shown to be one, where a level was
-        taken off some band of the record; where it was taken off none there is
-        nothing to say.
+        taken off it or, where its line met none, off another band of the record,
+        whose lowest is named; where it was taken off none there is nothing to say.
 
         :param index: The lowest band under 30 dB of decay.
         :return: The sentence, a space first; empty for none.
@@ -1922,9 +1922,12 @@ class _Record:
             )
         if not self.causes.lined:
             return ""
+        decay = "this decay"
+        if index not in self.causes.lined:
+            decay = f"the decay of the {self.label(min(self.causes.lined))}"
         return (
             " The record ends over the background it holds before its direct "
-            "sound, so the level this decay meets is not shown to be "
+            f"sound, so the level {decay} meets is not shown to be "
             "background noise (ISO 3382-1:2009, 4.2.2.3): where it is the "
             "response still decaying, or a later sound, the bands that meet "
             "it were read as if it were their noise, and C, D and Ts of every "
@@ -2393,6 +2396,7 @@ def _cut_caution(
     untailed: bool,
     buried: bool,
     over: bool,
+    met: bool,
 ) -> _CutCaution:
     """What C, D and Ts of a band rest on, on the record cut before a later sound.
 
@@ -2407,6 +2411,9 @@ def _cut_caution(
     :param over: Whether the cut record ends over the background it holds before
         its direct sound, so that what the band ends at there is not shown to be
         noise (:func:`phonometry.room._decay.ends_over_its_background`).
+    :param met: Whether the decay of the band meets a level there
+        (:attr:`phonometry.room._decay.LaterSound.met`); one that meets none has
+        none to doubt.
     """
     if lineless and over and not buried:
         return _CutCaution(
@@ -2445,7 +2452,7 @@ def _cut_caution(
         + (
             " It ends over the background it holds before its direct sound, so the "
             "level that decay meets is not shown to be background noise (4.2.2.3)."
-            if over
+            if over and met
             else ""
         ),
     )
@@ -2826,6 +2833,7 @@ def _untailed_band(
         label=record.label(index),
         decay=-early.truncation_level,
         met=analysis.integration.seen,
+        own=analysis.integration.unmet != "",
         shortened=analysis.ends is not None,
         tail=shift(early),
         less_noise=None if less_noise is None else shift(less_noise),
@@ -3317,8 +3325,10 @@ def room_parameters(
     A record that holds a background before its direct sound and ends over it
     does not show the final background level that 4.2.2.3 asks of it: what it
     ends at is the response still decaying, a later sound or a louder
-    background, and the record cannot tell which. A band of it takes that
-    level for its background only where nothing shows otherwise:
+    background, and the record cannot tell which. The clause says nothing of
+    how to read a record without that level, so what follows, and the levels it
+    is held to, are this library's. A band of such a record takes the level it
+    ends at for its background only where nothing shows otherwise:
 
     - A band that rises to it, shown to stand over twice what the band holds
       over the lowest tenth of its length with 99 % confidence, is read as the
@@ -3329,18 +3339,25 @@ def room_parameters(
       left out as a later sound is, and no decay time is read within 10 dB of
       it. A sound held from 1.15 s after the direct sound to the end of the
       record, 10 dB under the start of a decay of T = 0.8 s, leaves C80 of the
-      125 Hz octave at 10.15 dB, for 10.14 dB without that sound.
+      125 Hz octave at 10.15 dB, for 10.14 dB without that sound. A strong
+      late reflection, or the late energy of a coupled space, is left out in
+      the same way where the record is cut soon after it, and C80 can then read
+      10 dB high: the record cannot tell it from a sound that is not of the
+      response.
     - A band whose decay line meets that level, more than 10 dB over what it
       holds before the direct sound, is read to its last sample with nothing
       taken off where the level is shown to be its own decay: where the band
       falls 3 dB or more after that point, by two standard errors; where it
-      does by its best estimate and the broadband response meets no level
-      before the record ends; or where the record holds separate arrivals. The
+      does by its best estimate and the broadband response still decays where
+      the record ends; or where the record holds separate arrivals. The
       first two are not asked of a band shown to keep its level after that
       point, which has met a steady one. A decay of T = 2 s cut 0.5 s after a
       direct sound 10 dB stronger than it reads C80 12.4 dB in the 250 Hz
-      octave, for 12.6 dB in the record not cut, and the warning of the lowest
-      band that decays less than 30 dB says what that level was taken for. A
+      octave, for 12.5 dB in the record not cut, and the warning of the lowest
+      band that decays less than 30 dB says what that level was taken for. Its
+      decay ranges are then lower bounds (``decay_range_is_lower_bound``), so an
+      EDT can lose its flag and keep its value, as in decays of two slopes cut
+      short. A
       steady sound louder than the background before the direct sound can be
       taken so for the decay of a band that falls into it.
     - Any other band with no decay line has nothing taken off and nothing
@@ -3717,9 +3734,9 @@ def room_parameters(
             record.warn_unresolved("T30", t30, bandwidth, _T30_RANGE)
         # A band read as the record cut before a later sound has its own
         # warning, which says what it was read with and what was left out.
-        cuts_at = {index: sound.cut for index, sound in record.causes.later}
+        left_out = dict(record.causes.later)
         cut_short = np.zeros(record.n_bands, dtype=np.bool_)
-        cut_short[list(cuts_at)] = True
+        cut_short[list(left_out)] = True
         # A band with no C, D or Ts left rests on none of what is said of them.
         emptied = _without_energies(record, (c50, c80, d50, ts))
         cautions = {
@@ -3728,7 +3745,8 @@ def room_parameters(
                 lineless=bool(np.isposinf(truncation_level[index])),
                 untailed=bool(untailed[index] > 0.0),
                 buried=bool(buried[index] > 0.0),
-                over=record.cut_ends_over_its_background(cuts_at[index]),
+                over=record.cut_ends_over_its_background(left_out[index].cut),
+                met=left_out[index].met,
             )
             for index in np.flatnonzero(cut_short & ~emptied).tolist()
         }

@@ -667,7 +667,7 @@ _BURIED_RECORD = (
 )
 _STILL_DECAYING_RECORD = (
     "whether the broadband response of a record that ends over the background "
-    "it holds before its direct sound meets no level before the record ends, "
+    "it holds before its direct sound still decays where the record ends, "
     "read from samples the verdict does not hold; it chooses whether a level "
     "the line of a band met is read as the band's own decay, and no result "
     "reports it"

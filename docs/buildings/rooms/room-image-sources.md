@@ -432,14 +432,15 @@ hybrid model with a statistical late tail, or to the
 
 Every arrival of the model is positive, and a train of positive impulses holds
 most of its energy under the lowest octaves: 30 dB more under 44 Hz than in the
-63 Hz octave in the 7 × 5 × 3 m room above. A loudspeaker plays nothing there, and
-a measured response holds nothing of it. When `room_parameters` cuts its time
-windows out of such a response, the step of each cut is most of what the 63 Hz
-octave reads, and its EDT, C50, C80, D50 and $T_\mathrm{S}$ are NaN with a warning
+63 Hz octave in the 7 × 5 × 3 m room above. A loudspeaker plays nothing there,
+and a measured response holds nothing of it. When `room_parameters` cuts its
+time windows out of such a response, the step of each cut is most of what the 63
+Hz octave reads, and its EDT, C50, C80 and D50 are NaN with a warning
 ([why](room-acoustics.md#clarity-definition-and-centre-time-the-window-comes-before-the-filter)).
-The 125 Hz octave gives them, with an EDT of 1.87 s that the filter below takes to
-1.22 s. T20 and T30 are read with no window. Filter the response as a source would
-before reading its bands:
+The 125 Hz octave gives them, with an EDT of 1.87 s that the filter below takes
+to 1.22 s. T20 and T30 are read with no window, and $T_\mathrm{S}$, in which
+those steps cancel, is given with or without the filter. Filter the response as
+a source would before reading its bands:
 
 ```python
 from scipy import signal

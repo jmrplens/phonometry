@@ -654,6 +654,13 @@ class Integration:
         """
         return replace(self, last_tenth=last_tenth, meeting=meeting)
 
+    def before_silence(self, level: SilencedLevel) -> Self:
+        """The same integral, of a band of a record that digital silence follows.
+
+        :param level: Its :attr:`silenced`.
+        """
+        return replace(self, silenced=level)
+
     @property
     def seen(self) -> bool:
         """Whether the noise was taken off: the band meets or ends in it."""
@@ -8211,8 +8218,9 @@ def _past_its_own_level(
     :param span: Where it was recorded and where the integration starts.
     :param integration_limit: Passed to :func:`integrate`.
     :param silence: As for :func:`_integrated_band`.
-    :return: That integral, or ``integration`` where the band met its noise, or
-        offers no line down to its last sample.
+    :return: That integral, or ``integration`` where the band met its noise,
+        offers no line down to its last sample, or is of a record that digital
+        silence follows, with what its line met noted.
     """
     own: OwnLevel = ""
     if record.source is not None:
@@ -8223,7 +8231,7 @@ def _past_its_own_level(
         )
     elif silence:
         met = _level_before_silence(record, integration, reading, q, span)
-        return replace(integration, silenced=met)
+        return integration.before_silence(met)
     else:
         if _can_be_its_own(record, integration, reading):
             own = _own_level(record, integration, reading, q, span.stop)

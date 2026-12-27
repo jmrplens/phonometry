@@ -6271,6 +6271,10 @@ class BandDecay:
         times /= fs
         return times
 
+    def without_early_curves(self) -> Self:
+        """This analysis as read for a caller that asked for no early curve."""
+        return replace(self, early=None, energies=None, less_noise=None)
+
     def clear_of(self, left: float, later: LaterSound) -> Self:
         """This analysis, of a record cut at a later sound, as the band is read.
 
@@ -7337,12 +7341,6 @@ class _BandReader:
         """The same band, read with its early curves whatever the caller asked."""
         return replace(self, early=True)
 
-    def as_asked(self, analysis: BandDecay) -> BandDecay:
-        """An analysis read with its early curves, without them if not asked for."""
-        if self.early:
-            return analysis
-        return replace(analysis, early=None, energies=None, less_noise=None)
-
     def reads_apart(self, whole: BandDecay, short: BandDecay) -> bool:
         """Whether the cut record reads the band otherwise, and as a band of its own.
 
@@ -7489,7 +7487,9 @@ def _before_it_rises(
         short = reader.on_the_record_cut_at(x, cut)
         if short is None or not reader.reads_apart(unlimited, short.analysis):
             continue
-        read = reader.as_asked(short.analysis)
+        read = short.analysis
+        if not reader.early:
+            read = read.without_early_curves()
         if limit is not None:
             read = reader.read(x[: short.live], short.verdict, limit=limit)
         readings = _TwoReadings(

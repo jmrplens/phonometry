@@ -1257,29 +1257,53 @@ Un registro también puede contener un fondo antes de su sonido directo y
 acabar por encima de él. No muestra entonces «the final background level
 following the decay», el nivel de fondo final que le pide la ISO 3382-1:2009,
 4.2.2.3: aquello en que acaba es la respuesta que aún decae, un sonido
-posterior o un fondo más fuerte, y nada en el registro dice cuál. A una banda
-suya sin recta de decaimiento no se le resta ni se le añade nada; el aviso
-nombra la más baja en que ese nivel movería $C_{80}$ más de 1 dB. Un
-decaimiento de $T$ = 0,8 s al que sigue, 1,15 s después de su sonido directo,
-un sonido grave 10 dB por debajo de su comienzo que dura hasta el final del
-registro da un $C_{80}$ de −0,18 dB en la octava de 125 Hz, frente a los
-10,14 dB sin ese sonido; cortado donde el sonido empieza, da 10,15 dB.
+posterior o un fondo más fuerte, y nada en el registro dice cuál. A cada banda
+se le pregunta entonces qué es ese nivel antes de tomarlo por su fondo:
+
+- **Una banda que sube hasta su final se lee antes de que suba.** Un
+  decaimiento no sube, así que lo que la banda contiene después del tramo más
+  bajo por el que pasa no es su decaimiento. Se lee como la lee el registro
+  cortado ahí, si eso mueve $C_{80}$ o $T_s$ más de una diferencia apenas
+  perceptible (tabla A.1) y el corte le deja a la banda un decaimiento de 15 dB
+  o más; el aviso dice dónde se cortó el registro. Un decaimiento de
+  $T$ = 0,8 s al que sigue, 1,15 s después de su sonido directo, un sonido grave
+  10 dB por debajo de su comienzo que dura hasta el final del registro da un
+  $C_{80}$ de 10,15 dB en la octava de 125 Hz, frente a los 10,14 dB sin ese
+  sonido; leído entero daba −0,18 dB. No se da ningún tiempo de decaimiento a
+  menos de 10 dB de lo que queda fuera, así que esa octava no da ninguno.
+- **Una banda que todavía decaía se lee hasta su última muestra.** Una recta
+  trazada por un sonido directo corta el nivel en que acaba la banda mucho antes
+  del final, y ese nivel no es ruido si la banda sigue cayendo 3 dB o más
+  después del corte, o si el registro contiene llegadas separadas y ningún
+  decaimiento. No se le resta nada entonces.
+  Cortado 0,5 s después de un sonido directo 10 dB más fuerte que él, un
+  decaimiento de $T$ = 2 s da un $C_{80}$ de 12,4 dB en la octava de 250 Hz,
+  frente a los 12,6 dB del registro sin cortar; con ese nivel tomado por ruido
+  daba 28,5 dB. El aviso de la banda más baja que cae menos de 30 dB dice que el
+  nivel se leyó como el decaimiento de la banda.
+- **Cualquier otra banda dice que su registro no muestra el nivel.** A la que no
+  tiene recta de decaimiento no se le resta ni se le añade nada; el aviso nombra
+  la más baja en que ese nivel movería $C_{80}$ más de 1 dB. La que sí la tiene
+  toma por ruido el nivel que corta, y el aviso de la banda más baja que cae
+  menos de 30 dB dice que no se ve que lo sea.
+
 [`sound_strength`](/es/buildings/rooms/sound-strength/),
-`sound_pressure_exposure_level` y `late_lateral_sound_level` dicen lo mismo de
-sus niveles. Una banda que sí tiene recta en un registro así toma por ruido el
-nivel que corta, y puede desviarse más. Cortado 0,5 s después de un sonido
-directo 10 dB más fuerte que él, un decaimiento de $T$ = 2 s da un $C_{80}$ de
-28,5 dB en la octava de 250 Hz, cuyas muestras contienen 12,8 dB: la recta es
-ahí la del sonido directo. El aviso de la banda más baja que cae menos de 30 dB
-añade entonces que no se ve que el nivel que corta sea ruido de fondo. Donde
-todas las bandas caen 30 dB o más no se dice nada, ni donde el registro acaba a
-menos de 10 dB de lo que contiene antes de su sonido directo. Tampoco se pone
-en duda ese nivel, ni aquí ni en `sound_strength` y las demás, cuando al
-registro lo sigue silencio digital: se toma entonces por grabado entero, y un
-sonido que dura hasta su última muestra se lee como parte de la respuesta. Unos
-ceros añadidos al registro de antes dejan su $C_{80}$ en −0,18 dB y quitan el
-aviso. Sigue grabando hasta que el nivel se quede donde estaba antes de que
-sonara la fuente.
+`sound_pressure_exposure_level` y `late_lateral_sound_level` leen las bandas de
+la misma manera y lo dicen de sus niveles, igual que la curva y los avisos de
+`decay_curve`. Tres cosas quedan como las deja el registro. En un registro
+cortado mientras decae sobre un sonido constante más fuerte que lo que precede a
+su sonido directo, ese sonido se puede leer como su decaimiento: en 16 registros
+sintéticos de esa clase el peor $C_{80}$ de una octava se desvía 3,8 dB (22,7 dB
+si el nivel se toma por ruido), pero 2 de las 167 lecturas en octavas que
+estaban a menos de 1 dB dejan de estarlo. Los dos filtrados pueden responder
+distinto para una misma banda, porque entregan distinto su tramo más bajo. Y no
+se pregunta nada donde todas las bandas caen 30 dB o más y ninguna sube, donde
+el registro acaba a menos de 10 dB de lo que contiene antes de su sonido
+directo, ni donde lo sigue silencio digital: el registro se toma entonces por
+grabado entero, y un sonido que dura hasta su última muestra se lee como parte
+de la respuesta. Unos ceros añadidos al primer registro de antes devuelven su
+$C_{80}$ a −0,18 dB y quitan el aviso. Sigue grabando hasta que el nivel se
+quede donde estaba antes de que sonara la fuente.
 
 **Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
 calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,
@@ -2163,8 +2187,8 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
 - **Una parte más lenta que apenas se ve.** Una parte más lenta que contiene,
   donde la primera pendiente corta el ruido, menos del doble de lo que
   contiene ahí la recta de esa pendiente no se distingue de la dispersión de
-  un solo decaimiento: con la parte más lenta desde 30 dB más abajo, 11 de 96
-  registros sintéticos dan un T30 válido entre un 6 % y un 15 % corto, algunos
+  un solo decaimiento: con la parte más lenta desde 30 dB más abajo, 8 de 96
+  registros sintéticos dan un T30 válido entre un 6 % y un 13 % corto, algunos
   con una `curvature` por debajo del 10 %.
 - **Un ruido más fuerte mientras la banda decae que donde acaba el registro.**
   El apartado 5.3.3 toma el fondo como estable. Un ruido que cae de forma

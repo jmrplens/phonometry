@@ -140,6 +140,14 @@ on reads $L_{pE}$ 30.54 dB, what the record cut before that noise reads. With th
 noise in it the band would read 32.60 dB, and with the noise taken from every
 sample it read no level at all.
 
+A band can hold such a sound with no later sound of the whole record to name. In
+a record that ends over the background it holds before its direct sound, a band
+that rises to that end is read as the record cut at the lowest stretch the band
+passes through, where that moves its $C_{80}$ or $T_s$ by more than a just
+noticeable difference. The 125 Hz octave of a 0.8 s decay with a low-frequency
+sound from 1.15 s to the end of the record reads $L_{pE}$ 33.12 dB, for
+33.10 dB without that sound; with the sound in it, it held 35.83 dB.
+
 Any other band with no decay to fit is then asked what it ends at. The level it
 ends at is told from its background where it stands over twice the level the
 band holds before the direct sound, shown with 99 % confidence on how much two

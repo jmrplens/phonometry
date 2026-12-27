@@ -130,6 +130,7 @@ from ._shared import (
     validate_ir,
 )
 from ._silence import (
+    MOVES_THE_RATIOS,
     OF_THE_BACKWARD_INTEGRAL,
     BandsBeforeSilence,
     SilenceTexts,
@@ -1107,7 +1108,9 @@ class DecayCurve(OwnsArrays):
     of a band that a window cut before its background (:func:`decay_curve`)
     adds nothing either, and holds the level of the tail it would otherwise
     have been given, re the energy of the samples it holds, under which no
-    range is read. On the
+    range is read; where its record ends over the background it holds before the
+    direct sound, the level of what the curve holds from the start of its last
+    tenth on if that is higher. On the
     reverberation curve ``+inf`` says no decay line could be fitted, so no
     range is evaluated; the early curve of such a response, unless it ends
     in separate arrivals, is the whole of what was recorded, with nothing
@@ -1680,14 +1683,17 @@ class _Record:
         :param index: Which band.
         :param analysis: Its analysis.
         """
-        self.causes.silence.note(index, analysis.rises, met_level=analysis.met_level)
+        silence = analysis.silence
+        if silence is not None and silence.past is not None and not silence.past.moves:
+            silence = silence._replace(past=None)
+        self.causes.silence.note(index, self.label(index), silence)
 
     def warn_before_silence(self, ends: SilenceTexts) -> None:
         """What the record cannot tell of the end of a band before digital silence.
 
         :param ends: What was read of the band, as the warnings end.
         """
-        for text in self.causes.silence.texts(self.label, ends):
+        for text in self.causes.silence.texts(ends):
             warn_caller(text, RoomAcousticsWarning)
 
     def cut_away(
@@ -1753,10 +1759,11 @@ class _Record:
 
         A band read as the record cut before a sound it holds is told of what was
         left out (:meth:`_warn_later_sound`). One with no decay line, in a record
-        that ends over the background it holds before its direct sound and that no
-        digital silence follows, holds the level the record ends at. In one that
-        silence follows, what its end does not tell is said
-        (:meth:`warn_before_silence`).
+        that ends over the background it holds before its direct sound, holds the
+        level the record ends at. Where digital silence follows that record this is
+        said of the broadband response alone, which is not asked whether it rises
+        to that level, and what the end of a filtered band does not tell is said
+        instead (:meth:`warn_before_silence`).
 
         :param index: Which band.
         :param analysis: Its analysis.
@@ -1774,7 +1781,7 @@ class _Record:
             or integration.whole
             or integration.seen
             or analysis.buried
-            or self.followed_by_silence
+            or (self.followed_by_silence and self.bank is not None)
             or not self.ends_over_its_background
         ):
             return
@@ -2075,7 +2082,9 @@ class _Record:
         the final background level (4.2.2.3), and the level is the response
         still decaying, a later sound or a louder background: nothing was taken
         off the band and nothing was added, so its readings lack what is left
-        of the decay or hold that level. A band read to an end short of the
+        of the decay or hold that level. Digital silence after that record says no
+        more of its broadband response, and the warning is given of it as well. A
+        band read to an end short of the
         record (:attr:`_Causes.shortened`) is said to hold its samples up to
         there, and not every sample of the record.
         """
@@ -2604,15 +2613,18 @@ def decay_curve(
     the last sample, nothing taken out and nothing added, and its
     ``truncation_level`` is that of the tail the early curve would have been
     given, re the energy of the samples it holds, which the early decay time
-    is read clear of. It starts 1 ms before the direct sound.
+    is read clear of. In a record that ends over the background it holds before
+    its direct sound it is the higher of that and of what the band holds from the
+    start of its last tenth on. It starts 1 ms before the direct sound.
 
     A band that shows no decay line is returned whole. What
     :func:`room_parameters` says of such a band is not repeated here, but for
     one in a record that ends over the background it holds before its direct
     sound: its curve holds the level the record ends at, and a warning says so.
-    Where digital silence follows the record, the warning is given instead of a
-    band that rises to the level it ends at and is kept as recorded, and of one
-    whose decay line met that level. Its
+    Where digital silence follows the record, that warning is given of the
+    broadband response alone, and the filtered bands told of are one that rises to
+    the level it ends at and is kept as recorded, one whose decay line met that
+    level, and one read up to a background it met inside the record. Its
     ``truncation_level`` is plus infinity on the reverberation curve, and on
     the early curve too for a steady sound that stops. On any other early
     curve it is the level under which that curve holds what the record ends
@@ -2691,8 +2703,8 @@ def decay_curve(
         before a later sound, or before it rises to the level it ends at, with
         what was left out; when it shows no decay line in a record that ends
         over the background it holds before its direct sound (4.2.2.3), or, with
-        digital silence after that record, rises to the level it ends at or has a
-        decay line that met it; when
+        digital silence after that record, rises to the level it ends at, has a
+        decay line that met it or is read up to a background it met before; when
         the early decay curve is more of the
         cuts of the window than of the response, so that
         :func:`room_parameters` reads no early decay time from it (A.3.4): the
@@ -2805,7 +2817,8 @@ def _background_bound(
 
     Asked of a band that shows no decay line, is not read as lying in its
     noise (:attr:`phonometry.room._decay.BandDecay.buried`) and had nothing
-    taken off it. Were the power of its last tenth background noise, the
+    taken off it; of a record that digital silence follows, of its broadband
+    response alone (:func:`_is_an_open_broadband`). Were the power of its last tenth background noise, the
     early part of C80 would hold that power over its window and the late
     part over the rest of the record, and taking them off would move C80 by
     the value returned. Where the band has no noise estimate over zero and the
@@ -2824,7 +2837,7 @@ def _background_bound(
     integration = analysis.integration
     if (
         analysis.buried
-        or analysis.recorded
+        or (analysis.recorded and not _is_an_open_broadband(record))
         or integration.whole
         or not np.isposinf(integration.truncation_level)
         or math.isnan(integration.noise)
@@ -2848,6 +2861,17 @@ def _background_bound(
     if not (early_left > 0.0 and late_left > 0.0):
         return math.inf
     return 10.0 * math.log10(early_left / late_left * late / early)
+
+
+def _is_an_open_broadband(record: _Record) -> bool:
+    """Whether the broadband response of a record ends over its background.
+
+    A filtered band of such a record that digital silence follows is asked whether
+    it rises to the level it ends at (:attr:`phonometry.room._decay.BandDecay.silence`).
+    The broadband response is not, and one with no decay line says nothing of a
+    later sound over its end.
+    """
+    return record.bank is None and record.ends_over_its_background
 
 
 def _early_of(analysis: _decay.BandDecay) -> _decay.EarlyCurve:
@@ -3418,18 +3442,27 @@ def room_parameters(
 
     Where digital silence follows such a record it was recorded whole, and it
     can be a window laid over a measured decay: its bands hold what their
-    samples hold, as said above, and the second reading is not asked. Two bands
+    samples hold, as said above, and the second reading is not asked. Three bands
     are still read as if no silence followed. One rises to the level it ends at,
     and the record cut before it rises ends in the background held before the
     direct sound: C80 of the 125 Hz octave above is 10.15 dB with half a second
-    of zeros after the record too. The other has a decay line that met a
+    of zeros after the record too. Another has a decay line that met a
     background inside the record, 10 dB or more under what the band ends at. The
-    EDT of every other band keeps 10 dB clear of what the band holds over its
-    last tenth. Two things such a record cannot tell are left in the values and
-    said of the lowest band of each: a band that rises and is not cut holds the
-    sound it ends in, and one whose decay line met the level it ends at holds a
-    background louder than the one before the direct sound if that level is one.
-    The second is also said of windows laid on purpose.
+    third met a level within 10 dB of what it holds before the direct sound and is
+    shown to keep it, within 3 dB: that is its background, whatever another band
+    ends the record in. The EDT of every other band keeps 10 dB clear of what the
+    band holds over its last tenth.
+
+    What such a record cannot tell is said of the lowest band of each kind. A band
+    that rises and is not cut holds the sound it ends in, and one whose decay line
+    met the level it ends at holds that level, which can be a background; this is
+    also said of windows laid on purpose. A band read up to a background far under
+    its end leaves out what it holds after it, where that would move C80 by more
+    than 1 dB or Ts by more than 10 ms: a later sound, or an echo of the room that
+    the window closed into, and C80 is then far too high. The broadband response is
+    not asked whether it rises, and with no decay line it has the warning of a
+    record that no silence follows. A filtered band with no decay line that does
+    not rise holds its samples, and nothing is said of it.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image
@@ -3725,7 +3758,10 @@ def room_parameters(
         the level it ends at and is read as the record cut before reads it, or,
         where digital silence follows the record, is kept as recorded; when the
         decay line of a band met the level it ends at in such a record, and the
-        level was kept because digital silence follows;
+        level was kept because digital silence follows; when a band of it is read
+        up to a background it met far under its end, and what it holds after
+        that would move C80 or Ts by more than their just noticeable
+        differences (Table A.1);
         when the cuts of the window deliver more than half of what a
         band holds of the response, or those over most of the span of its early
         decay more than half of what it holds from there on, so that the
@@ -3827,7 +3863,7 @@ def room_parameters(
         )
         record.warn_no_decay_held(thin.tolist(), cautions, record.causes.lined)
         record.warn_before_silence(
-            of_its_samples("its values hold", "C, D and Ts hold")
+            of_its_samples("its values hold", "C, D and Ts hold", MOVES_THE_RATIOS)
         )
         lineless = np.isposinf(truncation_level)
         ratios = _without_energies(record, (c50, c80, d50))
@@ -4080,7 +4116,8 @@ def decay_time(
         later sound, or to rise to the level its record ends at over its
         background, and is read as the record cut before it reads it; when
         digital silence follows a record that ends over its background, and a
-        band rises to the level it ends at or has a decay line that met it; when
+        band rises to the level it ends at, has a decay line that met it or is read
+        up to a background it met before, with an integration limit or none; when
         the record ends under the
         background its decay met, with where every band is read to end; for a
         response deconvolved from a recording, when its broadband decay time

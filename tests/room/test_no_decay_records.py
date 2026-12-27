@@ -7302,9 +7302,9 @@ def test_an_integration_limit_does_not_change_which_bands_are_cut() -> None:
     ("decay_filtering", "clarity"),
     [
         pytest.param(
-            "time_reversed", [10.151, 11.621, 11.775, 12.000], id="time reversed"
+            "time_reversed", [10.151, 11.621, 11.775, 12.100], id="time reversed"
         ),
-        pytest.param("forward", [10.150, 11.621, 11.775, 12.000], id="forward"),
+        pytest.param("forward", [10.150, 11.621, 11.775, 12.101], id="forward"),
     ],
 )
 def test_zeros_after_a_sound_held_to_the_end_do_not_bring_it_back(
@@ -7316,12 +7316,15 @@ def test_zeros_after_a_sound_held_to_the_end_do_not_bring_it_back(
     octave holds the later sound: C80 was -0.18 dB for the 10.14 dB of the decay
     alone, and nothing was said. The record cut before the band rises ends in the
     background held before the direct sound, as no window laid over a decay does,
-    so it is read there and the warning says so. The 1 kHz octave does not rise
-    and is read as recorded, 12.00 dB for the 12.10 dB of the record without zeros.
+    so it is read there and the warning says so. The 1 kHz octave does not rise: it
+    ends in the background it held before the direct sound, which is taken off, and
+    reads the 12.10 dB of the record without zeros. Filtered forward, the 500 Hz
+    octave meets a background 0.62 s in and is read up to it, which has a warning of
+    its own.
     """
     _, x, _ = sound_until_the_end("sus10", 0.8)
     padded = np.concatenate([x, np.zeros(LOW_FS // 2)])
-    result, (text,) = recorded(
+    result, (text, *others) = recorded(
         room.room_parameters,
         padded,
         LOW_FS,
@@ -7329,8 +7332,11 @@ def test_zeros_after_a_sound_held_to_the_end_do_not_bring_it_back(
         **FOUR_OCTAVES,
     )
     np.testing.assert_allclose(result.c80, clarity, atol=0.003)
-    np.testing.assert_allclose(result.ts, [0.0139, 0.0131, 0.0131, 0.0149], atol=1e-4)
+    np.testing.assert_allclose(result.ts, [0.0139, 0.0131, 0.0131, 0.0134], atol=1e-4)
     assert text.startswith(f"The 125 Hz band {RISES}")
+    said = "The decay line of the 500 Hz band met a background 0.620 s after"
+    assert len(others) == (decay_filtering == "forward")
+    assert all(other.startswith(said) for other in others)
     _, (before,) = recorded(
         room.room_parameters,
         x,
@@ -7339,6 +7345,27 @@ def test_zeros_after_a_sound_held_to_the_end_do_not_bring_it_back(
         **FOUR_OCTAVES,
     )
     assert text == before
+
+
+def test_the_middle_of_the_stretch_is_asked_where_its_end_still_rises() -> None:
+    """A filter that delays the band puts the end of its lowest stretch past the rise.
+
+    With a decay of 0.4 s filtered forward, the record cut at the end of the lowest
+    stretch of the 125 Hz octave ends over the background it holds before its direct
+    sound, and cut at the middle of it does not. The band is read there, C80
+    14.70 dB for the 14.72 dB of the decay, and not from its samples, -0.23 dB.
+    """
+    clean, x, _ = sound_until_the_end("sus10", 0.4)
+    alone = room.room_parameters(clean, LOW_FS, **FOUR_OCTAVES)
+    result, advisories = recorded(
+        room.room_parameters,
+        np.concatenate([x, np.zeros(LOW_FS // 2)]),
+        LOW_FS,
+        decay_filtering="forward",
+        **FOUR_OCTAVES,
+    )
+    assert result.c80[0] == pytest.approx(alone.c80[0], abs=0.1)
+    assert advisories[0].startswith(f"The 125 Hz band {RISES}")
 
 
 def test_every_measure_leaves_a_later_sound_out_with_zeros_after_it() -> None:

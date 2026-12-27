@@ -176,6 +176,24 @@ def _records(cells: list[_Turned] | list[_Published]) -> list[object]:
     ]
 
 
+def test_a_broadband_flag_that_turned_counts_once() -> None:
+    """708 readings of 114 records turned: 614 lost their flag and 94 got it.
+
+    A broadband analysis has no band filter to run either way, so its row
+    under each filtering is one reading.
+    """
+    readings = {"lost": 0, "gained": 0}
+    for row in _TURNED:
+        if row["analysis"] == "broadband" and row["decay_filtering"] == "forward":
+            twin: _Turned = {**row, "decay_filtering": "time_reversed"}
+            assert twin in _TURNED
+            continue
+        readings["lost"] += len(row["lost"])
+        readings["gained"] += len(row["gained"])
+    assert readings == {"lost": 614, "gained": 94}
+    assert len({(row["folder"], row["source"]) for row in _TURNED}) == 114
+
+
 @pytest.mark.parametrize(("folder", "source"), _records(_TURNED))
 def test_only_the_bands_listed_turn_their_flag(folder: str, source: str) -> None:
     """The flags by the peak and the flags by the decay range, band by band.

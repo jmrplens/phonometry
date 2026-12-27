@@ -11,9 +11,11 @@ band whose decay stands just under the 35 dB, or the 45 dB for T30, that
 5.3.2 asks over its background no longer passes for one just over it.
 
 Over the 2346 measured records of the catalogue, in octaves from 63 Hz to
-8 kHz and broadband, and over 429 of them in one-third octaves from 50 Hz to
-10 kHz, 28 values flagged valid are read no more, or come without their
-flag, and :data:`LOST` holds every one of them. The other tests hold what is
+8 kHz with each filtering of the decay and once in broadband, and over 429 of
+them in one-third octaves from 50 Hz to 10 kHz with each filtering, 23 values
+flagged valid are read no more, or come without their flag, and :data:`LOST`
+holds every one of them, the five broadband ones under both filterings, which
+read them the same. The other tests hold what is
 not a slower part: a background that stands and steps down while the record
 runs, as that of the Ely Lady Chapel does, to which the band is read, and that
 of St Paul's Hall in its 63 Hz octave, which falls for seconds and is read as
@@ -224,6 +226,24 @@ LOST = (
     ),
     _Lost("Wheldrake Wood", "octave", "forward", "t30", 4000, 1.1915, None, -44.73),
 )
+
+
+def test_a_broadband_value_withheld_counts_once() -> None:
+    """23 readings: 21 decay times and two C80, five of them broadband.
+
+    A broadband analysis has no band filter to run either way, so the rows of
+    its two filterings are one reading and hold the same numbers.
+    """
+    rows = {
+        lost._replace(decay_filtering="time_reversed")
+        if lost.analysis == "broadband"
+        else lost
+        for lost in LOST
+    }
+    assert len(rows) == 23
+    assert sum(lost.quantity == "c80" for lost in rows) == 2
+    assert sum(lost.analysis == "broadband" for lost in rows) == 5
+    assert len(LOST) == len(rows) + 5
 
 
 @functools.lru_cache(maxsize=4)

@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import numpy as np
 import oracle_data
+import pytest
 import rir_records
 
 if TYPE_CHECKING:
@@ -205,8 +206,10 @@ def table(space: str) -> dict[str, NDArray[np.float64]]:
     if space in PRINTED:
         return {name: np.array(values) for name, values in PRINTED[space].items()}
     response(space)
+    # The response of a space and its workbook may come from two collections.
     deposit = oracle_data.resolve(oracle_data.RIR_OPENAIR_LOCAL).path
-    assert deposit is not None
+    if deposit is None:
+        pytest.skip(rir_records.skip_reason(oracle_data.RIR_OPENAIR_LOCAL))
     relative = f"files/{space}/Data Tables/{space}.xlsx"
     pinned = oracle_data.rirdata().collections()["openair-local"].pins()[relative]
     assert hashlib.sha256((deposit / relative).read_bytes()).hexdigest() == pinned

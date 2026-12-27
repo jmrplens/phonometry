@@ -11,11 +11,12 @@ in ``tests/room/test_no_decay_records.py``). The record cannot tell such a
 sound from a slower second decay that takes over from the first, a few
 decibels over a dip of the band, and the rule withholds both.
 
-Over the 2346 measured records of the catalogue, read in octaves and
-broadband, and 143 of them also read in one-third octaves (those with
-published values in one-third octaves and those that sound again), it
-withholds in 48 records 203 values the analysis before it read and flagged
-valid: 171 in octaves, 18 broadband and 14 in one-third octaves. Where a
+Over the 2346 measured records of the catalogue, read in octaves with each
+filtering of the decay and once in broadband, which has no band filter to run
+either way, and 143 of them also read in one-third octaves with each filtering
+(those with published values in one-third octaves and those that sound again),
+it withholds in 48 records 194 values the analysis before it read and flagged
+valid: 171 in octaves, 9 broadband and 14 in one-third octaves. Where a
 published value exists, six of them lay within one just noticeable
 difference of it: the T20 of a gallery position of the St. Nicholas chapel
 at 200 Hz (``test_rir_stnicholas_oracle.py``), and the two held here, each
@@ -25,8 +26,8 @@ bands its oracle compares, is held in ``test_rir_ace_oracle.py``.
 Read to the end the fall of their record leaves
 (``tests/room/test_rir_edited_end_local.py``), the records that end under
 the background their decay met hold no band that sounds again: in octaves
-and broadband the rule then withholds 121 of those values in 17 records,
-111 in octaves and 10 broadband, where it withheld 189 in 45, and of the
+and broadband the rule then withholds 116 of those values in 17 records,
+111 in octaves and 5 broadband, where it withheld 180 in 45, and of the
 six that lay within one just noticeable difference four remain, as the
 church band held here reads its T30 once its gated end is left out.
 """

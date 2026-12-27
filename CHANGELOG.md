@@ -561,7 +561,7 @@ upgrading guide lists every one with its size.
   35, all of the chapel. Against the one table OpenAIR prints for each space,
   in octaves, 33 EDT and three T30 within one lose it, their decay starting
   under the range asked, and 15 T30 within one gain it.
-  `tests/data/rir/derived/decay_range_cells.json` lists the 725 readings of 114
+  `tests/data/rir/derived/decay_range_cells.json` lists the 708 readings of 114
   records whose flag turned, and `tests/room/test_rir_decay_range_cells.py`
   holds them.
   The regression records of `tests/data/rir/snapshots.json` keep every value
@@ -828,7 +828,7 @@ upgrading guide lists every one with its size.
   sound there, and an offset is not told from it. So is an offset within about
   20 dB of the peak, which can be taken for the direct sound, and stays. A
   record with no offset loses the mean of the noise of its last tenth, which
-  is small but not zero: over 438 analyses of decays of 0.3 s to 2.5 s, with
+  is small but not zero: over 365 analyses of decays of 0.3 s to 2.5 s, with
   noise 25 dB to 80 dB under their peak or none, and of a measured chapel,
   decay times flagged valid read within 0.07 % of what they read without the
   subtraction, Ts within 0.9 %, and C50 and C80 within 0.30 dB, more than
@@ -882,11 +882,13 @@ upgrading guide lists every one with its size.
   A decay of T = 1 s followed by two clicks reads in every octave the T20 it
   reads without them, 1.093 s at 250 Hz, where 4.1.0 read 1.191 s with them and
   1.113 s without. Over the 2346 measured records of the catalogue, ending the
-  line at any such rise, and not only at one longer than the window, reads 49
-  T20, 71 T30, 2 EDT and one C80 more, 116 of them in stage records of Detmold
-  measured with a sweep, and takes four T20, named below. Where the last tenth
-  of a band stands 10 dB or more over the background its decay meets, that
-  background is its noise, found by fitting the line and reading the noise
+  line at any such rise, and not only at one longer than the window, reads 43
+  T20, 66 T30, 2 EDT and one C80 more, 105 of them in stage records of Detmold
+  measured with a sweep, and takes four T20, named below. A broadband response
+  has no band filter to run either way, so here and below its reading counts
+  once. Where the last tenth of a band stands 10 dB or more over the background
+  its decay meets, that background is its noise, found by fitting the line and
+  reading the noise
   after it in turn, as Lundeby et al. (1995) do, for the point where ISO
   18233:2006, 6.3.5.2 asks the integral to end. A measured chapel read T30
   15.06 s at 4 kHz and 19.98 s at 5 kHz in one-third octaves, flagged valid,
@@ -957,7 +959,7 @@ upgrading guide lists every one with its size.
   at 3 s in that octave holds its curve 35.6 dB under its start. Against
   keeping every band clear, this reads, on the 52 measured records that sound
   again, 15 T20, 18 T30, 2 EDT and 2 each of C50, C80 and D50 more in one-third
-  octaves, and 4 T20 and 12 T30 more in octaves and 4 T30 broadband, and takes
+  octaves, and 4 T20 and 12 T30 more in octaves and 2 T30 broadband, and takes
   three things away, each held in a test
   (`tests/room/test_rir_decay_to_t1.py`): C50 and D50 of an MIT classroom
   (`h039`), time-reversed, in the five one-third octaves from 125 Hz to 315 Hz
@@ -1092,10 +1094,11 @@ upgrading guide lists every one with its size.
   reads none. The record cannot tell such a sound from a slower second decay
   that takes over from the first a few decibels over a dip of the band, and the
   rule withholds both: over the 2346 measured records of the catalogue it
-  withholds, in 48 of them, 203 values read before and flagged valid, 171 in
-  octaves, 18 broadband and 14 in one-third octaves. Four agreed with a
-  published value under both filterings, each held in a test: the T20 of the
-  200 Hz one-third octave of that gallery position (`S3-Do_R8`), 4.69 s where
+  withholds, in 48 of them, 194 values read before and flagged valid, 171 in
+  octaves, 9 broadband and, of the 143 read in one-third octaves, 14 in those.
+  Four agreed with a published value under both filterings, each held in a
+  test: the T20 of the 200 Hz one-third octave of that gallery position
+  (`S3-Do_R8`), 4.69 s where
   its authors read 4.53 s; the T30 of the 6.3 kHz one-third octave of an ACE
   lecture room (`Single_403a_1`), 0.956 s where the authors' T30 ISO is 0.953
   s, in columns they say hold outliers; the T30 of the 2 kHz octave of OpenAIR
@@ -1106,7 +1109,7 @@ upgrading guide lists every one with its size.
   energy, 0.4 dB short of the 45 dB a T30 keeps clear of; that band of
   receiver 3 reads its T30 again once the gated end of its record is left
   out (below), and the records that end so hold no band that sounds again,
-  leaving 121 of the 189 values in octaves and broadband withheld, in 17
+  leaving 116 of the 180 values in octaves and broadband withheld, in 17
   records. A sweep measured through 20 dB of distortion folds its harmonics
   over half the sample rate after the direct sound, and its 1 kHz and 1.6 kHz
   one-third octaves, which they rise in 25 dB and more, read no T30 where
@@ -1118,10 +1121,10 @@ upgrading guide lists every one with its size.
   start found on an artefact before the direct sound, within the reverberation
   time of the response, reads, as in 4.1.0, as the direct sound of a hall whose
   first reflections come that much later, which the record cannot tell it from:
-  pass `onset_time_s`. Over 438 analyses of decays of 0.3 s to 2.5 s with noise
+  pass `onset_time_s`. Over 365 analyses of decays of 0.3 s to 2.5 s with noise
   from 25 dB to 80 dB under their peak or none, cut decays, damped modes and
   image-source responses with no background, and a measured chapel, these rules
-  leave every decay time flagged valid as it was and turn 156 flagged invalid
+  leave every decay time flagged valid as it was and turn 148 flagged invalid
   into NaN. They do take decay times flagged valid from some sound decays,
   which now read none: the broadband T20 and T30 of a direct sound held flat
   for 12 ms; T20 of a decay gated less than 35 dB down and T30 of one gated
@@ -1273,9 +1276,10 @@ upgrading guide lists every one with its size.
   again itself. Of 74 measured records that sound again, each cut 50 ms before
   the instant its warning gives, 32 gain valid decay times in the octaves from
   63 Hz to 8 kHz, 75 in all, 12 lose 55 and six still sound again; in one-third
-  octaves 135 are gained and 262 lost. The warning of a single band that sounds
-  again says nothing of a cut: over 34 records, one before that band gives 15
-  valid decay times and takes 166.
+  octaves 136 are gained and 258 lost. The warning of a single band that sounds
+  again says nothing of a cut: over the 38 records with such a band in octaves,
+  one-third octaves or broadband, one before that band gives 11 valid decay
+  times in the octaves from 63 Hz to 8 kHz and takes 196.
 - **A band shown to hold a later sound is read as the record cut before it.**
   Where a record sounds again, `sound_strength` and `late_lateral_sound_level`
   left the later sound out of a band that ends in it, and `room_parameters`,
@@ -1376,7 +1380,7 @@ upgrading guide lists every one with its size.
   and 125 Hz EDT, 250 Hz T20 and 500 Hz T30 of Creswell Crags from the
   boathouse, faded while it decays, and its C50, C80, D50 and Ts at 125 Hz and
   250 Hz, read with the background its bands hold and not the fade; the 63 Hz
-  EDT of a hallway of the MIT IR Survey; and 143 values of EDT, C50, C80, D50
+  EDT of a hallway of the MIT IR Survey; and 141 values of EDT, C50, C80, D50
   and Ts in 32 of these records that move by more than one just noticeable
   difference, 64 of them the Ts of the church at 100 Hz and under, read with
   the level its gates leave as part of the decay.
@@ -1407,18 +1411,19 @@ upgrading guide lists every one with its size.
   from 0.960 s to 0.985 s, and the T20 of those two by 2 ms; in `air/stairway
   sweep` the T30 at 1 kHz from 1.026 s to 1.034 s and four more by less than
   2 ms. The two T30 at 1 kHz lay 6.4 % apart, and lie 4.7 % apart.
-  Over 2346 measured responses in octaves and broadband, 429 of them in
-  one-third octaves too, with each filtering of the decay, 84 values move by
-  more than one just noticeable difference, 37 are read that were not and 28
-  flagged valid no more: 26 EDT, T20 and T30 whose decay, read up to its own
-  t1, stands less over its noise than 5.3.2 asks, and two C80 of 64 dB.
-  `tests/room/test_rir_two_slopes.py` holds the 28. Of the values deposits
+  Over 2346 measured responses, read in octaves with each filtering of the
+  decay and once in broadband, and 429 of them in one-third octaves with each
+  filtering too, 74 values move by more than one just noticeable difference, 29
+  are read that were not and 23 flagged valid no more: 21 EDT, T20 and T30
+  whose decay, read up to its own t1, stands less over its noise than 5.3.2
+  asks, and two C80 of 64 dB. `tests/room/test_rir_two_slopes.py` holds the 23.
+  Of the values deposits
   print for a record in one-third octaves none changes sides of one just
   noticeable difference. Of the tables OpenAIR prints for a space, the 125 Hz
   T30 of the Live Room comes within one (0.492 s to 0.513 s, for 0.520 s) and
   a 1 kHz T30 of Koli National Park leaves by 0.0002 of one (1.5741 s to
   1.5750 s, for 1.5 s). The 125 Hz octave and the 250 Hz one-third octave of
-  the second position in the ACE building lobby are two of the 28, their T30
+  the second position in the ACE building lobby are two of the 23, their T30
   0.821 s and 1.078 s.
   What the record does not show is not read: a slower part it does not follow
   down to 10 dB under its noise before its last tenth, as in the first 2 s of

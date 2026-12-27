@@ -99,7 +99,7 @@ instant at 125 Hz and at 4 kHz. Any propagation or system delay the recording
 carries is removed, so a measured IR needs no manual trimming. Each integral
 that starts at $t = 0$ opens 1 ms earlier, so that its edge falls in the
 background and not inside the rise of the direct sound. What the record holds
-before that 1 ms is left out of every integral: in the thirty dodecahedron
+before that 1 ms is left out of those integrals: in the thirty dodecahedron
 responses of three rooms of the BRAS benchmark it is 0.009 % of the energy of
 a one-third octave from 50 Hz to 10 kHz in the median, and 9.5 % at most.
 
@@ -375,7 +375,7 @@ response filtered with the modulus of the filter's response and no phase,
 which is also the mean of the centres of the filter run forward and run
 backward. A click reads 0 ms in every band. A weak band whose arrivals all but
 cancel can have its centre of gravity before the start: of the 56 304
-one-third octaves from 50 Hz to 10 kHz of 2346 measured responses, 47 read
+one-third octaves from 50 Hz to 10 kHz of 2346 measured responses, 25 read
 under −2 ms.
 
 Two impulses make the case in closed form. A direct sound and one reflection
@@ -1503,9 +1503,10 @@ valid decay times in the octaves from 63 Hz to 8 kHz, 75 in all, 50 of them in
 thirteen records of stages measured with a sweep; 12 lose 55, 49 of them in
 seven records of two halls whose octaves still decay when the later sound comes
 in; and six of the 74 sound again after the cut. In one-third octaves the same
-cuts give 135 valid decay times and take 262. A band that sounds again on
-its own (below) is no case for a cut: over 34 records with such a band, one
-before it gives 15 valid decay times and takes 166. In the
+cuts give 136 valid decay times and take 258. A band that sounds again on
+its own (below) is no case for a cut: over the 38 records with such a band in
+octaves, one-third octaves or broadband, one before it gives 11 valid decay
+times in the octaves from 63 Hz to 8 kHz and takes 196. In the
 measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
 on twelve such stages, lose their range to a later sound; cut before it, the
 records read 53 of them. Two T20 and five T30 more, of two records of one such

@@ -3946,12 +3946,12 @@ def interaural_cross_correlation(
     _warn_onset(left_ear, first_ear)
     _warn_window_cuts(bank, cut)
     if stop is None:
-        _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
+        _warn_unrecorded(_EITHER_EAR, bank, unread, start, "opens")
         _warn_ear_ends(left_ear, "left", bank, held["left"])
         _warn_ear_ends(right_ear, "right", bank, held["right"])
     else:
-        _warn_unrecorded("'left' or 'right'", bank, unread, stop)
-        _warn_other_sound("'left' or 'right'", bank, other, stop, _CORRELATED_WHOLE)
+        _warn_unrecorded(_EITHER_EAR, bank, unread, stop)
+        _warn_other_sound(_EITHER_EAR, bank, other, stop, _CORRELATED_WHOLE)
     _warn_before_silence(silence, "correlation", MOVES_THE_RATIOS)
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
@@ -4236,6 +4236,9 @@ def _correlation_curve(
         )
     return np.asarray(products / np.sqrt(energy_left * energy_right))
 
+
+#: The two ears of a correlation, as the warnings that hold for either name them.
+_EITHER_EAR: Final = "'left' or 'right'"
 
 #: How the warning of a correlation that holds another sound ends.
 _CORRELATED_WHOLE: Final = (

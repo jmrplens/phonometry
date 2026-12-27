@@ -818,8 +818,8 @@ upgrading guide lists every one with its size.
   responses read EDT of 15.3 s to 16.8 s, flagged valid, where T20 is 2.2 s to
   4.5 s, on lines of 753 to 826 permille. The value is kept, no warning is given,
   and the fiche marks it with the letter "c". Of 2346 measured records, read with
-  the default analysis, 29 lose 29 of 16 426 flags in octaves, 106 lose 137 of
-  43 654 in one-third octaves, 98 of those from 5 kHz to 10 kHz, and none loses
+  the default analysis, 29 lose 29 of 16 426 flags in octaves, 106 lose 137 of
+  43 654 in one-third octaves, 98 of those from 5 kHz to 10 kHz, and none loses
   one broadband. No EDT
   read within one just noticeable difference of a published value loses its
   flag: the highest is 1.95 times its T20, on a line of 61 permille. The rule

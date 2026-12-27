@@ -249,6 +249,22 @@ def test_room_acoustics_legend_keeps_the_color_of_a_series_with_no_accepted_bar(
     plt.close("all")
 
 
+def test_room_acoustics_hatches_an_early_decay_over_twice_t20_on_a_bent_line() -> None:
+    """The EDT bar of that band is hatched, and those of its T20 and T30 are not."""
+    res = _room(limits=[250, 2000])
+    bent = np.arange(res.edt.size) == 1
+    res = dataclasses.replace(
+        res,
+        edt=np.where(bent, 3.0 * res.t20, res.edt),
+        nonlinearity_edt=np.where(bent, 500.0, 1.0),
+    )
+    patches = _bars(res.plot()[0])
+    hatched = [place for place, bar in enumerate(patches) if bar.get_hatch()]
+    assert len(patches) == 3 * res.edt.size
+    assert hatched == [1]  # the second band of EDT, the first series drawn
+    plt.close("all")
+
+
 def test_room_acoustics_single_axes_composition() -> None:
     res = _room(limits=[250, 2000])
     _fig, ax = plt.subplots()

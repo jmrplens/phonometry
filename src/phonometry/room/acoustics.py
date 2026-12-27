@@ -129,6 +129,12 @@ from ._shared import (
     holds_a_band,
     validate_ir,
 )
+from ._silence import (
+    OF_THE_BACKWARD_INTEGRAL,
+    BandsBeforeSilence,
+    SilenceTexts,
+    of_its_samples,
+)
 from ._untailed import Shift, UntailedBand, untailed_text
 from ._window_cuts import (
     OVER_THE_EARLY_DECAY,
@@ -1435,6 +1441,8 @@ class _Causes:
     :ivar unmet: Bands whose decay line met a level read as their own decay and
         not taken off, each with what shows it
         (:attr:`phonometry.room._decay.Integration.unmet`).
+    :ivar silence: Bands of a record that digital silence follows whose end it
+        cannot tell.
     """
 
     applied: list[int] = field(default_factory=list)
@@ -1447,6 +1455,7 @@ class _Causes:
     lined: list[int] = field(default_factory=list)
     shortened: list[int] = field(default_factory=list)
     unmet: dict[int, _decay.OwnLevel] = field(default_factory=dict)
+    silence: BandsBeforeSilence = field(default_factory=BandsBeforeSilence)
 
 
 #: What shows that the level the line of a band met is its own decay
@@ -1649,8 +1658,13 @@ class _Record:
         """
         if analysis.later is not None or not any(map(math.isfinite, values)):
             return
+        self.note_silence(index, analysis)
         integration = analysis.integration
-        if integration.seen and math.isfinite(integration.decay_constant):
+        if (
+            integration.seen
+            and math.isfinite(integration.decay_constant)
+            and not analysis.recorded
+        ):
             self.causes.lined.append(index)
         if integration.unmet:
             self.causes.unmet[index] = integration.unmet
@@ -1659,6 +1673,22 @@ class _Record:
         if untailed:
             _, c80, _, ts = values
             self.causes.untailed[index] = _untailed_band(self, index, analysis, c80, ts)
+
+    def note_silence(self, index: int, analysis: _decay.BandDecay) -> None:
+        """Note what the end of a band before digital silence does not tell.
+
+        :param index: Which band.
+        :param analysis: Its analysis.
+        """
+        self.causes.silence.note(index, analysis.rises, met_level=analysis.met_level)
+
+    def warn_before_silence(self, ends: SilenceTexts) -> None:
+        """What the record cannot tell of the end of a band before digital silence.
+
+        :param ends: What was read of the band, as the warnings end.
+        """
+        for text in self.causes.silence.texts(self.label, ends):
+            warn_caller(text, RoomAcousticsWarning)
 
     def cut_away(
         self, index: int, cuts: _ReadingCuts, values: Mapping[_CutReading, float]
@@ -1724,7 +1754,9 @@ class _Record:
         A band read as the record cut before a sound it holds is told of what was
         left out (:meth:`_warn_later_sound`). One with no decay line, in a record
         that ends over the background it holds before its direct sound and that no
-        digital silence follows, holds the level the record ends at.
+        digital silence follows, holds the level the record ends at. In one that
+        silence follows, what its end does not tell is said
+        (:meth:`warn_before_silence`).
 
         :param index: Which band.
         :param analysis: Its analysis.
@@ -1734,6 +1766,8 @@ class _Record:
             self.causes.later.append((index, analysis.later))
             self._warn_later_sound({})
             return
+        self.note_silence(index, analysis)
+        self.warn_before_silence(_of_the_curve(early=quantity == "early_decay"))
         integration = analysis.integration
         if (
             not np.isposinf(integration.truncation_level)
@@ -2333,6 +2367,17 @@ class _Record:
             )
 
 
+def _of_the_curve(*, early: bool) -> SilenceTexts:
+    """How the warnings of a band before digital silence end, for a decay curve.
+
+    :param early: Whether it is the early decay curve, which holds the samples of
+        such a band, and not the backward integral of ISO 3382-1:2009, 5.3.3.
+    """
+    if not early:
+        return OF_THE_BACKWARD_INTEGRAL
+    return of_its_samples("its decay curve holds", "the decay curve holds")
+
+
 def _later_sound_shown(sound: _decay.LaterSound) -> str:
     """What shows a later sound in a band, and how the band is read for it.
 
@@ -2564,8 +2609,10 @@ def decay_curve(
     A band that shows no decay line is returned whole. What
     :func:`room_parameters` says of such a band is not repeated here, but for
     one in a record that ends over the background it holds before its direct
-    sound: its curve holds the level the record ends at, and a warning says so,
-    unless digital silence follows the record. Its
+    sound: its curve holds the level the record ends at, and a warning says so.
+    Where digital silence follows the record, the warning is given instead of a
+    band that rises to the level it ends at and is kept as recorded, and of one
+    whose decay line met that level. Its
     ``truncation_level`` is plus infinity on the reverberation curve, and on
     the early curve too for a steady sound that stops. On any other early
     curve it is the level under which that curve holds what the record ends
@@ -2643,7 +2690,9 @@ def decay_curve(
         (ISO 3382-1:2009, 4.2.2.3); when the band is read as the record cut
         before a later sound, or before it rises to the level it ends at, with
         what was left out; when it shows no decay line in a record that ends
-        over the background it holds before its direct sound (4.2.2.3); when
+        over the background it holds before its direct sound (4.2.2.3), or, with
+        digital silence after that record, rises to the level it ends at or has a
+        decay line that met it; when
         the early decay curve is more of the
         cuts of the window than of the response, so that
         :func:`room_parameters` reads no early decay time from it (A.3.4): the
@@ -3367,9 +3416,20 @@ def room_parameters(
       30 dB says that it is not shown to be. Where every band decays 30 dB or
       more nothing is said.
 
-    None of it is asked where digital silence follows the record: it is then
-    taken as recorded whole, a sound held to its last sample included, and C80
-    of the 125 Hz octave above reads -0.18 dB with no warning.
+    Where digital silence follows such a record it was recorded whole, and it
+    can be a window laid over a measured decay: its bands hold what their
+    samples hold, as said above, and the second reading is not asked. Two bands
+    are still read as if no silence followed. One rises to the level it ends at,
+    and the record cut before it rises ends in the background held before the
+    direct sound: C80 of the 125 Hz octave above is 10.15 dB with half a second
+    of zeros after the record too. The other has a decay line that met a
+    background inside the record, 10 dB or more under what the band ends at. The
+    EDT of every other band keeps 10 dB clear of what the band holds over its
+    last tenth. Two things such a record cannot tell are left in the values and
+    said of the lowest band of each: a band that rises and is not cut holds the
+    sound it ends in, and one whose decay line met the level it ends at holds a
+    background louder than the one before the direct sound if that level is one.
+    The second is also said of windows laid on purpose.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image
@@ -3662,7 +3722,10 @@ def room_parameters(
         over the background it holds there (ISO 3382-1:2009, 4.2.2.3), and the
         level it ends at would move C80 by more than 1 dB were it background
         noise; when a band of a record that ends over that background rises to
-        the level it ends at and is read as the record cut before reads it;
+        the level it ends at and is read as the record cut before reads it, or,
+        where digital silence follows the record, is kept as recorded; when the
+        decay line of a band met the level it ends at in such a record, and the
+        level was kept because digital silence follows;
         when the cuts of the window deliver more than half of what a
         band holds of the response, or those over most of the span of its early
         decay more than half of what it holds from there on, so that the
@@ -3763,6 +3826,9 @@ def room_parameters(
             bound=bound,
         )
         record.warn_no_decay_held(thin.tolist(), cautions, record.causes.lined)
+        record.warn_before_silence(
+            of_its_samples("its values hold", "C, D and Ts hold")
+        )
         lineless = np.isposinf(truncation_level)
         ratios = _without_energies(record, (c50, c80, d50))
         record.warn_window_cuts(_decay_times_beside(record, result, ratios, lineless))
@@ -3876,6 +3942,7 @@ def _decay_time_of_band(
             _decay.fit_range(curve_times, curve_levels, (upper, lower), floor)
             for floor in (level, integration.tail_level)
         ]
+    record.note_silence(index, analysis)
     (fit,) = record.held_back(index, analysis, fits[:1], fits[1:], steady=steady)
     full, first, is_bound = _decay_ranges(record, analysis)
     if curve is not None and record.cut_away(
@@ -4012,6 +4079,8 @@ def decay_time(
         as :func:`room_parameters` reads them; when a band is shown to hold a
         later sound, or to rise to the level its record ends at over its
         background, and is read as the record cut before it reads it; when
+        digital silence follows a record that ends over its background, and a
+        band rises to the level it ends at or has a decay line that met it; when
         the record ends under the
         background its decay met, with where every band is read to end; for a
         response deconvolved from a recording, when its broadband decay time
@@ -4060,6 +4129,7 @@ def decay_time(
         if not early:
             record.warn_unresolved("The decay time", times, bandwidth, (upper, lower))
         record.warn_no_decay_held()
+        record.warn_before_silence(_of_the_curve(early=early))
         record.warn_window_cuts()
         record.warn_recorded(np.isfinite(times), "decay time")
     return result

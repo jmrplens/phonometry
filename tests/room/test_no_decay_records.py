@@ -7298,30 +7298,90 @@ def test_an_integration_limit_does_not_change_which_bands_are_cut() -> None:
         assert limited.integration.stop < whole.integration.stop
 
 
-def test_zeros_after_a_sound_held_to_the_end_leave_it_untold() -> None:
-    """Declared: with digital silence after it, the same record says nothing.
+@pytest.mark.parametrize(
+    ("decay_filtering", "clarity"),
+    [
+        pytest.param(
+            "time_reversed", [10.151, 11.621, 11.775, 12.000], id="time reversed"
+        ),
+        pytest.param("forward", [10.150, 11.621, 11.775, 12.000], id="forward"),
+    ],
+)
+def test_zeros_after_a_sound_held_to_the_end_do_not_bring_it_back(
+    decay_filtering: str, clarity: list[float]
+) -> None:
+    """The three lowest octaves read the decay with half a second of zeros too.
 
-    A record that digital silence follows is taken as recorded whole, up to where
-    its sound ends, so nothing is asked of the level it ends at. The values are
-    those of the whole record, C80 -0.18 dB in the 125 Hz octave for the
-    10.14 dB of the decay alone, and no measure warns.
+    Digital silence says that the record was recorded whole, and the whole 125 Hz
+    octave holds the later sound: C80 was -0.18 dB for the 10.14 dB of the decay
+    alone, and nothing was said. The record cut before the band rises ends in the
+    background held before the direct sound, as no window laid over a decay does,
+    so it is read there and the warning says so. The 1 kHz octave does not rise
+    and is read as recorded, 12.00 dB for the 12.10 dB of the record without zeros.
     """
     _, x, _ = sound_until_the_end("sus10", 0.8)
     padded = np.concatenate([x, np.zeros(LOW_FS // 2)])
-    limits = FOUR_OCTAVES["limits"]
-    result, advisories = recorded(room.room_parameters, padded, LOW_FS, **FOUR_OCTAVES)
-    np.testing.assert_allclose(result.c80, [-0.177, 0.615, 6.984, 12.000], atol=0.003)
-    np.testing.assert_allclose(result.ts, [0.7269, 0.6660, 0.1821, 0.0149], atol=2e-4)
-    assert not advisories
-    exposure, advisories = recorded(
-        room.sound_pressure_exposure_level, padded, LOW_FS, limits=limits
+    result, (text,) = recorded(
+        room.room_parameters,
+        padded,
+        LOW_FS,
+        decay_filtering=decay_filtering,
+        **FOUR_OCTAVES,
     )
-    np.testing.assert_allclose(exposure, [35.83, 38.69, 39.87, 42.35], atol=0.01)
-    assert not advisories
-    curve, advisories = recorded(room.decay_curve, padded, LOW_FS, band=125.0)
-    assert curve.times[-1] == pytest.approx(1.905, abs=0.001)
-    assert np.isposinf(curve.truncation_level)
-    assert not advisories
+    np.testing.assert_allclose(result.c80, clarity, atol=0.003)
+    np.testing.assert_allclose(result.ts, [0.0139, 0.0131, 0.0131, 0.0149], atol=1e-4)
+    assert text.startswith(f"The 125 Hz band {RISES}")
+    _, (before,) = recorded(
+        room.room_parameters,
+        x,
+        LOW_FS,
+        decay_filtering=decay_filtering,
+        **FOUR_OCTAVES,
+    )
+    assert text == before
+
+
+def test_every_measure_leaves_a_later_sound_out_with_zeros_after_it() -> None:
+    """L_pE and the decay curve of the same record end before the band rises."""
+    _, x, _ = sound_until_the_end("sus10", 0.8)
+    padded = np.concatenate([x, np.zeros(LOW_FS // 2)])
+    exposure, (text,) = recorded(
+        room.sound_pressure_exposure_level,
+        padded,
+        LOW_FS,
+        limits=FOUR_OCTAVES["limits"],
+    )
+    np.testing.assert_allclose(exposure, [33.12, 36.26, 39.36, 42.35], atol=0.01)
+    assert text.startswith(f"The 125 Hz band of 'ir' {RISES}")
+    curve, (text,) = recorded(room.decay_curve, padded, LOW_FS, band=125.0)
+    assert curve.times[-1] == pytest.approx(0.629, abs=0.001)
+    assert text.startswith(f"The 125 Hz band {RISES}")
+
+
+def test_a_band_that_met_its_background_is_read_to_it_with_zeros_after_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The 500 Hz octave of the same record, filtered forward.
+
+    Its decay met the background 45 dB down before the later sound, which reaches
+    this octave 10 dB or more over that background, and no cut before a rise is
+    found for it. It is read up to where it met it, C80 11.78 dB for the 11.79 dB
+    of the decay alone, with an EDT of 0.960 s and a T20 of 0.797 s, both valid.
+    Taken as a window that holds what its samples hold it reads 6.98 dB.
+    """
+    _, x, _ = sound_until_the_end("sus10", 0.8)
+    padded = np.concatenate([x, np.zeros(LOW_FS // 2)])
+    options: dict[str, Any] = {"decay_filtering": "forward", **FOUR_OCTAVES}
+    result, _ = recorded(room.room_parameters, padded, LOW_FS, **options)
+    assert result.c80[2] == pytest.approx(11.775, abs=0.003)
+    assert result.edt[2] == pytest.approx(0.960, abs=0.001)
+    assert result.t20[2] == pytest.approx(0.797, abs=0.001)
+    assert result.edt_valid[2]
+    assert result.t20_valid[2]
+    monkeypatch.setattr(_decay, "_level_before_silence", lambda *_: "")
+    held, _ = recorded(room.room_parameters, padded, LOW_FS, **options)
+    assert held.c80[2] == pytest.approx(6.984, abs=0.003)
+    assert not held.edt_valid[2]
 
 
 def test_a_level_that_moves_a_band_by_less_than_1_db_is_not_told_of() -> None:

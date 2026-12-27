@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass, field, replace
+from functools import partial
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
@@ -82,6 +83,7 @@ from ..metrology import REFERENCE_VALUES
 from . import _decay
 from ._impulse_response import ImpulseResponseResult
 from ._shared import NOISE_TAIL_FRACTION, BandBank, given_onset, validate_ir
+from ._silence import BandsBeforeSilence, of_its_samples
 from ._window_cuts import (
     Cut,
     WindowCuts,
@@ -785,6 +787,10 @@ class _OpenIntegral:
     :ivar cuts: What the cuts of the windows of the record deliver into the band
         (:func:`_cuts_of`), on the record it was read of; ``None`` for the
         broadband response.
+    :ivar rises: Where a band that holds the sound it rises to at its end starts
+        to rise (:attr:`phonometry.room._decay.BandDecay.rises`).
+    :ivar met_level: Whether it holds the level its decay line met
+        (:attr:`phonometry.room._decay.BandDecay.met_level`).
     """
 
     energy: NDArray[np.float64]
@@ -799,6 +805,8 @@ class _OpenIntegral:
     left_out: float | None = None
     later: _decay.LaterSound | None = None
     cuts: WindowCuts | None = None
+    rises: float | None = None
+    met_level: bool = False
 
     def leaving_out(
         self, energy: float, later: _decay.LaterSound | None = None
@@ -1021,6 +1029,8 @@ def _every_sample(
             > -_MINIMUM_DECAY_RANGE_DB
         ),
         whole=True,
+        rises=None if analysis is None else analysis.rises,
+        met_level=analysis is not None and analysis.met_level,
     )
 
 
@@ -1551,6 +1561,47 @@ def _warn_edited_end(response: _Response, name: str) -> None:
     )
 
 
+def _note_silence(
+    silence: BandsBeforeSilence,
+    index: int,
+    analyses: Mapping[str, _decay.BandDecay | None],
+    closes: float,
+) -> None:
+    """Note what the end of a band before digital silence does not tell a window.
+
+    A window that closes before the band starts to rise to the level it ends at
+    holds nothing of that sound.
+
+    :param silence: What was noted of the bands so far.
+    :param index: The band.
+    :param analyses: Its analysis in each response (:func:`_analysed`), by the name
+        of the response.
+    :param closes: Seconds from the direct sound at which the window closes.
+    """
+    for name, analysis in analyses.items():
+        if analysis is None:
+            continue
+        rises = analysis.rises
+        if rises is not None and rises >= closes:
+            rises = None
+        silence.note(index, rises, met_level=analysis.met_level, name=name)
+
+
+def _warn_before_silence(
+    silence: BandsBeforeSilence, bank: BandBank | None, held: str = "level"
+) -> None:
+    """Warn of what the end of a band before digital silence does not tell.
+
+    :param silence: What was noted of the bands.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param held: What was read of the band.
+    """
+    ends = of_its_samples(f"its {held} holds", f"the {held} of the band holds")
+    for text in silence.texts(partial(_label, bank), ends):
+        warn_caller(text, AuditoriumWarning)
+
+
 def _noise_power(
     response: _Response, fs: float, analysis: _decay.BandDecay | None
 ) -> float:
@@ -1690,6 +1741,7 @@ def _band_exposure_levels(
     levels = np.empty(_n_bands(bank), dtype=np.float64)
     thin: list[int] = []
     lowest: dict[_OpenNote, int] = {}
+    silence = BandsBeforeSilence()
     cut: list[_CutBand] = []
     for index in range(levels.size):
         integral = _open_integral(response, fs, bank, index)
@@ -1702,6 +1754,7 @@ def _band_exposure_levels(
             thin.append(index)
         for note in _open_notes(response, integral, fs, integral.start):
             lowest.setdefault(note, index)
+        silence.note(index, integral.rises, met_level=integral.met_level, name=name)
         if _decay.holds_no_energy(energy):
             if integral.buried:
                 levels[index] = math.nan
@@ -1712,6 +1765,7 @@ def _band_exposure_levels(
     _warn_onset(response, name, reference=reference)
     _warn_edited_end(response, name)
     _warn_open(response, name, bank, lowest)
+    _warn_before_silence(silence, bank)
     _warn_window_cuts(bank, cut)
     if reference:
         _warn_weak_reference(name, thin)
@@ -1856,8 +1910,12 @@ def sound_pressure_exposure_level(
     shows no decay to fit has nothing taken off and nothing added, and an
     ``AuditoriumWarning`` names the lowest where the level it ends at, taken
     from every sample, would move it by more than 1 dB.
-    None is given where digital silence follows the record, which is then taken
-    as recorded whole, a sound held to its last sample included.
+    Where digital silence follows the record it can be a window laid over a
+    decay, and its bands are read as :func:`phonometry.room.room_parameters`
+    reads them: one that rises is cut only where that leaves a record that ends
+    in the background held before the direct sound, and one read as recorded holds
+    what it ends at. An ``AuditoriumWarning`` names the lowest band that rises and
+    was not cut, and another the lowest whose decay line met the level it ends at.
 
     This is the quantity Equations (A.3) to (A.5) also operate on: the same
     function applied to the free-field response at 10 m gives
@@ -3055,6 +3113,7 @@ def early_lateral_energy_fraction(
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         unread = []
         noisy: dict[_LateralNoise, int] = {}
+        silence = BandsBeforeSilence()
         cut: list[_CutBand] = []
         lengths = (closes - opens, last - first)
         for index in range(fractions.size):
@@ -3084,10 +3143,17 @@ def early_lateral_energy_fraction(
             )
             if case is not None:
                 noisy.setdefault(case, index)
+            _note_silence(
+                silence,
+                index,
+                {"ir": read[0], "lateral_ir": read[1]},
+                EARLY_ENERGY_LIMIT_S,
+            )
 
         _warn_onset(omni, "ir")
         _warn_window_cuts(bank, cut)
         _warn_lateral_noise(bank, noisy)
+        _warn_before_silence(silence, bank)
         _warn_unrecorded("'ir' or 'lateral_ir'", bank, unread, EARLY_ENERGY_LIMIT_S)
         if weighting == "squared":
             _warn_edited_end(omni, "ir")
@@ -3327,6 +3393,7 @@ def late_lateral_sound_level(
         lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         lowest: dict[_OpenNote, int] = {}
+        silence = BandsBeforeSilence()
         cut: list[_CutBand] = []
         unread = []
         for index in range(levels.size):
@@ -3345,10 +3412,17 @@ def late_lateral_sound_level(
                 unread.append(index)
             for note in _open_notes(lateral, integral, fs, boundary):
                 lowest.setdefault(note, index)
+            silence.note(
+                index,
+                integral.rises,
+                met_level=integral.met_level,
+                name="lateral_ir",
+            )
         _warn_onset(omni, "ir")
         _warn_unrecorded("'lateral_ir'", bank, unread, LATE_LATERAL_START_S, "opens")
         _warn_edited_end(lateral, "lateral_ir")
         _warn_open(lateral, "lateral_ir", bank, lowest)
+        _warn_before_silence(silence, bank)
         _warn_window_cuts(bank, cut)
 
         if reference_ir is not None:
@@ -3596,6 +3670,7 @@ def interaural_cross_correlation(
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
     held: dict[str, dict[_OpenNote, int]] = {"left": {}, "right": {}}
+    silence = BandsBeforeSilence()
     cut: list[_CutBand] = []
     for index in range(curves.shape[0]):
         read = (
@@ -3620,6 +3695,12 @@ def interaural_cross_correlation(
             continue
         for name, sound in later.items():
             held[name].setdefault(_held_note(sound), index)
+        _note_silence(
+            silence,
+            index,
+            {"left": read[0], "right": read[1]},
+            (closes - onset.index) / fs,
+        )
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
@@ -3635,6 +3716,7 @@ def interaural_cross_correlation(
         _warn_ear_ends(right_ear, "right", bank, held["right"])
     else:
         _warn_unrecorded("'left' or 'right'", bank, unread, stop)
+    _warn_before_silence(silence, bank, "correlation")
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
         coefficient=coefficient,
@@ -4173,6 +4255,7 @@ def stage_support(
             EARLY_SUPPORT_WINDOW_S[1]: [],
         }
         cut: list[_CutBand] = []
+        silence = BandsBeforeSilence()
         supports = {_EARLY_SUPPORT: early, _LATE_SUPPORT: late}
         for index in range(early.size):
             filtered = _filtered(windows, bank, index)
@@ -4199,10 +4282,12 @@ def stage_support(
             bounds = _support_cuts(response, cuts, fs)
             for reading in _withheld(cut, index, bounds):
                 supports[reading][index] = math.nan
+            _note_silence(silence, index, {"ir": analysis}, LATE_SUPPORT_WINDOW_S[1])
 
         _warn_onset(response, "ir")
         for seconds, bands in unread.items():
             _warn_unrecorded("'ir'", bank, bands, seconds)
+        _warn_before_silence(silence, bank)
         _warn_window_cuts(bank, cut)
         _warn_edited_end(response, "ir")
         return StageSupportResult(

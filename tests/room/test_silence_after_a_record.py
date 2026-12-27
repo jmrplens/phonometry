@@ -706,20 +706,21 @@ def test_an_open_correlation_says_what_it_leaves_out_after_a_background() -> Non
     [pytest.param(12.0, False, id="12 dB"), pytest.param(8.0, True, id="8 dB")],
 )
 def test_a_background_is_told_from_the_end_of_a_band_by_10_db(
-    over_db: float,
-    kept: bool,  # noqa: FBT001
+    *, over_db: float, kept: bool
 ) -> None:
     """The margin the library trusts a level by, in every octave from 500 Hz up.
 
     A noise that grows 12 dB after the decay has met it is left out of a band, which
-    reads the C80 of the decay within 0.01 dB. One that grows 8 dB is the level the
-    band ends at: it is kept, as the end of a window is, and told of.
+    reads the C80 of the decay within 0.01 dB and, moved by so little, is not told
+    of. One that grows 8 dB is the level the band ends at: it is kept, as the end of
+    a window is, and told of.
     """
     clean, x = louder_over_its_end(over_db)
     four: dict[str, Any] = {"limits": (500.0, 4000.0), "fraction": 1}
     alone = room.room_parameters(clean, FS, **four)
     result, advisories = recorded(room.room_parameters, np.r_[x, SILENCE], FS, **four)
     assert bool(of(advisories, MET)) is kept
+    assert not of(advisories, LEFT_OUT)
     if kept:
         assert np.all(result.c80 < alone.c80 - 0.01)
     else:

@@ -599,7 +599,9 @@ upgrading guide lists every one with its size.
   more than 30 dB under its whole energy. The end of a window laid over a
   decay is not that background, and any other band holds the energy of its
   samples in C50, C80, D50, Ts and the auditorium measures, as it did in
-  4.1.0; the decay times keep their truncation. A record trimmed at its direct
+  4.1.0, but for what the entry on digital silence after a record that ends over
+  its background says; the decay times keep their truncation. A record trimmed
+  at its direct
   sound, padded with zeros and ending in noise less than 30 dB under its decay
   keeps the noise of the whole record: with the noise 20 dB under the direct
   sound, about 1 dB of exposure level for 3 s of a 1.5 s decay, 2 dB for
@@ -1702,10 +1704,45 @@ upgrading guide lists every one with its size.
   apart for one band. Where every band decays 30 dB or more and none rises
   nothing is said, though a band can still be read as its own decay. Nothing is
   asked of a record that ends within 10 dB of what it holds before its direct
-  sound, nor of one that digital silence follows, which is taken as recorded
-  whole with any sound held to its last sample. `stage_support` and
+  sound. `stage_support` and
   `early_lateral_energy_fraction` say nothing of a band they cut: the late window
   of the first counts a sound held between 0.1 s and 1 s as support.
+- **Digital silence after such a record no longer hides what it ends in.** Zeros
+  after a record say that it was recorded whole, and each band held the energy of
+  its samples with nothing asked: half a second of zeros after the record of the
+  low-frequency sound above brought the C80 of its 125 Hz octave back to -0.18 dB
+  with no warning, and an EDT read on what a band ended in was flagged valid. A
+  window laid over a measured decay is such a record too, so its bands still hold
+  their samples, but for what can be told apart from a window. A band that rises
+  to the level it ends at is read as the record cut before it where that cut
+  record ends in the background held before the direct sound (10.15 dB, as without
+  the zeros), a band whose decay met a background inside the record, 10 dB or more
+  under the level it ends at, is read up to there, and no EDT is read within 10 dB
+  of what the band holds over its last tenth. Two things the record cannot tell
+  stay in the values and are said, once a call, of the lowest band of each: that
+  a band rises to a sound it keeps, and that its decay line met the level it ends
+  at, which can be a background louder than the one before the direct sound.
+  `room_parameters`, `decay_time` and `decay_curve` say it in a
+  `RoomAcousticsWarning`, and the auditorium measures in an `AuditoriumWarning`.
+  The warning of a record of separate arrivals with zeros after it no longer says
+  that the level a band ends at was taken off, as it was not.
+
+  Over synthetic records with a later sound over the end and 0.5 s of zeros, C80
+  within 1 dB of the record without that sound goes from 6459 to 8625 of 8640
+  bands, none that was within 1 dB is lost, and the readings with one further off
+  and no warning go from 310 of 1152 to none. The EDT flagged valid and more than
+  5 % off go from 746 to 26 with a sound of 20 dB or 30 dB under, a burst, a
+  high-pass burst or a sound that falls, and from 214 to none with one 10 dB under.
+  Of 2346 measured responses no value moves, and one that zeros follow gains the
+  warning of a level met.
+
+  Declared: a window laid on purpose keeps its C, D, Ts, T20 and T30 and its
+  levels, and can carry the second warning (29 of 229 windows of 50 ms to 500 ms
+  laid over 59 measured responses). 31 EDT of those windows are no longer read, 7
+  of them flagged valid. In the synthetic records above 4 right T20 and 11 right
+  EDT are no longer read. A later sound that starts before the decay has met the
+  background stays in the values with zeros after the record, and is said: with
+  sounds of that kind 263 of 432 octave C80 are within 1 dB, for 234 before.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

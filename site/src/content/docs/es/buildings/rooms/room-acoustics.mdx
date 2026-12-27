@@ -1128,31 +1128,32 @@ es un fondo: los ceros se dejan fuera y el rango es el del registro.
 registro dicen que se grabó entero, y un registro cortado por una ventana
 durante su decaimiento y seguido de ceros acaba en su propio decaimiento: su
 última décima parte guarda el nivel que tenía el decaimiento en la ventana, y
-una recta ajustada a la primera pendiente de un decaimiento de dos pendientes
-lo corta como cortaría un ruido. Ese nivel no es el fondo en el que trunca
-5.3.3. Cuando siguen al registro al menos 16 ceros, una banda se da por
-terminada en su fondo sólo si el registro tiene fondo antes de su sonido
-directo, acaba como mucho 10 dB por encima de él, y la banda también, con su
-ruido como mucho 10 dB por encima de la potencia que la banda guarda de las
-muestras previas al sonido directo, leída a través de una ventana de Hann para
-que sus bordes cuadrados no metan en la banda un retumbo de fuera de ella: un
-retumbo puede estar sobre el final del registro de banda ancha y lejos del de
-una banda de 2 kHz. Un registro sin nada antes de su sonido directo no tiene
-con qué comparar, y su ruido sólo se cree si la cola cortada ahí queda más de
-30 dB por debajo de la energía total de la banda. Cualquier
-otra banda guarda la energía de sus muestras, sin quitar ni añadir nada, en
-C50, C80, D50 y $T_\mathrm{S}$ y en todas las medidas de auditorio; T20 y T30
-conservan la truncación, y el EDT la cola de una banda que no encontró nivel. Un
+una recta ajustada a la primera pendiente de un decaimiento de dos pendientes lo
+corta como cortaría un ruido. Ese nivel no es el fondo en el que trunca 5.3.3.
+Cuando siguen al registro al menos 16 ceros, una banda se da por terminada en su
+fondo sólo si el registro tiene fondo antes de su sonido directo, acaba como
+mucho 10 dB por encima de él, y la banda también, con su ruido como mucho 10 dB
+por encima de la potencia que la banda guarda de las muestras previas al sonido
+directo, leída a través de una ventana de Hann para que sus bordes cuadrados no
+metan en la banda un retumbo de fuera de ella: un retumbo puede estar sobre el
+final del registro de banda ancha y lejos del de una banda de 2 kHz. Un registro
+sin nada antes de su sonido directo no tiene con qué comparar, y su ruido sólo
+se cree si la cola cortada ahí queda más de 30 dB por debajo de la energía total
+de la banda. Cualquier otra banda guarda la energía de sus muestras, sin quitar
+ni añadir nada, en C50, C80, D50 y $T_\mathrm{S}$ y en todas las medidas de
+auditorio; T20 y T30 conservan la truncación, y el EDT la cola de una banda que
+no encontró nivel. Un registro que acaba por encima del fondo que contiene antes
+de su sonido directo tiene dos excepciones, y dos cosas que decir, que se
+cuentan más abajo, en *Cuando a un registro así lo sigue silencio digital*. Un
 decaimiento de $T$ = 0,1 s sobre una cola de $T$ = 4,6 s 15 dB por debajo,
-cortado 0,5 s después de su sonido directo y seguido de ceros, da
-$C_{80}$ = 1,70 dB en la octava de 2 kHz, la razón que guardan sus muestras;
-leído como ruido, el final de la ventana se llevaba la parte tardía y $C_{80}$
-era NaN. El precio es un registro recortado en su sonido directo, rellenado
-con ceros y que acaba en un ruido a menos de 30 dB por debajo de su
-decaimiento: el ruido de todo el registro se queda dentro. Con el ruido 20 dB
-por debajo del sonido directo suma cerca de 1 dB de nivel de exposición a 3 s
-de un decaimiento de 1,5 s, 2 dB a 6 s, y de 2 dB a 5 dB a entre 2 s y 6 s de
-un decaimiento de 0,5 s.
+cortado 0,5 s después de su sonido directo y seguido de ceros, da $C_{80}$ =
+1,70 dB en la octava de 2 kHz, la razón que guardan sus muestras; leído como
+ruido, el final de la ventana se llevaba la parte tardía y $C_{80}$ era NaN. El
+precio es un registro recortado en su sonido directo, rellenado con ceros y que
+acaba en un ruido a menos de 30 dB por debajo de su decaimiento: el ruido de
+todo el registro se queda dentro. Con el ruido 20 dB por debajo del sonido
+directo suma cerca de 1 dB de nivel de exposición a 3 s de un decaimiento de 1,5
+s, 2 dB a 6 s, y de 2 dB a 5 dB a entre 2 s y 6 s de un decaimiento de 0,5 s.
 
 **Cuando el fondo lleva un offset.** Un micrófono o una interfaz pueden sumar
 a cada muestra un offset constante, una componente continua. El filtro
@@ -1304,15 +1305,15 @@ les exigen, son de esta biblioteca:
 `decay_time` leen las bandas de la misma manera. `decay_curve` y `decay_time`
 siempre dicen que una banda se leyó antes de que suba, igual que
 `room_parameters`. Los tres niveles lo dicen cuando lo que queda fuera le
-sumaría más de 1 dB al nivel: una banda cortada porque se mueve su $C_{80}$ o
-su $T_s$ puede conservar su nivel, y entonces no se dice nada de ella. De una
-leída hasta su última muestra no dicen nada, y sus valores se mueven con ella:
-el $L_J$ de la octava de 250 Hz del segundo registro de antes, con la mitad de
-su presión como respuesta lateral, pasa de 1,1 dB a 17,3 dB, frente a los 17,1
-dB del registro sin cortar. `early_lateral_energy_fraction` y `stage_support`
-no dicen nada de ninguna de las dos. Cuatro cosas quedan como las deja el
-registro. En un registro cortado mientras decae sobre un sonido constante más
-fuerte que lo que precede a su sonido directo, ese sonido se puede leer como su
+sumaría más de 1 dB al nivel: una banda cortada porque se mueve su $C_{80}$ o su
+$T_s$ puede conservar su nivel, y entonces no se dice nada de ella. De una leída
+hasta su última muestra no dicen nada, y sus valores se mueven con ella: el
+$L_J$ de la octava de 250 Hz del segundo registro de antes, con la mitad de su
+presión como respuesta lateral, pasa de 1,1 dB a 17,3 dB, frente a los 17,1 dB
+del registro sin cortar. `early_lateral_energy_fraction` y `stage_support` no
+dicen nada de ninguna de las dos. Cuatro cosas quedan como las deja el registro.
+En un registro cortado mientras decae sobre un sonido constante más fuerte que
+lo que precede a su sonido directo, ese sonido se puede leer como su
 decaimiento: en 16 registros sintéticos de esa clase el peor $C_{80}$ de una
 octava se desvía 3,8 dB (22,7 dB si el nivel se toma por ruido), pero 2 de las
 167 lecturas en octavas que estaban a menos de 1 dB dejan de estarlo. Una banda
@@ -1322,11 +1323,44 @@ pueden responder distinto para una misma banda, porque entregan distinto su
 tramo más bajo. Donde todas las bandas caen 30 dB o más y ninguna sube no se
 dice nada, aunque una banda todavía se puede leer como su propio decaimiento. Y
 no se pregunta nada donde el registro acaba a menos de 10 dB de lo que contiene
-antes de su sonido directo, ni donde lo sigue silencio digital: el registro se
-toma entonces por grabado entero, y un sonido que dura hasta su última muestra
-se lee como parte de la respuesta. Unos ceros añadidos al primer registro de
-antes devuelven su $C_{80}$ a −0,18 dB y quitan el aviso. Sigue grabando hasta
-que el nivel se quede donde estaba antes de que sonara la fuente.
+antes de su sonido directo. Sigue grabando hasta que el nivel se quede donde
+estaba antes de que sonara la fuente.
+
+**Cuando a un registro así lo sigue silencio digital.** Los ceros dicen que se
+grabó entero, y una ventana puesta sobre un decaimiento medido es un registro
+así: contiene el fondo de antes del sonido directo y acaba por encima de él.
+Cada banda contiene la energía de sus muestras, y dos clases de banda se siguen
+leyendo como si no hubiera silencio detrás. Una sube hasta el nivel en que
+acaba, y el registro cortado antes de que suba acaba en el fondo que había antes
+del sonido directo: con medio segundo de ceros tras el primer registro de antes,
+su octava de 125 Hz da un $C_{80}$ de 10,15 dB, como sin ellos. La otra cortó un
+fondo dentro del registro, 10 dB o más por debajo del nivel en que acaba, y se
+lee hasta ahí. No se lee ningún EDT a menos de 10 dB de lo que contiene la banda
+en su última décima parte: la octava de 4 kHz de un decaimiento de 2 s cortado
+0,3 s después de su sonido directo, con ceros detrás, daba 1,51 s marcado como
+válido, y no da ninguno.
+
+Dos cosas que un registro así no puede distinguir se quedan en los valores, y
+cada una se dice una vez por llamada, de la banda más baja a la que afecta:
+
+- **Una banda que sube y no tiene un corte así conserva el sonido en que
+  acaba.** Con un decaimiento de 0,4 s y un sonido grave que entra 0,2 s después
+  del sonido directo, antes de que el decaimiento alcance su fondo, la octava de
+  125 Hz da un $C_{80}$ de −0,34 dB con ceros tras el registro. Sin ellos se
+  corta antes de ese sonido y da 19,98 dB, frente a los 19,99 dB del
+  decaimiento.
+- **Una banda cuya recta de decaimiento cortó el nivel en que acaba conserva ese
+  nivel.** En una ventana ese nivel es el decaimiento, y en otro registro puede
+  ser un fondo más fuerte que el de antes del sonido directo: con un decaimiento
+  de 0,6 s sobre un ruido 35 dB por debajo que crece 14 dB en el sonido directo,
+  las octavas dan un $C_{80}$ entre 0,22 dB y 0,51 dB bajo. Las ventanas puestas
+  a propósito también llevan este aviso, 29 de las 229 puestas sobre 59
+  respuestas medidas, de 50 ms a 500 ms de largo, y no mueve ninguno de sus
+  valores.
+
+`decay_curve` y `decay_time` también lo dicen, y lo mismo hacen los niveles, la
+fracción lateral, los apoyos del escenario y la correlación interaural, de las
+bandas en que sus ventanas lo contienen.
 
 **Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
 calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,

@@ -126,7 +126,9 @@ def test_a_band_that_rises_to_its_end_is_read_before_it(
     assert not result.t20_valid[0]
     assert not result.t30_valid[0]
 
-    monkeypatch.setattr(_decay, "_before_it_rises", lambda *_, **__: None)
+    monkeypatch.setattr(
+        _decay._BandReader, "before_it_rises", lambda *_, **__: iter(())
+    )
     whole, _ = _measured(samples, fs, band)
     assert float(whole.c80[0]) == pytest.approx(band.clarity[1], abs=0.01)
     assert 1000.0 * float(whole.ts[0]) == pytest.approx(band.centre[1], abs=0.1)

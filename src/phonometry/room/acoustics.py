@@ -619,8 +619,10 @@ class RoomAcousticsResult(OwnsArrays):
     reading rests on deliver by themselves, 0 to 1 and more
     (:func:`room_parameters`). That of C50, and of D50, is the share of the cut
     at the start of the integrals and of the one at 50 ms, added; that of C80
-    takes the one at 80 ms instead, and that of Ts the larger of the two. That
-    of EDT is the larger of the share of the cut at the start and of the part
+    takes the one at 80 ms instead. That of Ts is the share of the cut at the
+    start alone where the band shows a decay line and that share is no more than
+    0.1; elsewhere it is that share and the larger of the two inner ones, added.
+    That of EDT is the larger of the share of the cut at the start and of the part
     of ``early_decay_span`` over which the cut at each sample delivers more
     than half of what the band holds from there on. A reading is NaN where its
     share is over 0.5. Under it the reading is given, and is less sure the
@@ -631,6 +633,14 @@ class RoomAcousticsResult(OwnsArrays):
     to 73 % from 0.02 to 0.5. A cut that takes energy out of the band counts as
     zero. The four are NaN for a broadband analysis, which no filter spreads a
     cut in, and in a band that holds nothing.
+
+    A Ts given where C50 and C80 are not is less sure than the others: in the
+    one-third octaves of measured rooms 83 % of those lay within a factor of 2
+    of the Ts of the bands beside them, against 98 % of the rest of the same
+    records, and most of the ones apart at 50 Hz and 63 Hz. The decay line is
+    that of ``decay_filtering``, so the two filterings can disagree on whether
+    a band has one. No range of decay is asked of Ts: in a band whose line stops
+    a few decibels under its start it holds the noise of the band.
 
     :ivar decay_filtering: The analysis ``t20`` and ``t30`` come from:
         ``"time_reversed"``, one pass of the filter over the response reversed
@@ -2672,6 +2682,17 @@ def _decay_ranges(
 #: Where the cuts of :class:`_ReadingCuts` lie, in seconds from the direct sound.
 _CUT_TIMES_S = (0.0, *_EARLY_LIMITS_S, OVER_THE_EARLY_DECAY)
 
+#: The most of what a band with a decay line holds that the cut at the start can
+#: deliver for its Ts to be asked that cut alone, whatever those at 50 ms and
+#: 80 ms deliver. The level is this library's, measured on the one-third octaves
+#: up to 400 Hz of 223 room responses. Of the centre times the two inner cuts
+#: would have withheld, those that move by more than the just noticeable
+#: difference of 10 ms (ISO 3382-1:2009, Table A.1) when nothing is cut at the
+#: start are 3.4 % where the cut at the start delivers under 0.05 and 18 % from
+#: 0.05 to 0.1, against 15 % there of those the inner cuts do not touch. Past
+#: the level they are 43 % from 0.1 to 0.2 and 50 % from 0.2 to 0.5.
+_MAX_START_SHARE_OF_TS = 0.1
+
 #: A value read from the windowed response, as a warning names it.
 _CutReading = Literal["EDT", "C50", "C80", "D50", "Ts", "the decay time"]
 
@@ -2683,22 +2704,32 @@ class _ReadingCuts(NamedTuple):
     (:meth:`phonometry.room._window_cuts.WindowCuts.share`) and of those over the
     span of the early decay
     (:meth:`~phonometry.room._window_cuts.WindowCuts.share_of_span`). NaN for a
-    broadband response and in a band that holds nothing.
+    broadband response and in a band that holds nothing. ``lined`` is whether
+    the band shows a decay line, which only Ts asks.
     """
 
     start: Cut
     at_50: Cut
     at_80: Cut
     span: Cut
+    lined: bool = True
 
     @classmethod
-    def of_band(cls, record: _Record, early: _decay.EarlyCurve, stop: float) -> Self:
+    def of_band(
+        cls,
+        record: _Record,
+        early: _decay.EarlyCurve,
+        stop: float,
+        *,
+        lined: bool = True,
+    ) -> Self:
         """Those of one band.
 
         :param record: The record.
         :param early: The early curve of the band.
         :param stop: Seconds from the direct sound to where its early decay has
             been read to; NaN where none was read, which leaves no span.
+        :param lined: Whether the band shows a decay line.
         """
         onset, fs, cuts = record.onset, record.fs, early.cuts
         shares = (math.nan,) * 4
@@ -2711,24 +2742,33 @@ class _ReadingCuts(NamedTuple):
                 cuts.share(at_80),
                 cuts.share_of_span(onset.index, last),
             )
-        return cls(*map(Cut, _CUT_TIMES_S, shares))
+        start, first, second, span = map(Cut, _CUT_TIMES_S, shares)
+        return cls(start, first, second, span, lined=lined)
 
     def of(self, reading: _CutReading) -> list[Cut]:
         """The cuts one value rests on, whose shares are added.
 
         The early part of C50 is bounded by the cut at the start and the one at
-        50 ms, and its late part by the second. The sums of the centre
-        increments up to a cut hold what the band holds of the whole less what
-        it holds from there on, plus what the cut delivers, so what every cut
-        delivers is in Ts; the two inner ones are two samples of one curve, and
-        the larger is taken. An early decay time rests on the cut at the start,
-        or on those over its span.
+        50 ms, and its late part by the second. An early decay time rests on the
+        cut at the start, or on those over its span.
+
+        Ts is the centre time of the band filtered whole from the start of the
+        integrals on, with the modulus of its filter and no phase
+        (:func:`phonometry.room._decay.centre_increments`). What the cuts at
+        50 ms and 80 ms deliver cancels in that first moment, and only the cut
+        at the start is a cut of it. The two inner ones are asked with it, the
+        larger of the two, where the band shows no decay line, since Ts then
+        holds the noise of the whole record, and where the cut at the start
+        delivers over :data:`_MAX_START_SHARE_OF_TS`, since a band that holds so
+        little beside the rest is read from the cut.
         """
         if reading in {"C50", "D50"}:
             return [self.start, self.at_50]
         if reading == "C80":
             return [self.start, self.at_80]
         if reading == "Ts":
+            if self.lined and settled(self.start.share) <= _MAX_START_SHARE_OF_TS:
+                return [self.start]
             return [self.start, max(self.at_50, self.at_80, key=_share_of)]
         return [max(self.start, self.span, key=_share_of)]
 
@@ -2836,7 +2876,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     if unfitted:
         early_level = -integration.dynamic_range
     decay_range, early_range, is_bound = _decay_ranges(record, analysis)
-    cuts = _ReadingCuts.of_band(record, early, edt.stop_time)
+    cuts = _ReadingCuts.of_band(
+        record, early, edt.stop_time, lined=not np.isposinf(level)
+    )
     centre_time = energies.centre_time
     taken = record.cut_away(
         index,
@@ -2943,8 +2985,13 @@ def room_parameters(
     more than half of what the band holds of the response. So is the early
     decay time where the cut at the start does, or where, over more than half
     of its span, the cut at each sample delivers more than half of what the
-    band holds from there on. A ``RoomAcousticsWarning`` names the band. T20
-    and T30, read from the band filtered whole, are not touched. The level is
+    band holds from there on. Ts is read from the band filtered whole from the
+    start of the integrals on, and what the cuts at 50 ms and 80 ms deliver
+    cancels in it: where the band shows a decay line and the cut at the start
+    delivers no more than a tenth of what the band holds, Ts is given whatever
+    those two deliver, and elsewhere the cut at the start and the larger of the
+    two are asked together. A ``RoomAcousticsWarning`` names the band. T20
+    and T30, read from the band filtered whole, are not touched. The levels are
     this library's, and ``edt_cut_share``, ``c50_cut_share``,
     ``c80_cut_share`` and ``ts_cut_share`` give the share of each reading. A
     response of T = 1.8 s over a noise 60 dB down, low-passed at 250 Hz, would

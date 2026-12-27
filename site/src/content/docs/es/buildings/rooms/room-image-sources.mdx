@@ -503,12 +503,14 @@ Todas las llegadas del modelo son positivas, y un tren de impulsos positivos
 contiene la mayor parte de su energía por debajo de las octavas más bajas: 30 dB
 más por debajo de 44 Hz que en la octava de 63 Hz en la sala de 7 × 5 × 3 m de
 arriba. Un altavoz no emite nada ahí, y una respuesta medida no contiene nada de
-eso. Cuando `room_parameters` recorta sus ventanas temporales de una respuesta así,
-el escalón de cada corte es la mayor parte de lo que lee la octava de 63 Hz, y su
-EDT, C50, C80, D50 y $T_\mathrm{S}$ son NaN con un aviso
-([por qué](/es/buildings/rooms/room-acoustics/)). La octava de 125 Hz los
-da, con un EDT de 1,87 s que el filtro de abajo deja en 1,22 s. T20 y T30 se leen
-sin ventana. Filtra la respuesta como lo haría una fuente antes de leer sus bandas:
+eso. Cuando `room_parameters` recorta sus ventanas temporales de una respuesta
+así, el escalón de cada corte es la mayor parte de lo que lee la octava de 63
+Hz, y su EDT, C50, C80 y D50 son NaN con un aviso ([por
+qué](/es/buildings/rooms/room-acoustics/)). La octava de 125 Hz los da, con un
+EDT de 1,87 s que el filtro de abajo deja en 1,22 s. T20 y T30 se leen sin
+ventana, y $T_\mathrm{S}$, en el que esos escalones se cancelan, sale con el
+filtro o sin él. Filtra la respuesta como lo haría una fuente antes de leer sus
+bandas:
 
 ```python
 from scipy import signal

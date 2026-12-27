@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
-from scipy import signal
+from scipy import fft, signal
 
 from phonometry import room
 from phonometry.room import _decay, _window_cuts, acoustics, auditorium
@@ -58,13 +58,13 @@ def through(x: NDArray[np.float64], low_pass: float | None) -> NDArray[np.float6
     return np.asarray(signal.sosfilt(sos, x), dtype=np.float64)
 
 
-def decay(low_pass: float | None = None) -> NDArray[np.float64]:
-    """One decay over a noise 60 dB under its peak, at 48 kHz."""
+def decay(low_pass: float | None = None, *, noise: float = 1e-3) -> NDArray[np.float64]:
+    """One decay over a noise, 60 dB under its peak if not said, at 48 kHz."""
     rng = np.random.default_rng(1)
     t = np.arange(SIZE) / FS
     fall = rng.standard_normal(SIZE) * np.exp(-A60 * t / T)
     x = np.concatenate((np.zeros(PRE), fall / np.max(np.abs(fall))))
-    return through(x + 1e-3 * rng.standard_normal(x.size), low_pass)
+    return through(x + noise * rng.standard_normal(x.size), low_pass)
 
 
 def two_channels(
@@ -205,12 +205,15 @@ def test_a_source_that_plays_every_band_reads_as_it_did() -> None:
 def test_a_band_the_source_does_not_play_reads_nothing_of_the_window() -> None:
     """Low-passed at 250 Hz, five octaves up and the one that rolls off.
 
-    From 1 kHz up the cut at the start delivers 0.9 of what the band holds and
-    more, and the one at 50 ms thousands of times that: nothing is read. In the
-    500 Hz octave the cut at 50 ms delivers 3.4 times what the band holds and
-    the one at 80 ms 0.32, so C80 is kept, at -0.29 dB for the -1.12 of the
-    take not filtered, and so is EDT, whose curve is mostly the cut over 0.46
-    of its span: 1.93 s for 1.80. T20 is read from the band filtered whole.
+    From 1 kHz up the cut at 50 ms delivers thousands of times what the band
+    holds and nothing is read. Ts is not either: in the 1 kHz octave, which
+    shows a decay line, the cut at the start delivers 0.84 of what the octave
+    holds, and the three over it show no line. In the 500 Hz octave the cut at
+    50 ms delivers 3.4 times what the band holds and the one at 80 ms 0.32, so
+    C80 is kept, at -0.29 dB for the -1.12 of the take not filtered, and so is
+    EDT, whose curve is mostly the cut over 0.46 of its span: 1.93 s for 1.80.
+    Ts asks the cut at the start alone there, which delivers 0.0005: 0.141 s for
+    0.134. T20 is read from the band filtered whole.
     """
     result, texts = read(250.0)
     whole, _ = read(None)
@@ -223,7 +226,12 @@ def test_a_band_the_source_does_not_play_reads_nothing_of_the_window() -> None:
     np.testing.assert_allclose(
         result.c50, [-0.16, -2.00, -2.59, *[NAN] * 5], atol=0.006
     )
-    np.testing.assert_allclose(result.ts, [0.107, 0.106, 0.126, *[NAN] * 5], atol=0.001)
+    np.testing.assert_allclose(
+        result.ts, [0.1065, 0.1056, 0.1263, 0.1410, *[NAN] * 4], atol=0.0005
+    )
+    assert whole.ts[3] == pytest.approx(0.1341, abs=0.0005)
+    assert np.isposinf(result.truncation_level).tolist() == [False] * 5 + [True] * 3
+    assert (result.ts_cut_share[4:] > _window_cuts.MAX_CUT_SHARE).all()
     assert np.isnan(result.d50).tolist() == [False] * 3 + [True] * 5
     assert result.edt_valid.tolist() == [True] * 4 + [False] * 4
     assert np.isnan(result.early_decay_span).tolist() == [False] * 4 + [True] * 4
@@ -242,7 +250,7 @@ def test_a_band_the_source_does_not_play_reads_nothing_of_the_window() -> None:
     )
     (text,) = texts
     assert text.startswith("The 500 Hz band holds too little beside the rest")
-    assert "to read C50, D50 and Ts: what the cut of the window 50 ms after" in text
+    assert "to read C50 and D50: what the cut of the window 50 ms after" in text
     assert "values of 4 more bands are NaN for that reason" in text
     assert text.endswith(
         "T20 and T30 are read from the band filtered whole. The 2k Hz band shows "
@@ -251,16 +259,18 @@ def test_a_band_the_source_does_not_play_reads_nothing_of_the_window() -> None:
 
 
 def test_a_reading_that_came_right_by_chance_is_withheld_with_the_rest() -> None:
-    """Low-passed at 1 kHz, the 2 kHz octave loses its C80 and Ts alone.
+    """Low-passed at 1 kHz, the 2 kHz octave loses its C80 alone.
 
     The cut at 80 ms delivers 0.94 of what the octave holds. C80 would read
     -0.58 dB there, 0.27 dB from the -0.85 of the take not filtered: near by
     chance, and withheld. C50 and D50 rest on the cut at 50 ms, which delivers
-    0.1, and are kept.
+    0.1, and are kept, and so is Ts, in which what the cut at 80 ms delivers
+    cancels: 0.1303 s for the 0.1308 of the take not filtered.
     """
     result, texts = read(1000.0)
     two_khz = OCTAVES.index(2000.0)
-    assert np.isnan([result.c80[two_khz], result.ts[two_khz]]).all()
+    assert np.isnan(result.c80[two_khz])
+    assert result.ts[two_khz] == pytest.approx(0.1303, abs=0.0005)
     assert result.c80_cut_share[two_khz] == pytest.approx(0.94, abs=0.006)
     assert result.c50[two_khz] == pytest.approx(-2.68, abs=0.006)
     assert result.d50[two_khz] == pytest.approx(0.35, abs=0.006)
@@ -270,7 +280,7 @@ def test_a_reading_that_came_right_by_chance_is_withheld_with_the_rest() -> None
         assert np.isnan(values[two_khz + 1 :]).all()
     (text,) = texts
     assert "The 2k Hz band" in text
-    assert "to read C80 and Ts: what the cut of the window 80 ms after" in text
+    assert "to read C80: what the cut of the window 80 ms after" in text
 
 
 @pytest.mark.parametrize("low_pass", [250.0, 1000.0])
@@ -289,7 +299,10 @@ def test_a_reading_is_withheld_exactly_where_its_share_says(low_pass: float) -> 
 
 
 def test_each_reading_has_a_share_of_its_own() -> None:
-    """The 2 kHz octave low-passed at 1 kHz: EDT 0.09, C50 0.10 and C80 0.94."""
+    """The 2 kHz octave low-passed at 1 kHz: EDT 0.09, C50 0.10, C80 0.94, Ts none.
+
+    Ts rests on the cut at the start alone in a band that shows a decay line.
+    """
     result, _ = read(1000.0)
     band = OCTAVES.index(2000.0)
     np.testing.assert_allclose(
@@ -297,7 +310,75 @@ def test_each_reading_has_a_share_of_its_own() -> None:
         [0.089, 0.105],
         atol=0.002,
     )
-    assert result.ts_cut_share[band] == pytest.approx(result.c80_cut_share[band])
+    assert result.c80_cut_share[band] == pytest.approx(0.94, abs=0.006)
+    assert result.ts_cut_share[band] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_ts_is_the_centre_of_the_band_filtered_whole_with_no_phase() -> None:
+    """What the cuts at 50 ms and 80 ms deliver is not in Ts.
+
+    The take with its noise 100 dB down, low-passed at 250 Hz, in the four
+    octaves given: Ts against the centre of gravity of the response set to zero
+    before the start of the integrals and filtered with the modulus of the band
+    filter. The cut at 50 ms delivers 3.4 times what the 500 Hz octave holds, and
+    the two agree there to a microsecond as they do in the octaves where it
+    delivers nothing.
+    """
+    x = decay(250.0, noise=1e-5)
+    result, _ = listened(lambda: room.room_parameters(x, FS, limits=WIDE))
+    onset = acoustics._record(x, FS, WIDE, 1, "time_reversed", None).onset
+    held = np.concatenate((np.zeros(onset.start), x[onset.start :]))
+    bank = BandBank(FS, WIDE, 1)
+    around = 2 * FS
+    size = fft.next_fast_len(x.size + 2 * around, real=True)
+    # What the filter with no phase delivers before the record wraps to the end.
+    times = (np.arange(size) + around) % size - around - onset.index
+    centres = []
+    for band in range(4):
+        response = bank.filter(band, np.ones(1), lead=bank.pad(band), trail=around)
+        modulus = np.abs(fft.rfft(response, size))
+        energy = fft.irfft(fft.rfft(held, size) * modulus, size) ** 2
+        centres.append(np.sum(times * energy) / np.sum(energy) / FS)
+    assert result.c50_cut_share[3] == pytest.approx(3.39, abs=0.01)
+    np.testing.assert_allclose(result.ts[:4], centres, rtol=0.0, atol=1e-6)
+
+
+def test_ts_asks_every_cut_where_the_one_at_the_start_is_not_small() -> None:
+    """The take through a low-pass filter at 500 Hz run both ways, at 1 kHz.
+
+    The octave shows a decay line, and the cut at the start delivers 0.34 of what
+    it holds. Asked alone at one half, that cut would leave a Ts of 0.085 s for
+    the 0.126 of the take not filtered; over a tenth the cuts at 50 ms and 80 ms
+    are asked with it, and Ts is withheld.
+    """
+    low_pass = signal.butter(8, 500.0, "low", fs=FS, output="sos")
+    x = np.asarray(signal.sosfiltfilt(low_pass, decay()), dtype=np.float64)
+    result, texts = listened(lambda: room.room_parameters(x, FS, limits=WIDE))
+    band = OCTAVES.index(1000.0)
+    assert result.truncation_level[band] == pytest.approx(-44.6, abs=0.1)
+    assert np.isnan(result.ts[band])
+    assert result.ts_cut_share[band] == pytest.approx(17.8, abs=0.1)
+    (text,) = texts
+    assert text.startswith("The 1k Hz band holds too little beside the rest")
+    assert "to read EDT, C50, C80, D50 and Ts: " in text
+
+
+@pytest.mark.parametrize(
+    ("start", "lined", "asked"),
+    [
+        (0.1, True, (0.0,)),
+        (0.1000001, True, (0.0, 0.08)),
+        (0.0, False, (0.0, 0.08)),
+    ],
+)
+def test_ts_asks_the_cut_at_the_start_alone_up_to_a_tenth_and_with_a_line(
+    start: float, *, lined: bool, asked: tuple[float, ...]
+) -> None:
+    """Up to a tenth, that share included, in a band that shows a decay line."""
+    shares = (start, 0.2, 0.9, 0.0)
+    first, *others = map(_window_cuts.Cut, acoustics._CUT_TIMES_S, shares)
+    cuts = acoustics._ReadingCuts(first, *others, lined=lined)
+    assert tuple(cut.at for cut in cuts.of("Ts")) == asked
 
 
 def test_the_cut_at_the_start_may_reach_the_early_decay_and_no_other_reading() -> None:
@@ -472,10 +553,12 @@ def test_a_computed_room_needs_a_high_pass_filter_under_its_lowest_octaves() -> 
 
     So it holds 30 dB more under 44 Hz, where a loudspeaker plays nothing, than
     in the octave at 63 Hz, and the cuts of the window lead there: a room of 7 m
-    by 5 m by 3 m reads no EDT, C50, C80 or Ts in it. Through a high-pass filter
+    by 5 m by 3 m reads no EDT, C50 or C80 in it. Through a high-pass filter
     of the second order at 20 Hz the octave reads all of them, and the one at
     125 Hz, whose EDT was given with a share of 0.33, reads 1.22 s for 1.87. T20
-    is that of the room both times.
+    is that of the room both times. So is Ts, which holds nothing of the cuts at
+    50 ms and 80 ms, and the cut at the start delivers nothing with only silence
+    before it.
     """
     response = room.image_source_rir(
         (7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12, fs=FS, max_order=60
@@ -492,12 +575,16 @@ def test_a_computed_room_needs_a_high_pass_filter_under_its_lowest_octaves() -> 
     result, silent = listened(lambda: room.room_parameters(played, FS, limits=limits))
     np.testing.assert_allclose(raw.edt, [NAN, 1.866, 1.258], atol=0.002)
     np.testing.assert_allclose(raw.c80, [NAN, 0.048, 3.006], atol=0.01)
-    assert np.isnan([raw.c50[0], raw.d50[0], raw.ts[0]]).all()
+    assert np.isnan([raw.c50[0], raw.d50[0]]).all()
+    np.testing.assert_allclose(raw.ts, [0.1212, 0.1014, 0.0671], atol=0.0005)
+    np.testing.assert_allclose(raw.ts, result.ts, atol=0.002)
+    np.testing.assert_allclose(raw.ts_cut_share, 0.0, atol=1e-9)
     np.testing.assert_allclose(result.edt, [1.674, 1.219, 0.995], atol=0.002)
     np.testing.assert_allclose(result.c80, [0.601, -0.522, 4.094], atol=0.01)
     np.testing.assert_allclose(result.t20, raw.t20, rtol=0.015)
     (text,) = texts
     assert text.startswith("The 63 Hz band holds too little beside the rest")
+    assert "to read EDT, C50, C80 and D50: " in text
     assert text.endswith(WHOLE)
     assert silent == []
 

@@ -557,7 +557,15 @@ decay times a band left with none of the others lacks:
 | EDT | the start of the integrals, and those over the span of its first 10 dB | `edt_cut_share` |
 | C50 and D50 | the start and 50 ms after the direct sound | `c50_cut_share` |
 | C80 | the start and 80 ms | `c80_cut_share` |
-| $T_\mathrm{S}$ | the start and the larger of 50 ms and 80 ms | `ts_cut_share` |
+| $T_\mathrm{S}$ | the start alone in a band that shows a decay line, where that cut delivers no more than a tenth; elsewhere the start and the larger of 50 ms and 80 ms | `ts_cut_share` |
+
+$T_\mathrm{S}$ has no early or late part. It is read from the band filtered
+whole from the start of the integrals on, and what the cuts at 50 ms and 80 ms
+deliver cancels in it, so in a band that decays only the cut at the start can
+spoil it. The other two are still asked where the band shows no decay line,
+because $T_\mathrm{S}$ then holds the noise of the whole record, and where the
+cut at the start delivers over a tenth, because what is read is then partly that
+cut.
 
 ```python
 import warnings
@@ -578,25 +586,28 @@ print(full.c80.round(1))                  # [ 1.6 -0.7 -1.1 -0.5 -0.8] dB
 print(low.c80.round(1))                   # [ 1.7  1.2 -0.3  nan  nan] dB
 print(low.c80_cut_share[:3].round(1))     # [0.  0.  0.3]
 print(low.c80_cut_share[3:].round())      # [118. 232.]
+print(low.ts.round(3))                    # [0.106 0.126 0.141   nan   nan] s
 print(low.edt.round(2))                   # [1.67 2.02 1.93  nan  nan] s
 print(str(caught[0].message)[:56])        # The 500 Hz band holds too little beside the rest of the
 ```
 
-The 500 Hz octave keeps its C80 (a share of 0.3) and loses C50, D50 and
-$T_\mathrm{S}$ (3.4). T20 and T30 are read from the band filtered whole, with no
-cut, and are not touched. The level of one half is this library's, and it is no
-test of accuracy: on 324 synthetic records of sources that roll off, each band
-set against the same record not rolled off, 89 % of the C80 kept lie within
-1 dB, but in the bands with a share of 0.2 to 0.5 only a quarter to a third do.
-Read the share beside the value. Of the 304 C50 withheld there 71 were right,
-and of the 334 $T_\mathrm{S}$, 97.
+The 500 Hz octave keeps its C80 (a share of 0.3) and loses C50 and D50 (3.4). It
+keeps its $T_\mathrm{S}$ too, 0.141 s where the room gives 0.134 s, for the cut
+at the start delivers next to nothing there. T20 and T30 are read from the band
+filtered whole, with no cut, and are not touched. The level of one half is this
+library's, and it is no test of accuracy: on 324 synthetic records of sources
+that roll off, each band set against the same record not rolled off, 89 % of the
+C80 kept lie within 1 dB, but in the bands with a share of 0.2 to 0.5 only a
+quarter to a third do. Read the share beside the value. Of the 304 C50 withheld
+there 71 were right, and of the 215 $T_\mathrm{S}$, 8.
 
 A computed response can hold as little. The arrivals of
 [`image_source_rir`](/buildings/rooms/room-image-sources/) all have one sign, so
 it holds most of its energy under the lowest octaves, where a loudspeaker plays
-nothing. Of 34 such rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and
-16 no $T_\mathrm{S}$, and three no EDT at 125 Hz. A high-pass filter at 20 Hz
-before the analysis [gives them back](/buildings/rooms/room-image-sources/#a-high-pass-filter-before-reading-the-low-bands).
+nothing. Of 34 such rooms of 5 m to 14 m, 23 read no EDT at 63 Hz and 15 no C80,
+and three no EDT at 125 Hz. All of them read $T_\mathrm{S}$. A high-pass filter
+at 20 Hz before the analysis [gives them
+back](/buildings/rooms/room-image-sources/#a-high-pass-filter-before-reading-the-low-bands).
 
 ### Reading EDT, T20 and T30 against each other
 

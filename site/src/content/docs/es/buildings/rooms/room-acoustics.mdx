@@ -582,7 +582,15 @@ una banda que se queda sin ninguna de las demás:
 | EDT | el inicio de las integrales, y los que caen en el tramo de sus primeros 10 dB | `edt_cut_share` |
 | C50 y D50 | el inicio y 50 ms después del sonido directo | `c50_cut_share` |
 | C80 | el inicio y 80 ms | `c80_cut_share` |
-| $T_\mathrm{S}$ | el inicio y el mayor de los de 50 ms y 80 ms | `ts_cut_share` |
+| $T_\mathrm{S}$ | solo el inicio en una banda que muestra una recta de decaimiento, donde ese corte no entrega más de un décimo; en las demás, el inicio y el mayor de los de 50 ms y 80 ms | `ts_cut_share` |
+
+$T_\mathrm{S}$ no tiene parte temprana ni tardía. Se lee de la banda filtrada
+entera desde el inicio de las integrales, y lo que entregan los cortes de 50 ms
+y 80 ms se cancela en él, así que en una banda que decae solo puede estropearlo
+el corte del inicio. Los otros dos se siguen mirando donde la banda no muestra
+una recta de decaimiento, porque entonces $T_\mathrm{S}$ contiene el ruido de
+todo el registro, y donde el corte del inicio entrega más de un décimo, porque
+entonces lo que se lee es en parte ese corte.
 
 ```python
 import warnings
@@ -603,27 +611,29 @@ print(full.c80.round(1))                  # [ 1.6 -0.7 -1.1 -0.5 -0.8] dB
 print(low.c80.round(1))                   # [ 1.7  1.2 -0.3  nan  nan] dB
 print(low.c80_cut_share[:3].round(1))     # [0.  0.  0.3]
 print(low.c80_cut_share[3:].round())      # [118. 232.]
+print(low.ts.round(3))                    # [0.106 0.126 0.141   nan   nan] s
 print(low.edt.round(2))                   # [1.67 2.02 1.93  nan  nan] s
 print(str(caught[0].message)[:56])        # The 500 Hz band holds too little beside the rest of the
 ```
 
-La octava de 500 Hz conserva su C80 (una fracción de 0,3) y pierde C50, D50 y
-$T_\mathrm{S}$ (3,4). T20 y T30 se leen de la banda filtrada entera, sin ningún
-corte, y no se tocan. El nivel de un medio es de esta biblioteca, y no es una
-prueba de exactitud: en 324 registros sintéticos de fuentes que caen en agudos o
-en graves, con cada banda frente al mismo registro sin esa caída, el 89 % de los
-C80 que se conservan quedan a menos de 1 dB, pero en las bandas con una fracción
-de 0,2 a 0,5 solo lo hace entre un cuarto y un tercio. Lee la fracción junto al
-valor. De los 304 C50 que se retiran allí, 71 eran correctos, y de los
-334 $T_\mathrm{S}$, 97.
+La octava de 500 Hz conserva su C80 (una fracción de 0,3) y pierde C50 y D50
+(3,4). También conserva su $T_\mathrm{S}$, 0,141 s donde la sala da 0,134 s,
+porque el corte del inicio no entrega casi nada allí. T20 y T30 se leen de la
+banda filtrada entera, sin ningún corte, y no se tocan. El nivel de un medio es
+de esta biblioteca, y no es una prueba de exactitud: en 324 registros sintéticos
+de fuentes que caen en agudos o en graves, con cada banda frente al mismo
+registro sin esa caída, el 89 % de los C80 que se conservan quedan a menos de 1
+dB, pero en las bandas con una fracción de 0,2 a 0,5 solo lo hace entre un
+cuarto y un tercio. Lee la fracción junto al valor. De los 304 C50 que se
+retiran allí, 71 eran correctos, y de los 215 $T_\mathrm{S}$, 8.
 
 Una respuesta calculada puede contener igual de poco. Las llegadas de
 [`image_source_rir`](/es/buildings/rooms/room-image-sources/) tienen todas el
 mismo signo, así que contiene la mayor parte de su energía por debajo de las
-octavas más bajas, donde un altavoz no emite nada. De 34 salas así, de 5 m a 14 m,
-23 no dan EDT en 63 Hz, 15 no dan C80 y 16 no dan $T_\mathrm{S}$, y tres no dan EDT
-en 125 Hz. Un filtro paso alto a 20 Hz antes del análisis
-[los devuelve](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
+octavas más bajas, donde un altavoz no emite nada. De 34 salas así, de 5 m a 14
+m, 23 no dan EDT en 63 Hz y 15 no dan C80, y tres no dan EDT en 125 Hz. Todas
+dan $T_\mathrm{S}$. Un filtro paso alto a 20 Hz antes del análisis [los
+devuelve](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
 
 ### Leer EDT, T20 y T30 unos frente a otros
 

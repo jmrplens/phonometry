@@ -1382,16 +1382,17 @@ A record that holds a background before its direct sound and ends over it
 does not show the final background level that ISO 3382-1:2009, 4.2.2.3
 asks of it. A band of it that rises to that level is read as the record cut
 before reads it, and one whose decay line met its own decay has nothing
-taken off, as in [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters). An
-`AuditoriumWarning` names the lowest band cut where what was left out
-would add more than 1 dB to its level; one cut for its C80 or Ts alone is
-read so with nothing said here, and
-[`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) warns of it. Any other band that
-shows no decay to fit has nothing taken off and nothing added, and an
-`AuditoriumWarning` names the lowest where the level it ends at, taken
-from every sample, would move it by more than 1 dB.
-None is given where digital silence follows the record, which is then taken
-as recorded whole, a sound held to its last sample included.
+taken off, as in [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters); an
+`AuditoriumWarning` names the lowest that was cut. Any other band
+that shows no decay to fit has nothing taken off
+and nothing added, and an `AuditoriumWarning` names the lowest where the
+level it ends at, taken from every sample, would move it by more than 1 dB.
+Where digital silence follows the record it can be a window laid over a
+decay, and its bands are read as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters)
+reads them: one that rises is cut only where that leaves a record that ends
+in the background held before the direct sound, and one read as recorded holds
+what it ends at. An `AuditoriumWarning` names the lowest band that rises and
+was not cut, and another the lowest whose decay line met the level it ends at.
 
 This is the quantity Equations (A.3) to (A.5) also operate on: the same
 function applied to the free-field response at 10 m gives

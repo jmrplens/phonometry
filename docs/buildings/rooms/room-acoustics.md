@@ -490,13 +490,12 @@ $T_\mathrm{S}$ has no early or late part. It is read from the band filtered
 whole from the start of the integrals on, and what the cuts at 50 ms and 80 ms
 deliver cancels in it. What its two ends deliver does not: the cut at the start,
 and the step a record ends on when it stops while the room still sounds. The
-sample after the last one is not there to read, so that step is read from the
-cuts in the last tenth of the record, the largest of them. The cuts at 50 ms and
-80 ms are still asked where the band shows no decay line, because $T_\mathrm{S}$
-then holds the noise of the whole record, or little but the steps of those cuts
-where the sound of the record stops, and where either end delivers over a tenth,
-because what is read is then partly that step. Take a decay of 0.4 s stopped 30
-dB down, 0.2 s after its start, from a source that plays nothing above 250 Hz.
+sample after the last one is not there to read, so that step is read from the cuts
+in the last tenth of the record, the largest of them. The cuts at 50 ms and 80 ms
+are still asked where the band shows no decay line, because $T_\mathrm{S}$ then
+holds the noise of the whole record, and where either end delivers over a tenth,
+because what is read is then partly that step. Take a decay of 0.4 s stopped 30 dB
+down, 0.2 s after its start, from a source that plays nothing above 250 Hz.
 Filtered forward, its one-third octave at 630 Hz would read 0.186 s, where the
 same decay from a source that plays every band reads 0.044 s.
 
@@ -997,26 +996,28 @@ say that it was recorded whole, and a record cut by a window during its decay
 and followed by zeros ends on its own decay: its last tenth holds the level the
 decay had at the window, which a line fitted to the first slope of a two-slope
 decay meets as it would meet a noise. That level is not the background 5.3.3
-truncates at. Where at least 16 zeros follow the record, a band is taken to
-end in its background only when the record holds one before its direct sound,
-ends no more than 10 dB above it, and the band does too, its noise no more than
-10 dB above the power the band holds of the samples before the direct sound,
-read through a Hann window so that their square ends add no rumble from outside
-the band: a rumble can stand over the end of the broadband record and nowhere
-near that of a band at 2 kHz. A record that holds nothing before its direct
-sound has nothing to compare with, and its noise is believed only when the tail
-cut off there lies more than 30 dB under the whole energy of the band. Any
-other band holds the energy of its samples, nothing taken out and nothing
-added, in C50, C80, D50 and $T_\mathrm{S}$ and in every auditorium measure; T20
-and T30 keep the truncation, and EDT the tail of a band that met no level. A
+truncates at. Where at least 16 zeros follow the record, a band is taken to end
+in its background only when the record holds one before its direct sound, ends
+no more than 10 dB above it, and the band does too, its noise no more than 10 dB
+above the power the band holds of the samples before the direct sound, read
+through a Hann window so that their square ends add no rumble from outside the
+band: a rumble can stand over the end of the broadband record and nowhere near
+that of a band at 2 kHz. A record that holds nothing before its direct sound has
+nothing to compare with, and its noise is believed only when the tail cut off
+there lies more than 30 dB under the whole energy of the band. Any other band
+holds the energy of its samples, nothing taken out and nothing added, in C50,
+C80, D50 and $T_\mathrm{S}$ and in every auditorium measure; T20 and T30 keep
+the truncation, and EDT the tail of a band that met no level. A record that ends
+over the background it holds before its direct sound has two exceptions, and two
+things to say, told below under *When digital silence follows such a record*. A
 decay of $T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut 0.5 s after
 its direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in the 2 kHz
 octave, the ratio its samples hold; read as noise, the end of the window took
-the late part with it and $C_{80}$ was NaN. The price is a record trimmed at
-its direct sound, padded with zeros and ending in noise less than 30 dB under
-its decay: the noise of the whole record stays in. With the noise 20 dB under
-the direct sound it adds about 1 dB of exposure level to 3 s of a 1.5 s
-decay, 2 dB to 6 s, and 2 dB to 5 dB to 2 s to 6 s of a 0.5 s decay.
+the late part with it and $C_{80}$ was NaN. The price is a record trimmed at its
+direct sound, padded with zeros and ending in noise less than 30 dB under its
+decay: the noise of the whole record stays in. With the noise 20 dB under the
+direct sound it adds about 1 dB of exposure level to 3 s of a 1.5 s decay, 2 dB
+to 6 s, and 2 dB to 5 dB to 2 s to 6 s of a 0.5 s decay.
 
 **When the background carries an offset.** A microphone or an interface can
 add a constant offset to every sample. The time-reversed filter starts from
@@ -1156,30 +1157,56 @@ level, so these readings, and the levels they are held to, are this library's:
 
 [`sound_strength`](sound-strength.md),
 `sound_pressure_exposure_level`, `late_lateral_sound_level`, `decay_curve` and
-`decay_time` read the bands the same way. `decay_curve` and `decay_time` always
-say that a band was read before it rises, as `room_parameters` does. The three
-levels say it where what was left out would add more than 1 dB to the level: a
-band cut because its $C_{80}$ or its $T_s$ moves can keep its level, and
-nothing is said of it then. Of one read to its last sample they say nothing,
-and their values move with it: $L_J$ of the 250 Hz octave of the second record
-above, with half its pressure as the lateral response, goes from 1.1 dB to 17.3
-dB, for 17.1 dB in the record not cut. `early_lateral_energy_fraction` and
-`stage_support` say nothing of either. Four things stay as the record leaves
-them. A record cut while it decays over a steady sound louder than what
-precedes its direct sound can have that sound read as its decay: in 16
-synthetic records of that kind the worst $C_{80}$ of an octave is 3.8 dB off
-(22.7 dB if the level is taken for noise), but 2 of the 167 octave readings
-that were within 1 dB no longer are. A narrow band can be read as still
-decaying by its own scatter: one-third octaves at low frequencies are the ones
-to look at twice. The two filterings can answer differently for one band, whose
-lowest stretch they deliver differently. Where every band falls 30 dB or more
-and none rises nothing is said, though a band can still be read as its own
-decay. And nothing is asked where the record ends within 10 dB of what it holds
-before its direct sound, nor where digital silence follows it: the record is
-then taken as recorded whole, and a sound held to its last sample is read as
-part of the response. Zeros appended to the first record above bring its
-$C_{80}$ back to −0.18 dB and take the warning away. Record on until the level
-stays where it was before the source sounded.
+`decay_time` read the bands the same way and warn of one read before it rises.
+Of one read to its last sample they say nothing, and their values move with it:
+$L_J$ of the 250 Hz octave of the second record above, with half its pressure as
+the lateral response, goes from 1.1 dB to 17.3 dB, for 17.1 dB in the record not
+cut. `early_lateral_energy_fraction` and `stage_support` say nothing of either.
+Four things stay as the record leaves them. A record cut while it decays over a
+steady sound louder than what precedes its direct sound can have that sound read
+as its decay: in 16 synthetic records of that kind the worst $C_{80}$ of an
+octave is 3.8 dB off (22.7 dB if the level is taken for noise), but 2 of the 167
+octave readings that were within 1 dB no longer are. A narrow band can be read
+as still decaying by its own scatter: one-third octaves at low frequencies are
+the ones to look at twice. The two filterings can answer differently for one
+band, whose lowest stretch they deliver differently. Where every band falls 30
+dB or more and none rises nothing is said, though a band can still be read as
+its own decay. And nothing is asked where the record ends within 10 dB of what
+it holds before its direct sound. Record on until the level stays where it was
+before the source sounded.
+
+**When digital silence follows such a record.** The zeros say that it was
+recorded whole, and a window laid over a measured decay is such a record: it
+holds the background before the direct sound and ends over it. Each band holds
+the energy of its samples, and two kinds of band are still read as if no silence
+followed. One rises to the level it ends at, where the record cut before it
+rises ends in the background held before the direct sound: with half a second of
+zeros after the first record above, its 125 Hz octave reads $C_{80}$ 10.15 dB as
+without them. The other met a background inside the record, 10 dB or more under
+the level it ends at, and is read up to there. No EDT is read within 10 dB of
+what the band holds over its last tenth: the 4 kHz octave of a decay of 2 s cut
+0.3 s after its direct sound, with zeros after it, read 1.51 s flagged valid,
+and reads none.
+
+Two things such a record cannot tell stay in the values, and each is said once a
+call, of the lowest band it applies to:
+
+- **A band that rises and has no such cut keeps the sound it ends in.** With a
+  decay of 0.4 s and a low-frequency sound that comes in 0.2 s after the direct
+  sound, before the decay has met its background, the 125 Hz octave reads
+  $C_{80}$ −0.34 dB with zeros after the record. Without them it is cut before
+  that sound and reads 19.98 dB, for the 19.99 dB of the decay.
+- **A band whose decay line met the level it ends at keeps that level.** In a
+  window that level is the decay, and in another record it can be a background
+  louder than the one before the direct sound: with a decay of 0.6 s over a
+  noise 35 dB under it that grows 14 dB louder at the direct sound, the octaves
+  read $C_{80}$ 0.22 dB to 0.51 dB low. Windows laid on purpose carry this
+  warning too, 29 of 229 laid over 59 measured responses, from 50 ms to 500 ms
+  long, and it moves none of their values.
+
+`decay_curve` and `decay_time` say it as well, and so do the levels, the lateral
+fraction, the stage supports and the interaural correlation, of the bands their
+windows hold it in.
 
 **When the response is a set of separate arrivals.** A response computed from
 image sources, or a direct sound and a few reflections, holds digital silence

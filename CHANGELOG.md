@@ -1731,16 +1731,18 @@ upgrading guide lists every one with its size.
   within 1 dB of the record without that sound goes from 6459 to 8625 of 8640
   bands, none that was within 1 dB is lost, and the readings with one further off
   and no warning go from 310 of 1152 to none. The EDT flagged valid and more than
-  5 % off go from 746 to 26 with a sound of 20 dB or 30 dB under, a burst, a
-  high-pass burst or a sound that falls, and from 214 to none with one 10 dB under.
-  Of 2346 measured responses no value moves, and one that zeros follow gains the
-  warning of a level met.
+  5 % off go from 814 to 26, and those within 5 % from 3712 to 4336. Of 2346
+  measured responses no value moves, and one that zeros follow gains the warning
+  of a level met.
 
   Declared: a window laid on purpose keeps its C, D, Ts, T20 and T30 and its
   levels, and can carry the second warning (29 of 229 windows of 50 ms to 500 ms
   laid over 59 measured responses). 31 EDT of those windows are no longer read, 7
-  of them flagged valid. In the synthetic records above 4 right T20 and 11 right
-  EDT are no longer read. A later sound that starts before the decay has met the
+  of them flagged valid, and in 512 synthetic windows cut while the sound decays
+  so are 100 that were within 5 % and not flagged. In the records with a later
+  sound above 4 right T20 are no longer read, and 25 right EDT lose their flag: the
+  band is read as without the zeros, where its first 10 dB leave no straight line.
+  A later sound that starts before the decay has met the
   background stays in the values with zeros after the record, and is said: with
   sounds of that kind 263 of 432 octave C80 are within 1 dB, for 234 before.
 - **The lateral fraction says when noise moves it.**

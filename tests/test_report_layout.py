@@ -15,6 +15,9 @@ import numpy as np
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from matplotlib.axes import Axes
 
 pytest.importorskip("reportlab")
@@ -23,6 +26,7 @@ from phonometry._report._layout import (
     _octave_grouping,
     _require_column_widths,
     band_table,
+    build_first_that_fits,
     compliance_table,
     grid_table,
     response_decades,
@@ -270,3 +274,55 @@ def test_the_decades_of_a_finite_axis_are_the_span_it_covers() -> None:
     assert response_decades(np.geomspace(20.0, 20000.0, 50), "probe") == pytest.approx(
         3.0
     )
+
+
+# --------------------------------------------------------------------------
+# The first layout of a fiche that comes to one page
+# --------------------------------------------------------------------------
+def _spacers(heights: list[float], drawn: list[float]) -> Iterator[list[object]]:
+    """A flow of one empty block for each height, noting each one made."""
+    from reportlab.platypus import Spacer
+
+    for height in heights:
+        drawn.append(height)
+        yield [Spacer(1, height), Spacer(1, 100.0)]
+
+
+def test_the_first_flow_that_comes_to_one_page_is_the_one_written(
+    tmp_path: Path,
+) -> None:
+    """The two that run on are passed over, and none is made after one that fits.
+
+    The frame of an A4 fiche is 748 pt tall: 720 pt and 100 pt more take two
+    pages, a block of 900 pt cannot be laid out at all, and 600 pt and 100 pt
+    take one.
+    """
+    drawn: list[float] = []
+    out = tmp_path / "fiche.pdf"
+    heights = [900.0, 720.0, 600.0, 500.0]
+    assert build_first_that_fits(out, _spacers(heights, drawn), "probe") == str(out)
+    assert drawn == [900.0, 720.0, 600.0]
+    assert out.read_bytes().startswith(b"%PDF")
+
+
+@pytest.mark.parametrize(
+    ("height", "ending"),
+    [(720.0, r"It came to 2 pages\.$"), (900.0, r"columns off\.$")],
+    ids=["runs on", "cannot be laid out"],
+)
+def test_a_fiche_that_fits_at_no_height_leaves_a_link_as_it_was(
+    tmp_path: Path, height: float, ending: str
+) -> None:
+    """Nothing is written where the fiche goes until it is known to fit.
+
+    A link is written through, not replaced, and a sheet that ran on was
+    written there and then taken away, the link with it.
+    """
+    kept = tmp_path / "kept.pdf"
+    kept.write_bytes(b"%PDF the fiche of an earlier run")
+    link = tmp_path / "fiche.pdf"
+    link.symlink_to(kept)
+    with pytest.raises(ValueError, match=ending):
+        build_first_that_fits(link, _spacers([1000.0, height], []), "probe")
+    assert link.is_symlink()
+    assert kept.read_bytes() == b"%PDF the fiche of an earlier run"

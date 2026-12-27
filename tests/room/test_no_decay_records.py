@@ -2797,6 +2797,39 @@ def test_the_early_decay_before_a_later_sound_is_not_flagged_valid(
     assert not result.edt_valid[0]
 
 
+@pytest.mark.parametrize(
+    ("lag_s", "edt", "edt_nonlinearity", "t20", "t20_nonlinearity"),
+    [(0.3, 181.8, 994.0, 2.02, 234.0), (0.6, 726.7, 997.0, 4.40, 453.0)],
+    ids=["0.3 s", "0.6 s"],
+)
+def test_an_early_decay_is_compared_only_with_a_valid_t20(
+    lag_s: float,
+    edt: float,
+    edt_nonlinearity: float,
+    t20: float,
+    t20_nonlinearity: float,
+) -> None:
+    """A known limit: the EDT of 727 s keeps its flag, the one of 182 s does not.
+
+    A click of 1 ms holds more energy than the hall of 1 s that follows it, and
+    the first 10 dB of either record run over the gap between them. T20 runs over
+    it too: 0.3 s apart its line still leaves less than 300 permille, and 0.6 s
+    apart it does not, which leaves the EDT with nothing to be compared with.
+    """
+    hall = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=3.0, seed=5)[PRE:]
+    record = arrival_then(1.0, hall, 0.0, lag_s, band_pass=False)
+    result, _ = analysed(record, BROADBAND)
+    assert result.nonlinearity_edt is not None
+    assert result.nonlinearity_t20 is not None
+    assert float(result.edt[0]) == pytest.approx(edt, rel=0.02)
+    assert float(result.nonlinearity_edt[0]) == pytest.approx(edt_nonlinearity, abs=2.0)
+    assert float(result.t20[0]) == pytest.approx(t20, rel=0.02)
+    assert float(result.nonlinearity_t20[0]) == pytest.approx(t20_nonlinearity, abs=5.0)
+    t20_stands = t20_nonlinearity < 300.0
+    assert bool(result.t20_valid[0]) is t20_stands
+    assert bool(result.edt_valid[0]) is not t20_stands
+
+
 @pytest.mark.xfail(
     strict=True,
     reason=(

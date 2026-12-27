@@ -938,7 +938,12 @@ banda baja puede ser sonido que crece despacio. También se queda el EDT de una
 repisa que no llega al doble del T20. Un sonido directo 9 dB por encima del resto
 de un decaimiento de 2 s, cuya mayor parte llega 0,3 s después, da 26,8 s en la
 octava de 500 Hz donde el T20 es de 2,59 s, con una recta de 251 ‰, marcado
-válido.
+válido. Y donde el T20 no está marcado válido, o no se da, el EDT no se compara
+con nada y conserva su indicador por doblada que esté su recta: de 2346
+respuestas medidas, 2 bandas de octava y 19 de tercio de octava dan un EDT de más
+del doble de un T20 así sobre una recta de más de 300 ‰, marcado válido, uno de
+3,62 s donde el T20 es de 1,72 s, con una recta de 416 ‰. Esos se comparan con el
+T30.
 
 <span id="cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido"></span>
 
@@ -1842,8 +1847,11 @@ decaimiento acaban en el hueco, y el T20 es también el del hueco: un clic
 de 1 ms y, 0,3 s o 0,6 s después, la respuesta de una sala de $T$ = 1 s
 cuyo sonido directo es igual de fuerte dan en banda ancha T20 de 2,1 s a
 5,0 s en 6 de 8 registros, con un EDT de 0,03 s o de 180 s a 740 s,
-como en 4.1.0; ese T20, y un EDT de más del doble, solo están marcados válidos
-donde sus rectas dejan 300 ‰ o menos. Una respuesta cuya reverberación no llega
+como en 4.1.0. Ese T20 solo está marcado válido donde su recta deja 300 ‰ o
+menos, y un EDT solo se compara con un T20 que lo esté: con 0,3 s entre los dos,
+un EDT de 182 s junto a un T20 válido de 2,0 s no está marcado válido, y con
+0,6 s uno de 727 s lo está, sobre una recta de 997 ‰, porque su T20 de 4,4 s no
+lo está (453 ‰). Una respuesta cuya reverberación no llega
 a la octava de 1 kHz por encima del ruido de esa octava no se distingue de
 un sonido directo con lo que una cadena resuena en su borde grave, que es
 el mismo registro: un sonido directo, una reverberación de $T$ = 0,4 s por

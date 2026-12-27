@@ -829,12 +829,21 @@ upgrading guide lists every one with its size.
   12.3 s of its one-third octaves at 400 Hz, 500 Hz and 800 Hz beside a T20 of
   6.4 s to 7.4 s. A synthetic direct sound 9 dB over the rest of a decay of 2 s,
   most of which comes 0.3 s later, reads 26.8 s in the 500 Hz octave beside a T20
-  of 2.59 s on a line of 251 permille, flagged valid. A result built without
+  of 2.59 s on a line of 251 permille, flagged valid. An EDT beside a T20 that
+  is not flagged valid, or is not given, is compared with nothing: 2 bands in
+  octaves and 19 in one-third octaves of those records keep the flag of an EDT
+  over twice such a T20 on a line over 300 permille. A result built without
   `nonlinearity_edt` keeps its flags.
-- **A room fiche with eight footnotes fits its page.** The figure of decay times
-  gives up the height of each footnote past the seventh. A table with that many,
-  the letter "c" among them, raised a `ValueError` for being longer than the
-  sheet. One with nine still does in one-third octaves in Spanish.
+- **A room fiche lowers its figure where its footnotes leave no room for it.**
+  The figure of decay times had one height, and a fiche whose footnotes took more
+  lines than that left raised a `ValueError` for being longer than the sheet: six,
+  seven or eight octaves with eight footnotes, and eighteen one-third octaves in
+  Spanish with six, the letter "c" among them. The figure is now drawn again,
+  lower, until the fiche fits. With a full header and a requirement, octaves and
+  up to eighteen one-third octaves take every footnote, but for eighteen in Spanish
+  with all nine. A longer one-third-octave range can still raise: nineteen bands
+  with eight footnotes in English and with six in Spanish, and 50 Hz to 10 kHz
+  with four in either.
 
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The
@@ -1271,7 +1280,8 @@ upgrading guide lists every one with its size.
   more energy than the response that follows it T20 is that of the gap too, as
   a click of 1 ms and, 0.3 s or 0.6 s later, the response of a hall of T = 1 s
   whose direct sound is as loud show, reading broadband T20 2.1 s to 5.0 s in 6
-  of 8 records, with an EDT of 0.03 s or of 180 s to 740 s, as in 4.1.0;
+  of 8 records, with an EDT of 0.03 s or of 180 s to 740 s, as in 4.1.0, the
+  one of 727 s flagged valid because its T20 is not;
   a response whose reverberation does not reach the octave at 1 kHz
   over the noise of that octave is not told from a direct sound with what a
   chain rings at its low edge, as a direct sound, a reverberation of T = 0.4 s

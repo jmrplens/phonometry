@@ -310,9 +310,7 @@ def test_a_band_that_ends_near_its_own_background_has_met_it(
     _, x = sound_inside_a_long_decay()
 
     def time() -> float:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            read = room.decay_time(x, FS, limits=(990.0, 1010.0), integration_limit=-30)
+        read = room.decay_time(x, FS, limits=(990.0, 1010.0), integration_limit=-30)
         return float(read.times[0])
 
     assert time() == pytest.approx(1.605, abs=0.002)

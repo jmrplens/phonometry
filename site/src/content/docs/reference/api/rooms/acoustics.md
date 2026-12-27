@@ -133,11 +133,12 @@ is read clear of. It starts 1 ms before the direct sound.
 
 A band that shows no decay line is returned whole, with no warning of it:
 what [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) says of such a band is not repeated here. Its
-`truncation_level` is plus infinity on the reverberation curve. On the
-early curve it is the level under which that curve holds what the record
-ends on: that of what the band holds from the start of its last tenth on,
-and that of the last arrival alone, 0 dB for a single impulse, in a
-response that ends in separate arrivals ([`DecayCurve`](/reference/api/rooms/acoustics/#decaycurve)).
+`truncation_level` is plus infinity on the reverberation curve, and on
+the early curve too for a steady sound that stops. On any other early
+curve it is the level under which that curve holds what the record ends
+on: that of what the band holds from the start of its last tenth on, and
+that of the last arrival alone, 0 dB for a single impulse, in a response
+that ends in separate arrivals ([`DecayCurve`](/reference/api/rooms/acoustics/#decaycurve)).
 
 A band shown to hold a later sound of its record is read as the record
 cut before that sound reads it ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)): its curve ends

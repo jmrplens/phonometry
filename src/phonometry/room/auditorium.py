@@ -1650,7 +1650,8 @@ def _band_noise(
     (:attr:`_Response.ends_in_arrivals`), and where what follows the point
     at which the band is said to meet its noise is mostly digital silence,
     which no noise floor is. They are zero as well for a band of a record
-    that digital silence follows and that does not end in its background
+    that digital silence follows, where the band neither ends in its background
+    nor met one inside the record
     (``recorded`` of :class:`phonometry.room._decay.BandDecay`): the level it
     ends at is that of its decay at the end of a window, and not a noise.
     The decay analysis of the band reads the energies of all three from
@@ -1959,7 +1960,9 @@ def sound_pressure_exposure_level(
         the 1 dB of the just noticeable difference of G (Table A.1); when a
         band with no decay to fit ends over the background the record holds
         before its direct sound, and the level it ends at would move it by as
-        much (4.2.2.3); when
+        much (4.2.2.3); when digital silence follows a record that ends over its
+        background, and a band keeps a sound it rises to or the level its decay
+        line met, each said of the lowest such band; when
         the level of a band is withheld (NaN) because the cut that opens the
         window delivers more than half of what the band holds of the response
         (A.3.4), said of the lowest such band.
@@ -2419,7 +2422,9 @@ def sound_strength(
         the 1 dB of the just noticeable difference of G (Table A.1); when a
         band with no decay to fit ends over the background its record holds
         before the direct sound, and the level it ends at would move it by as
-        much (4.2.2.3); and when
+        much (4.2.2.3); when digital silence follows a record that ends over its
+        background, and a band keeps a sound it rises to or the level its decay
+        line met, each said of the lowest such band; and when
         a band is withheld (NaN) because the cut that opens the window of
         either response delivers more than half of what the band holds of it
         (A.3.4), as :func:`sound_pressure_exposure_level` says, of the lowest
@@ -3079,6 +3084,9 @@ def early_lateral_energy_fraction(
         weighting, could not be taken out; and when a band shows no decay
         line, its record cannot tell the level it ends at from background
         noise, and that level would move the fraction that much were it noise;
+        when digital silence follows a record that ends over its background, and
+        a band of either response keeps a sound it rises to within the 80 ms or
+        the level its decay line met (ISO 3382-1:2009, 4.2.2.3);
         and when the fraction of a band is withheld (NaN) because the cuts of
         a window deliver more than half of what the band holds of the response
         it is cut from (A.3.4).
@@ -3350,7 +3358,10 @@ def late_lateral_sound_level(
         level by more than the 1 dB of the just noticeable difference of G
         (Table A.1); in either, when a band with no decay to fit ends over the
         background its record holds before the direct sound, and the level it
-        ends at would move it by as much (4.2.2.3); when ``lateral_ir`` was
+        ends at would move it by as much (4.2.2.3); when digital silence
+        follows a record that ends over its background, and a band keeps a sound
+        it rises to or the level its decay line met, each said of the lowest such
+        band; when ``lateral_ir`` was
         deconvolved from a recording
         that stops holding a band before the 80 ms, so that its level is NaN;
         when a level is withheld (NaN) because the cut at 80 ms of
@@ -3639,7 +3650,10 @@ def interaural_cross_correlation(
         end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
         band is shown to hold a later sound in either ear, or to rise to the
         level the record ends at over its background, so that the window
-        closes before it; when a window that closes runs past
+        closes before it; when digital silence follows a record that ends over
+        its background, and a band of either ear keeps, within the window, a
+        sound it rises to or the level its decay line met; when a window that
+        closes runs past
         the lag up to which the recording either ear was deconvolved from
         holds what its reference played in a band, or one that runs to the
         end opens past it, which leaves that band unread (NaN); when the
@@ -4233,7 +4247,10 @@ def stage_support(
         (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs
         past the lag up to which the recording the response was deconvolved
         from holds what its reference played in a band, which leaves that
-        support unread (NaN) there (ISO 18233:2006, B.2); when a support of a
+        support unread (NaN) there (ISO 18233:2006, B.2); when digital silence
+        follows a record that ends over its background, and a band keeps a sound
+        it rises to or the level its decay line met (ISO 3382-1:2009, 4.2.2.3),
+        each said of the lowest such band; when a support of a
         band is withheld (NaN) because the cuts of its windows deliver more than
         half of what the band holds of the response (A.3.4), said of the lowest
         such band.

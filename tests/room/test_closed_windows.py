@@ -294,6 +294,8 @@ def test_the_background_after_the_point_of_a_band_is_no_other_sound() -> None:
         assert auditorium._moves_the_level(held, whole)
         assert not sound.moves(opens, closes)
         assert not sound.moves(opens, sound.start)
+        # Nor in a window of that background that closes before the point.
+        assert not sound.moves(sound.start - FS // 5, sound.start - FS // 10)
 
 
 @pytest.mark.xfail(

@@ -1143,7 +1143,7 @@ de la banda. Cualquier otra banda guarda la energía de sus muestras, sin quitar
 ni añadir nada, en C50, C80, D50 y $T_\mathrm{S}$ y en todas las medidas de
 auditorio; T20 y T30 conservan la truncación, y el EDT la cola de una banda que
 no encontró nivel. Un registro que acaba por encima del fondo que contiene antes
-de su sonido directo tiene dos excepciones, y dos cosas que decir, que se
+de su sonido directo tiene tres excepciones, y tres cosas que decir, que se
 cuentan más abajo, en *Cuando a un registro así lo sigue silencio digital*. Un
 decaimiento de $T$ = 0,1 s sobre una cola de $T$ = 4,6 s 15 dB por debajo,
 cortado 0,5 s después de su sonido directo y seguido de ceros, da $C_{80}$ =
@@ -1329,19 +1329,25 @@ estaba antes de que sonara la fuente.
 **Cuando a un registro así lo sigue silencio digital.** Los ceros dicen que se
 grabó entero, y una ventana puesta sobre un decaimiento medido es un registro
 así: contiene el fondo de antes del sonido directo y acaba por encima de él.
-Cada banda contiene la energía de sus muestras, y dos clases de banda se siguen
+Cada banda contiene la energía de sus muestras, y tres clases de banda se siguen
 leyendo como si no hubiera silencio detrás. Una sube hasta el nivel en que
 acaba, y el registro cortado antes de que suba acaba en el fondo que había antes
 del sonido directo: con medio segundo de ceros tras el primer registro de antes,
-su octava de 125 Hz da un $C_{80}$ de 10,15 dB, como sin ellos. La otra cortó un
+su octava de 125 Hz da un $C_{80}$ de 10,15 dB, como sin ellos. Otra alcanzó un
 fondo dentro del registro, 10 dB o más por debajo del nivel en que acaba, y se
-lee hasta ahí. No se lee ningún EDT a menos de 10 dB de lo que contiene la banda
-en su última décima parte: la octava de 4 kHz de un decaimiento de 2 s cortado
-0,3 s después de su sonido directo, con ceros detrás, daba 1,51 s marcado como
-válido, y no da ninguno.
+lee hasta ahí. La tercera acaba en el fondo que tenía antes del sonido directo,
+acabe en lo que acabe el registro por otra banda: su recta alcanzó un nivel a
+menos de 10 dB de ese fondo y se ve que la banda lo mantiene, dentro de 3 dB.
+Con un ruido 28 dB por debajo de un decaimiento de 0,5 s, antes y después del
+sonido directo, y un sonido por debajo de 250 Hz en los últimos 0,8 s, la octava
+de 1 kHz da un $C_{80}$ de 15,90 dB, como sin ceros, frente a los 16,02 dB del
+decaimiento; con el ruido dentro daba 12,81 dB. No se lee ningún EDT a menos de
+10 dB de lo que contiene la banda en su última décima parte: la octava de 4 kHz
+de un decaimiento de 2 s cortado 0,3 s después de su sonido directo, con ceros
+detrás, daba 1,51 s marcado como válido, y no da ninguno.
 
-Dos cosas que un registro así no puede distinguir se quedan en los valores, y
-cada una se dice una vez por llamada, de la banda más baja a la que afecta:
+Tres cosas que un registro así no puede distinguir se dicen, cada una una vez
+por llamada, de la banda más baja a la que afectan:
 
 - **Una banda que sube y no tiene un corte así conserva el sonido en que
   acaba.** Con un decaimiento de 0,4 s y un sonido grave que entra 0,2 s después
@@ -1354,9 +1360,24 @@ cada una se dice una vez por llamada, de la banda más baja a la que afecta:
   ser un fondo más fuerte que el de antes del sonido directo: con un decaimiento
   de 0,6 s sobre un ruido 35 dB por debajo que crece 14 dB en el sonido directo,
   las octavas dan un $C_{80}$ entre 0,22 dB y 0,51 dB bajo. Las ventanas puestas
-  a propósito también llevan este aviso, 29 de las 229 puestas sobre 59
-  respuestas medidas, de 50 ms a 500 ms de largo, y no mueve ninguno de sus
-  valores.
+  a propósito también llevan este aviso, 30 de las 229 puestas sobre 59
+  respuestas medidas, de 50 ms a 500 ms de largo, y no mueve ninguno de sus valores.
+- **Una banda leída hasta un fondo que alcanzó deja fuera lo que contiene
+  después.** Puede ser un sonido posterior, y puede ser un eco de la sala en el
+  que se cerró la ventana. Una sala con $T$ = 0,2 s y un eco 12 dB por debajo,
+  0,15 s después del sonido directo, da un $C_{80}$ de 12,2 dB en la octava de
+  1 kHz; una ventana que se cierra 40 ms dentro del eco da 28,4 dB. El aviso da
+  el instante y el nivel, cuando lo que queda fuera movería $C_{80}$ más de 1 dB
+  o $T_\mathrm{S}$ más de 10 ms. Una ventana así debe cerrarse cuando el eco
+  haya decaído. También puede perder el eco por la primera regla de antes, cuyo
+  aviso es el de una banda que sube.
+
+A la respuesta de banda ancha no se le pregunta si sube. Sin recta de
+decaimiento lleva el aviso del registro al que no sigue silencio. Una banda
+filtrada sin recta de decaimiento y que no sube se lee de sus muestras, y no se
+dice nada de ella cuando hay ceros detrás: un decaimiento de 2 s cortado a los
+0,3 s, con el sonido directo 5 dB por debajo de él, da un $C_{80}$ hasta 1,7 dB
+desviado en la octava de 125 Hz.
 
 `decay_curve` y `decay_time` también lo dicen, y lo mismo hacen los niveles, la
 fracción lateral, los apoyos del escenario y la correlación interaural, de las

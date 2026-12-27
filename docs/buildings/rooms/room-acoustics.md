@@ -1008,16 +1008,16 @@ there lies more than 30 dB under the whole energy of the band. Any other band
 holds the energy of its samples, nothing taken out and nothing added, in C50,
 C80, D50 and $T_\mathrm{S}$ and in every auditorium measure; T20 and T30 keep
 the truncation, and EDT the tail of a band that met no level. A record that ends
-over the background it holds before its direct sound has two exceptions, and two
-things to say, told below under *When digital silence follows such a record*. A
-decay of $T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut 0.5 s after
-its direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in the 2 kHz
-octave, the ratio its samples hold; read as noise, the end of the window took
-the late part with it and $C_{80}$ was NaN. The price is a record trimmed at its
-direct sound, padded with zeros and ending in noise less than 30 dB under its
-decay: the noise of the whole record stays in. With the noise 20 dB under the
-direct sound it adds about 1 dB of exposure level to 3 s of a 1.5 s decay, 2 dB
-to 6 s, and 2 dB to 5 dB to 2 s to 6 s of a 0.5 s decay.
+over the background it holds before its direct sound has three exceptions, and
+three things to say, told below under *When digital silence follows such a
+record*. A decay of $T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut
+0.5 s after its direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in
+the 2 kHz octave, the ratio its samples hold; read as noise, the end of the
+window took the late part with it and $C_{80}$ was NaN. The price is a record
+trimmed at its direct sound, padded with zeros and ending in noise less than 30
+dB under its decay: the noise of the whole record stays in. With the noise 20 dB
+under the direct sound it adds about 1 dB of exposure level to 3 s of a 1.5 s
+decay, 2 dB to 6 s, and 2 dB to 5 dB to 2 s to 6 s of a 0.5 s decay.
 
 **When the background carries an offset.** A microphone or an interface can
 add a constant offset to every sample. The time-reversed filter starts from
@@ -1178,18 +1178,24 @@ before the source sounded.
 **When digital silence follows such a record.** The zeros say that it was
 recorded whole, and a window laid over a measured decay is such a record: it
 holds the background before the direct sound and ends over it. Each band holds
-the energy of its samples, and two kinds of band are still read as if no silence
-followed. One rises to the level it ends at, where the record cut before it
-rises ends in the background held before the direct sound: with half a second of
-zeros after the first record above, its 125 Hz octave reads $C_{80}$ 10.15 dB as
-without them. The other met a background inside the record, 10 dB or more under
-the level it ends at, and is read up to there. No EDT is read within 10 dB of
-what the band holds over its last tenth: the 4 kHz octave of a decay of 2 s cut
-0.3 s after its direct sound, with zeros after it, read 1.51 s flagged valid,
-and reads none.
+the energy of its samples, and three kinds of band are still read as if no
+silence followed. One rises to the level it ends at, where the record cut before
+it rises ends in the background held before the direct sound: with half a second
+of zeros after the first record above, its 125 Hz octave reads $C_{80}$ 10.15 dB
+as without them. Another met a background inside the record, 10 dB or more under
+the level it ends at, and is read up to there. The third ends in the background
+it held before the direct sound, whatever another band ends the record in: its
+line met a level within 10 dB of that background and the band is shown to keep
+it, within 3 dB. With a noise 28 dB under a decay of 0.5 s, before the direct
+sound and after it, and a sound under 250 Hz over the last 0.8 s, the 1 kHz
+octave reads $C_{80}$ 15.90 dB as with no zeros, for the 16.02 dB of the decay;
+with the noise left in it read 12.81 dB. No EDT is read within 10 dB of what the
+band holds over its last tenth: the 4 kHz octave of a decay of 2 s cut 0.3 s
+after its direct sound, with zeros after it, read 1.51 s flagged valid, and
+reads none.
 
-Two things such a record cannot tell stay in the values, and each is said once a
-call, of the lowest band it applies to:
+Three things such a record cannot tell are said, each once a call, of the lowest
+band it applies to:
 
 - **A band that rises and has no such cut keeps the sound it ends in.** With a
   decay of 0.4 s and a low-frequency sound that comes in 0.2 s after the direct
@@ -1201,8 +1207,23 @@ call, of the lowest band it applies to:
   louder than the one before the direct sound: with a decay of 0.6 s over a
   noise 35 dB under it that grows 14 dB louder at the direct sound, the octaves
   read $C_{80}$ 0.22 dB to 0.51 dB low. Windows laid on purpose carry this
-  warning too, 29 of 229 laid over 59 measured responses, from 50 ms to 500 ms
+  warning too, 30 of 229 laid over 59 measured responses, from 50 ms to 500 ms
   long, and it moves none of their values.
+- **A band read up to a background it met leaves out what it holds after it.** It
+  can be a later sound, and it can be an echo of the room that the window closed
+  into. A room with $T$ = 0.2 s and an echo 12 dB down, 0.15 s after the direct
+  sound, reads $C_{80}$ 12.2 dB in the 1 kHz octave; a window that closes 40 ms
+  into the echo reads 28.4 dB. The warning gives the time and the level, where
+  what is left out would move $C_{80}$ by more than 1 dB or $T_\mathrm{S}$ by
+  more than 10 ms. Close such a window after the echo has decayed. A window can
+  also lose the echo to the first rule above, whose warning is the one of a band
+  that rises.
+
+The broadband response is not asked whether it rises. With no decay line it has
+the warning of the record that no silence follows. A filtered band with no decay
+line that does not rise is read from its samples, and nothing is said of it when
+zeros follow: a decay of 2 s cut 0.3 s in, with its direct sound 5 dB under it,
+reads $C_{80}$ up to 1.7 dB off in the 125 Hz octave.
 
 `decay_curve` and `decay_time` say it as well, and so do the levels, the lateral
 fraction, the stage supports and the interaural correlation, of the bands their

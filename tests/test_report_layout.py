@@ -322,7 +322,8 @@ def test_a_fiche_that_fits_at_no_height_leaves_a_link_as_it_was(
     kept.write_bytes(b"%PDF the fiche of an earlier run")
     link = tmp_path / "fiche.pdf"
     link.symlink_to(kept)
+    flows = _spacers([1000.0, height], [])
     with pytest.raises(ValueError, match=ending):
-        build_first_that_fits(link, _spacers([1000.0, height], []), "probe")
+        build_first_that_fits(link, flows, "probe")
     assert link.is_symlink()
     assert kept.read_bytes() == b"%PDF the fiche of an earlier run"

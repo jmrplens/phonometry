@@ -1852,7 +1852,7 @@ class _Record:
         In a record that ends over the background it holds before its direct
         sound (:attr:`ends_over_its_background`), the warning that names the
         lowest of all these bands says as well what the level their decays meet
-        was taken for (:meth:`_of_the_level_met`), unless that band ends at the
+        was taken for (:meth:`_said_of_the_level`), unless that band ends at the
         digital silence after the record or where the recording stops holding it.
 
         :param thin: Those bands, but for the ones left with no C, D or Ts and
@@ -1897,11 +1897,11 @@ class _Record:
         if self.ends_over_its_background and not (
             recorded[lowest] > 0.0 or unfitted[lowest] > 0.0
         ):
-            said[lowest] += self._of_the_level_met(lowest)
+            said[lowest] += self._said_of_the_level(lowest)
         for text in said.values():
             warn_caller(text, RoomAcousticsWarning)
 
-    def _of_the_level_met(self, index: int) -> str:
+    def _said_of_the_level(self, index: int) -> str:
         """What the level the decays meet was taken for, where the record ends over its background.
 
         Its own decay, where the band is read so (:attr:`_Causes.unmet`), and

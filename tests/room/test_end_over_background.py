@@ -386,15 +386,16 @@ def test_digital_silence_after_the_record_changes_no_band(
     monkeypatch.setattr(_decay, "_before_it_rises", cut)
     _, x = treble_in_a_steady_noise(3)
 
-    def read(record: NDArray[np.float64]) -> None:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            if measure == "room":
-                room.room_parameters(record, FS, limits=(125.0, 4000.0), fraction=1)
-            else:
-                room.sound_pressure_exposure_level(record, FS)
+    def read(record: NDArray[np.float64]) -> list[str]:
+        if measure == "room":
+            return advised(record)[1]
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            room.sound_pressure_exposure_level(record, FS)
+        return [str(warning.message) for warning in caught]
 
-    read(np.concatenate([x, np.zeros(FS)]))
+    advisories = read(np.concatenate([x, np.zeros(FS)]))
     assert not asked
+    assert not any("ends over the background" in text for text in advisories)
     read(x)
     assert set(asked) == set(range(6))

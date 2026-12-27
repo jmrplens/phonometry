@@ -32,8 +32,12 @@ import pytest
 import rir_records
 
 from phonometry import room
+from phonometry.room import _decay
 
 if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
     from phonometry.room import DecayFiltering
 
 pytestmark = pytest.mark.xdist_group("rir-local")
@@ -72,19 +76,10 @@ _BANDS = (
 )
 
 
-@pytest.mark.parametrize(
-    "band",
-    _BANDS,
-    ids=[
-        f"{b.position}, {b.nominal:g} Hz, 1/{b.fraction}, {b.decay_filtering}"
-        for b in _BANDS
-    ],
-)
-def test_a_band_that_rises_to_its_end_is_read_before_it(band: _Band) -> None:
-    """C80 and Ts are those of the cut record, and the warning says where."""
-    samples, fs = rir_records.read_local(
-        oracle_data.RIR_C4DM, f"greathall/Omni/{band.position}.wav"
-    )
+def _measured(
+    samples: NDArray[np.float64], fs: float, band: _Band
+) -> tuple[room.RoomAcousticsResult, list[str]]:
+    """``room_parameters`` of the band, and the text of each warning it gave."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         result = room.room_parameters(
@@ -94,11 +89,26 @@ def test_a_band_that_rises_to_its_end_is_read_before_it(band: _Band) -> None:
             fraction=band.fraction,
             decay_filtering=band.decay_filtering,
         )
-    (cut,) = (
-        float(found[1])
-        for warning in caught
-        if (found := _CUT.search(str(warning.message)))
+    return result, [str(warning.message) for warning in caught]
+
+
+@pytest.mark.parametrize(
+    "band",
+    _BANDS,
+    ids=[
+        f"{b.position}, {b.nominal:g} Hz, 1/{b.fraction}, {b.decay_filtering}"
+        for b in _BANDS
+    ],
+)
+def test_a_band_that_rises_to_its_end_is_read_before_it(
+    monkeypatch: pytest.MonkeyPatch, band: _Band
+) -> None:
+    """C80 and Ts are those of the cut record, and the warning says where."""
+    samples, fs = rir_records.read_local(
+        oracle_data.RIR_C4DM, f"greathall/Omni/{band.position}.wav"
     )
+    result, advisories = _measured(samples, fs, band)
+    (cut,) = (float(found[1]) for text in advisories if (found := _CUT.search(text)))
     assert cut == pytest.approx(band.cut, abs=0.001)
     assert float(result.c80[0]) == pytest.approx(band.clarity[0], abs=0.01)
     assert 1000.0 * float(result.ts[0]) == pytest.approx(band.centre[0], abs=0.1)
@@ -106,18 +116,10 @@ def test_a_band_that_rises_to_its_end_is_read_before_it(band: _Band) -> None:
     assert not result.t20_valid[0]
     assert not result.t30_valid[0]
 
-    with warnings.catch_warnings(), pytest.MonkeyPatch.context() as patch:
-        warnings.simplefilter("ignore")
-        patch.setattr(room.acoustics._decay, "_before_it_rises", lambda *_: None)
-        kept = room.room_parameters(
-            samples,
-            fs,
-            limits=(0.98 * band.nominal, 1.02 * band.nominal),
-            fraction=band.fraction,
-            decay_filtering=band.decay_filtering,
-        )
-    assert float(kept.c80[0]) == pytest.approx(band.clarity[1], abs=0.01)
-    assert 1000.0 * float(kept.ts[0]) == pytest.approx(band.centre[1], abs=0.1)
+    monkeypatch.setattr(_decay, "_before_it_rises", lambda *_: None)
+    whole, _ = _measured(samples, fs, band)
+    assert float(whole.c80[0]) == pytest.approx(band.clarity[1], abs=0.01)
+    assert 1000.0 * float(whole.ts[0]) == pytest.approx(band.centre[1], abs=0.1)
 
 
 @pytest.mark.parametrize("position", ["x04y11", "x07y04"])

@@ -6280,10 +6280,6 @@ class BandDecay:
         that :func:`_before_it_rises` would cut there but for the digital silence
         after its record, the seconds from the direct sound to that cut: its
         energies hold the sound it ends in. ``None`` for every other band.
-    :ivar met_level: Whether a ``recorded`` band holds the level its decay line
-        met, which the same record with no silence after it would have taken for
-        noise (``"end"`` of :attr:`Integration.silenced`). Not told of a band with
-        a ``later`` sound left out, which has its own caution.
     """
 
     bandwidth: float
@@ -6296,7 +6292,18 @@ class BandDecay:
     later: LaterSound | None = None
     less_noise: EarlyCurve | None = None
     rises: float | None = None
-    met_level: bool = False
+
+    @property
+    def met_level(self) -> bool:
+        """Whether a ``recorded`` band holds the level its decay line met.
+
+        The same record with no silence after it would have that level taken for
+        noise (``"end"`` of :attr:`Integration.silenced`). Not told of a band with a
+        ``later`` sound left out, which has its own caution.
+        """
+        return (
+            self.recorded and self.integration.silenced == "end" and self.later is None
+        )
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -6332,7 +6339,6 @@ class BandDecay:
             early=early,
             ends=later.cut if self.ends is None else self.ends,
             later=later,
-            met_level=False,
         )
 
 
@@ -7929,7 +7935,6 @@ def _band_as_recorded(
         ends=setup.ends if setup.ends is not None or source is None else x.size,
         buried=curves.meeting is not None,
         less_noise=curves.less_noise,
-        met_level=recorded and integration.silenced == "end",
     )
 
 

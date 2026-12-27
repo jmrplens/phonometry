@@ -307,6 +307,12 @@ for _path in (
     ),
 ):
     RESPONSES[_path] = (oracle_data.RIR_OPENAIR_LOCAL, (_TAIL,))
+# One that ends over the background it holds before its direct sound, with 231
+# zeros after it (tests/room/test_rir_end_over_background.py).
+RESPONSES[_COOKE.format("tstr_ir")] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    ("RoomAcousticsWarning: The decay line of the # Hz band",),
+)
 RESPONSES[_ALCUIN.format("s3r1_spist_bform")] = (
     oracle_data.RIR_OPENAIR_LOCAL,
     (_NO_DECAY,),
@@ -433,6 +439,8 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
         "r4_90_bformat.wav",
         250,
     ): 6.46,
+    # A record of the Ron Cooke Hub whose decay has two slopes in this band.
+    (_COOKE.format("tstr_ir"), 125): 2.08,
     # The entrance of a railway tunnel and a forest, whose decays have two
     # slopes in these bands.
     **{

@@ -820,9 +820,8 @@ upgrading guide lists every one with its size.
   and the fiche marks it with the letter "c". Of 2346 measured records, read with
   the default analysis, 29 lose 29 of 16 426 flags in octaves, 106 lose 137 of
   43 654 in one-third octaves, 98 of those from 5 kHz to 10 kHz, and none loses
-  one broadband. No EDT
-  read within one just noticeable difference of a published value loses its
-  flag: the highest is 1.95 times its T20, on a line of 61 permille. The rule
+  one broadband. No EDT read within one just noticeable difference of a published
+  value loses its flag: the highest is 1.95 times its T20, on a line of 61 permille. The rule
   leaves flagged an EDT over twice its T20 on a straighter line, which in a low
   band can be a slow build-up of the sound (8 bands in octaves and 88 in
   one-third octaves of those records, 2.0 to 3.9 times T20), and one that starts
@@ -832,9 +831,10 @@ upgrading guide lists every one with its size.
   most of which comes 0.3 s later, reads 26.8 s in the 500 Hz octave beside a T20
   of 2.59 s on a line of 251 permille, flagged valid. A result built without
   `nonlinearity_edt` keeps its flags.
-- **A room fiche with every footnote fits its page.** The figure of decay times
-  gives up the height of an eighth footnote. A table that carried all of them and
-  the letter "c" raised a `ValueError` for being longer than the sheet.
+- **A room fiche with eight footnotes fits its page.** The figure of decay times
+  gives up the height of each footnote past the seventh. A table with that many,
+  the letter "c" among them, raised a `ValueError` for being longer than the
+  sheet. One with nine still does in one-third octaves in Spanish.
 
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The

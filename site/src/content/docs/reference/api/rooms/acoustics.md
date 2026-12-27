@@ -744,10 +744,12 @@ decay time where the cut at the start does, or where, over more than half
 of its span, the cut at each sample delivers more than half of what the
 band holds from there on. Ts is read from the band filtered whole from the
 start of the integrals on, and what the cuts at 50 ms and 80 ms deliver
-cancels in it: where the band shows a decay line and the cut at the start
-delivers no more than a tenth of what the band holds, Ts is given whatever
-those two deliver, and elsewhere the cut at the start and the larger of the
-two are asked together. A `RoomAcousticsWarning` names the band. T20
+cancels in it, but not what its two ends do: the cut at the start, and the
+step a record ends on that stops while it still sounds, read from the cuts in
+its last tenth. Where the band shows a decay line and neither end delivers
+more than a tenth of what the band holds, Ts is given whatever the cuts at
+50 ms and 80 ms deliver, and elsewhere the cut at the start and the larger of
+those two are asked together. A `RoomAcousticsWarning` names the band. T20
 and T30, read from the band filtered whole, are not touched. The levels are
 this library's, and `edt_cut_share`, `c50_cut_share`,
 `c80_cut_share` and `ts_cut_share` give the share of each reading. A
@@ -1263,8 +1265,9 @@ reading rests on deliver by themselves, 0 to 1 and more
 ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)). That of C50, and of D50, is the share of the cut
 at the start of the integrals and of the one at 50 ms, added; that of C80
 takes the one at 80 ms instead. That of Ts is the share of the cut at the
-start alone where the band shows a decay line and that share is no more than
-0.1; elsewhere it is that share and the larger of the two inner ones, added.
+start alone where the band shows a decay line and neither that share nor that
+of the step the record ends on is over 0.1; elsewhere it is that share and the
+larger of the two inner ones, added.
 That of EDT is the larger of the share of the cut at the start and of the part
 of `early_decay_span` over which the cut at each sample delivers more
 than half of what the band holds from there on. A reading is NaN where its

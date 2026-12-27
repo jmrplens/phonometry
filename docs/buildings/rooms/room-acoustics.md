@@ -477,22 +477,27 @@ band holds of the response. An early decay time is held against its curve as
 well: it is NaN where, over more than half of its span, the cut at each sample
 delivers more than half of what the band holds from there on. One
 `RoomAcousticsWarning` names the band, the readings and the cuts, and says which
-decay times a band left with none of the others lacks:
+decay times a band left with no C50, C80 or D50 lacks:
 
 | Reading | Cuts it rests on | Field with the share |
 | :--- | :--- | :--- |
 | EDT | the start of the integrals, and those over the span of its first 10 dB | `edt_cut_share` |
 | C50 and D50 | the start and 50 ms after the direct sound | `c50_cut_share` |
 | C80 | the start and 80 ms | `c80_cut_share` |
-| $T_\mathrm{S}$ | the start alone in a band that shows a decay line, where that cut delivers no more than a tenth; elsewhere the start and the larger of 50 ms and 80 ms | `ts_cut_share` |
+| $T_\mathrm{S}$ | the start alone in a band that shows a decay line, where neither that cut nor the end of the record delivers more than a tenth; elsewhere the start and the larger of 50 ms and 80 ms | `ts_cut_share` |
 
 $T_\mathrm{S}$ has no early or late part. It is read from the band filtered
 whole from the start of the integrals on, and what the cuts at 50 ms and 80 ms
-deliver cancels in it, so in a band that decays only the cut at the start can
-spoil it. The other two are still asked where the band shows no decay line,
-because $T_\mathrm{S}$ then holds the noise of the whole record, and where the
-cut at the start delivers over a tenth, because what is read is then partly that
-cut.
+deliver cancels in it. What its two ends deliver does not: the cut at the start,
+and the step a record ends on when it stops while the room still sounds. The
+sample after the last one is not there to read, so that step is read from the cuts
+in the last tenth of the record, the largest of them. The cuts at 50 ms and 80 ms
+are still asked where the band shows no decay line, because $T_\mathrm{S}$ then
+holds the noise of the whole record, and where either end delivers over a tenth,
+because what is read is then partly that step. Take a decay of 0.4 s stopped 30 dB
+down, 0.2 s after its start, from a source that plays nothing above 250 Hz.
+Filtered forward, its one-third octave at 630 Hz would read 0.186 s, where the
+same decay from a source that plays every band reads 0.044 s.
 
 ```python
 import warnings

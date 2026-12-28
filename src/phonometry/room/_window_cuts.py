@@ -26,8 +26,8 @@ the response is this library's reading, and so is that level.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, NamedTuple
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, NamedTuple, Self
 
 import numpy as np
 
@@ -61,7 +61,8 @@ class WindowCuts:
     Raw, with no noise taken off and no tail added, so that it is the same
     whatever technique the band is filtered with for its decay times. The
     entries count samples from the start of the integrals to where the record
-    is read to end.
+    is read to end. A window that closes reads the samples of its record past that
+    end as well, and what its cuts deliver is asked of them (:meth:`beside`).
 
     :ivar start: Sample of the record the integrals start at.
     :ivar held: What the band filter delivers fed the response from each sample
@@ -75,6 +76,19 @@ class WindowCuts:
     start: int
     held: NDArray[np.float64]
     leak: NDArray[np.float64]
+
+    def beside(self, held: NDArray[np.float64]) -> Self:
+        """The same cuts, beside what the band holds of another reading of the record.
+
+        Of a band read as its record cut before a later sound, or up to where its
+        background falls, while a window that closes later is cut from the samples
+        of the record: the cuts are those of these samples, and the response is
+        what the band is read to hold.
+
+        :param held: What the band filter delivers of that reading from each sample
+            on, from the same start.
+        """
+        return replace(self, held=held)
 
     @property
     def whole(self) -> float:
@@ -131,7 +145,8 @@ class WindowCuts:
             sample of the span lies inside the record.
         """
         span = slice(max(first - self.start, 0), max(last + 1 - self.start, 0))
-        held, leak = self.held[span], self.leak[span]
+        held = self.held[span]
+        leak = self.leak[span][: held.size]
         if math.isnan(self.whole):
             return math.nan
         return float(np.mean(leak > MAX_CUT_SHARE * held)) if held.size else 0.0

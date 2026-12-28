@@ -315,6 +315,15 @@ not compensated for noise. How far the noise moves it is estimated for
 the warning alone, from the two energies and the signed product as if the
 two pressures were normal and the noises of the two records independent.
 
+**A sound that comes in within the 80 ms is read as the response**, and
+nothing is said of it. No band is shown to hold one that early: in 2268
+readings of synthetic pairs of T = 0.05 s to 0.15 s whose decay is followed by
+another sound, none was found before the 80 ms. A decay of T = 0.1 s with a
+sound under 400 Hz held from 50 ms on, as loud in both responses, reads
+$J_\mathrm{LF}$ 0.68 in the 125 Hz octave, for the 0.04 of the decay.
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads its 50 ms and 80 ms limits the
+same way.
+
 **The two lobes of a real figure-of-eight microphone can differ**, and a
 reflection is then weighted by the side it comes from. With gains of
 $1 + \delta$ and $1 - \delta$ on its two lobes, a second
@@ -612,8 +621,21 @@ which the two ears hold their own noise and nothing of the room. A band
 that never reaches its noise is correlated to the end of the record. A band
 shown to hold a later sound in an ear is read there as the record cut before
 that sound, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it, so an open
-window closes before it, with a warning; a window that closes is read whole,
-with any later sound inside it.
+window closes before it, with a warning.
+
+**A window that closes is correlated whole**, with any later sound inside it:
+the record cannot tell whether that sound belongs to the response (4.2.2.3).
+Where a band holds such a sound inside the window, as
+[`phonometry.room.stage_support`](/reference/api/rooms/auditorium/#stage_support) finds it, and the coefficient is more than
+0.075 away from that of the window closed before it, the just noticeable
+difference B.4 assumes, a warning names the band. The coefficient is given, since
+most of what such a window holds can still be the response: two ears of
+T = 0.4 s, each with a sound of its own under 400 Hz from 0.8 s on, read 0.57 up
+to 1 s in the 250 Hz octave, for the 0.76 of the two decays. A later sound of a
+record that goes back to its background after it is not told, nor is one inside
+the 80 ms of the early window, nor one so loud that the band shows no decay to
+fit beside it: 6 dB over the first 50 ms of the decay, such sounds leave 0.13 in
+the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
 
 **Parameters**
 
@@ -640,7 +662,7 @@ with any later sound inside it.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN); when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band (ISO 18233:2006, B.2). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a sound that is not the decay of the response and moves the coefficient of a band by more than 0.075, said once, of every such band; and when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band. |
 
 ## InterauralCorrelationResult
 
@@ -1717,11 +1739,43 @@ the mean of 12 records from 500 Hz with it out. A band whose decay is
 not seen to meet the noise keeps it: the 250 Hz octave of 8 of those 12
 records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
-The windows are closed, and what they hold is read as the response: a
-sound that is not part of it, held between 0.1 s and 1 s after the direct
-sound, is in the late support, and nothing is said of it. A decay of
-T = 0.4 s with a low-frequency noise held after it reads ST_Late -4.06 dB in
-the 250 Hz octave, for the -20.58 dB of the decay alone.
+**The windows are closed, and hold what the record holds.** The record
+cannot tell whether a sound that comes in after the decay belongs to the
+response (4.2.2.3), and a window cut short before it would not be the printed
+quantity. So a support is NaN, with a warning, where the band holds inside its
+window a sound that is not shown to be its decay, and that sound moves the level
+of the window by more than 1 dB. The band holds it from the sample its record is
+cut at, where [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads the band as the
+record cut before a later sound; and in a record that ends over the background
+it held before its direct sound, in a band whose decay met a background 10 dB or
+more under the level the band ends at, from the end of the lowest stretch of the
+band, a tenth of the record long. What the band held just before is taken for
+its background there. A decay of T = 0.4 s with a sound under 400 Hz held from
+0.8 s after its direct sound on would read ST_Late 7 dB to 17 dB high in the
+125 Hz, 250 Hz and 500 Hz octaves, and reads none there; its 1 kHz octave, and
+the early support of every octave, are read.
+
+**A band that shows no decay to fit** cannot say where such a sound starts, and a
+low sound louder than the decay leaves none to fit. Its late support is given
+whole, with a warning, where the record ends over the background it held before
+its direct sound and the level the band ends at, over the length of the window,
+would move it by more than 1 dB. That level can be the response still decaying or
+a louder background as well. A decay of the same T, with such a sound 6 dB over
+its first 50 ms instead of 10 dB under them, reads ST_Late 11.3 dB, 12.0 dB and
+3.9 dB in the three octaves, for about -20 dB.
+
+Not every other sound is told. Nothing is said, and the sound is in the support:
+in a record that goes back to its background after it, for a band read up to where
+it met that background; in a record that ends less than 10 dB over the background
+it held before its direct sound, a comparison made on the broadband response,
+though the sound stands higher in its own band, or that holds nothing before it,
+unless the band is read as a cut record; in the early support of a band that shows
+no decay to fit; and in a band whose decay line met no level that was taken off
+it. A sound that comes in before the decay of a band has met a background can be
+taken for that background and off the whole window: with a sound under 400 Hz from
+0.4 s on, 20 dB down a decay of T = 1.2 s, the late support of the 125 Hz octave
+reads -20.8 dB for -11.8 dB, or is NaN with nothing said. The broadband
+response is asked only the level it ends at.
 
 **Parameters**
 
@@ -1733,7 +1787,7 @@ the 250 Hz octave, for the -20.58 dB of the decay alone.
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). C.2.4 asks for octave bands. |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
-**Returns:** A [`StageSupportResult`](/reference/api/rooms/auditorium/#stagesupportresult) with one entry per band.
+**Returns:** A [`StageSupportResult`](/reference/api/rooms/auditorium/#stagesupportresult) with one entry per band, NaN for a support that is not read.
 
 **Raises**
 
@@ -1746,7 +1800,7 @@ the 250 Hz octave, for the -20.58 dB of the decay alone.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs past the lag up to which the recording the response was deconvolved from holds what its reference played in a band, which leaves that support unread (NaN) there (ISO 18233:2006, B.2); when digital silence follows a record that ends over its background, and a band keeps a sound it rises to or the level its decay line met (ISO 3382-1:2009, 4.2.2.3), each said of the lowest such band; when a support of a band is withheld (NaN) because the cuts of its windows deliver more than half of what the band holds of the response (A.3.4), said of the lowest such band. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs past the lag up to which the recording the response was deconvolved from holds what its reference played in a band, which leaves that support unread (NaN) there (ISO 18233:2006, B.2); when digital silence follows a record that ends over its background, and a band keeps a sound it rises to or the level its decay line met (ISO 3382-1:2009, 4.2.2.3), each said of the lowest such band; when a support of a band is withheld (NaN) because the cuts of its windows deliver more than half of what the band holds of the response (A.3.4), said of the lowest such band; when a support is not read (NaN) in the bands that hold inside its window a sound that is not the decay of the response, said once a support, of every such band; and when the late support is read whole in bands that show no decay to fit, in a record that ends over its background, and the level they end at would move it by more than 1 dB, said once, of every such band. |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

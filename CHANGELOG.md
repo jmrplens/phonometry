@@ -1404,8 +1404,9 @@ upgrading guide lists every one with its size.
   `late_lateral_sound_level` alone. A record that gets quieter after its later
   sound is read whole, and the cut record can read its bands differently: the
   50 Hz one-third octave of an outdoor record of Koli reads C80 15.1 dB whole
-  and 24.8 dB cut. And a later sound inside the window of ST_late, which closes
-  at 1 s, is still counted in it.
+  and 24.8 dB cut. And a later sound inside a window that closes is still in
+  it where its record goes back to its background; an entry below says which are
+  told.
 - **A record that ends under the background its decay met is read before that
   end.** A record faded out or gated at its end holds in its last tenth no
   background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or
@@ -1733,8 +1734,78 @@ upgrading guide lists every one with its size.
   nothing is said, though a band can still be read as its own decay. Nothing is
   asked of a record that ends within 10 dB of what it holds before its direct
   sound. `stage_support` and
-  `early_lateral_energy_fraction` say nothing of a band they cut: the late window
-  of the first counts a sound held between 0.1 s and 1 s as support.
+  `early_lateral_energy_fraction` say nothing of the cut: an entry below says what
+  the first does with a sound inside its windows.
+- **A stage support that holds a sound beside the decay is not read.** The
+  windows of ISO 3382-1:2009, Equations (C.1) and (C.2), close at 0.1 s and 1 s,
+  and `stage_support` counted as support whatever the record held between their
+  limits. It is now NaN in a band that holds inside the window a sound that is
+  not shown to be its decay, where that sound moves the level of the window by
+  more than 1 dB, and an `AuditoriumWarning` names the bands. A band holds it
+  from where its record is cut, if `room_parameters` reads it as the record cut
+  before a later sound; or, in a record that ends over the background it held
+  before its direct sound, from the lowest stretch of a band whose decay met a
+  background 10 dB or more under the level it ends at. The standard says
+  neither: 4.2.2.3 asks for a record that reaches its background. A decay of T =
+  0.4 s with a sound under 400 Hz held from 0.8 s after its direct sound on read
+  ST_Late -4.8 dB, -4.1 dB and -11.3 dB in the 125 Hz, 250 Hz and 500 Hz
+  octaves, for the -19.4 dB, -20.6 dB and -18.6 dB of the decay, and reads none
+  of the three; the 1 kHz octave reads -20.1 dB, for -20.5 dB. Digital silence
+  after the record changes nothing of it. What the sound adds is the energy of
+  the window as it is read, cut and then filtered, less that of the window
+  closed where the sound starts and less the level the band held just before.
+  In 2736 synthetic records with a later sound, 2032 late supports more than 1
+  dB from the decay alone are not read, and none within 1 dB of it is lost. One
+  can be, where the sound adds about 1 dB: of 1800 random records in octaves
+  and 350 in one-third octaves two supports are, 0.9 dB off with that sound in.
+  Of the octave supports of the 1871 measured responses long enough for the late
+  window (of 2346) none moves. In one-third octaves, read of the 117 of them
+  that a later sound or their end can reach, two late supports of the 125 Hz
+  band, 3.97 dB and 1.93 dB, are not read: one record of the Great Hall and one
+  of the Octagon of C4DM, whose records end in a low-frequency sound.
+
+  **A late support in a band that shows no decay to fit** is given as before,
+  and an `AuditoriumWarning` names the bands where the record ends over the
+  background it held before its direct sound and the level the band ends at
+  would move the window by more than 1 dB. A low sound louder than the decay
+  leaves no line, and no point it starts at: such a sound 6 dB over the first
+  50 ms of the decay reads ST_Late 11.3 dB, 12.0 dB and 3.9 dB in those three
+  octaves. That level can also be the response still decaying: of the 1800
+  random records it names 1196 supports that are wrong and 194 that are not.
+  The 125 Hz octave of 16 measured responses of those two halls gains it.
+
+  `interaural_cross_correlation` with a window that closes still correlates it
+  whole, and warns where such a sound moves the coefficient by more than 0.075,
+  the difference B.4 assumes: in 1728 synthetic readings of windows that close
+  at 0.5 s and 1 s, 336 lie further than that from the two decays alone, 164 of
+  them are told, and none of the rest is. Withholding them by the rule of the
+  supports would lose 47 coefficients that lie within it.
+
+  Declared: not every sound inside a window is told. It is read with nothing
+  said in a record that goes back to its background after it; in one whose
+  broadband level ends less than 10 dB over the one before the direct sound, or
+  that holds nothing before it; in a band whose decay line met no level that was
+  taken off it; in the early support and the correlation of a band that shows no
+  decay to fit; and within the first 80 ms, where `early_lateral_energy_fraction`
+  and the C80 and D50 of `room_parameters` close: of 2268 synthetic readings of T
+  = 0.05 s to 0.15 s none is shown to hold a sound that early. One that comes in
+  before the decay has met a background can be taken for that background and off
+  the whole window: with a sound under 400 Hz from 0.4 s on in a decay of T = 1.2
+  s, the late support of the 125 Hz octave reads -20.8 dB for -11.8 dB in one
+  realisation, and is NaN in another, with nothing said.
+- **A window that closes is asked the cuts of the samples it is cut from.** A
+  cut puts a step into every band (ISO 3382-1:2009, A.3.4), and in a band read
+  as the record cut before a later sound `stage_support`,
+  `interaural_cross_correlation` and `early_lateral_energy_fraction` asked those
+  of that cut record, which has no cut where the window closes later. A decay of
+  T = 0.4 s with a sound under 100 Hz that runs through the end of the late
+  window read ST_Late -0.45 dB in the 250 Hz octave, for the -20.36 dB of the
+  decay, 94 % of it what the cut at 1 s delivers there. It is now NaN, with the
+  warning of a band that holds little but the cuts of its window. The 500 Hz
+  octave of that record read -7.3 dB for -20.2 dB, where the cut delivers less
+  than half of what the band holds: that step is part of what the later sound
+  adds, and the support is not read for it. In a band not shown to hold a later
+  sound, a cut that delivers less than half is still not told.
 - **Digital silence after such a record no longer hides what it ends in.** Zeros
   after a record say that it was recorded whole, and each band held the energy
   of its samples with nothing asked: half a second of zeros after the record of

@@ -165,28 +165,29 @@ A band with no decay line has its noise taken out where its record shows it
 lies in it, by the test
 [`room_parameters`](room-acoustics.md#how-much-decay-range-the-noise-floor-allows)
 applies. Where the noise moves $J_\mathrm{LF}$ by more than its 0.05 just
-noticeable difference (ISO 3382-1:2009, Table A.1), an `AuditoriumWarning`
-says whether it was taken out of both windows, was told in one record only and
-left in both, or, with the cosine weighting, could not be taken out. With that
-weighting it is said too where the noise moves $J_\mathrm{LFC}$ that much and
-$J_\mathrm{LF}$ less, as noise does that holds the same share of two
-responses in proportion: the sum of their products falls and the ratio of their
-energies stays. A band
-with no line whose record cannot tell the level it ends at from background
+noticeable difference (ISO 3382-1:2009, Table A.1), an `AuditoriumWarning` says
+whether it was taken out of both windows, was told in one record only and left in
+both, or, with the cosine weighting, could not be taken out. With that weighting
+it is said too where the noise moves $J_\mathrm{LFC}$ that much and
+$J_\mathrm{LF}$ less, as noise does that holds the same share of two responses in
+proportion: the sum of their products falls and the ratio of their energies stays.
+A band with no line whose record cannot tell the level it ends at from background
 noise is left as it is, and where that level, were it noise, would move
-$J_\mathrm{LF}$ by more than 0.05, a warning says so. Each of these cases is
-said apart, of the lowest band it holds for. A record that ends above the
-background it holds before the direct sound ends in sound, and nothing is
-said of its end. With
-noise 7 dB under the start of a 1 s decay, all six records tried are warned
-of, with or without 50 ms before the direct sound (their worst band 3.5 and
-5.2 times that difference off); with the noise 25 dB, 40 dB or 60 dB under,
-none is, and no band of any is more than 0.4 times off.
-Every window is counted from the start of the direct sound of the
-omnidirectional response, and an `AuditoriumWarning` says when that start
-could not be told from the background, the peak standing less than 35 dB
-above what precedes it. `onset_time_s` then gives it, in seconds from the first
-sample of that response, and nothing is searched for or warned about.
+$J_\mathrm{LF}$ by more than 0.05, a warning says so. Each of these cases is said
+apart, of the lowest band it holds for. A record that ends above the background it
+holds before the direct sound ends in sound, and nothing is said of its end. Nor
+is anything said of a sound that comes in within the 80 ms, which is read as the
+response: a decay of $T$ = 0.1 s with a sound under 400 Hz held from 50 ms on, as
+loud in both responses, reads $J_\mathrm{LF}$ 0.68 in the 125 Hz octave, for the
+0.04 of the decay. With noise 7 dB under the start of a 1 s decay, all six records
+tried are warned of, with or without 50 ms before the direct sound (their worst
+band 3.5 and 5.2 times that difference off); with the noise 25 dB, 40 dB or 60 dB
+under, none is, and no band of any is more than 0.4 times off. Every window is
+counted from the start of the direct sound of the omnidirectional response, and an
+`AuditoriumWarning` says when that start could not be told from the background,
+the peak standing less than 35 dB above what precedes it. `onset_time_s` then
+gives it, in seconds from the first sample of that response, and nothing is
+searched for or warned about.
 
 ## 3. Envelopment: the level of what arrives late
 
@@ -296,8 +297,15 @@ ear that meets it first. In a band shown to hold a later sound of the record, in
 either ear, it stops where the record cut before that sound does, and an
 `AuditoriumWarning` says so: two ears that share nothing after the direct sound
 but a later one read 0.73 from 80 ms on in the 125 Hz octave with that sound in
-the window, and 0.23 without it. A window with a closing time is read whole, a later sound
-inside it included.
+the window, and 0.23 without it. A window with a closing
+time is correlated whole, a later sound inside it included, and an
+`AuditoriumWarning` names the bands whose coefficient that sound moves by more than
+0.075. Two ears of $T$ = 0.4 s, each with a sound of its own under 400 Hz from
+0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the 0.76 of the two decays.
+Nothing is said of a sound the record goes back to its background after, of one inside
+the first 80 ms, or of one so loud that the band shows no decay beside it: with those
+sounds 6 dB over the first 50 ms of the decay, the 125 Hz octave reads 0.13 up to 1 s,
+for 0.73.
 
 A broadband correlation is a spike and says very little. Measure in bands,
 which is what the default does and what the right-hand panel above draws.

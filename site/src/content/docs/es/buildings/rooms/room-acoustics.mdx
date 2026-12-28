@@ -1310,21 +1310,25 @@ $T_s$ puede conservar su nivel, y entonces no se dice nada de ella. De una leíd
 hasta su última muestra no dicen nada, y sus valores se mueven con ella: el
 $L_J$ de la octava de 250 Hz del segundo registro de antes, con la mitad de su
 presión como respuesta lateral, pasa de 1,1 dB a 17,3 dB, frente a los 17,1 dB
-del registro sin cortar. `early_lateral_energy_fraction` y `stage_support` no
-dicen nada de ninguna de las dos. Cuatro cosas quedan como las deja el registro.
-En un registro cortado mientras decae sobre un sonido constante más fuerte que
-lo que precede a su sonido directo, ese sonido se puede leer como su
-decaimiento: en 16 registros sintéticos de esa clase el peor $C_{80}$ de una
-octava se desvía 3,8 dB (22,7 dB si el nivel se toma por ruido), pero 2 de las
-167 lecturas en octavas que estaban a menos de 1 dB dejan de estarlo. Una banda
-estrecha se puede leer como si aún decayera por su propia dispersión: conviene
-mirar dos veces los tercios de octava de baja frecuencia. Los dos filtrados
-pueden responder distinto para una misma banda, porque entregan distinto su
-tramo más bajo. Donde todas las bandas caen 30 dB o más y ninguna sube no se
-dice nada, aunque una banda todavía se puede leer como su propio decaimiento. Y
-no se pregunta nada donde el registro acaba a menos de 10 dB de lo que contiene
-antes de su sonido directo. Sigue grabando hasta que el nivel se quede donde
-estaba antes de que sonara la fuente.
+del registro sin cortar. `early_lateral_energy_fraction` no dice nada de ninguna
+de las dos. [`stage_support`](/es/buildings/rooms/stage-and-uncertainty/) no lee
+un soporte cuya ventana contiene el sonido sin el que se lee una banda, donde
+ese sonido la mueve más de 1 dB, y avisa de ello. No dice nada de un sonido que
+la mueve menos, ni de una banda leída hasta su última muestra como su propio
+decaimiento. Cuatro cosas quedan como las deja el registro. En un registro
+cortado mientras decae sobre un sonido constante más fuerte que lo que precede a
+su sonido directo, ese sonido se puede leer como su decaimiento: en 16 registros
+sintéticos de esa clase el peor $C_{80}$ de una octava se desvía 3,8 dB (22,7 dB
+si el nivel se toma por ruido), pero 2 de las 167 lecturas en octavas que
+estaban a menos de 1 dB dejan de estarlo. Una banda estrecha se puede leer como
+si aún decayera por su propia dispersión: conviene mirar dos veces los tercios
+de octava de baja frecuencia. Los dos filtrados pueden responder distinto para
+una misma banda, porque entregan distinto su tramo más bajo. Donde todas las
+bandas caen 30 dB o más y ninguna sube no se dice nada, aunque una banda todavía
+se puede leer como su propio decaimiento. Y no se pregunta nada donde el
+registro acaba a menos de 10 dB de lo que contiene antes de su sonido directo.
+Sigue grabando hasta que el nivel se quede donde estaba antes de que sonara la
+fuente.
 
 **Cuando a un registro así lo sigue silencio digital.** Los ceros dicen que se
 grabó entero, y una ventana puesta sobre un decaimiento medido es un registro
@@ -1805,7 +1809,8 @@ confianza. Entonces todas las medidas leen la banda como la lee ese registro
 cortado: C80 y D50, $T_\mathrm{S}$, la curva de decaimiento,
 [`sound_strength`](/es/buildings/rooms/sound-strength/) y
 `late_lateral_sound_level`; las ventanas cerradas de `stage_support` y de la
-fracción lateral toman de él el ruido que dejan fuera, y una ventana abierta de
+fracción lateral toman de él el ruido que dejan fuera, un soporte no se lee donde ese
+sonido mueve su ventana más de 1 dB, y una ventana abierta de
 `interaural_cross_correlation` se cierra donde ese registro alcanza su fondo. El
 silencio digital añadido tras el registro no cambia la respuesta, salvo que el
 registro cortado tampoco contenga fondo, como ocurre en una respuesta calculada:

@@ -6941,11 +6941,9 @@ def _level_before_silence(
         and ends_over_its_background(record.x, record.fs, record.onset)
     ):
         return ""
-    first = max(span.start, span.record_start)
-    tenth = samples_of_a_tenth(span.stop - first)
-    end = _mean_power(q, span.stop - tenth, span.stop)
-    under_db = settled(_ratio_db(integration.noise, end))
-    if not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB:
+    if _met_under_its_end(
+        q, integration, max(span.start, span.record_start), span.stop
+    ):
         return "under"
     if not _over_its_background(record, integration) and _keeps_its_level(
         q, integration, span.stop
@@ -6956,6 +6954,43 @@ def _level_before_silence(
     ):
         return "end"
     return ""
+
+
+def _met_under_its_end(
+    q: NDArray[np.float64], integration: Integration, first: int, last: int
+) -> bool:
+    """Whether the level a decay line met lies far under the one its band ends at.
+
+    By :data:`TRUST_MARGIN_DB` or more: the band met a background inside its record
+    (:func:`_background_after_decay`) and ends in something else.
+
+    :param q: The squared band signal.
+    :param integration: The backward integral of the band, truncated at that level.
+    :param first: The first sample of the signal the band is read from.
+    :param last: One past the last sample of it that is used.
+    """
+    tenth = samples_of_a_tenth(last - first)
+    end = _mean_power(q, last - tenth, last)
+    under_db = settled(_ratio_db(integration.noise, end))
+    return bool(not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB)
+
+
+def _lowest_stretch(
+    q: NDArray[np.float64], first: int, last: int, tenth: int
+) -> tuple[float, int]:
+    """The lowest of the stretches of a band signal of one length.
+
+    :param q: The squared band signal.
+    :param first: The first sample of the signal the band is read from.
+    :param last: One past the last sample of it that is used.
+    :param tenth: Samples of a stretch, no more than those between the two.
+    :return: Its mean power, and one past its last sample.
+    """
+    # Summed from the end, as the smoothed band is (_read_band).
+    left = np.concatenate((np.cumsum(q[first:last][::-1])[::-1], [0.0]))
+    means = (left[:-tenth] - left[tenth:]) / tenth
+    lowest = int(np.argmin(means))
+    return float(means[lowest]), first + lowest + tenth
 
 
 def _keeps_its_level(
@@ -7456,6 +7491,64 @@ def analyse_band(
     )
 
 
+def another_sound_from(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    bank: BandBank | None,
+    index: int,
+    *,
+    offset: float,
+    analysis: BandDecay,
+) -> int | None:
+    """The sample from which a band holds a sound that is not shown to be its decay.
+
+    What :func:`analyse_band` reads the band without, asked by a window that closes
+    past it and reads the samples of the record whatever they are. For a band read
+    as the record cut before a sound, where that record was cut
+    (:attr:`LaterSound.cut`). For one read on the whole record, where that record
+    ends over the background it holds before its direct sound and the decay line of
+    the band met a background :data:`TRUST_MARGIN_DB` or more under the level the
+    band ends at (:func:`_met_under_its_end`), the end of the lowest tenth-long
+    stretch of the band (:func:`_lowest_stretch`). A band with no decay line whose
+    noise is known has the level it ends at for it, and holds none.
+
+    :param x: The record, cut at its live length, as it was given.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param bank: The bands of the analysis, or ``None`` for the broadband response,
+        which is not asked.
+    :param index: Which band.
+    :param offset: The offset of the background of the record.
+    :param analysis: The analysis of the band, filtered with the time-reversal
+        technique and with no integration limit.
+    :return: The sample; ``None`` for a band that holds no such sound.
+    """
+    if bank is None:
+        return None
+    if analysis.later is not None:
+        return analysis.later.cut
+    integration = analysis.integration
+    if not (integration.seen and ends_over_its_background(x, fs, onset)):
+        return None
+    setup, q = _band_energy(
+        x - offset,
+        fs,
+        onset,
+        bank,
+        index,
+        time_reversed=True,
+        early=False,
+        arrivals=False,
+    )
+    first = max(setup.start, setup.lead)
+    last = setup.lead + x.size - setup.guard
+    if not _met_under_its_end(q, integration, first, last):
+        return None
+    tenth = samples_of_a_tenth(last - first)
+    return _lowest_stretch(q, first, last, tenth)[1] - setup.lead
+
+
 class _CutReading(NamedTuple):
     """One band on the record cut before a sound it is read without.
 
@@ -7551,14 +7644,11 @@ class _BandReader:
             return []
         if integration.seen and math.isfinite(integration.decay_constant):
             level = integration.noise
-        # Summed from the end, as the smoothed band is (_read_band).
-        left = np.concatenate((np.cumsum(q[first:last][::-1])[::-1], [0.0]))
-        means = (left[:-tenth] - left[tenth:]) / tenth
-        lowest = int(np.argmin(means))
+        lowest, low_end = _lowest_stretch(q, first, last, tenth)
         dof = max(2.0 * setup.bandwidth * tenth / self.fs, _ONE_ENVELOPE_SAMPLE_DOF)
-        if not shown_over(level, dof, float(means[lowest]), dof):
+        if not shown_over(level, dof, lowest, dof):
             return []
-        end = first + lowest + tenth - setup.lead
+        end = low_end - setup.lead
         return [
             cut for cut in (end, end - tenth // 2) if self.onset.start < cut < x.size
         ]

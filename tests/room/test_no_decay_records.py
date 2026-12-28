@@ -6483,7 +6483,8 @@ def test_an_open_correlation_window_closes_before_a_later_sound(start: float) ->
     order of the reverberation time. In the 125 Hz octave both ears end in the
     later sound, and the window ran through it: the coefficient was that of one
     sound heard twice, over two just noticeable differences of 0.075
-    more than that of the record cut before it. A window that closes is read whole.
+    more than that of the record cut before it. A window that closes is read whole,
+    and says that the sound is in it.
     """
     left, right = two_ears()
     measure = room.interaural_cross_correlation
@@ -6499,9 +6500,9 @@ def test_an_open_correlation_window_closes_before_a_later_sound(start: float) ->
         assert said(advisories, text), advisories
     assert said(advisories, "left out of the open window"), advisories
     assert not silent
-    closed, quiet = recorded(measure, left, right, FS, window=(start, 2.9), **options)
+    closed, (text,) = recorded(measure, left, right, FS, window=(start, 2.9), **options)
     assert closed.coefficient[0] > whole.coefficient[0] + 2 * room.IACC_JND
-    assert not quiet
+    assert text.startswith("'left' or 'right' holds, in the 125 Hz band, a sound that")
 
 
 def test_an_open_window_closes_at_the_later_sound_of_a_band_with_no_decay() -> None:
@@ -7189,7 +7190,7 @@ def test_the_levels_of_a_band_that_rises_to_a_later_sound_leave_it_out() -> None
     They are those of the decay alone within 0.03 dB, and L_J, of the record at
     half its amplitude, within 0.04 dB; with the later sound in it the 125 Hz
     octave held 2.7 dB and 10.3 dB more. Each names the lowest band it cut. The
-    supports of the stage read their closed windows from the record as it is.
+    windows of the stage supports close before that sound, and both are read.
     """
     clean, x, _ = sound_until_the_end("sus10", 0.8)
     limits, zero = FOUR_OCTAVES["limits"], np.zeros(4)

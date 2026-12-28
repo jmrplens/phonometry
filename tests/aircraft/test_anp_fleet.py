@@ -18,6 +18,12 @@ from importlib.resources import files
 import matplotlib as mpl
 import numpy as np
 import pytest
+from doc29_appendix_g_data import (
+    SF340_MAX_STATIC_THRUST_LB,
+    SF340_POWER_PARAMETER,
+    SF340_PROPELLER,
+    sf340_departure_percent,
+)
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
@@ -28,7 +34,10 @@ from phonometry.aircraft import (
     ANPDatabase,
     ANPNPDCurves,
     ANPProfile,
+    FlightSegmentState,
+    event_level,
     load_anp_database,
+    noise_contour,
 )
 
 _FT_M = 0.3048
@@ -37,6 +46,25 @@ _KT_MS = 0.514444
 #: jet (wing), a narrowbody (fuselage) and a propeller aircraft.
 _REPRESENTATIVE = ("747100", "727200", "PA31")
 _DB = load_anp_database()
+
+
+def _static_thrusts_in_percent_lb() -> dict[str, float]:
+    """The types indexed on a percentage, with the static thrust it is taken of.
+
+    Parsed from the bundled ``Aircraft.csv`` apart from the library.
+    """
+    text = files("phonometry.aircraft.data.anp").joinpath("Aircraft.csv")
+    rows = csv.DictReader(
+        text.read_text(encoding="utf-8-sig").splitlines(), delimiter=";"
+    )
+    return {
+        row["ACFT_ID"]: float(row["Max Sea Level Static Thrust (lb)"])
+        for row in rows
+        if row["Power Parameter"] == "CNT (% of Max Static Thrust)"
+    }
+
+
+_PERCENT_THRUST_LB = _static_thrusts_in_percent_lb()
 
 
 def _npd_oracle() -> list[dict[str, str]]:
@@ -1115,3 +1143,83 @@ def test_an_unsupported_power_parameter_is_refused(
     refusal = re.escape(f"'DHC8': its NPD tables are indexed on {parameter!r}")
     with pytest.raises(ValueError, match=refusal):
         db.procedural_profile("DHC8", "D", aerodrome=aerodrome)
+
+
+def test_the_sf340_carries_the_rows_doc29_prints() -> None:
+    """ECAC Doc 29 Vol. 2 Tables G-1 (folio G-11) and G-3 (folio G-12)."""
+    aircraft = _DB.aircraft("SF340")
+    assert aircraft.power_parameter == SF340_POWER_PARAMETER
+    engine = _DB.performance_aircraft("SF340")
+    assert engine.max_static_thrust_lb == SF340_MAX_STATIC_THRUST_LB
+    assert {
+        rating: (row.efficiency, row.power_hp)
+        for rating, row in engine.propeller_coefficients.items()
+    } == SF340_PROPELLER
+
+
+@pytest.mark.parametrize("elevation_ft", [0.0, 5000.0])
+def test_the_sf340_flies_at_the_percentage_its_printed_rows_give(
+    elevation_ft: float,
+) -> None:
+    """The power of every departure point, from the printed coefficients.
+
+    The expected percentage is Eq. B-12 (folio B-12) with the efficiency and
+    the power of Table G-3, over the 4067 lb of Table G-1, evaluated in
+    ``doc29_appendix_g_data`` at the airspeed and the altitude of the point.
+    """
+    aerodrome = Aerodrome(elevation_ft=elevation_ft)
+    points = _DB.flight_profile("SF340", "D", aerodrome=aerodrome).points
+    path = _DB.procedural_profile("SF340", "D", aerodrome=aerodrome).path
+    expected = sf340_departure_percent(
+        [point.true_airspeed_kt for point in points],
+        [elevation_ft + point.altitude_ft for point in points],
+    )
+    np.testing.assert_allclose(path[:, 3], expected, rtol=1e-12)
+
+
+def test_seventeen_types_are_indexed_on_a_percentage_of_thrust() -> None:
+    assert len(_PERCENT_THRUST_LB) == 17
+
+
+@pytest.mark.parametrize("operation", ["D", "A"])
+@pytest.mark.parametrize("aircraft_id", list(_PERCENT_THRUST_LB))
+def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
+    aircraft_id: str, operation: str
+) -> None:
+    """The level and the contour are the bare chain at 100 Fn / Fn,max.
+
+    The path tests above stop at ``procedural_profile``; a unit lost between it
+    and the lookup would leave them green and the levels wrong. The power
+    column here is the thrust ``flight_profile`` gives in pounds over the static
+    thrust of the CSV (ECAC Doc 29 Vol. 2 Eq. B-79, folio B-47, solved for the
+    percentage), and the chain is driven without the database.
+    """
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    flown = _DB.procedural_profile(aircraft_id, operation, aerodrome=aerodrome)
+    thrust_lb = _DB.flight_profile(
+        aircraft_id, operation, aerodrome=aerodrome
+    ).corrected_net_thrust_lb
+    path = flown.path.copy()
+    path[:, 3] = 100.0 * thrust_lb / _PERCENT_THRUST_LB[aircraft_id]
+    sel = _DB.npd_curves(aircraft_id, operation, "SEL")
+    lmax = _DB.npd_curves(aircraft_id, operation, "LAmax")
+    table = (sel.powers, sel.distances_m, sel.levels, lmax.levels)
+    segments = FlightSegmentState(
+        ground_roll=flown.ground_roll, landing_roll=flown.landing_roll
+    )
+    x = 3000.0 if operation == "D" else -3000.0
+
+    level = _DB.event_level(
+        aircraft_id, (x, 300.0, 4.0), operation, aerodrome=aerodrome
+    ).level
+    by_hand = event_level(
+        path, (x, 300.0, 4.0), *table, mounting="propeller", segments=segments
+    ).level
+    assert level == pytest.approx(by_hand, abs=1e-9)
+
+    grid = {"x": [x, 1.5 * x], "y": [0.0, 300.0]}
+    contour = _DB.noise_contour(aircraft_id, operation, **grid, aerodrome=aerodrome)
+    swept = noise_contour(
+        path, *table, **grid, mounting="propeller", segments=segments
+    ).levels
+    np.testing.assert_allclose(contour.levels, swept, rtol=0.0, atol=1e-9)

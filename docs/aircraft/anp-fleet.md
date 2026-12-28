@@ -60,8 +60,9 @@ wake weight class, and carries two fields you will use directly.
 
 The **power parameter** names the quantity the NPD table is indexed by. It
 matters because it is not a force in newtons but whatever the manufacturer
-tabulated against, corrected net thrust in pounds for most jets, so a power you
-pass to `level` has to be in those units.
+tabulated against, corrected net thrust in pounds for every jet and a percentage
+of the maximum static thrust for 17 propeller aircraft, so a power you pass to
+`level` has to be in those units.
 
 The engine **mounting** is the one field of the record that the Doc 29 chain
 itself reads. It is derived from the ANP lateral directivity identifier and is
@@ -319,11 +320,19 @@ plt.show()
 `procedural_profile` crosses back into the units the noise chain speaks,
 returning the same `ANPProfile` a fixed-point lookup does. `event_level` and
 `noise_contour` take an `aerodrome` for the same reason, so an aircraft that
-publishes only steps runs the whole Doc 29 chain from its identifier. The power
-of that path is in the unit of the aircraft's NPD tables: pounds for most types,
-percent of the maximum static thrust where the power parameter says so. That is
-309 of the database's 310 aircraft and operation pairs, against 33 with a
-tabulated trajectory.
+publishes only steps enters the Doc 29 chain from its identifier alone. That
+gives a trajectory to 309 of the database's 310 aircraft and operation pairs,
+against the 33 that have a tabulated one.
+
+The power of a flown path is the corrected net thrust per engine in the unit the
+aircraft's NPD tables are indexed on, which its power parameter names (ECAC Doc
+29, 5th ed., Vol. 2, G2, p. G-3): pounds where it is `CNT (lb)`, and for the 17
+aircraft where it is `CNT (% of Max Static Thrust)` a percentage of the maximum
+sea-level static thrust of the aircraft table, Eq. B-79 (p. B-47) solved for the
+percentage. Capitals and spaces aside, those are the two spellings read: an
+aircraft of an export of your own whose power parameter is blank or anything
+else flies no procedure, and `procedural_profile` refuses it and names the cell.
+It still has its NPD curves and its fixed-point profiles.
 
 ```python
 from phonometry import aircraft
@@ -486,5 +495,7 @@ Pages elsewhere on the site that this section leans on:
 
 - **European Civil Aviation Conference. (2016).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf) (ECAC.CEAC Doc 29, 4th ed.).
   The NPD and profile conventions the database follows, and the single-event chain the aircraft records feed. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
+- **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements) (ECAC.CEAC Doc 29, 5th ed.).
+  Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page.
 - **European Union Aviation Safety Agency. (2020).** [*Aircraft Noise and Performance (ANP) database, version 2.3*](https://www.easa.europa.eu/en/domains/environment/policy-support-and-research/aircraft-noise-and-performance-anp-data). EASA.
   The NPD tables, aircraft metadata and default fixed-point profiles this guide reads. The database is published by EASA and EUROCONTROL and shipped with phonometry; its provenance is recorded in aircraft/data/anp/PROVENANCE.md.

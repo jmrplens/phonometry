@@ -9,8 +9,9 @@ and the aeroplane's own aerodynamic and engine coefficients. **ECAC Doc 29
 into the other: a *flight profile*, an ordered list of profile points carrying
 distance along the ground track, height above the aerodrome, true airspeed and
 corrected net thrust per engine. Corrected net thrust is what the NPD tables of
-:mod:`phonometry.aircraft.airport_noise` are indexed on, so this model is what
-stands between a published procedure and a noise contour.
+:mod:`phonometry.aircraft.airport_noise` are indexed on, in pounds or in percent
+of the maximum static thrust, so this model is what stands between a published
+procedure and a noise contour.
 
 * :class:`Aerodrome`: the aerodrome and its weather, and the five atmosphere
   ratios of B3 that every equation below reads.
@@ -1132,7 +1133,9 @@ class ProfilePoint(RichDisplay):
     :ivar altitude_ft: Height above the aerodrome elevation, ft.
     :ivar true_airspeed_kt: True airspeed, kt.
     :ivar corrected_net_thrust_lb: Corrected net thrust ``Fn/delta`` per engine,
-        lb. This is the power setting the NPD tables are indexed on.
+        lb. It is the power setting of NPD tables indexed on ``CNT (lb)``; for
+        tables indexed on a percentage of the maximum static thrust,
+        :meth:`~phonometry.aircraft.ANPDatabase.procedural_profile` converts it.
     """
 
     distance_ft: float

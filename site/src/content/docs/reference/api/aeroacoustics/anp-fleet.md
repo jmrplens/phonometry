@@ -513,8 +513,11 @@ steps and one that publishes fixed points feed
 the way (Appendix B works in feet, knots and pounds; the noise chain in
 metres and metres per second) and the power setting is the corrected net
 thrust per engine in the unit the aircraft's NPD tables are indexed on:
-pounds, or percent of the maximum sea-level static thrust where its
-`Power Parameter` says so.
+pounds where its `Power Parameter` is `CNT (lb)`, percent of the
+maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
+is `CNT (% of Max Static Thrust)`. Capitals and spaces aside, no
+other spelling is read, since a power in the wrong unit would be
+extrapolated to without a word.
 
 Takes the same arguments as `flight_profile`.
 
@@ -530,7 +533,7 @@ Takes the same arguments as `flight_profile`.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose NPD power parameter is neither `CNT (lb)` nor `CNT (% of Max Static Thrust)`, and as `flight_profile` does. |
+| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose `Power Parameter` is blank or neither of those two, and as `flight_profile` does. |
 | TypeError | if `operation` is not a text. |
 
 ### ANPDatabase.procedural_steps()

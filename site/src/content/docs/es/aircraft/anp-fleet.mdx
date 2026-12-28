@@ -16,6 +16,13 @@ references:
     number: "ECAC.CEAC Doc 29, 4.ª ed."
     url: "https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf"
     note: "Las convenciones NPD y de perfil que sigue la base, y la cadena de evento único que alimentan los registros de aeronave. El PDF enlazado es la descarga gratuita; los volúmenes están catalogados en la página de documentos de ECAC (https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements)."
+  - type: report
+    organization: "European Civil Aviation Conference"
+    year: 2026
+    title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
+    number: "ECAC.CEAC Doc 29, 5.ª ed."
+    url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
+    note: "Apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -79,8 +86,9 @@ estela OACI, y lleva dos campos que usarás directamente.
 
 El **parámetro de potencia** nombra la magnitud con la que está indexada la
 tabla NPD. Importa porque no es una fuerza en newtons sino lo que tabuló el
-fabricante, empuje neto corregido en libras para la mayoría de reactores, así
-que la potencia que pases a `level` tiene que ir en esas unidades.
+fabricante, empuje neto corregido en libras para todos los reactores y un
+porcentaje del empuje estático máximo para 17 aeronaves de hélice, así que la
+potencia que pases a `level` tiene que ir en esas unidades.
 
 El **montaje** de los motores es el único campo del registro que lee la propia
 cadena de Doc 29. Se deriva del identificador de directividad lateral de ANP y
@@ -346,12 +354,21 @@ plt.show()
 `procedural_profile` cruza de vuelta a las unidades que habla la cadena de
 ruido y devuelve el mismo `ANPProfile` que una consulta de punto fijo.
 `event_level` y `noise_contour` aceptan un `aerodrome` por la misma razón, así
-que una aeronave que solo publica pasos recorre entera la cadena de Doc 29
-desde su identificador. La potencia de esa trayectoria va en la unidad de las
-tablas NPD de la aeronave: libras en la mayoría de los tipos, porcentaje del
-empuje estático máximo donde lo dice el parámetro de potencia. Son 309 de los
-310 pares de aeronave y operación de la base, frente a los 33 que tienen
-trayectoria tabulada.
+que una aeronave que solo publica pasos entra en la cadena de Doc 29 solo con su
+identificador. Eso da una trayectoria a 309 de los 310 pares de aeronave y
+operación de la base, frente a los 33 que la tienen tabulada.
+
+La potencia de una trayectoria volada es el empuje neto corregido por motor en
+la unidad por la que están indexadas las tablas NPD de la aeronave, que es la
+que nombra su parámetro de potencia (ECAC Doc 29, 5.ª ed., Vol. 2, G2, p. G-3):
+libras donde es `CNT (lb)`, y en las 17 aeronaves donde es
+`CNT (% of Max Static Thrust)` un porcentaje del empuje estático máximo al nivel
+del mar de la tabla de aeronaves, la Ec. B-79 (p. B-47) despejada para el
+porcentaje. Salvo mayúsculas y espacios, esas son las dos únicas formas que se
+leen: una aeronave de una exportación tuya cuyo parámetro de potencia esté en
+blanco o sea cualquier otra cosa no vuela ningún procedimiento, y
+`procedural_profile` la rechaza e indica la celda. Conserva sus curvas NPD y sus
+perfiles de puntos fijos.
 
 ```python
 from phonometry import aircraft

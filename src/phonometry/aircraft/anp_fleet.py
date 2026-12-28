@@ -168,14 +168,22 @@ _COL_DISTANCE_FT = "Distance (ft)"
 _COL_THRUST_RATING = "Thrust Rating"
 _COL_OP_TYPE = "Op Type"
 _COL_ENGINES = "Number Of Engines"
+_COL_MAX_THRUST = "Max Sea Level Static Thrust (lb)"
+_COL_POWER_PARAMETER = "Power Parameter"
 #: The aircraft table's numbers, read when an aircraft is asked for and
 #: checked when the table is read, so that a cell no number can be read from is
 #: refused at the load with its place, not at the first question about it.
 _AIRCRAFT_NUMBERS = (
     _COL_ENGINES,
-    "Max Sea Level Static Thrust (lb)",
+    _COL_MAX_THRUST,
     "Max Gross Landing Weight (lb)",
 )
+#: The two power parameters a flown procedure can be read against, as ECAC Doc 29
+#: Vol. 2 Table G-1 (folio G-11) prints them. The performance model gives a
+#: corrected net thrust per engine in pounds, and these two are the ones that
+#: say how it goes to the power of the NPD table.
+_CNT_POUNDS = "CNT (lb)"
+_CNT_PERCENT = "CNT (% of Max Static Thrust)"
 #: The most bytes one table of a caller's export may hold: 32 MiB, some 68 times
 #: the largest table of the EASA ANP database v2.3, its departure procedural
 #: steps at 491 047 bytes (9 379 lines); the tables of version 9 hold fewer rows.
@@ -235,6 +243,11 @@ def _rows(table: _Table) -> list[_Row]:
         )
         for row in reader
     ]
+
+
+def _spelling(text: str) -> str:
+    """A table's text without what its spelling may vary in, capitals and spaces."""
+    return "".join(text.split()).casefold()
 
 
 def _cell_place(row: Mapping[str, str], column: str) -> str:
@@ -1079,7 +1092,7 @@ class ANPDatabase:
             weight_class=m.get("Weight Class", ""),
             mounting=_MOUNTING.get(lat, "wing"),
             npd_id=m.get("NPD_ID", ""),
-            power_parameter=m.get("Power Parameter", ""),
+            power_parameter=m.get(_COL_POWER_PARAMETER, ""),
             approach_spectral_class_id=m.get("Approach Spectral Class ID", ""),
             departure_spectral_class_id=m.get("Departure Spectral Class ID", ""),
             database=self,
@@ -1189,7 +1202,7 @@ class ANPDatabase:
             npd_id=npd_id,
             metric=metric,
             operation=op,
-            power_parameter=m.get("Power Parameter", ""),
+            power_parameter=m.get(_COL_POWER_PARAMETER, ""),
             powers=powers,
             distances_m=self._distances,
             levels=levels,
@@ -1342,9 +1355,7 @@ class ANPDatabase:
         return PerformanceAircraft(
             aircraft_id=aircraft_id,
             n_engines=int(float(meta.get(_COL_ENGINES, "0") or 0)),
-            max_static_thrust_lb=float(
-                meta.get("Max Sea Level Static Thrust (lb)", "0") or 0.0
-            ),
+            max_static_thrust_lb=float(meta.get(_COL_MAX_THRUST, "0") or 0.0),
             max_landing_weight_lb=float(
                 meta.get("Max Gross Landing Weight (lb)", "0") or 0.0
             ),
@@ -1495,29 +1506,35 @@ class ANPDatabase:
         )
 
     def _npd_power_per_lb(self, aircraft_id: str) -> float:
-        """NPD power units in one pound of corrected net thrust per engine."""
+        """NPD power units in one pound of corrected net thrust per engine.
+
+        The ``Power Parameter`` of the aircraft table "indicates which
+        noise-related power parameter is used to access the NPD data [...] and
+        the associated unit (pounds, percent, other)" (ECAC Doc 29 Vol. 2 G2,
+        folio G-3). Pounds are the thrust as the performance model gives it; a
+        percentage of the maximum sea-level static thrust is Eq. B-79 (folio
+        B-47) solved for it. Anything else is refused, a blank cell included,
+        because a power read in the wrong unit lies far outside the table and
+        the lookup extrapolates to it without a word. Capitals and spaces do
+        not count.
+
+        :raises ValueError: for any other power parameter.
+        """
         meta = self._aircraft[aircraft_id]
-        parameter = meta.get("Power Parameter", "").strip()
-        unit = parameter.upper()
-        if unit == "CNT (LB)":
+        parameter = " ".join(meta.get(_COL_POWER_PARAMETER, "").split())
+        unit = _spelling(parameter)
+        if unit == _spelling(_CNT_POUNDS):
             return 1.0
-        if unit != "CNT (% OF MAX STATIC THRUST)":
-            msg = (
-                f"aircraft {aircraft_id!r}: its NPD tables are indexed on "
-                f"{parameter!r}. A flown procedure can be read only from tables "
-                "in 'CNT (lb)' or 'CNT (% of Max Static Thrust)'. Use its "
-                "fixed-point profile, where it has one."
-            )
-            raise ValueError(msg)
-        max_thrust_lb = float(meta.get("Max Sea Level Static Thrust (lb)", "0") or 0.0)
-        if max_thrust_lb <= 0.0:
-            msg = (
-                f"aircraft {aircraft_id!r}: its NPD power is {parameter!r}, but "
-                "the aircraft table gives no maximum sea-level static thrust to "
-                "take the percentage of."
-            )
-            raise ValueError(msg)
-        return 100.0 / max_thrust_lb
+        if unit == _spelling(_CNT_PERCENT):
+            return 100.0 / self.performance_aircraft(aircraft_id).max_static_thrust_lb
+        msg = (
+            f"aircraft {aircraft_id!r}: its NPD tables are indexed on '{escaped(parameter)}' "
+            f"({_cell_place(meta, _COL_POWER_PARAMETER)}), and a flown procedure "
+            f"gives a corrected net thrust, read as {_CNT_POUNDS!r} or as "
+            f"{_CNT_PERCENT!r} only. Correct the cell if it means one of the two, "
+            "or use the aircraft's fixed-point profile, where it has one."
+        )
+        raise ValueError(msg)
 
     def procedural_profile(
         self,
@@ -1538,16 +1555,19 @@ class ANPDatabase:
         the way (Appendix B works in feet, knots and pounds; the noise chain in
         metres and metres per second) and the power setting is the corrected net
         thrust per engine in the unit the aircraft's NPD tables are indexed on:
-        pounds, or percent of the maximum sea-level static thrust where its
-        ``Power Parameter`` says so.
+        pounds where its ``Power Parameter`` is ``CNT (lb)``, percent of the
+        maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
+        is ``CNT (% of Max Static Thrust)``. Capitals and spaces aside, no
+        other spelling is read, since a power in the wrong unit would be
+        extrapolated to without a word.
 
         Takes the same arguments as :meth:`flight_profile`.
 
         :param operation: One of ``"departure"``, ``"D"``, ``"arrival"`` or ``"A"``.
         :return: An :class:`ANPProfile`.
         :raises ValueError: for an ``operation`` other than the four listed (the
-            spelling as written), for an aircraft whose NPD power parameter is
-            neither ``CNT (lb)`` nor ``CNT (% of Max Static Thrust)``, and as :meth:`flight_profile` does.
+            spelling as written), for an aircraft whose ``Power Parameter`` is
+            blank or neither of those two, and as :meth:`flight_profile` does.
         :raises TypeError: if ``operation`` is not a text.
         """
         flown = self.flight_profile(

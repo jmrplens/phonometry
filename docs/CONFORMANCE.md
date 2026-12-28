@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2015/2015 conformance checks pass** across 112 domains, against 230 normative designations and 120 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2018/2018 conformance checks pass** across 112 domains, against 230 normative designations and 120 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>Accepted range</b> is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. <b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of the limit the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it. It is reported and never used to decide a verdict, which is settled at full precision before any rounding. A closed form whose computation has no error of method is judged at machine rounding, 32 times the spacing of doubles at the size of its operands: within it the range and the computed value are the closed-form value alone, the deviation reads exact and Used is blank. One with an error of method is judged at the bound of that error, whose size and source the basis names, plus machine rounding. <b>Basis</b> says where the limit comes from: half a unit of the printed digit, a clause's tolerance, a closed form exact to machine rounding or at a numerical tolerance whose source it names, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, or a record compared exactly.</sub>
 
@@ -1952,7 +1952,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Aircraft noise (ICAO Annex 16 / IEC 61265)</b>: 100% (28/28)</summary>
+<summary><b>Aircraft noise (ICAO Annex 16 / IEC 61265)</b>: 100% (31/31)</summary>
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
@@ -1974,6 +1974,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61265:1995 Table 1 | Directional-response tolerance at 4 kHz / 90°, dB | 2 dB | 2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix B take-off ground roll | Equivalent take-off distance of reference case 6 (Eq. B-15/B-16), ft | 4897.45 ... 4897.55 ft | 4897.54 ft | 0.0363 ft | 73 % | printed digit | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix B approach thrust | Corrected net thrust at the top of reference case 2A (Eq. B-40/B-48), lb | 533.05 ... 533.15 lb | 533.14 lb | 0.0351 lb | 70 % | printed digit | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 Appendix B flown power in percent of thrust | Power of the SF340 of Tables G-1 and G-3 at 1000 ft of its take-off climb, % | 111.16 % | 111.16 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 single-event level in percent of thrust | SEL of the flown SF340 departure at (3000, 300, 4) m, against the chain at the power of Tables G-1 and G-3, dB | 81.38 dB | 81.38 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| EASA ANP database power units | Consistency check of the database, no printed value: aircraft and operations flown at a power in the unit of their NPD table, pairs | 277/277 pairs at most 10 dB past the top of their table and at no less than half its lowest power | 277/277 pairs | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix D Table D-2 | Spectral classes 103 and 205 corrected back to the source (Eq. D-1), cells | 48/48 cells of Table D-2 at source | 48/48 cells of Table D-2 at source | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix D Table D-3a | SAE AIR-1845 attenuation of Table D-1 over the ten NPD distances, cells | 240/240 cells of Table D-3a | 240/240 cells of Table D-3a | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix D Table D-3b | SAE ARP 866A attenuation at 10 °C, 80 % over the NPD distances, cells | 240/240 cells of Table D-3b within half a unit of the last digit plus 7 ppm | 240/240 cells of Table D-3b | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |

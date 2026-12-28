@@ -3438,13 +3438,14 @@ shows them with numbers.
 
 ## After 4.0: flown ANP procedures in percent of thrust in 4.2
 
-17 aircraft of the ANP database index their NPD tables on percent of the
+The ANP database indexes the NPD tables of 17 aircraft on a percentage of the
 maximum static thrust. Up to 4.1.0 a flown procedure looked them up in pounds,
 and the tables were extrapolated far past their powers.
 
 | What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |
 | `ANPDatabase.procedural_profile`, and `event_level` and `noise_contour` with an `aerodrome`, for these types | the power of the path in pounds: the departure SEL of the DHC-8 3 000 m along the track, 300 m to the side and 4 m up read 524.3 dB | percent of the maximum static thrust: it reads 71.8 dB |
+| the same three, for an aircraft of an export of yours whose `Power Parameter` is blank, or anything but `CNT (lb)` and `CNT (% of Max Static Thrust)` | read as pounds | a `ValueError` that names the cell |
 
 `flight_profile` still reports pounds, and fixed-point profiles do not move.
 Recompute every level and contour of these types flown from an aerodrome.

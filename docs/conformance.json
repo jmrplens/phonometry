@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2015,
-    "passing": 2015,
+    "checks": 2018,
+    "passing": 2018,
     "failing": 0,
     "domains": 112,
-    "citation_groups": 523,
-    "citations": 1377,
+    "citation_groups": 526,
+    "citations": 1380,
     "designations": 230,
     "sources": 120
   },
@@ -611,8 +611,8 @@
       "id": "aircraft-noise-icao-annex-16-iec-61265",
       "title": "Aircraft noise (ICAO Annex 16 / IEC 61265)",
       "topic": "aircraft",
-      "checks": 28,
-      "passing": 28
+      "checks": 31,
+      "passing": 31
     },
     {
       "id": "rotorcraft-noise-ecac-doc-32-norah2",
@@ -59075,6 +59075,130 @@
         "value": 533.1351,
         "places": 2,
         "text": "533.05 ... 533.15 lb"
+      }
+    },
+    {
+      "id": "aircraft-noise-icao-annex-16-iec-61265/ecac-doc-29-appendix-b-flown-power-in-percent-of-thrust/power-of-the-sf340-of-tables-g-1-and-g-3-at-1000-ft-of-its-take-off-climb",
+      "domain": "aircraft-noise-icao-annex-16-iec-61265",
+      "reference": {
+        "cite": "ECAC Doc 29 Appendix B flown power in percent of thrust",
+        "documents": [
+          {
+            "kind": "report",
+            "designation": "ECAC Doc 29",
+            "clause": "Appendix B flown power in percent of thrust"
+          }
+        ]
+      },
+      "quantity": "Power of the SF340 of Tables G-1 and G-3 at 1000 ft of its take-off climb, %",
+      "kind": "scalar",
+      "expected": {
+        "value": 111.16350053985757
+      },
+      "computed": {
+        "value": 111.16
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 7.898641779025977e-13
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 2,
+      "verdict": "pass",
+      "basis": {
+        "name": "closed-form"
+      },
+      "range": {
+        "lower": 111.16350053985678,
+        "upper": 111.16350053985836,
+        "centre": 111.16350053985757,
+        "value": 111.16350053985757,
+        "places": 2,
+        "text": "111.16 %",
+        "exact": true
+      }
+    },
+    {
+      "id": "aircraft-noise-icao-annex-16-iec-61265/ecac-doc-29-single-event-level-in-percent-of-thrust/sel-of-the-flown-sf340-departure-at-3000-300-4-m-against-the-chain-at-the-power-of-tables-g-1-and-g-3-db",
+      "domain": "aircraft-noise-icao-annex-16-iec-61265",
+      "reference": {
+        "cite": "ECAC Doc 29 single-event level in percent of thrust",
+        "documents": [
+          {
+            "kind": "report",
+            "designation": "ECAC Doc 29",
+            "clause": "single-event level in percent of thrust"
+          }
+        ]
+      },
+      "quantity": "SEL of the flown SF340 departure at (3000, 300, 4) m, against the chain at the power of Tables G-1 and G-3, dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 81.3761645593098
+      },
+      "computed": {
+        "value": 81.38
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 5.782124259163609e-13
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 2,
+      "verdict": "pass",
+      "basis": {
+        "name": "closed-form"
+      },
+      "range": {
+        "lower": 81.37616455930922,
+        "upper": 81.37616455931038,
+        "centre": 81.3761645593098,
+        "value": 81.3761645593098,
+        "places": 2,
+        "text": "81.38 dB",
+        "exact": true
+      }
+    },
+    {
+      "id": "aircraft-noise-icao-annex-16-iec-61265/easa-anp-database-power-units/consistency-check-of-the-database-no-printed-value-aircraft-and-operations-flown-at-a-power-in-the-unit-of-their-npd-table-pairs",
+      "domain": "aircraft-noise-icao-annex-16-iec-61265",
+      "reference": {
+        "cite": "EASA ANP database power units",
+        "documents": [
+          {
+            "kind": "report",
+            "designation": "EASA ANP",
+            "clause": "database power units"
+          }
+        ]
+      },
+      "quantity": "Consistency check of the database, no printed value: aircraft and operations flown at a power in the unit of their NPD table, pairs",
+      "kind": "count",
+      "expected": {
+        "value": 277.0,
+        "label": "277/277 pairs at most 10 dB past the top of their table and at no less than half its lowest power"
+      },
+      "computed": {
+        "value": 277.0,
+        "label": "277/277 pairs"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 0,
+      "verdict": "pass",
+      "basis": {
+        "name": "record"
       }
     },
     {

@@ -16,7 +16,9 @@ diffraction.
 
 from __future__ import annotations
 
+import csv
 import math
+from importlib.resources import files
 from typing import TYPE_CHECKING, Literal
 
 import norah2_files as nf
@@ -36,9 +38,10 @@ from ..registry import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from types import ModuleType
 
-    from phonometry.aircraft import RotorcraftHemisphere
+    from phonometry.aircraft import ANPNPDCurves, RotorcraftHemisphere
 
 _AIRCRAFT = "Aircraft noise (ICAO Annex 16 / IEC 61265)"
 
@@ -977,6 +980,180 @@ def _chk_doc29_approach_thrust() -> Outcome:
     )
     return numeric(
         533.1, profile.points[0].corrected_net_thrust_lb, 0.05, unit="lb", places=1
+    )
+
+
+@register(
+    _AIRCRAFT,
+    "ECAC Doc 29 Appendix B flown power in percent of thrust",
+    "Power of the SF340 of Tables G-1 and G-3 at 1000 ft of its take-off climb, %",
+    basis=Basis.CLOSED_FORM,
+)
+def _chk_doc29_percent_power() -> Outcome:
+    # Doc 29 5th ed. Vol. 2 prints one aeroplane whose NPD tables are indexed on
+    # a percentage of thrust: Table G-1 (folio G-11) gives the SF340 4067 lb and
+    # "CNT (% of Max Static Thrust)", Table G-3 (folio G-12) an efficiency of
+    # 0.90 and 1763.0 hp at take-off. No reference case prints the power of a
+    # flown step in percent, so the expected value is the thrust of Eq. B-12
+    # (folio B-12) from those printed numbers over the printed 4067 lb, Eq. B-79
+    # (folio B-47) solved for the percentage, at the airspeed the library flies
+    # the point at. The library reads the numbers from the ANP tables it ships.
+    database = ph.aircraft.load_anp_database()
+    aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
+    point = database.flight_profile("SF340", "D", aerodrome=aerodrome).points[2]
+    path = database.procedural_profile("SF340", "D", aerodrome=aerodrome).path
+    expected = aircraft_test_data("doc29_appendix_g_data").sf340_power_percent(
+        "MaxTakeoff", point.true_airspeed_kt, 1000.0
+    )
+    return exact(expected, float(path[2, 3]), unit="%", places=2)
+
+
+@register(
+    _AIRCRAFT,
+    "ECAC Doc 29 single-event level in percent of thrust",
+    "SEL of the flown SF340 departure at (3000, 300, 4) m, against the chain at "
+    "the power of Tables G-1 and G-3, dB",
+    basis=Basis.CLOSED_FORM,
+)
+def _chk_doc29_percent_level() -> Outcome:
+    # The row above holds the power of the path; this one holds the power the
+    # lookup receives, which is where a wrong unit turns into a wrong level (in
+    # pounds this departure reads some 1300 dB too high). The database is asked
+    # for the level by the aircraft's name. The expected value is the segment
+    # chain, which the reference cases of Volume 3 hold elsewhere in this
+    # report, driven with the geometry of the same path and with the power of
+    # every point from the printed 4067 lb, 0.90 and 1763.0 or 1587.0 hp.
+    database = ph.aircraft.load_anp_database()
+    aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
+    observer = (3000.0, 300.0, 4.0)
+    points = database.flight_profile("SF340", "D", aerodrome=aerodrome).points
+    flown = database.procedural_profile("SF340", "D", aerodrome=aerodrome)
+    path = flown.path.copy()
+    path[:, 3] = aircraft_test_data("doc29_appendix_g_data").sf340_departure_percent(
+        [point.true_airspeed_kt for point in points],
+        [point.altitude_ft for point in points],
+    )
+    sel = database.npd_curves("SF340", "D", "SEL")
+    lmax = database.npd_curves("SF340", "D", "LAmax")
+    expected = ph.aircraft.event_level(
+        path,
+        observer,
+        sel.powers,
+        sel.distances_m,
+        sel.levels,
+        lmax.levels,
+        mounting="propeller",
+        segments=ph.aircraft.FlightSegmentState(ground_roll=flown.ground_roll),
+    ).level
+    got = database.event_level("SF340", observer, "D", aerodrome=aerodrome).level
+    return exact(float(expected), float(got), unit="dB", places=2)
+
+
+#: How far the power of a flight path may carry the levels past the top of its
+#: NPD table and still be a power in the unit of the table, in dB. Doc 29 Vol. 2
+#: section 4.2 (folio 28) tells users to be "cautious of excessive power
+#: extrapolation leading to more than 5 dB difference from the NPD envelope";
+#: it is a caution and not a limit, and three departures of the shipped database
+#: pass it in the right unit (CNA182 5.6 dB, PA30 6.4 dB, PA42 6.8 dB), so the
+#: bound is twice that figure. In pounds, the 34 pairs indexed on a percentage
+#: start at 16.7 dB (the CNA172 on approach).
+_NPD_REACH_DB = 2.0 * 5.0
+#: The least share of the lowest power of its table that the highest power of a
+#: path may be. The decibels do not serve at this end: a table in pounds read at
+#: a percentage falls short of its lowest power by nearly all of it, and yet the
+#: level moves by under 10 dB for many of them, while the DHC-8 on arrival moves
+#: by 10.6 dB in the right unit. No page gives a share, so this one is the
+#: report's own; the lowest of the shipped database is 0.70, of that arrival.
+_NPD_LEAST_SHARE = 0.5
+
+
+def _anp_procedures() -> list[tuple[str, Literal["A", "D"], str, str]]:
+    """Every procedure the shipped tables publish: aircraft, operation, profile, stage.
+
+    Read from the files and not from the library, so that a procedure the
+    library left out would be asked for all the same. An approach has no stage
+    length, and gives a blank one.
+    """
+    tables = files("phonometry.aircraft.data.anp")
+    published: dict[tuple[str, Literal["A", "D"], str, str], None] = {}
+    for name in ("departure", "approach"):
+        text = tables.joinpath(f"Default_{name}_procedural_steps.csv").read_text(
+            encoding="utf-8-sig"
+        )
+        for row in csv.DictReader(text.splitlines(), delimiter=";"):
+            operation: Literal["A", "D"] = "D" if name == "departure" else "A"
+            key = (
+                row["ACFT_ID"].strip(),
+                operation,
+                row["Profile_ID"].strip(),
+                row.get("Stage Length", "").strip(),
+            )
+            published[key] = None
+    return list(published)
+
+
+def _power_in_table_unit(path: np.ndarray, tables: Sequence[ANPNPDCurves]) -> bool:
+    """Whether the powers of a flight path are in the unit of its NPD tables.
+
+    Eq. 4-3 past the last two tabulated powers, at every tabulated distance.
+    The reverse thrust of a landing roll goes past many approach tables and is
+    a tabulated percentage of its own, so the upper end holds the airborne
+    points only.
+    """
+    airborne = path[path[:, 2] > 0.0, 3].max()
+    for table in tables:
+        slope = np.diff(table.levels[-2:], axis=0) / np.diff(table.powers[-2:])
+        past_the_top = max(airborne - table.powers[-1], 0.0)
+        if np.abs(slope).max() * past_the_top > _NPD_REACH_DB:
+            return False
+        if path[:, 3].max() < _NPD_LEAST_SHARE * table.powers[0]:
+            return False
+    return True
+
+
+@register(
+    _AIRCRAFT,
+    "EASA ANP database power units",
+    "Consistency check of the database, no printed value: aircraft and operations "
+    "flown at a power in the unit of their NPD table, pairs",
+    basis=Basis.RECORD,
+)
+def _chk_anp_power_units() -> Outcome:
+    # Nothing prints these powers. What is checked is that the power of a flown
+    # path and the power its NPD table is indexed on are one quantity in one
+    # unit, over every procedure and every stage length of the 277 aircraft and
+    # operation pairs that publish steps, at sea level in the standard
+    # atmosphere. Read in pounds, the 17 types indexed on a percentage of thrust
+    # are extrapolated far past their tables, most of them to hundreds of
+    # decibels and a few to a level that looks plausible (the arrival of the
+    # SD330 read 1.3 dB low at 3 km), and nothing else says so. A pair counts
+    # when all its procedures do. No level is asked for here, so an arrival
+    # whose idle thrust is negative counts by its highest power.
+    database = ph.aircraft.load_anp_database()
+    aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
+    pairs: dict[tuple[str, str], bool] = {}
+    for aircraft_id, operation, profile_id, stage in _anp_procedures():
+        path = database.procedural_profile(
+            aircraft_id,
+            operation,
+            aerodrome=aerodrome,
+            stage_length=stage or 1,
+            profile_id=profile_id,
+        ).path
+        tables = [
+            database.npd_curves(aircraft_id, operation, "SEL"),
+            database.npd_curves(aircraft_id, operation, "LAmax"),
+        ]
+        pair = (aircraft_id, operation)
+        pairs[pair] = pairs.get(pair, True) and _power_in_table_unit(path, tables)
+    return count(
+        sum(pairs.values()),
+        len(pairs),
+        subject="pairs",
+        expected_label=(
+            f"{len(pairs)}/{len(pairs)} pairs at most 10 dB past the top of their "
+            "table and at no less than half its lowest power"
+        ),
     )
 
 

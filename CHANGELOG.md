@@ -21,11 +21,10 @@ from a short decay, any insertion loss of
 whose perimeter over area is 3 ft^-1 or more, any level of
 `fan_sound_power(model="ashrae")` at a static pressure other than 249 Pa,
 any level or contour flown from an aerodrome for an aircraft whose NPD power
-is a percent of thrust,
-any loudness of `loudness_ecma`,
-any response of `impulse_response` outside the range of its reference, any
-measure of `room` read from the result of `impulse_response` and any level of
-the rotorcraft chain, whose `atmospheric_method` now defaults to `"sae"`; the
+is a percent of thrust, any loudness of `loudness_ecma`, any response of
+`impulse_response` outside the range of its reference, any measure of `room`
+read from the result of `impulse_response` and any level of the rotorcraft
+chain, whose `atmospheric_method` now defaults to `"sae"`; the
 upgrading guide lists every one with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
@@ -659,16 +658,26 @@ upgrading guide lists every one with its size.
   thrust in pounds also for the 17 aircraft of the bundled database whose
   `Power Parameter` is `CNT (% of Max Static Thrust)` (the DHC-6, DHC-7,
   DHC-8, SF340, C130, DC-3 and other propeller types). The lookup extrapolated
-  far past the table: departures 3 km from brake release read 14 dB to over
-  1 000 dB too high and arrivals up to several hundred dB too high (one read
-  about 1.4 dB low). Recompute every level and contour of these types flown
-  from an aerodrome. The power of the flown path is now 100 times the thrust over the
-  maximum sea-level static thrust, the inverse of Doc 29 Eq. B-79. In a
-  database you load yourself, a type with procedural steps whose parameter is
-  neither `CNT (lb)` nor `CNT (% of Max Static Thrust)` (`Other (RPM)`, another
-  unit, or blank) is now refused rather than read at pounds; no bundled type
-  with steps is one.
-  `flight_profile` still reports pounds.
+  far past the table. At a sea-level aerodrome in the standard atmosphere, the
+  departure SEL at (3 000, 300, 4) m read 14 dB (CNA172) to 1 315 dB (SF340)
+  too high, and the arrival SEL at (-3 000, 300, 4) m from 1.3 dB too low
+  (SD330) to 914 dB too high (DHC-8-300). Recompute every level and contour of
+  these types flown from an aerodrome. The power of the flown path is now 100
+  times the thrust over the maximum sea-level static thrust, which is ECAC Doc 29,
+  5th ed., Vol. 2, Eq. B-79 (p. B-47), solved for the percentage.
+  `flight_profile` still reports pounds. Reported and corrected by Grammy Jiang
+  (#1292, #1293).
+
+  In a database you load yourself, a flown procedure takes the `Power Parameter`
+  as Doc 29 Vol. 2, Table G-1 (p. G-11) prints it, `CNT (lb)` or
+  `CNT (% of Max Static Thrust)`, capitals and spaces aside. A cell left blank,
+  a column left out and any other parameter or unit (`Other (RPM)`, `CNT (N)`),
+  all read as pounds before, now raise a `ValueError` that names the cell; the
+  NPD curves and the fixed-point profiles of such an aircraft are read as they
+  were. In the bundled database no such type has procedural steps. The
+  conformance report now holds the power and the level of a departure of the
+  SF340 of Tables G-1 and G-3, and checks over all the aircraft and operations
+  that publish steps that the power flown is in the unit of the NPD table.
 
 - **The ASHRAE fan model scales the static pressure by 20 log, as the fan
   laws do.** `fan_sound_power(model="ashrae")` used 10 log, so doubling the

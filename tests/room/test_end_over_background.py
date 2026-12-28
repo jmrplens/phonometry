@@ -120,6 +120,38 @@ def sound_inside_a_long_decay() -> tuple[NDArray[np.float64], NDArray[np.float64
     return clean, x + math.sqrt(power * 1e-5) * rng.standard_normal(size)
 
 
+def noise_that_falls_back() -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """A decay of 0.5 s in a noise that jumps 9 dB at the direct sound and falls 8 dB.
+
+    The noise starts 25 dB under the decay and falls up to the end of the record, 1.2 s
+    after the direct sound. A sound from 80 Hz to 400 Hz, 8 dB under the start of the
+    decay, runs from 0.5 s to that end.
+
+    :return: The decay alone, not cut, and the record.
+    """
+    rng = np.random.default_rng([107, 0])
+    clean, power, direct = decay(rng, 0.1, 0.5, 6.0, 3.0)
+    size = direct + round(1.2 * FS)
+    sound = signal.sosfilt(band_pass(80.0, 400.0), rng.standard_normal(size))
+    sound[: direct + round(0.5 * FS)] = 0.0
+    noise = math.sqrt(power * 10.0**-3.4) * rng.standard_normal(size)
+    noise[direct:] *= 10.0 ** (np.linspace(9.0, 1.0, size - direct) / 20.0)
+    return clean, clean[:size] + math.sqrt(power * 10.0**-0.8) * sound + noise
+
+
+def decay_into_a_louder_noise() -> NDArray[np.float64]:
+    """A decay of 1 s into a steady noise 40 dB under its start, 1.2 s long.
+
+    Before the direct sound the noise is 15 dB under that.
+    """
+    rng = np.random.default_rng([108, 0])
+    clean, power, direct = decay(rng, 0.2, 1.0, 6.0, 4.0)
+    size = direct + round(1.2 * FS)
+    noise = math.sqrt(power * 1e-4) * rng.standard_normal(size)
+    noise[: direct - 16] *= 10.0**-0.75
+    return clean[:size] + noise
+
+
 def gap_after_the_direct_sound(seed: int) -> NDArray[np.float64]:
     """A direct sound that falls in 20 ms, and its reverberation 30 ms after it.
 
@@ -300,22 +332,83 @@ def test_a_band_shown_to_fall_needs_no_word_of_the_broadband_response(
 def test_a_band_that_ends_near_its_own_background_has_met_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The 1 kHz octave of a record whose low octaves end in a later sound.
+    """The noise of the 1 kHz octave falls back towards what it was before.
 
-    The level its line met lies within 10 dB of what the octave holds before the
-    direct sound, so it is a noise whatever the octave falls after it. Integrated to
-    30 dB under its maximum, its T20 is 1.605 s for the 1.597 s of the decay
-    alone; asked whether the level is its decay, it would read 1.624 s.
+    The record ends in a low sound, far over the background before its direct sound,
+    and the octave within 10 dB of its own. The level its line met is a noise, though
+    it is shown to fall after it: C80 is within 0.4 dB of that of the decay alone,
+    and asked whether the level is its decay the octave would read 1.7 dB under it.
     """
-    _, x = sound_inside_a_long_decay()
-
-    def time() -> float:
-        read = room.decay_time(x, FS, limits=(990.0, 1010.0), integration_limit=-30)
-        return float(read.times[0])
-
-    assert time() == pytest.approx(1.605, abs=0.002)
+    clean, x = noise_that_falls_back()
+    octave = ((990.0, 1010.0), 1)
+    alone, _ = advised(clean, octave)
+    result, _ = advised(x, octave)
+    assert alone.c80[0] == pytest.approx(17.40, abs=0.01)
+    assert result.c80[0] == pytest.approx(17.08, abs=0.01)
     monkeypatch.setattr(_decay, "_over_its_background", lambda *_: True)
-    assert time() == pytest.approx(1.624, abs=0.002)
+    asked, _ = advised(x, octave)
+    assert asked.c80[0] == pytest.approx(15.75, abs=0.01)
+
+
+LIMITS = (-30.0, -35.0, -45.0)
+
+
+@pytest.mark.parametrize("limit", LIMITS)
+def test_what_a_band_met_does_not_depend_on_the_integration_limit(limit: float) -> None:
+    """A decay of 1 s into a steady noise 40 dB down, 15 dB over the one before.
+
+    With no limit every octave has met that noise. Asked from where a limit stops the
+    integral, from -30 dB on the 250 Hz and 500 Hz octaves would be shown to fall, as
+    they still decay there. The octave at 1 kHz of the other record does fall after
+    the level its line met, with a limit as with none.
+    """
+    for x, witnesses in (
+        (decay_into_a_louder_noise(), [""] * 6),
+        (treble_in_a_steady_noise(3)[1], ["", "", "", "falls", "", ""]),
+    ):
+        record = acoustics._record(x, FS, *OCTAVES, "time_reversed", None)
+        for index, witness in enumerate(witnesses):
+            free = record.analyse(index, early=False).integration
+            limited = record.analyse(
+                index, early=False, integration_limit=limit
+            ).integration
+            assert free.unmet == limited.unmet == witness
+            assert limited.stop <= free.stop
+            assert limited.noise_used == free.noise_used
+
+
+@pytest.mark.parametrize("limit", LIMITS)
+def test_a_limit_takes_off_a_decay_time_what_the_band_holds_after_it(
+    limit: float,
+) -> None:
+    """The curve up to a limit is the whole one less what it holds from there on.
+
+    ISO 3382-1:2009, Equation (3) with no C: the integral up to t1 is the one with no
+    limit, its noise taken off, less its value at t1. The line over -5 dB to -25 dB is
+    fitted here to that difference. The limit stands |limit| T / 60 after the direct
+    sound of a decay of T = 1 s, unless the band meets its noise first.
+    """
+    x = decay_into_a_louder_noise()
+    read = room.decay_time(x, FS, *OCTAVES, integration_limit=limit)
+    whole = room.decay_time(x, FS, *OCTAVES)
+    record = acoustics._record(x, FS, *OCTAVES, "time_reversed", None)
+    for index in range(6):
+        free = record.analyse(index, early=False).integration
+        limited = record.analyse(index, early=False, integration_limit=limit)
+        stop = limited.integration.stop
+        if stop == free.stop:
+            assert read.times[index] == whole.times[index]
+            continue
+        after = record.onset.index + limited.integration.record_start
+        assert (stop - after) / FS == pytest.approx(-limit / 60.0, rel=0.12)
+        held = free.energy[: stop - free.start] - free.energy[stop - free.start]
+        # Less its noise, what is left just before the stop can be under nothing.
+        levels = 10.0 * np.log10(np.maximum(held / held[0], 1e-9))
+        first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -25.0))
+        times = np.arange(first, last + 1) / FS
+        slope = np.polyfit(times, levels[first : last + 1], 1)[0]
+        assert read.times[index] == pytest.approx(-60.0 / slope, rel=1e-9)
+        assert read.times[index] < whole.times[index]
 
 
 def test_a_record_that_took_a_level_for_noise_says_it_is_not_shown_to_be() -> None:

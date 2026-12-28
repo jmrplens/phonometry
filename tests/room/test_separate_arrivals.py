@@ -473,6 +473,36 @@ def test_a_forward_filter_rings_past_a_record_integrated_whole() -> None:
     assert integration.energy[0] == pytest.approx(oracle, rel=1e-6)
 
 
+def test_an_integration_limit_does_not_make_a_band_one_of_silence() -> None:
+    """Whether the record is silent past the noise of a band is asked with no limit.
+
+    A decay of T = 0.6 s cut 0.2 s in, 0.25 s of zeros and a burst of 30 ms that the
+    record ends in. Past the point where the 4 kHz octave meets its noise the record
+    is mostly the burst. A limit of -30 dB falls 0.28 s in, inside the zeros, past
+    which it is mostly silence: asked from there, the octave was integrated whole,
+    burst and all, and the limit left out.
+    """
+    rng, held = np.random.default_rng(5), round(0.2 * FS)
+    decay, burst = rng.standard_normal(held), rng.standard_normal(1440)
+    decay *= np.exp(-3.0 * math.log(10.0) * np.arange(held) / FS / 0.6)
+    burst *= np.exp(-5.0 * np.arange(burst.size) / burst.size)
+    record = np.zeros(FIRST + held + round(0.25 * FS) + burst.size)
+    record[FIRST : FIRST + held] = decay
+    record[-burst.size :] = 0.02 * burst
+    onset = broadband_onset(record, FS)
+    bank = BandBank(FS, (125.0, 4000.0), 1)
+    free, limited = (
+        analyse_band(
+            record, FS, onset, bank, 5, early=False, integration_limit=limit
+        ).integration
+        for limit in (None, -30.0)
+    )
+    assert not free.whole
+    assert not limited.whole
+    assert (free.stop - onset.index) / FS == pytest.approx(0.433, abs=0.001)
+    assert (limited.stop - onset.index) / FS == pytest.approx(0.276, abs=0.001)
+
+
 # ---------------------------------------------------------------------------
 # A record stored on integers keeps its noise
 # ---------------------------------------------------------------------------

@@ -339,7 +339,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`). |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.flight_profile()
@@ -428,7 +428,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`). |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.npd_curves()
@@ -530,7 +530,7 @@ Takes the same arguments as `flight_profile`.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose NPD power parameter is not a corrected net thrust, and as `flight_profile` does. |
+| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose NPD power parameter is neither `CNT (lb)` nor `CNT (% of Max Static Thrust)`, and as `flight_profile` does. |
 | TypeError | if `operation` is not a text. |
 
 ### ANPDatabase.procedural_steps()

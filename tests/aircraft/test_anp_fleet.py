@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import dataclasses
 import inspect
+import re
 from importlib.resources import files
 
 import matplotlib as mpl
@@ -1081,11 +1082,17 @@ def test_flown_power_is_in_the_unit_of_the_npd_tables(tmp_path: object) -> None:
         assert departure[:, 3].max() < 2.0 * npd.powers.max()
 
 
-def test_a_power_parameter_that_is_not_a_thrust_is_refused(tmp_path: object) -> None:
-    """A user's export may publish steps for a type indexed on RPM.
+@pytest.mark.parametrize(
+    "parameter",
+    ["Other (RPM)", "", "CNT (N)", "CNT (% of Max Takeoff Thrust)"],
+)
+def test_an_unsupported_power_parameter_is_refused(
+    tmp_path: object, parameter: str
+) -> None:
+    """A user's export may publish steps for a type indexed on something else.
 
-    No bundled RPM type has procedural steps, so the export is the bundled one
-    with the power parameter of one type that has them changed.
+    No bundled type with procedural steps is one, so the export is the bundled
+    one with the power parameter of one type that has them changed.
     """
     import pathlib
 
@@ -1098,12 +1105,13 @@ def test_a_power_parameter_that_is_not_a_thrust_is_refused(tmp_path: object) -> 
                 for i, line in enumerate(lines):
                     if line.startswith(("DHC8;", "DHC8,")):
                         lines[i] = line.replace(
-                            "CNT (% of Max Static Thrust)", "Other (RPM)"
+                            "CNT (% of Max Static Thrust)", parameter
                         )
                 text = "\n".join(lines)
             (root / f"ANP2.3_{entry.name}").write_text(text, encoding="utf-8")
     db = load_anp_database(root)
-    assert db.aircraft("DHC8").power_parameter == "Other (RPM)"
+    assert db.aircraft("DHC8").power_parameter == parameter
     aerodrome = Aerodrome(elevation_ft=0.0)
-    with pytest.raises(ValueError, match="indexed on"):
+    refusal = re.escape(f"'DHC8': its NPD tables are indexed on {parameter!r}")
+    with pytest.raises(ValueError, match=refusal):
         db.procedural_profile("DHC8", "D", aerodrome=aerodrome)

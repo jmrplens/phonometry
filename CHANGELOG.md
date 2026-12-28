@@ -665,8 +665,9 @@ upgrading guide lists every one with its size.
   from an aerodrome. The power of the flown path is now 100 times the thrust over the
   maximum sea-level static thrust, the inverse of Doc 29 Eq. B-79. In a
   database you load yourself, a type with procedural steps whose parameter is
-  not a corrected net thrust (`Other (RPM)`) is now refused rather than read
-  at pounds; no bundled RPM type has steps.
+  neither `CNT (lb)` nor `CNT (% of Max Static Thrust)` (`Other (RPM)`, another
+  unit, or blank) is now refused rather than read at pounds; no bundled type
+  with steps is one.
   `flight_profile` still reports pounds.
 
 - **The ASHRAE fan model scales the static pressure by 20 log, as the fan

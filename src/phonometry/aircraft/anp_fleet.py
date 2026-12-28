@@ -1499,16 +1499,16 @@ class ANPDatabase:
         meta = self._aircraft[aircraft_id]
         parameter = meta.get("Power Parameter", "").strip()
         unit = parameter.upper()
-        if unit and not unit.startswith("CNT"):
+        if unit == "CNT (LB)":
+            return 1.0
+        if unit != "CNT (% OF MAX STATIC THRUST)":
             msg = (
                 f"aircraft {aircraft_id!r}: its NPD tables are indexed on "
-                f"{parameter!r}, which the Appendix B performance model does not "
-                "calculate, so a flown procedure cannot be read from them. Use "
-                "its fixed-point profile, where it has one."
+                f"{parameter!r}. A flown procedure can be read only from tables "
+                "in 'CNT (lb)' or 'CNT (% of Max Static Thrust)'. Use its "
+                "fixed-point profile, where it has one."
             )
             raise ValueError(msg)
-        if "%" not in unit:
-            return 1.0
         max_thrust_lb = float(meta.get("Max Sea Level Static Thrust (lb)", "0") or 0.0)
         if max_thrust_lb <= 0.0:
             msg = (
@@ -1547,7 +1547,7 @@ class ANPDatabase:
         :return: An :class:`ANPProfile`.
         :raises ValueError: for an ``operation`` other than the four listed (the
             spelling as written), for an aircraft whose NPD power parameter is
-            not a corrected net thrust, and as :meth:`flight_profile` does.
+            neither ``CNT (lb)`` nor ``CNT (% of Max Static Thrust)``, and as :meth:`flight_profile` does.
         :raises TypeError: if ``operation`` is not a text.
         """
         flown = self.flight_profile(
@@ -1693,7 +1693,8 @@ class ANPDatabase:
         :return: A :class:`~phonometry.aircraft.airport_noise.FlyoverResult`.
         :raises ValueError: for an ``operation``, ``metric`` or ``absorption``
             other than those listed (the spelling as written, ``"departure"``
-            and not ``"DEPARTURE"`` or ``"takeoff"``).
+            and not ``"DEPARTURE"`` or ``"takeoff"``), and with an *aerodrome* as
+            :meth:`procedural_profile` does.
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.
@@ -1768,7 +1769,8 @@ class ANPDatabase:
         :return: A :class:`~phonometry.aircraft.airport_noise.NoiseContourResult`.
         :raises ValueError: for an ``operation``, ``metric`` or ``absorption``
             other than those listed (the spelling as written, ``"departure"``
-            and not ``"DEPARTURE"`` or ``"takeoff"``).
+            and not ``"DEPARTURE"`` or ``"takeoff"``), and with an *aerodrome* as
+            :meth:`procedural_profile` does.
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.

@@ -1542,10 +1542,10 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     a background they raised and its t1 came 3 s early: a least-squares line
     over the curve up to there read what that analysis read, 23 % to 27 %
     under the record cut before its images. It is read as the record cut
-    before them, and the same line over the curve ``decay_curve`` gives reads
-    within 1 % of that record; the later floor still withholds the T30, for
-    what the band holds after the cut. The 1.25 kHz one of source C2, forward, read
-    5.600 s with the images in it, 18.5 % over the cut record.
+    before them, and the same line over the curve ``decay_curve`` gives, which
+    says so, reads within 1 % of that record; the later floor still withholds the
+    T30, for what the band holds after the cut. The 1.25 kHz one of source C2,
+    forward, read 5.600 s with the images in it, 18.5 % over the cut record.
     """
     value, valid = _cut_reading_of_a_withheld(cell)
     assert valid
@@ -1556,13 +1556,15 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     assert value > 1.3 * cell.before
     dataset, path, _, _ = _SOUND_AGAIN[cell.record]
     samples, fs = rir_records.read_local(dataset, path)
-    curve = room.decay_curve(
-        samples if samples.ndim == 1 else samples[0],
-        fs,
-        band=63.0,
-        fraction=3,
-        decay_filtering=cell.decay_filtering,
-    )
+    message = "The 63 Hz band ends in a later sound"
+    with pytest.warns(room.RoomAcousticsWarning, match=message):
+        curve = room.decay_curve(
+            samples if samples.ndim == 1 else samples[0],
+            fs,
+            band=63.0,
+            fraction=3,
+            decay_filtering=cell.decay_filtering,
+        )
     times, levels = np.asarray(curve.times), np.asarray(curve.levels)
     first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
     line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)

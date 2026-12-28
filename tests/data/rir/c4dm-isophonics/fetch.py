@@ -31,6 +31,9 @@ COLLECTION = rirdata.Collection(
         "greathall/Omni/x00y00.wav": (
             "e59d0943eaf50d84624aa5fa4cc2e109f29c6b579f0cd76978287091b5b21c3b"
         ),
+        "greathall/Omni/x04y11.wav": (
+            "8754ce8b202b6fe7ec8b63606bbfc273285c95b543ba629f5fbb90f6c8dd4d38"
+        ),
         "greathall/Omni/x05y10.wav": (
             "77863069bd817ab64361cdcf02da4435b48b53adc273167820c7c230db6d1368"
         ),
@@ -40,11 +43,20 @@ COLLECTION = rirdata.Collection(
         "greathall/Omni/x06y06.wav": (
             "0a44d55024fb41345b99111c282cc2ce26437405de8566fade56883e2bd93ad2"
         ),
+        "greathall/Omni/x07y02.wav": (
+            "05723f1e60f0fab3bef201df1d03f9e12f27c3a2d035acb0965e0778a17275dd"
+        ),
+        "greathall/Omni/x07y04.wav": (
+            "dccab52bf1f5d59b1ff97ec862b421ee1cc80f7a414423b3e6088c8ecabe627b"
+        ),
         "greathall/Omni/x07y10.wav": (
             "ae0926a15efb2d173c75d6a584801a4bf1ddce06a59551c22f406d068edcbf79"
         ),
         "greathall/Omni/x08y08.wav": (
             "6f79b627ed01981acaac2d5551b3b38231716234b345ef2aaa0e3046b7c152ba"
+        ),
+        "greathall/Omni/x09y00.wav": (
+            "5bb3751f91f8450aa644985b523129d3b01ddd05ffa48f795a00f25f47274ea4"
         ),
         "octagon/Omni/x00y00.wav": (
             "a65ebd537c2888d36185c29ae86d534a6e04512b3f57a504495d8305e73ac183"

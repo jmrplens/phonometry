@@ -530,15 +530,15 @@
   "file": "c4dm-isophonics/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 3523,
-  "sha256": "58c1da009a79679f8d9c2f8f6e6b1659f91a4c996d64cf2c987da48c8f279954"
+  "bytes": 4101,
+  "sha256": "abfe4df2d78226506f15978c30ffc481c298b1fddba17a273bea4d76923ac73a"
  },
  {
   "file": "c4dm-isophonics/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 2819,
-  "sha256": "f1fec69905e319f8b69e10ba8e58f51442f0124262bb4fcd7b367b4fdbb9033e"
+  "bytes": 3335,
+  "sha256": "447a6c2b19a1b7a53651515d61647fdcfe8f157a58674e8a35a4f44f505b05e6"
  },
  {
   "file": "churchir/LICENSE.md",

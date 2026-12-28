@@ -187,6 +187,17 @@ octava a partir de 2 s da $L_{pE}$ 30,54 dB, lo que da el registro cortado antes
 de ese ruido. Con el ruido dentro, la banda daría 32,60 dB, y con el ruido restado
 de cada muestra no daba ningún nivel.
 
+Una banda puede contener un sonido así sin que el registro entero tenga un sonido
+posterior que nombrar. En un registro que acaba por encima del fondo que contiene
+antes de su sonido directo, una banda que sube hasta ese final se lee como el
+registro cortado en el tramo más bajo por el que pasa la banda, si eso mueve su
+$C_{80}$ o su $T_s$ más de una diferencia apenas perceptible. La octava de 125 Hz
+de un decaimiento de 0,8 s con un sonido grave desde 1,15 s hasta el final del
+registro da $L_{pE}$ 33,12 dB, frente a los 33,10 dB sin ese sonido; con el sonido
+dentro contenía 35,83 dB. Un aviso nombra la banda cuando lo que queda fuera le
+sumaría más de 1 dB a su nivel, como aquí. Una cortada solo por su $C_{80}$ o su
+$T_s$ la nombra `room_parameters`, y los niveles no dicen nada de ella.
+
 A cualquier otra banda sin decaimiento que ajustar se le pregunta entonces en
 qué acaba. El nivel en el que acaba se distingue de su fondo cuando supera el
 doble del nivel que la banda contiene antes del sonido directo, demostrado con

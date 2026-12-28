@@ -255,6 +255,9 @@ class _Response:
         the reference and the samples of the recording, which say how far
         each band of it is read (:func:`phonometry.room._decay.recorded_stops`);
         ``None`` for a response read whole.
+    :ivar cut_from: For a record cut from another one (:meth:`cut_at`), whether
+        digital silence followed that one
+        (:func:`phonometry.room._decay.analyse_band`); empty for one as given.
     """
 
     x: NDArray[np.float64]
@@ -265,6 +268,7 @@ class _Response:
     verdict: _decay.Verdict
     covered: int
     source: tuple[NDArray[np.float64], int] | None = None
+    cut_from: _decay.CutFrom = ""
     _stops: dict[int | None, tuple[BandBank | None, tuple[int, ...]]] = field(
         default_factory=dict, compare=False, repr=False
     )
@@ -284,6 +288,7 @@ class _Response:
             centred=self.centred[:stop],
             verdict=verdict,
             covered=min(self.covered, live.size),
+            cut_from=self.cut_from or ("silence" if self.complete else "record"),
         )
 
     def stop(self, bank: BandBank | None, index: int) -> int | None:
@@ -568,6 +573,7 @@ def _band_decay(
         complete=response.complete and stop is None,
         verdict=response.verdict,
         stop=stop,
+        cut_from=response.cut_from,
     )
 
 
@@ -1083,7 +1089,8 @@ def _open_integral(
     with a decay line or not, is read as the record cut at its first later
     sound reads it, as :func:`phonometry.room.room_parameters` reads it
     (:attr:`phonometry.room._decay.BandDecay.later`): the integral is that of
-    the cut record.
+    the cut record. A band that rises to the level a record ends at over its
+    background is read the same way (witness ``"rises"``).
 
     A band :func:`phonometry.room.room_parameters` reads as lying in its
     noise (:attr:`phonometry.room._decay.BandDecay.buried`) has already
@@ -1188,7 +1195,9 @@ def _closed_integral(
 #: record was left out of it, because it ends over its background
 #: (``"left out"``) or is shown to hold that sound, ending in it (``"ends"``, or
 #: ``"unmet"`` where the record cut before it shows no background its decay
-#: meets) or with no decay line for it (``"holds"``); or was kept in it, or it
+#: meets) or with no decay line for it (``"holds"``); or what it holds after a
+#: lower stretch was, because it rises from there to the level its record ends at
+#: over its background (``"rises"``); or that sound was kept in it, or it
 #: was read whole, its end a sound of its own (``"own"``) or a level its record
 #: does not show to be its background (``"unsettled"``, or ``"unsettled cut"`` for
 #: a band read of the record cut before a later sound).
@@ -1197,6 +1206,7 @@ _OpenNote = Literal[
     "ends",
     "unmet",
     "holds",
+    "rises",
     "later",
     "own",
     "unsettled",
@@ -1225,7 +1235,9 @@ def _moves_the_level(part: float, whole: float) -> bool:
 
 def _held_note(later: _decay.LaterSound) -> _OpenNote:
     """What a warning says of a later sound a band is shown to hold."""
-    return later.witness if later.met else "unmet"
+    if later.met or later.witness == "rises":
+        return later.witness
+    return "unmet"
 
 
 def _end_notes(integral: _OpenIntegral, seconds: float, kept: float) -> list[_OpenNote]:
@@ -1400,7 +1412,8 @@ def _warn_held_later_sound(
     One warning for each thing that shows it
     (:attr:`phonometry.room._decay.LaterSound.witness`), and one for the bands
     that end in it and meet no background before it, each naming its lowest
-    band.
+    band. A band that rises to the level it ends at has one of its own, which
+    needs no later sound of the whole record.
 
     :param response: The record.
     :param name: How the caller named it.
@@ -1409,6 +1422,16 @@ def _warn_held_later_sound(
     :param lowest: The lowest band of each note (:func:`_held_note`).
     :param done: What was done with the later sound, as the warning says it.
     """
+    if "rises" in lowest:
+        warn_caller(
+            f"The {_label(bank, lowest['rises'])} of '{name}' rises to the level it "
+            "ends at from a stretch it holds lower, in a record that ends over the "
+            "background it holds before its direct sound and so does not show the "
+            "final background level of the band (ISO 3382-1:2009, 4.2.2.3). It was "
+            "read as the record cut at that stretch reads it, and "
+            f"{done}: the record cannot tell whether it belongs to the response.",
+            AuditoriumWarning,
+        )
     first = _decay.first_later_sound(response.verdict)
     if first is None:
         return
@@ -1823,9 +1846,16 @@ def sound_pressure_exposure_level(
 
     A record that holds a background before its direct sound and ends over it
     does not show the final background level that ISO 3382-1:2009, 4.2.2.3
-    asks of it. A band of it that shows no decay to fit has nothing taken off
-    and nothing added, and an ``AuditoriumWarning`` names the lowest where the
-    level it ends at, taken from every sample, would move it by more than 1 dB.
+    asks of it. A band of it that rises to that level is read as the record cut
+    before reads it, and one whose decay line met its own decay has nothing
+    taken off, as in :func:`phonometry.room.room_parameters`. An
+    ``AuditoriumWarning`` names the lowest band cut where what was left out
+    would add more than 1 dB to its level; one cut for its C80 or Ts alone is
+    read so with nothing said here, and
+    :func:`~phonometry.room.room_parameters` warns of it. Any other band that
+    shows no decay to fit has nothing taken off and nothing added, and an
+    ``AuditoriumWarning`` names the lowest where the level it ends at, taken
+    from every sample, would move it by more than 1 dB.
     None is given where digital silence follows the record, which is then taken
     as recorded whole, a sound held to its last sample included.
 
@@ -1864,8 +1894,9 @@ def sound_pressure_exposure_level(
         cannot be told from the background; when the response ends under the
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3);
-        when a band is read up to a later sound, or keeps the level it ends
-        at as a sound of its own, or when a band is integrated past a later
+        when a band is read up to a later sound, or before it rises to the
+        level its record ends at over its background (4.2.2.3), or keeps the
+        level it ends at as a sound of its own, or when a band is integrated past a later
         sound, and that moves its level by more than
         the 1 dB of the just noticeable difference of G (Table A.1); when a
         band with no decay to fit ends over the background the record holds
@@ -2323,8 +2354,9 @@ def sound_strength(
         background; when either response ends under the background its decay
         met, faded out or gated, so that every band is integrated to where
         it is read to end (ISO 3382-1:2009, 4.2.2.3); in either response,
-        when a band is read up to a later sound, or keeps the level it ends
-        at as a sound of its own, or when a band is integrated past a later
+        when a band is read up to a later sound, or before it rises to the
+        level its record ends at over its background (4.2.2.3), or keeps the
+        level it ends at as a sound of its own, or when a band is integrated past a later
         sound, and that moves its level by more than
         the 1 dB of the just noticeable difference of G (Table A.1); when a
         band with no decay to fit ends over the background its record holds
@@ -3245,7 +3277,9 @@ def late_lateral_sound_level(
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in
         either of those two, when a band is read up to a
-        later sound, or keeps the level it ends at as a sound of its own, or
+        later sound, or before it rises to the level its record ends at over
+        its background (4.2.2.3), or keeps the level it ends at as a sound of
+        its own, or
         when a band is integrated past a later sound, and that moves its
         level by more than the 1 dB of the just noticeable difference of G
         (Table A.1); in either, when a band with no decay to fit ends over the
@@ -3529,7 +3563,8 @@ def interaural_cross_correlation(
         end and either ear ends under the background its decay met, faded out
         or gated, so that every band is correlated up to where it is read to
         end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
-        band is shown to hold a later sound in either ear, so that the window
+        band is shown to hold a later sound in either ear, or to rise to the
+        level the record ends at over its background, so that the window
         closes before it; when a window that closes runs past
         the lag up to which the recording either ear was deconvolved from
         holds what its reference played in a band, or one that runs to the

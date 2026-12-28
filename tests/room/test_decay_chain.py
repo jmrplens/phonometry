@@ -662,8 +662,8 @@ NO_FINAL_LEVEL = "it does not show the final background level of the band"
             (990.0, 1010.0),
             1,
             (
-                (0.3, ("under 15 dB of decay no tail is added", NOT_SHOWN)),
-                (0.5, ("rest on an extrapolated tail", NOT_SHOWN)),
+                (0.3, ("under 15 dB of decay no tail is added",)),
+                (0.5, ("rest on an extrapolated tail",)),
             ),
         ),
     ],
@@ -690,8 +690,9 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
 
     The record holds a background before its direct sound and ends over it, so
     it does not show the final background level that ISO 3382-1:2009, 4.2.2.3
-    asks of it, and the one warning says so: of the level the band with no line
-    ends at, or of the one the decay of the band with a line meets.
+    asks of it, and the one warning says so of the level the band with no line
+    ends at. The decay of the band with a line has met no level at the cut, so
+    there is none to doubt.
     """
     record = _cut_record()
     whole = room.room_parameters(record, FS, limits=limits, fraction=fraction)
@@ -700,6 +701,7 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
         result, (text,) = _advised(cut, limits, fraction)
         for part in said:
             assert part in text
+        assert NOT_SHOWN not in text
         if fraction == 3:
             assert NO_FINAL_LEVEL in text
             assert result.c80[0] == pytest.approx(
@@ -1031,6 +1033,7 @@ UNTAILED = UntailedBand(
     label="1k Hz band",
     decay=12.0,
     met=False,
+    own=False,
     shortened=False,
     tail=Shift(-1.0, 0.02),
     less_noise=Shift(0.5, -0.004),
@@ -1044,6 +1047,26 @@ def test_a_band_read_to_an_end_short_of_the_record_says_where() -> None:
     )
     assert "decays 12 dB before the end of the record, where its" in (
         untailed_text([UNTAILED])
+    )
+
+
+def test_an_untailed_band_that_met_its_own_decay_is_not_said_to_have_met_nothing() -> (
+    None
+):
+    """Its line met a level, which is read as its decay: the band still decays.
+
+    The record tells which of the two it is, so the reading less that level is one
+    the text gives of a noise the band did not meet.
+    """
+    text = untailed_text([UNTAILED._replace(own=True)])
+    assert text == (
+        "The 1k Hz band decays 12 dB before the end of the record, and the level its "
+        "decay line met before is read as its own decay: under 15 dB of decay no "
+        "tail is added, and no noise was taken off, so C, D and Ts are those of every "
+        "sample up to there. They lack the rest of the decay: with the tail its decay "
+        "line gives, C80 would read 1.0 dB lower and Ts 20 ms higher. Were that level "
+        "a noise, they would hold it: with the power of its last tenth taken off "
+        f"every sample, C80 would read 0.5 dB higher and Ts 4 ms lower.{LEVEL_ASKED}"
     )
 
 

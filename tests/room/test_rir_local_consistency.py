@@ -43,6 +43,7 @@ _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told 
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
 _ENDS_IN_IT = "RoomAcousticsWarning: The # Hz band ends in a later sound"
+_RISES = "RoomAcousticsWarning: The # Hz band rises to the level it ends at from a stretch it holds lower"
 _EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
 _BAND_AGAIN = "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its background"
 
@@ -62,6 +63,13 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    # Four that end over the background they hold before their direct sound,
+    # with a band that rises to that end and is read before it
+    # (tests/room/test_rir_end_over_background.py).
+    "greathall/Omni/x04y11.wav": (oracle_data.RIR_C4DM, (_RISES,)),
+    "greathall/Omni/x07y02.wav": (oracle_data.RIR_C4DM, (_TAIL, _RISES)),
+    "greathall/Omni/x07y04.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _TAIL, _RISES)),
+    "greathall/Omni/x09y00.wav": (oracle_data.RIR_C4DM, (_RISES,)),
     "greathall/Omni/x05y10.wav": (
         oracle_data.RIR_C4DM,
         (_NO_DECAY, _ENDS_IN_IT, _AGAIN),

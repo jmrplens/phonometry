@@ -622,7 +622,9 @@ class RoomAcousticsResult(OwnsArrays):
     takes the one at 80 ms instead. That of Ts is the share of the cut at the
     start alone where the band shows a decay line and neither that share nor that
     of the step the record ends on is over 0.1; elsewhere it is that share and the
-    larger of the two inner ones, added.
+    larger of the two inner ones, added. A finite ``truncation_level`` does not
+    say that a band has such a line: where the sound of a record stops, or sounds
+    again, it is the level the band has there, with a line or without.
     That of EDT is the larger of the share of the cut at the start and of the part
     of ``early_decay_span`` over which the cut at each sample delivers more
     than half of what the band holds from there on. A reading is NaN where its
@@ -636,7 +638,7 @@ class RoomAcousticsResult(OwnsArrays):
     cut in, and in a band that holds nothing.
 
     A Ts given where C50 and C80 are not is less sure than the others: in the
-    one-third octaves of measured rooms 83 % of those lay within a factor of 2
+    one-third octaves of measured rooms 85 % of those lay within a factor of 2
     of the Ts of the bands beside them, against 98 % of the rest of the same
     records, and most of the ones apart at 50 Hz and 63 Hz. The decay line is
     that of ``decay_filtering``, so the two filterings can disagree on whether
@@ -2776,7 +2778,8 @@ class _ReadingCuts(NamedTuple):
         ends of what is integrated are cuts of it: the start of the integrals and
         the last sample of the record. The two inner ones are asked with the cut
         at the start, the larger of the two, where the band shows no decay line,
-        since Ts then holds the noise of the whole record, and where either end
+        since Ts then holds the noise of the whole record, or the steps of the
+        window where the sound of the record stops, and where either end
         delivers over :data:`_MAX_END_SHARE_OF_TS`, since a band that holds so
         little beside the rest is read from that step.
         """
@@ -2895,9 +2898,13 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     if unfitted:
         early_level = -integration.dynamic_range
     decay_range, early_range, is_bound = _decay_ranges(record, analysis)
-    cuts = _ReadingCuts.of_band(
-        record, early, edt.stop_time, lined=not np.isposinf(level)
+    # The level alone does not tell a line: where the sound of the record stops,
+    # or sounds again, it is finite without one. A band integrated whole keeps no
+    # rate of its line, and has no level without one.
+    lined = not np.isposinf(level) and (
+        integration.whole or math.isfinite(integration.decay_constant)
     )
+    cuts = _ReadingCuts.of_band(record, early, edt.stop_time, lined=lined)
     centre_time = energies.centre_time
     taken = record.cut_away(
         index,

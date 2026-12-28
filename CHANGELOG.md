@@ -769,7 +769,8 @@ upgrading guide lists every one with its size.
   so in a band that shows a decay line, and where neither the cut at the start nor
   the step the record ends on delivers more than a tenth, Ts asks the cut at the
   start alone and is given whatever the other two deliver; elsewhere it asks the
-  cut at the start and the larger of the two.
+  cut at the start and the larger of the two, as in a band whose sound stops with
+  no line to follow, though it has a `truncation_level`.
   `decay_time` from 0 dB does the same, `decay_curve(quantity="early_decay")`
   warns, and so do `sound_pressure_exposure_level`, `sound_strength`,
   `early_lateral_energy_fraction`, `late_lateral_sound_level`,

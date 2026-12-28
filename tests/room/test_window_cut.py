@@ -436,6 +436,33 @@ def test_ts_is_read_in_a_record_that_stops_where_its_end_delivers_little() -> No
     assert np.isnan(record.ts[1])
 
 
+def test_ts_asks_every_cut_in_a_band_that_stops_with_no_line() -> None:
+    """Low-passed at 250 Hz and cut to silence 30 dB down, over a noise 60 dB down.
+
+    The record sounds for 0.2 s of a decay of 0.4 s and then holds its background,
+    so its bands have a level they stop at, 34 dB under the whole. The octave at
+    2 kHz holds the steps of the window and no decay to draw a line through. The
+    cuts at its two ends deliver 0.05 and 0.001 of what it holds and that at 50 ms
+    73 times as much: asked at the start alone, as in a band that decays, it would
+    read a Ts of -0.134 s for the 0.030 s of the record not filtered.
+    """
+    rng = np.random.default_rng(1)
+    pre, size = FS // 5, FS // 5
+    x = np.zeros(pre + size + FS // 2)
+    fall = np.exp(-A60 * np.arange(size) / FS / 0.4)
+    x[pre : pre + size] = rng.standard_normal(size) * fall
+    x = through(x, 250.0)
+    x = x / np.max(np.abs(x)) + 1e-3 * rng.standard_normal(x.size)
+    result, texts = listened(
+        lambda: room.room_parameters(x, FS, limits=(1990.0, 2000.0))
+    )
+    assert result.truncation_level[0] == pytest.approx(-34.1, abs=0.1)
+    assert np.isnan(result.ts).all()
+    assert result.ts_cut_share[0] == pytest.approx(72.95, abs=0.05)
+    (text,) = texts
+    assert "D50 and Ts: what the cuts of the window 50 ms" in text
+
+
 def test_the_end_of_a_record_delivers_what_the_cuts_just_before_it_do() -> None:
     """The most of the last tenth, over what the band holds; NaN for nothing."""
     held, leak = np.linspace(2.0, 0.1, 20), np.zeros(20)

@@ -236,7 +236,7 @@ from phonometry import room
 from phonometry.room import _decay
 
 #: The lateral weightings of ``room.early_lateral_energy_fraction``.
-_Weighting = Literal["squared", "cosine"]
+Weighting = Literal["squared", "cosine"]
 
 _FOLDER = rir_records.RIR / "stnicholas"
 #: The tests share one measurement of the responses on one worker (rule T19).
@@ -354,7 +354,7 @@ _DIRECTION_S = 1e-3
 #: The bands the steered fractions are held in, 250 Hz to 5 kHz.
 _STEERED_FROM = rir_records.BANDS.index(_LATERAL_FROM)
 #: The laterals three calls read every direction of the null from.
-_LateralOf = Literal["x", "y", "diagonal", "null"]
+LateralOf = Literal["x", "y", "diagonal", "null"]
 
 #: The start of each gallery record and where the others lie, ms (module
 #: docstring): the first rise over the pre-roll, the start the library finds
@@ -507,7 +507,7 @@ def test_the_single_numbers_within_one_jnd(position: str, quantity: str) -> None
 
 
 @functools.cache
-def _lateral(weighting: _Weighting) -> np.ndarray:
+def _lateral(weighting: Weighting) -> np.ndarray:
     w, fs = _w_r1()
     y, _ = rir_records.read("stnicholas/S1-Do_R1_Y.wav")
     # FuMa B-format records W 3 dB down: the omnidirectional response is √2 W.
@@ -524,7 +524,7 @@ def _lateral(weighting: _Weighting) -> np.ndarray:
 
 @pytest.mark.parametrize(("group", "weighting"), [("LF", "squared"), ("LFC", "cosine")])
 def test_the_lateral_fractions_of_r1_within_one_jnd(
-    group: str, weighting: _Weighting
+    group: str, weighting: Weighting
 ) -> None:
     measured = _lateral(weighting)
     published = _class_published("S1-Do_R1", group)
@@ -1363,7 +1363,7 @@ def _direction(position: str, onset: float | None) -> float:
 
 @functools.cache
 def _gallery_fraction(
-    position: str, onset: float | None, weighting: _Weighting, lateral: _LateralOf
+    position: str, onset: float | None, weighting: Weighting, lateral: LateralOf
 ) -> np.ndarray:
     """A lateral fraction of a gallery position, per third octave.
 
@@ -1480,7 +1480,7 @@ def test_the_cosine_fraction_reads_the_published_one_from_the_start_iris_took(
 @pytest.mark.parametrize(("group", "weighting"), [("LF", "squared"), ("LFC", "cosine")])
 @pytest.mark.parametrize("start", ["found", "iris"])
 def test_r7_steered_reads_the_published_fractions_from_either_start(
-    start: str, group: str, weighting: _Weighting
+    start: str, group: str, weighting: Weighting
 ) -> None:
     """``S3-Do_R7``, whose two starts lie 2.57 ms apart: every cell in one JND.
 

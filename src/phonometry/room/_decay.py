@@ -2643,7 +2643,7 @@ def _stops_as_a_level(
 #: (:attr:`Verdict.kind`): one decay; a steady sound that stops; separate
 #: arrivals with no decay between them; a sound that starts again after the
 #: decay; a decay that stops above its background.
-_VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
+VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
 
 #: A stretch of the broadband response holds separate arrivals only when it
 #: stands this many decibels over the noise: the 5 dB under its maximum a
@@ -2788,7 +2788,7 @@ class Verdict:
     still_decays: bool = False
 
     @property
-    def kind(self) -> _VerdictKind:
+    def kind(self) -> VerdictKind:
         """What the record holds, read in this order.
 
         - ``"steady"``: the start of its curve is a steady sound that stops;

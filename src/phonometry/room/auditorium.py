@@ -820,7 +820,7 @@ class _OtherSound:
             return None
         x = response.centred[: response.live.size]
         kernel = _decay.band_kernel(bank, index)
-        tenth = max(round(NOISE_TAIL_FRACTION * (start - response.onset.start)), 1)
+        tenth = _decay.samples_of_a_tenth(start - response.onset.start)
         before = _window_energy(x[start - tenth : start], kernel) / tenth
         return cls(start, x, kernel, before)
 

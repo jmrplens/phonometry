@@ -20,6 +20,8 @@ from a short decay, any insertion loss of
 `atmospheric_parabolic_equation`, any loss below 500 Hz of a rectangular duct
 whose perimeter over area is 3 ft^-1 or more, any level of
 `fan_sound_power(model="ashrae")` at a static pressure other than 249 Pa,
+any level or contour flown from an aerodrome for an aircraft whose NPD power
+is a percent of thrust,
 any loudness of `loudness_ecma`,
 any response of `impulse_response` outside the range of its reference, any
 measure of `room` read from the result of `impulse_response` and any level of
@@ -650,6 +652,22 @@ upgrading guide lists every one with its size.
   argument, or pass `decay_filtering="forward"` for the forward analysis.
 
 ### Fixed
+
+- **A type whose NPD tables are indexed on percent of thrust is flown in that
+  unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
+  `noise_contour` with an `aerodrome`, handed the lookup the corrected net
+  thrust in pounds also for the 17 aircraft of the bundled database whose
+  `Power Parameter` is `CNT (% of Max Static Thrust)` (the DHC-6, DHC-7,
+  DHC-8, SF340, C130, DC-3 and other propeller types). The lookup extrapolated
+  far past the table: departures 3 km from brake release read 14 dB to over
+  1 000 dB too high and arrivals up to several hundred dB too high (one read
+  about 1.4 dB low). Recompute every level and contour of these types flown
+  from an aerodrome. The power of the flown path is now 100 times the thrust over the
+  maximum sea-level static thrust, the inverse of Doc 29 Eq. B-79. In a
+  database you load yourself, a type with procedural steps whose parameter is
+  not a corrected net thrust (`Other (RPM)`) is now refused rather than read
+  at pounds; no bundled RPM type has steps.
+  `flight_profile` still reports pounds.
 
 - **The ASHRAE fan model scales the static pressure by 20 log, as the fan
   laws do.** `fan_sound_power(model="ashrae")` used 10 log, so doubling the

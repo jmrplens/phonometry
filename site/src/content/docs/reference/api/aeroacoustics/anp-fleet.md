@@ -511,8 +511,10 @@ fixed-point bridge returns, so an aircraft that publishes procedural
 steps and one that publishes fixed points feed
 [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and [`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) alike. The units change on
 the way (Appendix B works in feet, knots and pounds; the noise chain in
-metres and metres per second) and the power setting stays the corrected
-net thrust per engine the NPD tables are indexed on.
+metres and metres per second) and the power setting is the corrected net
+thrust per engine in the unit the aircraft's NPD tables are indexed on:
+pounds, or percent of the maximum sea-level static thrust where its
+`Power Parameter` says so.
 
 Takes the same arguments as `flight_profile`.
 
@@ -528,7 +530,7 @@ Takes the same arguments as `flight_profile`.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation` other than the four listed (the spelling as written), and as `flight_profile` does. |
+| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose NPD power parameter is not a corrected net thrust, and as `flight_profile` does. |
 | TypeError | if `operation` is not a text. |
 
 ### ANPDatabase.procedural_steps()

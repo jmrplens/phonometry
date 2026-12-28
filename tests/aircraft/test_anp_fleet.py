@@ -22,6 +22,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 
 from phonometry.aircraft import (
+    Aerodrome,
     ANPAircraft,
     ANPDatabase,
     ANPNPDCurves,
@@ -1046,3 +1047,63 @@ def test_a_database_built_by_hand_flies_fixed_point_profiles_only() -> None:
     assert db.profile("X", "departure").path.shape == (2, 5)
     with pytest.raises(ValueError, match=r"no performance tables"):
         db.performance_aircraft("X")
+
+
+def test_flown_power_is_in_the_unit_of_the_npd_tables(tmp_path: object) -> None:
+    """A percent-of-thrust type is read at a percentage, not at pounds.
+
+    ANP gives the thrust of a rollout step as ``Start_Thrust``, a percentage of
+    the maximum static thrust, which Appendix B turns into pounds (Eq. B-79).
+    The path of a type indexed on that percentage has to read the tabulated
+    numbers back. Departures are held near the powers of their NPD table, which
+    a number of pounds overshoots by more than an order of magnitude.
+    """
+    db = load_anp_database()
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    percent = [
+        a
+        for a in db.aircraft_ids
+        if db.aircraft(a).power_parameter == "CNT (% of Max Static Thrust)"
+    ]
+    assert percent
+    for aircraft_id in percent:
+        steps = db.procedural_steps(aircraft_id, "A")
+        rollout = [step for step in steps if step.kind == "decelerate"]
+        tabulated = [rollout[0].start_thrust_percent] + [
+            following.start_thrust_percent
+            for step, following in zip(rollout, rollout[1:], strict=False)
+            if step.distance_ft
+        ]
+        arrival = db.procedural_profile(aircraft_id, "A", aerodrome=aerodrome).path
+        np.testing.assert_allclose(arrival[-len(tabulated) :, 3], tabulated)
+        departure = db.procedural_profile(aircraft_id, "D", aerodrome=aerodrome).path
+        npd = db.npd_curves(aircraft_id, "D", "SEL")
+        assert departure[:, 3].max() < 2.0 * npd.powers.max()
+
+
+def test_a_power_parameter_that_is_not_a_thrust_is_refused(tmp_path: object) -> None:
+    """A user's export may publish steps for a type indexed on RPM.
+
+    No bundled RPM type has procedural steps, so the export is the bundled one
+    with the power parameter of one type that has them changed.
+    """
+    import pathlib
+
+    root = pathlib.Path(str(tmp_path))
+    for entry in files("phonometry.aircraft.data.anp").iterdir():
+        if entry.name.endswith(".csv"):
+            text = entry.read_text(encoding="utf-8-sig")
+            if entry.name.endswith("Aircraft.csv"):
+                lines = text.split("\n")
+                for i, line in enumerate(lines):
+                    if line.startswith(("DHC8;", "DHC8,")):
+                        lines[i] = line.replace(
+                            "CNT (% of Max Static Thrust)", "Other (RPM)"
+                        )
+                text = "\n".join(lines)
+            (root / f"ANP2.3_{entry.name}").write_text(text, encoding="utf-8")
+    db = load_anp_database(root)
+    assert db.aircraft("DHC8").power_parameter == "Other (RPM)"
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    with pytest.raises(ValueError, match="indexed on"):
+        db.procedural_profile("DHC8", "D", aerodrome=aerodrome)

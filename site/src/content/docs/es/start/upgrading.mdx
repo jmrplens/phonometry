@@ -3538,3 +3538,17 @@ lo muestra con números.
 | lo mismo, una banda sin recta de decaimiento que su registro no muestra que yazca en su ruido, en un registro que no contiene nada antes de su sonido directo | no se decía nada | un `RoomAcousticsWarning` que dice cuánto se movería C80 si el nivel en que acaba la banda fuera ruido de fondo; no se resta nada |
 | `room.early_lateral_energy_fraction` en una banda cuyo ruido mueve J_LF más de 0,05 | no se decía nada, y el ruido de una banda sin recta de decaimiento se dejaba | ese ruido se resta donde su registro muestra que yace en él, y un `AuditoriumWarning` dice qué se hizo con él, aparte para cada caso y de su banda más baja |
 | `room.stage_support` en una banda sin recta de decaimiento cuyo registro muestra que yace en su ruido | su ruido se dejaba en las tres ventanas | se resta de ellas |
+
+## Después de la 4.0: procedimientos ANP volados en porcentaje de empuje en la 4.2
+
+17 aeronaves de la base ANP indexan sus tablas NPD por el porcentaje del empuje
+estático máximo. Hasta la 4.1.0 un procedimiento volado las consultaba en
+libras, y las tablas se extrapolaban muy lejos de sus potencias.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `ANPDatabase.procedural_profile`, y `event_level` y `noise_contour` con un `aerodrome`, para estos tipos | la potencia de la trayectoria en libras: el SEL de salida del DHC-8 a 3 000 m a lo largo de la traza, 300 m a un lado y 4 m de altura daba 524,3 dB | porcentaje del empuje estático máximo: da 71,8 dB |
+
+`flight_profile` sigue dando libras, y los perfiles de puntos fijos no se
+mueven. Vuelve a calcular todo nivel y contorno de estos tipos volados desde un
+aeródromo.

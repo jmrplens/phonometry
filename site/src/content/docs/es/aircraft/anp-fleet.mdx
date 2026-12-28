@@ -343,12 +343,15 @@ plt.show()
 
 </details>
 
-`procedural_profile` cruza de vuelta a las unidades que habla la cadena de ruido
-y devuelve el mismo `ANPProfile` que una consulta de punto fijo. `event_level` y
-`noise_contour` aceptan un `aerodrome` por la misma razón, así que una aeronave
-que solo publica pasos recorre entera la cadena de Doc 29 desde su
-identificador. Son 309 de los 310 pares de aeronave y operación de la base,
-frente a los 33 que tienen trayectoria tabulada.
+`procedural_profile` cruza de vuelta a las unidades que habla la cadena de
+ruido y devuelve el mismo `ANPProfile` que una consulta de punto fijo.
+`event_level` y `noise_contour` aceptan un `aerodrome` por la misma razón, así
+que una aeronave que solo publica pasos recorre entera la cadena de Doc 29
+desde su identificador. La potencia de esa trayectoria va en la unidad de las
+tablas NPD de la aeronave: libras en la mayoría de los tipos, porcentaje del
+empuje estático máximo donde lo dice el parámetro de potencia. Son 309 de los
+310 pares de aeronave y operación de la base, frente a los 33 que tienen
+trayectoria tabulada.
 
 ```python
 from phonometry import aircraft

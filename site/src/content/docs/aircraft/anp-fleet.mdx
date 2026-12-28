@@ -338,7 +338,9 @@ plt.show()
 `procedural_profile` crosses back into the units the noise chain speaks,
 returning the same `ANPProfile` a fixed-point lookup does. `event_level` and
 `noise_contour` take an `aerodrome` for the same reason, so an aircraft that
-publishes only steps runs the whole Doc 29 chain from its identifier. That is
+publishes only steps runs the whole Doc 29 chain from its identifier. The power
+of that path is in the unit of the aircraft's NPD tables: pounds for most types,
+percent of the maximum static thrust where the power parameter says so. That is
 309 of the database's 310 aircraft and operation pairs, against 33 with a
 tabulated trajectory.
 

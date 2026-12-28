@@ -1494,6 +1494,31 @@ class ANPDatabase:
             procedure_id=pid,
         )
 
+    def _npd_power_per_lb(self, aircraft_id: str) -> float:
+        """NPD power units in one pound of corrected net thrust per engine."""
+        meta = self._aircraft[aircraft_id]
+        parameter = meta.get("Power Parameter", "").strip()
+        unit = parameter.upper()
+        if unit and not unit.startswith("CNT"):
+            msg = (
+                f"aircraft {aircraft_id!r}: its NPD tables are indexed on "
+                f"{parameter!r}, which the Appendix B performance model does not "
+                "calculate, so a flown procedure cannot be read from them. Use "
+                "its fixed-point profile, where it has one."
+            )
+            raise ValueError(msg)
+        if "%" not in unit:
+            return 1.0
+        max_thrust_lb = float(meta.get("Max Sea Level Static Thrust (lb)", "0") or 0.0)
+        if max_thrust_lb <= 0.0:
+            msg = (
+                f"aircraft {aircraft_id!r}: its NPD power is {parameter!r}, but "
+                "the aircraft table gives no maximum sea-level static thrust to "
+                "take the percentage of."
+            )
+            raise ValueError(msg)
+        return 100.0 / max_thrust_lb
+
     def procedural_profile(
         self,
         aircraft_id: str,
@@ -1511,15 +1536,18 @@ class ANPDatabase:
         steps and one that publishes fixed points feed
         :meth:`event_level` and :meth:`noise_contour` alike. The units change on
         the way (Appendix B works in feet, knots and pounds; the noise chain in
-        metres and metres per second) and the power setting stays the corrected
-        net thrust per engine the NPD tables are indexed on.
+        metres and metres per second) and the power setting is the corrected net
+        thrust per engine in the unit the aircraft's NPD tables are indexed on:
+        pounds, or percent of the maximum sea-level static thrust where its
+        ``Power Parameter`` says so.
 
         Takes the same arguments as :meth:`flight_profile`.
 
         :param operation: One of ``"departure"``, ``"D"``, ``"arrival"`` or ``"A"``.
         :return: An :class:`ANPProfile`.
         :raises ValueError: for an ``operation`` other than the four listed (the
-            spelling as written), and as :meth:`flight_profile` does.
+            spelling as written), for an aircraft whose NPD power parameter is
+            not a corrected net thrust, and as :meth:`flight_profile` does.
         :raises TypeError: if ``operation`` is not a text.
         """
         flown = self.flight_profile(
@@ -1535,7 +1563,7 @@ class ANPDatabase:
                 flown.distance_ft * _FT_M,
                 np.zeros(len(flown.points)),
                 flown.altitude_ft * _FT_M,
-                flown.corrected_net_thrust_lb,
+                flown.corrected_net_thrust_lb * self._npd_power_per_lb(aircraft_id),
                 flown.true_airspeed_kt * _KT_MS,
             )
         )

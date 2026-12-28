@@ -302,7 +302,9 @@ but a later one read 0.73 from 80 ms on in the 125 Hz octave with that sound in
 the window, and 0.23 without it. A window with a closing
 time is correlated whole, a later sound inside it included, and an
 `AuditoriumWarning` names the bands whose coefficient that sound moves by more than
-0.075. Two ears of $T$ = 0.4 s, each with a sound of its own under 400 Hz from
+0.075, however little it adds to the level of an ear. A window that opens after the
+sound comes in holds nothing to compare with: its bands are named where the sound moves
+its level in an ear by more than 1 dB. Two ears of $T$ = 0.4 s, each with a sound of its own under 400 Hz from
 0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the 0.76 of the two decays.
 Nothing is said of a sound the record goes back to its background after, of one inside
 the first 80 ms, or of one so loud that the band shows no decay beside it: with those

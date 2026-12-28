@@ -1025,7 +1025,7 @@ def ends_in_arrivals(x: NDArray[np.float64], onset: Onset) -> bool:
     :return: Whether the record ends in arrivals.
     """
     held = x.size - onset.start
-    tail = max(1, round(NOISE_TAIL_FRACTION * held))
+    tail = samples_of_a_tenth(held)
     return digital_silence(x, x[-tail:])
 
 
@@ -1178,7 +1178,7 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     """
     if not ends_in_its_background(x, fs, onset):
         return 0.0
-    tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+    tail = x[-samples_of_a_tenth(x.size) :]
     about = _AboutItsOffset.of(x, fs, onset)
     if about is None or not about.holds_only_it:
         return 0.0
@@ -1236,7 +1236,7 @@ class _AboutItsOffset:
             float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
             _background_step(x, stretch) ** 2,
         )
-        tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+        tail = x[-samples_of_a_tenth(x.size) :]
         held = float(np.mean((tail - offset) ** 2))
         return cls(offset, noise, float(np.mean(tail)), held)
 
@@ -3563,7 +3563,7 @@ class _MidOctave:
         segment = band[setup.start : band.size - setup.guard]
         if segment.size < window:
             return None
-        tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
+        tail = samples_of_a_tenth(segment.size)
         noise = float(np.mean(segment[-tail:]))
         if math.isnan(noise) or noise <= 0.0:
             return None
@@ -4301,7 +4301,7 @@ def _broadband_verdict(
         return Verdict()
     window = min(max(round(MIN_SMOOTH_S * fs), 1), segment.size)
     background = ends_in_its_background(x, fs, onset)
-    end_tail = x[-max(1, round(NOISE_TAIL_FRACTION * (x.size - onset.start))) :]
+    end_tail = x[-samples_of_a_tenth(x.size - onset.start) :]
     if not background and not quantised_noise(x, end_tail):
         apart = _silence_verdict(held, segment, silent, window, fs, onset)
         if apart is not None:
@@ -4362,7 +4362,7 @@ def _broadband(
     background: bool,
 ) -> _Broadband:
     """Smooth the squared broadband response and find its stretches (5.3.3)."""
-    tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
+    tail = samples_of_a_tenth(segment.size)
     noise = float(np.mean(segment[-tail:]))
     running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
     smoothed = (running[:-window] - running[window:]) / window
@@ -5162,7 +5162,7 @@ def _read_band(
         record meets its background (:attr:`Verdict.meeting`), or NaN.
     """
     start, stop = span.start, span.stop
-    tail = max(1, round(NOISE_TAIL_FRACTION * span.usable))
+    tail = samples_of_a_tenth(span.usable)
     segment = q[start : span.record_stop]
     window = min(max(span.smooth, 1), segment.size)
     # Summed from the end: the running sum is then of the order of what is
@@ -6015,13 +6015,13 @@ def early_curve(
     )
 
 
-def _samples_of_a_tenth(held: int) -> int:
-    """How many samples the last tenth of what a band is read over has, one or more.
+def samples_of_a_tenth(held: int) -> int:
+    """How many samples the last tenth of a stretch has, to the nearest, one or more.
 
     The library measures the noise of 5.3.3 on it
     (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`).
 
-    :param held: The samples the band is read over.
+    :param held: The samples of the stretch: a record, or what a band is read over.
     """
     return max(round(NOISE_TAIL_FRACTION * held), 1)
 
@@ -6032,7 +6032,7 @@ def _last_tenth_energy(energy: NDArray[np.float64], held: int) -> float:
     :param energy: The curve, from its first sample to the end of the record.
     :param held: Samples of the record the curve spans.
     """
-    end = held - _samples_of_a_tenth(held)
+    end = held - samples_of_a_tenth(held)
     return float(energy[min(max(end, 0), energy.size - 1)])
 
 
@@ -6942,7 +6942,7 @@ def _level_before_silence(
     ):
         return ""
     first = max(span.start, span.record_start)
-    tenth = _samples_of_a_tenth(span.stop - first)
+    tenth = samples_of_a_tenth(span.stop - first)
     end = _mean_power(q, span.stop - tenth, span.stop)
     under_db = settled(_ratio_db(integration.noise, end))
     if not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB:
@@ -7542,7 +7542,7 @@ class _BandReader:
         )
         first = max(setup.start, setup.lead)
         last = setup.lead + x.size - setup.guard
-        tenth = _samples_of_a_tenth(last - first)
+        tenth = samples_of_a_tenth(last - first)
         if last - first < _MIN_TENTHS_OF_A_RISE * tenth:
             return []
         integration = whole.integration
@@ -7639,7 +7639,7 @@ class _BandReader:
         samples = record.every_sample()
         held = samples.energy.size
         ends_at = _last_tenth_energy(samples.energy, held) * self.fs
-        ends_at /= _samples_of_a_tenth(held)
+        ends_at /= samples_of_a_tenth(held)
         met = integration.stop - integration.record_start - onset.index
         return PastItsBackground(
             time=met / self.fs,
@@ -7986,7 +7986,7 @@ class _TwoReadings:
         ):
             stop = integration.stop
             return (_mean_power(q, stop, last), self._dof(last - stop)), True
-        tenth = _samples_of_a_tenth(last - first)
+        tenth = samples_of_a_tenth(last - first)
         dof = 2.0 * tail_dof(self.before, self.live, self.fs, self.onset)
         return (_mean_power(q, last - 2 * tenth, last), dof), False
 

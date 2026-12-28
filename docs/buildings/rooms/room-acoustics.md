@@ -905,31 +905,35 @@ with a ≥ sign. That is less than the record decays, by about 2 dB for a decay 
 35 dB and 3 dB for one of 60 dB, and it is a bound in the sense a measured level can be: the
 mean of a last tenth that lasts a few periods of the band scatters.
 
-A record that ends within the decay never showed more range than the same
-signal recorded on: not by 0.1 dB in 5547 bands of synthetic decays of 0.5 s
-to 2 s, nor in 2125 bands of 22 measured responses cut 20 dB to 45 dB into
-their decay. A record that ends after the band has met its noise is another
-matter. The mean of its last tenth is then an estimate of the noise from
-$2B\tau$ independent values, $\tau$ the length of that tenth, and the band is
-still read this way only where the estimate came out low, so the range given
-can stand over the true one. How often grows with how far the decay line has
-fallen under the noise by the end of the record, and falls with the number of
-values. In one-third octaves from 100 Hz to 5 kHz of decays of 0.5 s to 4 s
-over noise 33 dB to 48 dB down, against the same signal recorded on: with the
-line 2 dB under the noise, two bands in three are still read this way and 3 of
-14 754 gave over 3 dB more; 5 dB under, 18 to 52 in 100 are, by decay time,
-and 1 to 7 in 1000 of them gave over 3 dB more; 10 dB under, 3 to 34 in 100
-and 2 to 5 in 100; 15 dB under, at most 23 in 100 and 6 to 30 in 100, by up to
-9.4 dB; a decay of 0.5 s recorded 0.5 s past its noise gave 11.8 dB more in
-one of the 21 bands, 2 in 100, still read this way. With 32 values or more in
-the last tenth, 3 of 22 735 bands gave over 3 dB more, 3.4 dB the most seen.
-The flags hold such a band to the same levels, and the values they pass stay
-at the accuracy those levels were set for: of the T20 flagged there, 1.0 to
-2.6 in 100 by decay time were more than 5 % off the decay without noise, with
-a 95th percentile of 3.6 % to 4.1 %, against 0.4 in 100 in bands seen to meet
-their noise; within 3 dB over their level, 3 to 8 in 100. A range seen to meet
-its noise is an estimate too: against the noise actually added it read over
-3 dB high in 4 of 100 bands, and the bound in 2 of 100.
+A record that ends within the decay shows no more range than the same signal
+recorded on, as long as what follows is the decay and a steady background: not
+0.1 dB more in 5547 bands of synthetic decays of 0.5 s to 2 s, nor in 2125
+bands of 22 measured responses cut 20 dB to 45 dB into their decay. It can
+show more where the longer record goes on to a level over the one the cut
+record ended at. Of 723 bands of four other responses cut that way, from two
+halls of the C4DM set, 13 showed over 0.1 dB more, and five, all in
+the one-third octave at 160 Hz, 9.5 dB to 12.3 dB more. A record that ends after the band has met
+its noise is another matter. The mean of its last tenth is then an estimate of
+the noise from $2B\tau$ independent values, $\tau$ the length of that tenth,
+and the band is still read this way only where the estimate came out low, so
+the range given can stand over the true one. How often grows with how far the
+decay line has fallen under the noise by the end of the record, and falls with
+the number of values. In one-third octaves from 100 Hz to 5 kHz of decays of
+0.5 s to 4 s over noise 33 dB to 48 dB down, against the same signal recorded
+on: with the line 2 dB under the noise, two bands in three are still read this
+way and 3 of 14 754 gave over 3 dB more; 5 dB under, 18 to 52 in 100 are, by
+decay time, and 1 to 7 in 1000 of them gave over 3 dB more; 10 dB under, 3 to
+34 in 100 and 2 to 5 in 100; 15 dB under, at most 23 in 100 and 6 to 30 in
+100, by up to 9.4 dB; a decay of 0.5 s recorded 0.5 s past its noise gave 11.8
+dB more in one of the 21 bands, 2 in 100, still read this way. With 32 values
+or more in the last tenth, 3 of 22 735 bands gave over 3 dB more, 3.4 dB the
+most seen. The flags hold such a band to the same levels, and the values they
+pass stay at the accuracy those levels were set for: of the T20 flagged there,
+1.0 to 2.6 in 100 by decay time were more than 5 % off the decay without
+noise, with a 95th percentile of 3.6 % to 4.1 %, against 0.4 in 100 in bands
+seen to meet their noise; within 3 dB over their level, 3 to 8 in 100. A range
+seen to meet its noise is an estimate too: against the noise actually added it
+read over 3 dB high in 4 of 100 bands, and the bound in 2 of 100.
 
 **What a flag says, and what it does not.** It bounds the error that noise and
 truncation leave on a decay that is a straight line. It does not bound a decay

@@ -1026,36 +1026,41 @@ decaimiento de 35 dB y 3 dB en uno de 60 dB, y es una cota en el sentido en que 
 un nivel medido: la media de una última décima parte que dura unos pocos periodos
 de la banda se dispersa.
 
-Un registro que acaba dentro del decaimiento nunca mostró más rango que la
-misma señal grabada más tiempo: ni 0,1 dB en 5547 bandas de decaimientos
-sintéticos de 0,5 s a 2 s, ni en 2125 bandas de 22 respuestas medidas cortadas
-de 20 dB a 45 dB dentro de su decaimiento. Un registro que acaba después de
-que la banda haya llegado a su ruido es otra cosa. La media de su última
-décima parte es entonces una estimación del ruido a partir de $2B\tau$ valores
-independientes, con $\tau$ la duración de esa décima parte, y la banda solo se
-sigue leyendo así donde la estimación salió baja, de modo que el rango dado
-puede quedar por encima del verdadero. La frecuencia con que ocurre crece con
-lo que la recta del decaimiento ha bajado por debajo del ruido al acabar el
-registro, y baja con el número de valores. En tercios de octava de 100 Hz a
-5 kHz de decaimientos de 0,5 s a 4 s sobre un ruido de 33 dB a 48 dB más
-abajo, frente a la misma señal grabada más tiempo: con la recta 2 dB por
-debajo del ruido, dos de cada tres bandas se siguen leyendo así y 3 de 14 754
-dieron más de 3 dB de más; 5 dB por debajo, de 18 a 52 de cada 100 según el
-tiempo de decaimiento, y de 1 a 7 de cada 1000 de ellas dieron más de 3 dB de
-más; 10 dB por debajo, de 3 a 34 de cada 100 y de 2 a 5 de cada 100; 15 dB por
-debajo, como mucho 23 de cada 100 y de 6 a 30 de cada 100, hasta 9,4 dB de
-más; un decaimiento de 0,5 s grabado hasta 0,5 s después de llegar a su ruido
-dio 11,8 dB de más en una de las 21 bandas, 2 de cada 100, que aún se leían
-así. Con 32 valores o más en la última décima parte, 3 de 22 735 bandas dieron
-más de 3 dB de más, 3,4 dB la que más. Los indicadores piden a esa banda los
-mismos niveles, y los valores que dejan pasar se quedan en la exactitud para
-la que se fijaron esos niveles: de los T20 con indicador en ellas, de 1,0 a
-2,6 de cada 100 según el tiempo de decaimiento quedaron a más del 5 % del
-decaimiento sin ruido, con un percentil 95 del 3,6 % al 4,1 %, frente a 0,4 de
-cada 100 en las bandas que se ven llegar a su ruido; a menos de 3 dB por
-encima de su nivel, de 3 a 8 de cada 100. Un rango que se ve llegar a su ruido
-también es una estimación: frente al ruido realmente añadido dio más de 3 dB
-de más en 4 de cada 100 bandas, y la cota en 2 de cada 100.
+Un registro que acaba dentro del decaimiento no muestra más rango que la misma
+señal grabada más tiempo, siempre que lo que siga sea el decaimiento y un
+fondo constante: ni 0,1 dB más en 5547 bandas de decaimientos sintéticos de
+0,5 s a 2 s, ni en 2125 bandas de 22 respuestas medidas cortadas de 20 dB a 45
+dB dentro de su decaimiento. Puede mostrar más donde el registro largo sigue
+con un nivel por encima de aquel en que acabó el cortado. De 723 bandas de
+otras cuatro respuestas cortadas así, de dos salas del conjunto C4DM, 13
+mostraron más de 0,1 dB de más, y cinco, todas en
+el tercio de octava de 160 Hz, de 9,5 dB a 12,3 dB de más. Un registro que acaba después de que la banda haya llegado a su ruido
+es otra cosa. La media de su última décima parte es entonces una estimación
+del ruido a partir de $2B\tau$ valores independientes, con $\tau$ la duración
+de esa décima parte, y la banda solo se sigue leyendo así donde la estimación
+salió baja, de modo que el rango dado puede quedar por encima del verdadero.
+La frecuencia con que ocurre crece con lo que la recta del decaimiento ha
+bajado por debajo del ruido al acabar el registro, y baja con el número de
+valores. En tercios de octava de 100 Hz a 5 kHz de decaimientos de 0,5 s a 4 s
+sobre un ruido de 33 dB a 48 dB más abajo, frente a la misma señal grabada más
+tiempo: con la recta 2 dB por debajo del ruido, dos de cada tres bandas se
+siguen leyendo así y 3 de 14 754 dieron más de 3 dB de más; 5 dB por debajo,
+de 18 a 52 de cada 100 según el tiempo de decaimiento, y de 1 a 7 de cada 1000
+de ellas dieron más de 3 dB de más; 10 dB por debajo, de 3 a 34 de cada 100 y
+de 2 a 5 de cada 100; 15 dB por debajo, como mucho 23 de cada 100 y de 6 a 30
+de cada 100, hasta 9,4 dB de más; un decaimiento de 0,5 s grabado hasta 0,5 s
+después de llegar a su ruido dio 11,8 dB de más en una de las 21 bandas, 2 de
+cada 100, que aún se leían así. Con 32 valores o más en la última décima
+parte, 3 de 22 735 bandas dieron más de 3 dB de más, 3,4 dB la que más. Los
+indicadores piden a esa banda los mismos niveles, y los valores que dejan
+pasar se quedan en la exactitud para la que se fijaron esos niveles: de los
+T20 con indicador en ellas, de 1,0 a 2,6 de cada 100 según el tiempo de
+decaimiento quedaron a más del 5 % del decaimiento sin ruido, con un percentil
+95 del 3,6 % al 4,1 %, frente a 0,4 de cada 100 en las bandas que se ven
+llegar a su ruido; a menos de 3 dB por encima de su nivel, de 3 a 8 de cada
+100. Un rango que se ve llegar a su ruido también es una estimación: frente al
+ruido realmente añadido dio más de 3 dB de más en 4 de cada 100 bandas, y la
+cota en 2 de cada 100.
 
 **Lo que dice un indicador y lo que no.** Acota el error que el ruido y el
 truncamiento dejan en un decaimiento que es una recta. No acota un decaimiento

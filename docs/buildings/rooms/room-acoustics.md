@@ -490,12 +490,13 @@ $T_\mathrm{S}$ has no early or late part. It is read from the band filtered
 whole from the start of the integrals on, and what the cuts at 50 ms and 80 ms
 deliver cancels in it. What its two ends deliver does not: the cut at the start,
 and the step a record ends on when it stops while the room still sounds. The
-sample after the last one is not there to read, so that step is read from the cuts
-in the last tenth of the record, the largest of them. The cuts at 50 ms and 80 ms
-are still asked where the band shows no decay line, because $T_\mathrm{S}$ then
-holds the noise of the whole record, and where either end delivers over a tenth,
-because what is read is then partly that step. Take a decay of 0.4 s stopped 30 dB
-down, 0.2 s after its start, from a source that plays nothing above 250 Hz.
+sample after the last one is not there to read, so that step is read from the
+cuts in the last tenth of the record, the largest of them. The cuts at 50 ms and
+80 ms are still asked where the band shows no decay line, because $T_\mathrm{S}$
+then holds the noise of the whole record, or little but the steps of those cuts
+where the sound of the record stops, and where either end delivers over a tenth,
+because what is read is then partly that step. Take a decay of 0.4 s stopped 30
+dB down, 0.2 s after its start, from a source that plays nothing above 250 Hz.
 Filtered forward, its one-third octave at 630 Hz would read 0.186 s, where the
 same decay from a source that plays every band reads 0.044 s.
 

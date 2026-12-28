@@ -1267,7 +1267,9 @@ at the start of the integrals and of the one at 50 ms, added; that of C80
 takes the one at 80 ms instead. That of Ts is the share of the cut at the
 start alone where the band shows a decay line and neither that share nor that
 of the step the record ends on is over 0.1; elsewhere it is that share and the
-larger of the two inner ones, added.
+larger of the two inner ones, added. A finite `truncation_level` does not
+say that a band has such a line: where the sound of a record stops, or sounds
+again, it is the level the band has there, with a line or without.
 That of EDT is the larger of the share of the cut at the start and of the part
 of `early_decay_span` over which the cut at each sample delivers more
 than half of what the band holds from there on. A reading is NaN where its
@@ -1281,7 +1283,7 @@ zero. The four are NaN for a broadband analysis, which no filter spreads a
 cut in, and in a band that holds nothing.
 
 A Ts given where C50 and C80 are not is less sure than the others: in the
-one-third octaves of measured rooms 83 % of those lay within a factor of 2
+one-third octaves of measured rooms 85 % of those lay within a factor of 2
 of the Ts of the bands beside them, against 98 % of the rest of the same
 records, and most of the ones apart at 50 Hz and 63 Hz. The decay line is
 that of `decay_filtering`, so the two filterings can disagree on whether

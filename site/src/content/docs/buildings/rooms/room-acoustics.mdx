@@ -1241,18 +1241,20 @@ half its pressure as the lateral response, goes from 1.1 dB to 17.3 dB, for 17.1
 dB in the record not cut. `early_lateral_energy_fraction` says nothing of
 either. [`stage_support`](/buildings/rooms/stage-and-uncertainty/) reads no
 support whose window holds the sound a band is read without, where it moves that
-window by more than 1 dB, and warns of it. Four things stay as the record leaves
-them. A record cut while it decays over a steady sound louder than what precedes
-its direct sound can have that sound read as its decay: in 16 synthetic records
-of that kind the worst $C_{80}$ of an octave is 3.8 dB off (22.7 dB if the level
-is taken for noise), but 2 of the 167 octave readings that were within 1 dB no
-longer are. A narrow band can be read as still decaying by its own scatter:
-one-third octaves at low frequencies are the ones to look at twice. The two
-filterings can answer differently for one band, whose lowest stretch they
-deliver differently. Where every band falls 30 dB or more and none rises nothing
-is said, though a band can still be read as its own decay. And nothing is asked
-where the record ends within 10 dB of what it holds before its direct sound.
-Record on until the level stays where it was before the source sounded.
+window by more than 1 dB, and warns of it. It says nothing of a sound that moves
+the window by less, nor of a band read to its last sample as its own decay. Four
+things stay as the record leaves them. A record cut while it decays over a
+steady sound louder than what precedes its direct sound can have that sound read
+as its decay: in 16 synthetic records of that kind the worst $C_{80}$ of an
+octave is 3.8 dB off (22.7 dB if the level is taken for noise), but 2 of the 167
+octave readings that were within 1 dB no longer are. A narrow band can be read
+as still decaying by its own scatter: one-third octaves at low frequencies are
+the ones to look at twice. The two filterings can answer differently for one
+band, whose lowest stretch they deliver differently. Where every band falls 30
+dB or more and none rises nothing is said, though a band can still be read as
+its own decay. And nothing is asked where the record ends within 10 dB of what
+it holds before its direct sound. Record on until the level stays where it was
+before the source sounded.
 
 **When digital silence follows such a record.** The zeros say that it was
 recorded whole, and a window laid over a measured decay is such a record: it

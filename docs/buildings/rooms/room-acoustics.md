@@ -1164,7 +1164,8 @@ the lateral response, goes from 1.1 dB to 17.3 dB, for 17.1 dB in the record not
 cut. `early_lateral_energy_fraction` says nothing of either.
 [`stage_support`](stage-and-uncertainty.md) reads no support whose
 window holds the sound a band is read without, where it moves that window by more
-than 1 dB, and warns of it.
+than 1 dB, and warns of it. It says nothing of a sound that moves the window by less,
+nor of a band read to its last sample as its own decay.
 Four things stay as the record leaves them. A record cut while it decays over a
 steady sound louder than what precedes its direct sound can have that sound read
 as its decay: in 16 synthetic records of that kind the worst $C_{80}$ of an

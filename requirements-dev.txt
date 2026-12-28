@@ -15,8 +15,8 @@ pyright[nodejs]==1.1.414  # CI's type-completeness step: pyright --verifytypes o
 bandit==1.9.4
 zizmor==1.33.1  # audits .github/: workflows (template injection, token permissions, persisted credentials) and Dependabot
 types-setuptools==84.2.0.20261204
-types-PyYAML==6.0.12.20261220  # the type checker reads the tests' yaml calls against real stubs rather than skipping the package
-types-jsonschema==4.26.0.20261220  # the same for the catalogue schema test's jsonschema calls
+types-PyYAML==6.0.12.20261223  # the type checker reads the tests' yaml calls against real stubs rather than skipping the package
+types-jsonschema==4.26.0.20261224  # the same for the catalogue schema test's jsonschema calls
 
 pytest==9.2.0
 pytest-cov==7.1.0

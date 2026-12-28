@@ -3476,7 +3476,7 @@ def animate_dynamic_stiffness_sweep(output_dir: str) -> None:
     freqs = np.linspace(f_lo, f_hi, 800)
 
     def response(f: np.ndarray | float) -> NDArray[np.complex128]:
-        ratio = np.asarray(f, dtype=float) / f_r
+        ratio: np.float64 | NDArray[np.float64] = np.asarray(f, dtype=float) / f_r
         return 1.0 / (1.0 - ratio**2 + 1j * eta * ratio)  # type: ignore[return-value]  # numpy stubs miss the 1j promotion to complex128
 
     mag = np.abs(response(freqs))

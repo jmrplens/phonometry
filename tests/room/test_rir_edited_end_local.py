@@ -748,10 +748,18 @@ def test_a_hallway_octave_that_decays_little_reads_no_tail(
     filterings, as the file trimmed there reads it (0.123 s). With the tail
     it read 0.164 s and 0.156 s, and 0.159 s and 0.156 s trimmed; on the
     last tenth, before the record was read to that end, it read 0.129 s and
-    0.130 s.
+    0.130 s. Its line has not met the noise there, and the advisory gives both
+    of the readings it is not given.
     """
     samples, fs = _record("h055")
     result, advisories = _read(samples, fs, OCTAVES, decay_filtering)
     assert _edited_at(advisories) == pytest.approx(0.766, abs=0.001)
-    assert any("no tail is added" in item for item in advisories)
+    (text,) = (item for item in advisories if "no tail is added" in item)
+    assert text.startswith(
+        "The 63 Hz band decays 14 dB before the point the record is read to, where its "
+        "decay line has not yet met the noise"
+    )
+    longer, shorter = (40, 10) if decay_filtering == "time_reversed" else (33, 9)
+    assert f"C80 would read 0.4 dB lower and Ts {longer} ms higher." in text
+    assert f"C80 would read 0.3 dB higher and Ts {shorter} ms lower." in text
     assert result.ts[0] == pytest.approx(0.1234, abs=2e-4)

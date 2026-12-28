@@ -259,11 +259,11 @@ describe('the Markdown plugins of the site', () => {
     return root;
   };
 
-  test('a site with no config has none, the real one has its two', async (t) => {
+  test('a site with no config has none, the real one has its three', async (t) => {
     assert.deepEqual(await markdownPlugins(site(t)), []);
     assert.deepEqual(
       (await markdownPlugins(SITE_DIR)).map((plugin) => plugin.module),
-      ['src/lib/remark-bibliography.mjs', 'src/lib/wrappable-math.mjs'],
+      ['src/lib/remark-bibliography.mjs', 'src/lib/shown-address.mjs', 'src/lib/wrappable-math.mjs'],
     );
   });
 

@@ -31,8 +31,8 @@ sheet named for the original condition (no artificial reverberation) at
 receiver R1, `KHoriginalR1`, one value per third octave, which this suite
 takes to be this response's (the deposit does not name the file; its
 measurement software is "Matlab + ITA Toolbox", `KH_Measurement_Info.txt`);
-`expected.json` transcribes its columns T20, T30, C80 and TS, each value
-with its cell.
+`expected.json` transcribes its columns EDT, T20, T30, C80 and TS, each
+value with its cell.
 
 Set C of the deposit sampled the stage densely with three receivers at
 each position: an omnidirectional microphone, a true figure-of-eight
@@ -67,12 +67,14 @@ each capsule with `phonometry.room`, over the first 4 s, and holds their
 mean to one just-noticeable difference per third octave (5 % by ISO
 3382-2:2008, 4.3.4), the cells beyond it named in the test; the deposit
 does not say how its value combines the capsules, and the mean and the
-window are the suite's choices, stated in the test. The C80 and TS of the
-sheet are those of a chain that filters with no phase and drops what the
-filter puts before t = 0: the suite rebuilds that chain, reads the sheet
-with it, and holds the library to the same chain with that energy kept. On
-the whole record the sweep's images cost the library bands, and the test
-pins which.
+window are the suite's choices, stated in the test. The sheet is that of a
+chain that filters with no phase and drops what the filter puts before
+t = 0: the suite rebuilds that chain, reads the five columns of the sheet
+with it, and holds the library's C80 and Ts to the same chain with that
+energy kept. The EDT of the sheet is not asked of the library: filtered
+first and cut afterwards, it lies up to 18 just-noticeable differences from
+the same chain cut first. On the whole record the sweep's images cost the
+library bands, and the test pins which.
 
 The three microphones at one point are what the lateral energy fractions
 (omni with figure-of-eight) and the interaural cross-correlation (dummy
@@ -96,8 +98,8 @@ copyright.
   the Sommertheater, receivers R1 and R3 of the Brahmssaal and its receiver R1
   from source positions C2 to C6; and source 6 of the wave field synthesis
   of Set B at receiver R1. Only the local tests read them
-  (`tests/room/test_rir_decay_to_t1.py`,
-  `tests/room/test_rir_two_slopes.py`), and they are not committed.
+  (`tests/room/test_rir_detmold_oracle.py`,
+  `tests/room/test_rir_decay_to_t1.py`, `tests/room/test_rir_two_slopes.py`), and they are not committed.
 - Where it goes: `tests/data-local/detmold-srir/`.
 - Download and check: `python -I tests/data/rir/detmold/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I

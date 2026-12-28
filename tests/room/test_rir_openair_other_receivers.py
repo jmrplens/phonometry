@@ -27,19 +27,19 @@ each with what the record holds there:
   T30 over 3 s or a value near the table's 2.69 s, and a later sound held
   back decay times the record cut before its gates reads.
 
-Over the church's 78 responses, in octaves and broadband under both
-filterings, the analysis that read each record as one decay flagged 83
-decay times over 3 s valid, all T30, read on that plateau; read before the
-fall, two remain, the 63 Hz octave of receiver 20 of the third
-configuration, whose broadband response holds no fall to find (a strict
-expected failure here). Of the values that analysis flagged valid, 41 are
-withheld: 33 of those T30 over 3 s, and eight under 3 s, where the record
-read before its fall sounds again and the band holds too little decay
-before that sound (three receivers, held here, and the 63 Hz T20 of
-receiver 14 of the second configuration, whose record does not end under
-its background and which the analysis that read the gated tenth as the
-background withheld already). The 63 Hz T30 of the others are read from
-1.5 s to 2.1 s, the range the 125 Hz octaves of the church read.
+Over the church's 78 responses, in octaves under both filterings and in
+broadband counted once, the analysis that read each record as one decay
+flagged 83 decay times over 3 s valid, all T30 of the 63 Hz octave, read on
+that plateau; none remains. Of the values that analysis flagged valid, 37
+are withheld: 28 of those T30, and nine values under 3 s. Eight of the nine
+are of four records: three, held here, sound again where they are read before
+their fall, and the band holds too little decay before that sound; the
+fourth, receiver 14 of the second configuration, does not end under its
+background, and its 63 Hz T20 was withheld already by the analysis that read
+the gated tenth as the background. The ninth is the time-reversed 63 Hz T20
+of receiver 6 of the second configuration, which holds two slopes and is
+held in ``test_rir_two_slopes.py``. The other 55 of those T30 are read from
+1.5 s to 2.0 s, the range the 125 Hz octaves of the church read.
 
 None of these responses is committed: Koli is pinned in
 ``tests/data/rir/openair`` beside what it commits, Hendrix Hall and St.
@@ -465,27 +465,21 @@ def test_a_church_t30_read_on_the_plateau_its_gates_leave_is_not_read(
     np.testing.assert_allclose(result.truncation_level[0], level, atol=0.01)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "receiver 20 of St. Margaret's third configuration ends on the plateau "
-        "its gates leave, and its broadband response holds no fall from a "
-        "level it held to find: its 63 Hz octave reads T30 8.385 s valid "
-        "where its T20 reads 1.800 s"
-    ),
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30"),
+    [("time_reversed", 1.7142, 1.8586), ("forward", 1.7689, 1.8989)],
 )
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-def test_a_church_band_over_a_plateau_with_no_fall_reads_no_long_t30(
-    decay_filtering: str,
+def test_a_church_band_is_read_to_where_the_plateau_its_gates_leave_falls(
+    decay_filtering: str, t20: float, t30: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, receiver 20, third configuration.
 
-    The rule that reads a record before the fall it ends with finds none in
-    this one, and the octave reads T30 8.385 s time-reversed (8.454 s
-    forward), flagged valid, over the plateau the gates leave, against T20
-    1.800 s (1.835 s); the analysis that read the record as one decay read
-    12.79 s (13.58 s). A T30 under 3 s, as the octave reads in the other
-    records of the church, is what this test asks.
+    The broadband response holds no fall for the record to be read before, and
+    the band holds one: the level it kept after its decay falls at once where
+    its gate closes, and is its background (ISO 3382-1:2009, 5.3.3). Read over
+    the plateau to the end of the record the octave gave T30 8.385 s
+    time-reversed (8.454 s forward) against T20 1.800 s (1.835 s), and the
+    analysis that read the record as one decay 12.79 s (13.58 s).
     """
     result, _ = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -493,7 +487,10 @@ def test_a_church_band_over_a_plateau_with_no_fall_reads_no_long_t30(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert not (bool(result.t30_valid[0]) and result.t30[0] > 3.0)
+    np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
+    assert bool(result.t20_valid[0])
+    np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
+    assert bool(result.t30_valid[0])
 
 
 @pytest.mark.parametrize(

@@ -193,7 +193,8 @@ def _row_allowance(row: _PrintedRow) -> np.ndarray:
             np.asarray(row.figures, dtype=float) - 1.0
         )
         base = 0.5 * 10.0**exponents
-    return base + row.carry * np.abs(printed)
+    allowance: np.ndarray = base + row.carry * np.abs(printed)
+    return allowance
 
 
 def _worst_printed_row(rows: Sequence[_PrintedRow]) -> tuple[str, float]:

@@ -71,8 +71,8 @@ def _disp_group_speed(
     ``theta = k dx / 2 = pi / cells``, so both the three tubes and the law
     panel read the same callable in cells per wavelength.
     """
-    theta = np.pi / np.asarray(cells, dtype=float)
-    arg = np.clip(courant * np.sin(theta), -1.0, 1.0)
+    theta: np.float64 | NDArray[np.float64] = np.pi / np.asarray(cells, dtype=float)
+    arg: np.float64 | NDArray[np.float64] = np.clip(courant * np.sin(theta), -1.0, 1.0)
     return np.cos(theta) / np.sqrt(np.clip(1.0 - arg**2, 1e-12, None))
 
 
@@ -83,8 +83,8 @@ def _disp_phase_speed(
     wavelength: ``arcsin(S sin theta) / (S theta)``. This is the error the
     guide's ``(1 - S^2)(k dx)^2 / 24`` approximates.
     """
-    theta = np.pi / np.asarray(cells, dtype=float)
-    arg = np.clip(courant * np.sin(theta), -1.0, 1.0)
+    theta: np.float64 | NDArray[np.float64] = np.pi / np.asarray(cells, dtype=float)
+    arg: np.float64 | NDArray[np.float64] = np.clip(courant * np.sin(theta), -1.0, 1.0)
     return np.arcsin(arg) / theta / courant
 
 

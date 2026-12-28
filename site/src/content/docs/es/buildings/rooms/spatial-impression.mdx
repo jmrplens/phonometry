@@ -176,6 +176,18 @@ filtro, como hacía phonometry hasta la 4.1.0, daba 0,22 a 125 Hz y 0,19 a
 250 Hz, que son 0,08 y 0,05 más frente a una diferencia apenas perceptible
 de 0,05.
 
+**Una banda con poca energía no da nada.** Cada corte de una ventana pone un
+escalón en todas las bandas, y donde una banda contiene poco al lado del resto de
+la respuesta, como por encima de una fuente que no emite agudos, ese escalón es la
+mayor parte de lo que entrega el filtro. $J_\mathrm{LF}$, $J_\mathrm{LFC}$ y $L_J$
+son NaN en una banda donde los cortes de una de sus ventanas entregan más de la
+mitad de lo que la banda contiene de la respuesta de la que se corta la ventana, y
+también lo es el coeficiente interaural de la
+[sección 4](#dos-oidos-un-coeficiente) donde lo hacen los de
+cualquiera de los dos oídos. Un `AuditoriumWarning` nombra la banda, la respuesta y
+el corte. La [guía de acústica de salas](/es/buildings/rooms/room-acoustics/)
+enseña cómo se mide esa parte y qué no dice.
+
 ## 2. El módulo que borra una capa de texto
 
 La Ecuación (A.15) imprime un módulo alrededor de $p_\mathrm{L}(t) \cdot p(t)$. Es
@@ -262,10 +274,11 @@ El límite superior es infinito, y el tratamiento es el que recibe la
 trunca donde el decaimiento ajustado de la respuesta en ocho se cruza con su
 suelo de ruido, y la cola cortada se compensa con la pendiente ajustada
 (ISO 3382-1, 5.3.3), así que el nivel no crece con la longitud de la
-grabación. A una banda de la respuesta en ocho que no muestra decaimiento se le
-pregunta en qué acaba, como a una banda de $G$: la que acaba en un sonido
-posterior se lee hasta donde el registro vuelve a sonar, y da NaN cuando el
-ruido, o ese sonido, es todo lo que hay después de los 80 ms.
+grabación. Una banda de la respuesta en ocho en la que se demuestra que hay un
+sonido posterior, tenga o no una recta de decaimiento, se lee como el registro
+cortado antes de él, y a cualquier otra banda que no muestra decaimiento se le
+pregunta en qué acaba, como a una banda de $G$. Da NaN cuando el ruido, o ese
+sonido, es todo lo que hay después de los 80 ms.
 
 La Ecuación (A.17) lo promedia sobre las bandas de octava de 125 Hz, 250 Hz,
 500 Hz y 1 kHz con un factor 0,25, que es un cuarto, así que es una media
@@ -295,6 +308,8 @@ print(round(float(np.mean(bands)), 4))                     # -6.5, aritmética
 
 Casi 3 dB de diferencia, y la Tabla A.1 no imprime ninguna diferencia apenas
 perceptible para $L_J$: dice «Not known».
+
+<span id="dos-oidos-un-coeficiente"></span>
 
 ## 4. Dos oídos, un coeficiente
 
@@ -348,6 +363,14 @@ orden del tiempo de reverberación, que es la de por defecto; la temprana,
 `IACC_EARLY_WINDOW_S`, de 0 a 80 ms; y la reverberante, desde
 `IACC_LATE_START_S`. Sitúa el rango en las bandas de octava de 125 Hz a
 4 kHz y supone una diferencia apenas perceptible de 0,075.
+
+Una ventana sin tiempo de cierre se detiene donde la banda alcanza su fondo, en el
+oído que lo alcanza primero. En una banda en la que se demuestra que hay un sonido
+posterior del registro, en uno u otro oído, se detiene donde lo hace el registro
+cortado antes de ese sonido, y un `AuditoriumWarning` lo dice: dos oídos que no
+comparten tras el sonido directo más que uno posterior dan 0,73 desde los 80 ms en la
+octava de 125 Hz con ese sonido en la ventana, y 0,23 sin él. Una ventana con
+tiempo de cierre se lee entera, con el sonido posterior que contenga.
 
 Una correlación de banda ancha es un pico y dice muy poco. Hay que medir por
 bandas, que es lo que hace la opción por defecto y lo que dibuja el panel de

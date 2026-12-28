@@ -3,11 +3,11 @@
 
 BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
 4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
-deposit's own licence file), sixteen OpenAIR spaces (three with no
-redistributable licence, two whose files are too large to commit, two read
-beside those, three beside OpenAIR's own tables for them and six for the
-flags of their decay times), and the MIT IR Survey (no licence): each folder of ``tests/data/rir`` says where to get
-them and pins every file read here by its SHA-256. None of their authors
+deposit's own licence file), forty-two OpenAIR spaces (most of them beside
+OpenAIR's own table for the space, the others for the flags of their decay
+times or beside a committed response), and the MIT IR Survey (no licence): each
+folder of ``tests/data/rir`` says where to get them and pins every file read
+here by its SHA-256. None of their authors
 printed values and named the response they belong to, so the checks are the
 library's own consistency on real rooms: the advisories each response raises
 (measured on main, so a change is seen), D50 within [0, 1],
@@ -34,13 +34,22 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.xdist_group("rir-local")
 
 _TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor or the end of the record"
+_UNTAILED = (
+    "RoomAcousticsWarning: The # Hz band decays # dB before the end of the record"
+)
 _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
 _OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
+_ENDS_IN_IT = "RoomAcousticsWarning: The # Hz band ends in a later sound"
 _EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
 _BAND_AGAIN = "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its background"
+
+_CUTS = (
+    "RoomAcousticsWarning: The {} Hz band holds too little beside the rest of the "
+    "response to read {}"
+)
 
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
@@ -53,18 +62,38 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
-    "greathall/Omni/x05y10.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
+    "greathall/Omni/x05y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
     # Its lowest band with no decay line ends in a sound of its own, more
     # than 10 dB over what it holds before the direct sound
     # (tests/room/test_rir_decay_to_t1.py).
-    "greathall/Omni/x05y11.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
-    # Four more whose 158 Hz one-third octave G reads up to where the record
-    # sounds again (tests/room/test_rir_decay_to_t1.py).
-    "greathall/Omni/x07y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
-    "greathall/Omni/x08y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
-    "octagon/Omni/x06y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
-    "octagon/Omni/x09y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
-    "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
+    "greathall/Omni/x05y11.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
+    # Five more whose 158 Hz one-third octave ends in the later sound, and is
+    # read as the record cut before it (tests/room/test_rir_decay_to_t1.py).
+    "greathall/Omni/x07y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
+    "greathall/Omni/x08y08.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
+    "octagon/Omni/x04y12.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
+    "octagon/Omni/x06y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _ENDS_IN_IT, _AGAIN)),
+    "octagon/Omni/x09y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
+    # A third that decays under 15 dB with no noise met, read with no tail.
+    "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _UNTAILED)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "3D-MARCo Impulse Responses/07_Speaker_0deg_3m/0deg_021_2LCube_3_FC.wav": (
@@ -123,7 +152,10 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     # Three rooms that sound again after their decay has met its background,
     # with a T30 withheld by what they hold from there
     # (tests/room/test_rir_decay_to_t1.py).
-    "Audio/h176_LivingRoom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
+    "Audio/h176_LivingRoom_1txts.wav": (
+        oracle_data.RIR_MIT,
+        (_ENDS_IN_IT, _AGAIN, _SHORT),
+    ),
     "Audio/h202_Diningroom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN,)),
     "Audio/h245_Classroom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
     "Audio/h227_Outside_ParkingLot_1txts.wav": (
@@ -137,7 +169,7 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     "Audio/h093_Restaurant_2txts.wav": (oracle_data.RIR_MIT, ()),
     "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
     "Audio/h267_MITCampus_Atrium_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
-    # The other files OpenAIR's folder pins are its tables of four spaces
+    # The other files OpenAIR's folder pins are its tables, one for each space
     # (tests/room/test_rir_openair_tables.py).
     **{
         path: (oracle_data.RIR_OPENAIR_LOCAL, ())
@@ -277,6 +309,93 @@ for _name in ("s4r1_spist_bform", "s4r2_spist_bform"):
         (_NO_DECAY, _TAIL),
     )
 
+# Responses read beside OpenAIR's table for their space
+# (tests/room/test_rir_openair_tables.py).
+_KOLI = (
+    "extracted/koli-national-park-{0}/koli-national-park-{0}/"
+    "koli-national-park-{0}/b-format/koli_{1}_site1_4way_bformat.wav"
+)
+_SUMMER, _WINTER = _KOLI.format("summer", "summer"), _KOLI.format("winter", "snow")
+_FOREST = (
+    "extracted/wheldrake-wood/Forest-in-WheldrakeWood/"
+    "Forest-in-WheldrakeWood/IR_M30/{}_M30.wav"
+)
+_MARBLE_HALL = (
+    "extracted/elveden-hall-suffolk-england/elveden-hall-suffolk-england/"
+    "elveden-hall-suffolk-england/stereo/1a_marble_hall.wav"
+)
+_SLINKY = "extracted/slinky-ir/slinky-ir/slinky-ir/mono/slinky_ir.wav"
+_MEMBRANE = (
+    "extracted/virtual-membranes/virtual-membranes/virtual-membranes/mono/"
+    "circularoutput.wav"
+)
+_DIGITAL_SILENCE = (
+    "RoomAcousticsWarning: The # Hz band decays # dB before the digital silence "
+    "after the record"
+)
+for _path, _advisories in (
+    (_MARBLE_HALL, (_AGAIN,)),
+    (_SUMMER, (_SHORT,)),
+    (_WINTER, (_SHORT,)),
+    (_SLINKY, (_BAND_AGAIN, _BAND_AGAIN.replace("# Hz", "#k Hz"))),
+    (
+        _CHURCH.format("r17_1st"),
+        (_ENDS_IN_IT.replace("# Hz", "#k Hz"), _EDITED, _AGAIN),
+    ),
+    (_MEMBRANE, (_DIGITAL_SILENCE,)),
+):
+    RESPONSES[_path] = (oracle_data.RIR_OPENAIR_LOCAL, _advisories)
+
+#: The bands of a simulated membrane that hold too little beside the rest of it.
+_MEMBRANE_CUTS = (100, 125, 160, 200, 250, 315, 400, 630)
+
+#: The one-third octaves whose reading rests on the cuts of its window more than
+#: on the response (``edt_cut_share`` and the rest over 0.5), by response and
+#: reading, with the advisory of the lowest: the early decay of a survey record
+#: or of the live room that lies inside the direct pulse of the band, and what
+#: two records hold at 100 Hz beside the rest of them.
+READ_FROM_THE_CUTS: dict[str, tuple[str, dict[str, tuple[int, ...]]]] = {
+    "Audio/h023_Bedroom_9txts.wav": (_CUTS.format("#k", "EDT"), {"edt": (1250, 3150)}),
+    "Audio/h039_Classroom_5txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (250, 315, 400)},
+    ),
+    "Audio/h055_Hallway_House_3txts.wav": (_CUTS.format("#k", "EDT"), {"edt": (3150,)}),
+    "Audio/h088_Outside_SuburbanDriveway_2txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (100, 125, 160, 200, 1250)},
+    ),
+    "Audio/h093_Restaurant_2txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (160, 250, 400)},
+    ),
+    "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (160, 400, 630, 2000, 3150)},
+    ),
+    "Audio/h176_LivingRoom_1txts.wav": (_CUTS.format("#", "EDT"), {"edt": (100,)}),
+    "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (100, 200)},
+    ),
+    "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (125,)},
+    ),
+    _ALCUIN.format("alcuin_s4r1_bformat"): (
+        _CUTS.format("#", "C# and Ts"),
+        {"c80": (100,), "ts": (100,)},
+    ),
+    _COOKE.format("fsfr"): (_CUTS.format("#", "EDT"), {"edt": (100,)}),
+    _MEMBRANE: (
+        _CUTS.format("#", "C#"),
+        dict.fromkeys(("c50", "d50", "c80", "ts"), _MEMBRANE_CUTS),
+    ),
+}
+for _path, (_advisory, _) in READ_FROM_THE_CUTS.items():
+    _dataset, _others = RESPONSES[_path]
+    RESPONSES[_path] = (_dataset, (*_others, _advisory))
+
 #: The local-only sets whose authors printed values for each response, read
 #: against them in ``test_rir_pori_oracle`` and ``test_rir_aij_benchmark``.
 _HELD_TO_PUBLISHED_VALUES = {
@@ -323,11 +442,7 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
         )
     },
     **{
-        (
-            "extracted/wheldrake-wood/Forest-in-WheldrakeWood/"
-            "Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav",
-            band,
-        ): ratio
+        (_FOREST.format("S2R1"), band): ratio
         for band, ratio in (
             (100, 2.12),
             (160, 1.52),
@@ -338,6 +453,58 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
             (630, 2.12),
         )
     },
+    # Two places outdoors, the park of Koli in summer and in winter, and another
+    # position of the forest.
+    **{
+        (_SUMMER, band): ratio
+        for band, ratio in (
+            (200, 1.56),
+            (500, 10.51),
+            (630, 6.41),
+            (800, 3.35),
+            (1000, 3.17),
+            (1250, 3.02),
+            (1600, 2.42),
+            (2000, 1.75),
+            (2500, 1.63),
+        )
+    },
+    **{
+        (_WINTER, band): ratio
+        for band, ratio in (
+            (400, 6.06),
+            (800, 5.97),
+            (1000, 2.89),
+            (1250, 2.68),
+            (1600, 2.25),
+            (2000, 1.9),
+            (2500, 1.54),
+            (3150, 1.53),
+        )
+    },
+    **{
+        (_FOREST.format("S1R2"), band): ratio
+        for band, ratio in (
+            (125, 1.69),
+            (200, 1.97),
+            (250, 2.62),
+            (315, 1.82),
+            (400, 3.52),
+            (500, 2.99),
+            (630, 2.36),
+            (2000, 1.53),
+            (2500, 1.63),
+            (3150, 1.51),
+        )
+    },
+    # A hall read through a stereo pair, a coiled spring and a gorge.
+    (_MARBLE_HALL, 125): 2.59,
+    (_SLINKY, 3150): 1.76,
+    (
+        "extracted/trollers-gill/trollers-gill/trollers-gill/b-format/"
+        "dales_site2_4way_bformat.wav",
+        100,
+    ): 1.63,
 }
 
 
@@ -366,6 +533,25 @@ def test_the_advisories_are_the_measured_ones(path: str) -> None:
     """The advisories each response raises, as measured on main."""
     _, advisories = _measure(path)
     assert tuple(advisories) == tuple(sorted(RESPONSES[path][1]))
+
+
+@pytest.mark.parametrize("path", sorted(RESPONSES))
+def test_the_readings_of_the_cuts_are_the_measured_ones(path: str) -> None:
+    """The bands and readings withheld for the cuts of the window, and no other."""
+    result, _ = _measure(path)
+    _, stated = READ_FROM_THE_CUTS.get(path, ("", {}))
+    for name, share in (
+        ("edt", result.edt_cut_share),
+        ("c50", result.c50_cut_share),
+        ("d50", result.c50_cut_share),
+        ("c80", result.c80_cut_share),
+        ("ts", result.ts_cut_share),
+    ):
+        assert share is not None
+        cut = np.nan_to_num(share) > 0.5
+        bands = tuple(np.asarray(rir_records.BANDS)[cut].tolist())
+        assert bands == stated.get(name, ()), name
+        assert np.all(np.isnan(np.asarray(getattr(result, name))[cut])), name
 
 
 @pytest.mark.parametrize("path", sorted(RESPONSES))

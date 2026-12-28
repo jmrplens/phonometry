@@ -2630,7 +2630,8 @@ def _lumped_microphone(
 ) -> np.ndarray:
     """The guide's illustrative microphone, V/Pa: a second-order response."""
     ratio = frequencies / resonance_hz
-    return 10 ** (level / 20) / (1 - ratio**2 + 1j * loss * ratio)
+    response: np.ndarray = 10 ** (level / 20) / (1 - ratio**2 + 1j * loss * ratio)
+    return response
 
 
 def _stepped_sine_pair() -> tuple[Any, Any, float]:

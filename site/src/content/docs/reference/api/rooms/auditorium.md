@@ -288,6 +288,17 @@ whole. For Equation (A.15) the omnidirectional response is cut to the
 5 ms to 80 ms of the numerator as well, and the product is taken between
 the two filtered windows.
 
+**A cut delivers something of itself.** It puts a step into every band, and
+in a band that holds little beside the rest of the response that step is
+most of what the filter delivers. The fraction is NaN where the cuts of
+either window, those at 5 ms and 80 ms of the lateral response or those at
+the start and at 80 ms of the omnidirectional one, deliver more than half of
+what the band holds of that response, as
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) withholds its readings; Equation
+(A.15) also asks it of the 5 ms to 80 ms of the omnidirectional one. A pair
+of responses of T = 1.8 s whose fraction is 0.25 at 500 Hz, low-passed at
+250 Hz, would read 1.15 there and 14.8 at 1 kHz.
+
 **The noise of each window is taken out of Equation (A.14)**, as it is
 out of the early window of the clarity: where a band of both responses
 meets its background noise inside the record, the noise power of that
@@ -387,7 +398,7 @@ and $\sqrt{3}$ times it in N3D, and right in SN3D.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag up to which the recording either response was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the fraction by more than 0.05, the just noticeable difference of ISO 3382-1:2009, Table A.1 (with the cosine weighting, either J_LFC or the J_LF of the same two windows), with whether it was taken out of both windows, could be told in one record only, or, with the cosine weighting, could not be taken out; and when a band shows no decay line, its record cannot tell the level it ends at from background noise, and that level would move the fraction that much were it noise. Each of these is said apart, of the lowest band it holds for. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag up to which the recording either response was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the fraction by more than 0.05, the just noticeable difference of ISO 3382-1:2009, Table A.1 (with the cosine weighting, either J_LFC or the J_LF of the same two windows), with whether it was taken out of both windows, could be told in one record only, or, with the cosine weighting, could not be taken out; and when a band shows no decay line, its record cannot tell the level it ends at from background noise, and that level would move the fraction that much were it noise; and when the fraction of a band is withheld (NaN) because the cuts of a window deliver more than half of what the band holds of the response it is cut from (A.3.4). Each of these is said apart, of the lowest band it holds for. |
 
 ## EARLY_LATERAL_WINDOW_S
 
@@ -584,12 +595,25 @@ band filter gives back. A window laid over filtered responses instead
 holds what the filter delayed into it from before, which in the 125 Hz
 octave band is most of an 80 ms window.
 
+Each of those cuts puts a step into every band, and in a band that holds
+little beside the rest of the response it is most of what the filter
+delivers. The coefficient is NaN where, in either ear, the cuts at the
+limits of the window deliver more than half of what the band holds of that
+ear, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) withholds its readings. An
+open window is asked its lower limit alone. Under that level the
+coefficient is given and can be off: two ears of T = 1.8 s low-passed at
+250 Hz read 0.12 at 500 Hz, where they hold 0.08.
+
 **An open window stops at the background noise.** B.4 prints its upper
 limit as infinity and reads it as "a time of the order of the
 reverberation time"; here it is the point at which the fitted decay of
 the band meets the noise (5.3.3) in the ear that reaches it first, past
 which the two ears hold their own noise and nothing of the room. A band
-that never reaches its noise is correlated to the end of the record.
+that never reaches its noise is correlated to the end of the record. A band
+shown to hold a later sound in an ear is read there as the record cut before
+that sound, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it, so an open
+window closes before it, with a warning; a window that closes is read whole,
+with any later sound inside it.
 
 **Parameters**
 
@@ -616,7 +640,7 @@ that never reaches its noise is correlated to the end of the record.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, so that the window closes before it; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN); when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band (ISO 18233:2006, B.2). |
 
 ## InterauralCorrelationResult
 
@@ -767,7 +791,15 @@ its noise before the 80 ms boundary has nothing left to measure and
 comes back NaN. A band whose lateral response holds nothing after 80 ms
 has the level of no energy, minus infinity, unless the recording it was
 deconvolved from stops holding that band before then: what the room gave
-after 80 ms was not recorded, and the level is NaN with an advisory.
+after 80 ms was not recorded, and the level is NaN with an advisory. So it
+is in a band where the cut at 80 ms delivers of itself more than half of
+what the band holds of the lateral response, or where the cut that opens
+the reference does of the reference
+([`sound_pressure_exposure_level`](/reference/api/rooms/auditorium/#sound_pressure_exposure_level)).
+
+Equation (A.16) is read to the end of what the band holds: A.2.5 asks no
+decay range of the lateral response, as A.2.1 asks 30 dB of that of the
+sound strength, so a lateral response cut short is not said to be.
 
 **From a first-order Ambisonic (B-format) recording**, the lateral
 response is the figure-of-eight steered as
@@ -782,7 +814,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 | Name | Description |
 | :--- | :--- |
 | `ir` | Impulse response measured with the omnidirectional microphone at the measurement point (1D), for its direct sound. |
-| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -803,7 +835,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background; when `lateral_ir` or `reference_ir` ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either of those two, when a band that shows no decay is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1); when `lateral_ir` was deconvolved from a recording that stops holding a band before the 80 ms, so that its level is NaN. |
+| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background; when `lateral_ir` or `reference_ir` ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either of those two, when a band is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1); in either, when a band with no decay to fit ends over the background its record holds before the direct sound, and the level it ends at would move it by as much (4.2.2.3); when `lateral_ir` was deconvolved from a recording that stops holding a band before the 80 ms, so that its level is NaN; when a level is withheld (NaN) because the cut at 80 ms of `lateral_ir`, or the one that opens `reference_ir`, delivers more than half of what the band holds of that response (A.3.4), said of the lowest such band of each. |
 
 ## LATE_LATERAL_START_S
 
@@ -1279,6 +1311,13 @@ fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
 while the band still decays is continued along the fitted decay from
 there.
 
+The cut that opens the window puts a step into every band. In a band that
+holds little beside the rest of the response, as above a source that plays
+no high frequencies, that step is most of what the filter delivers: the
+level is NaN where the cut delivers more than half of what the band holds,
+as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) withholds its readings, and an
+`AuditoriumWarning` names the band.
+
 A record tells by its exact zeros when there is nothing to subtract or
 to continue. One that 16 zeros or more follow was recorded whole: where
 its band meets no noise floor, or meets the level a window laid over its
@@ -1300,15 +1339,20 @@ nothing is added: the level is then right in the mean, and one record
 scatters about it with a standard deviation of up to 2 dB and by up to
 4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
 
-A band is asked first whether what it ends at is its background, and in two
-cases keeps what that would take from it. In a record that sounds again
-after its decay, a band shown to end over its background, read before the
-direct sound or before the later sound, is read up to where the record
-sounds again, as 5.3.3 reads a band up to its t1, and the later sound is
-left out. A band that ends over the background before the direct sound but
-not over the one before the later sound, and shows no decay over it, is not
-shortened: that background is louder after the direct sound than before it,
-and the level is taken from every sample up to its end. In a record of one
+A band of a record that sounds again after its decay is read as the record
+cut where it first does so reads it where it is shown to hold that later
+sound, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it, with a decay
+line or without one: 5.3.3 reads a band up to its t1, and the later sound
+is left out.
+
+Any other band is asked first whether what it ends at is its background,
+and in two cases keeps what that would take from it. In a record that
+sounds again after its decay, a band with no decay to fit that is shown to
+end over the background before the direct sound is read up to where the
+record sounds again as well. One that the record cut there finds buried in
+its noise is not shortened: that background is louder after the direct
+sound than before it, and the level is taken from every sample up to its
+end. In a record of one
 decay, a band shown to end over what it holds before the direct sound, and
 to decay all the way to that end, ends in a sound of its own, and nothing
 is taken from it or added. One that holds no more than that level, or keeps
@@ -1327,7 +1371,20 @@ the `truncation_level` of
 not, or when a band of its free-field reference stands less than 30 dB
 over its noise; this function evaluates whatever it is given, because
 the same equation is (A.3) applied to a free-field response, which has
-no reverberant decay to reach 30 dB of.
+no reverberant decay to reach 30 dB of. The response of a chapel cut
+0.51 s after its direct sound, over noise 46 dB under it, reads 1.2 dB to
+4.5 dB low in the octaves 125 Hz to 1 kHz with nothing before the direct
+sound, and in the 500 Hz octave 4.1 dB low or 4.2 dB to 4.8 dB high with
+0.5 s of the noise before it; [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) of the same record
+warns and names the band.
+
+A record that holds a background before its direct sound and ends over it
+does not show the final background level that ISO 3382-1:2009, 4.2.2.3
+asks of it. A band of it that shows no decay to fit has nothing taken off
+and nothing added, and an `AuditoriumWarning` names the lowest where the
+level it ends at, taken from every sample, would move it by more than 1 dB.
+None is given where digital silence follows the record, which is then taken
+as recorded whole, a sound held to its last sample included.
 
 This is the quantity Equations (A.3) to (A.5) also operate on: the same
 function applied to the free-field response at 10 m gives
@@ -1337,7 +1394,7 @@ $L_{pE,10}$.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). `None` integrates the broadband response as a single band. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
@@ -1356,7 +1413,7 @@ $L_{pE,10}$.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a band that shows no decay is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a band is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1); when a band with no decay to fit ends over the background the record holds before its direct sound, and the level it ends at would move it by as much (4.2.2.3); when the level of a band is withheld (NaN) because the cut that opens the window delivers more than half of what the band holds of the response (A.3.4), said of the lowest such band. |
 
 ## sound_strength
 
@@ -1411,7 +1468,7 @@ the pressure is $\sqrt{2}\,W$
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured in the room under test (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Impulse response measured in the room under test (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -1432,7 +1489,7 @@ the pressure is $\sqrt{2}\,W$
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of either response was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start cannot be told from the background; when either response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either response, when a band that shows no decay is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1). |
+| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1), with the lowest such band and how many there are; when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of either response was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start cannot be told from the background; when either response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either response, when a band is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1); when a band with no decay to fit ends over the background its record holds before the direct sound, and the level it ends at would move it by as much (4.2.2.3); and when a band is withheld (NaN) because the cut that opens the window of either response delivers more than half of what the band holds of it (A.3.4), as [`sound_pressure_exposure_level`](/reference/api/rooms/auditorium/#sound_pressure_exposure_level) says, of the lowest such band. |
 
 ## sound_strength_from_power
 
@@ -1627,6 +1684,15 @@ response, timed from its direct sound as it is found or given as
 filter gives back is integrated. The direct window opens 1 ms before the
 direct sound, so that it falls inside whole.
 
+Each cut puts a step into every band, and in a band that holds little
+beside the rest of the response it is most of what the filter delivers. A
+support is NaN where the cuts of its own window or of the direct one
+deliver more than half of what the band holds of the response, as
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) withholds its readings. Under that
+level it is given and can be decibels off: a response of T = 1.8 s
+low-passed at 1 kHz reads an early support of 4.4 dB in the 2 kHz octave,
+8.5 dB before the filter.
+
 **The noise of each window is taken out**, as it is out of the early
 window of the clarity: where a band meets its background noise inside
 the record, the noise power of that band times the length of the window
@@ -1638,11 +1704,17 @@ the mean of 12 records from 500 Hz with it out. A band whose decay is
 not seen to meet the noise keeps it: the 250 Hz octave of 8 of those 12
 records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
+The windows are closed, and what they hold is read as the response: a
+sound that is not part of it, held between 0.1 s and 1 s after the direct
+sound, is in the late support, and nothing is said of it. A decay of
+T = 0.4 s with a low-frequency noise held after it reads ST_Late -4.06 dB in
+the 250 Hz octave, for the -20.58 dB of the decay alone.
+
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
+| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read as any measured response. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the 250 Hz to 2 kHz octave bands C.2.4 averages over. `None` measures the broadband response. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). C.2.4 asks for octave bands. |
@@ -1661,7 +1733,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs past the lag up to which the recording the response was deconvolved from holds what its reference played in a band, which leaves that support unread (NaN) there (ISO 18233:2006, B.2). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs past the lag up to which the recording the response was deconvolved from holds what its reference played in a band, which leaves that support unread (NaN) there (ISO 18233:2006, B.2); when a support of a band is withheld (NaN) because the cuts of its windows deliver more than half of what the band holds of the response (A.3.4), said of the lowest such band. |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

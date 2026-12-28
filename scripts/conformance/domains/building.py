@@ -1094,7 +1094,8 @@ def _noisy_mode_errors(band: _DecayBand, quantity: str, range_db: float) -> np.n
             f"named after {range_db:g} dB"
         )
         raise AssertionError(msg)
-    return 100.0 * (np.array(values) - 1.0)
+    percent: np.ndarray = 100.0 * (np.array(values) - 1.0)
+    return percent
 
 
 @functools.cache

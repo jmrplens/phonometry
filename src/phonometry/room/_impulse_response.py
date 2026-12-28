@@ -183,7 +183,9 @@ class ImpulseResponseResult(OwnsArrays):
     deconvolution (ISO 18233:2006, B.5) returns the response to a part of
     the sweep only, which fades, band after band, into a tail that reads as
     a long decay. ``np.asarray(result)``, ``result.ir``, a slice of it or a
-    file written from it carry the samples alone, and are read whole.
+    file written from it carry the samples alone, and are read as any
+    measured response: on into that tail, except in a filtered band whose
+    noise stands after the decay and falls at once.
 
     The object implements :meth:`__array__`, so ``np.asarray(result)``
     yields the IR, and any array consumer, such as
@@ -632,7 +634,8 @@ def _farina_deconvolve(
     # The linear IR peaks where the inverse aligns with the sweep, at index
     # len(reference)-1. Roll it to index 0 so the layout matches the spectral
     # method (causal at 0, negative times in the tail).
-    return np.roll(conv, -(ref.size - 1))
+    response: NDArray[np.float64] = np.roll(conv, -(ref.size - 1))
+    return response
 
 
 @overload
@@ -760,7 +763,11 @@ def impulse_response(
         finds the fade of a sweep into the Nyquist frequency nor the lower
         edge of a sweep from 20 Hz shorter than 2 s. A sweep too short to fall
         away below its start (20 Hz in about 1 s) has no lower edge and is
-        divided as before, and so is one that fades in over several octaves (a
+        divided as before: under noise that rises towards the low frequencies
+        its broadband response can read a long decay time as valid (T20 3.58 s
+        for 1.00 s, with noise falling as 1/f^2 20 dB under the sweep), while
+        the octaves from 63 Hz read right, and ``method="farina"`` reads
+        1.00 s broadband. So is one that fades in over several octaves (a
         linear sweep from 20 Hz faded over its first 200 Hz), whose fade is a
         slope. Default 0.05.
     :param remove_dc: Subtract the mean of the recording before
@@ -781,7 +788,8 @@ def impulse_response(
         functions: they read each band of it only as far as the recording
         holds what the reference played in that band (ISO 18233:2006, B.2
         and B.5). ``np.asarray(result)``, ``result.ir``, a slice or a file
-        carry the samples alone, and are read whole: a cut at
+        carry the samples alone, and are read as any measured response, on
+        into the tail where no band shows its noise fall at once: a cut at
         ``len(recorded) - len(reference) + 1`` is right only where the
         silence after the sweep holds the whole decay.
     :raises TypeError: if ``method`` is not a text, or ``regularization`` or

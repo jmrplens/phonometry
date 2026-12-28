@@ -81,7 +81,10 @@ that starts 12 ms after it), the octave means read −12.5 dB and −12.6 dB at
 Split after the filter, as phonometry did up to 4.1.0, the same responses
 read −11.2 dB and −12.1 dB at 250 Hz, −4.1 dB and −7.6 dB at 125 Hz and
 +9.5 dB and −0.8 dB at 63 Hz: under the 250 Hz that C.2.4 asks for, the
-number was the filter's and not the stage's.
+number was the filter's and not the stage's. Where a band holds so little beside
+the rest of the response that the cuts of a window deliver more than half of what
+it holds, the support that needs that window is NaN and an `AuditoriumWarning`
+names the band.
 
 **In noise.** The late window is 900 ms long and the direct one 10 ms, so
 stationary noise that the direct sound hides fills the late support: 50 dB
@@ -90,7 +93,10 @@ under the direct sound it raised $ST_\mathrm{Late}$ by 0.9 dB to 1.1 dB from
 power is taken out of the three windows, as it is out of C80, and the same
 records read within 0.02 dB in the mean of 12 and within 0.8 dB one by one.
 So is it in a band with no decay line whose record shows it lies in its
-noise, as `room_parameters` reads it.
+noise, as `room_parameters` reads it. A sound that is not part of the response
+and is held between 0.1 s and 1 s after the direct sound is counted as late
+support, and nothing is said of it: with a low-frequency sound after a decay of
+0.4 s, $ST_\mathrm{Late}$ read −4.1 dB in the 250 Hz octave for −20.6 dB.
 At 250 Hz only 4 of those 12 records let the noise be seen, and their mean
 stays 0.6 dB high. An `AuditoriumWarning` says when the start of the direct
 sound, from which the three windows are counted, could not be told from the

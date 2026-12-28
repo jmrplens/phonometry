@@ -3726,11 +3726,12 @@ def impedance_pressure_ratio(
             msg = "'coupling_impedance_pa_s_m3' must not be zero."
             raise ValueError(msg)
         omega = 2.0 * np.pi * frequencies
-        volume = (
+        volume = np.asarray(
             _KAPPA_REFERENCE
             * 1000.0
             * _REFERENCE_STATIC_PRESSURE_KPA
-            / (1j * omega * impedance)
+            / (1j * omega * impedance),
+            dtype=np.complex128,
         )
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = (volume + reference) / (volume + test)

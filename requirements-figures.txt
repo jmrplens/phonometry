@@ -26,6 +26,6 @@ scipy==1.18.1
 pillow==13.0.0
 contourpy==1.4.0
 kiwisolver==1.5.1
-pyparsing==3.3.3
+pyparsing==3.3.4
 cycler==0.12.1
 python-dateutil==4.0.0

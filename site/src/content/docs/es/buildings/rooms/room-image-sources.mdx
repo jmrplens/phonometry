@@ -497,6 +497,31 @@ está pidiendo un trabajo que corresponde a un modelo híbrido con cola tardía
 estadística, o a la
 [simulación FDTD](/es/simulation/fdtd-simulation/).
 
+### Un filtro paso alto antes de leer las bandas graves
+
+Todas las llegadas del modelo son positivas, y un tren de impulsos positivos
+contiene la mayor parte de su energía por debajo de las octavas más bajas: 30 dB
+más por debajo de 44 Hz que en la octava de 63 Hz en la sala de 7 × 5 × 3 m de
+arriba. Un altavoz no emite nada ahí, y una respuesta medida no contiene nada de
+eso. Cuando `room_parameters` recorta sus ventanas temporales de una respuesta así,
+el escalón de cada corte es la mayor parte de lo que lee la octava de 63 Hz, y su
+EDT, C50, C80, D50 y $T_\mathrm{S}$ son NaN con un aviso
+([por qué](/es/buildings/rooms/room-acoustics/)). La octava de 125 Hz los
+da, con un EDT de 1,87 s que el filtro de abajo deja en 1,22 s. T20 y T30 se leen
+sin ventana. Filtra la respuesta como lo haría una fuente antes de leer sus bandas:
+
+```python
+from scipy import signal
+
+shoebox = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
+                                0.12, fs=48000, max_order=60)
+high_pass = signal.butter(2, 20.0, "high", fs=shoebox.fs, output="sos")
+low = room.room_parameters(signal.sosfilt(high_pass, shoebox.ir), shoebox.fs,
+                           limits=(63.0, 250.0))
+print(low.edt.round(2))                      # [1.67 1.22 1.  ] s
+print(low.c80.round(1))                      # [ 0.6 -0.5  4.1] dB
+```
+
 ## 2. Campo estacionario de sala
 
 Cuando una fuente de potencia acústica constante funciona en una sala, el nivel se

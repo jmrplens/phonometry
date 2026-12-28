@@ -12,6 +12,11 @@ The levels are checked on results built by hand, where each sits exactly, and
 the ranges and the errors on decaying noise whose decay time is known. The
 measured responses the rule withholds a value of, or gives one back, are in
 ``test_rir_decay_range_*.py``.
+
+A reverberation time is specified from a curve that follows approximately a
+straight line (ISO 3382-1:2009, Clause 6), so the flags of T20 and T30 also ask
+that of their line: 300 permille of non-linearity (ISO 3382-2:2008, Equation
+(B.3)) at most, a level of this library.
 """
 
 from __future__ import annotations
@@ -462,9 +467,12 @@ def test_the_bound_of_a_short_record_holds_in_one_third_octaves() -> None:
     T = 1 s, noise 35 dB down, eight seeds. Where the short record does not
     show the band its noise and the long one does, the range of the short one
     is over that of the long one by no more than the mean of so short a last
-    tenth scatters: 2.2 dB under it in the median and 2.8 dB over it at worst,
-    on both curves. The tail of the line, continued to the end of the record,
-    said up to 18.9 dB more on the early curve.
+    tenth scatters: 2.2 dB under it in the median and 2.8 dB over it at worst in
+    these eight draws, on both curves. Twenty other draws of the same decay read
+    4.6 dB over it at worst here and 9.1 dB with 0.30 s in place of 0.15 s
+    (``test_the_bound_of_a_record_that_ends_past_its_noise_is_an_estimate``
+    holds such a case). The tail of the line, continued to the end of the
+    record, said up to 18.9 dB more on the early curve.
     """
     over: dict[str, list[float]] = {"edt": [], "t20": []}
     window = {"limits": (100.0, 1000.0), "fraction": 3, "onset_time_s": 0.1}
@@ -483,6 +491,105 @@ def test_the_bound_of_a_short_record_holds_in_one_third_octaves() -> None:
         assert len(values) >= 20
         assert float(np.median(values)) < 0.0
         assert max(values) < 3.5
+
+
+@pytest.mark.parametrize("past_s", [0.15, 0.30])
+def test_the_bound_of_a_record_that_ends_past_its_noise_is_an_estimate(
+    past_s: float,
+) -> None:
+    """A declared limit: past the meeting the range given can stand over the true one.
+
+    T = 0.5 s, noise 45 dB down, twenty draws, one-third octaves from 100 Hz to
+    1 kHz, the record ended 0.15 s and 0.30 s past where the decay meets the
+    noise, 18 dB and 36 dB of that decay. The mean of the last tenth is then an
+    estimate of the noise from few values, and a band is still read as a bound
+    only where it came out low. 0.15 s past, 67 bands are, 2.1 dB under the 3 s
+    record in the median, four of them over it by more than 3 dB and one by
+    8.6 dB; 0.30 s past, 12 are, 2.8 dB over it in the median, five by more than
+    3 dB and one by 10.7 dB. The T20 flagged in those bands, 18 and 6, are within
+    4.7 % of those of the decay without noise, with a non-linearity of 127
+    permille at most. Whoever makes the bound safe changes this test and the
+    texts that state it: the docstring of ``RoomAcousticsResult``, the room
+    acoustics guide and the changelog.
+    """
+    window = {"limits": (100.0, 1000.0), "fraction": 3, "onset_time_s": 0.1}
+    end = round((0.1 + 45.0 / 60.0 * 0.5 + past_s) * FS)
+    over: list[float] = []
+    errors: list[float] = []
+    for draw in range(20):
+        clean = _decaying_noise(0.5, 3.0, 31 * draw + 5)
+        noise = np.random.default_rng(500 + draw).standard_normal(clean.size)
+        x = clean + 10.0 ** (-45.0 / 20.0) * noise
+        short, longer, quiet = (_quiet(y, **window) for y in (x[:end], x, clean))
+        assert short.decay_range_is_lower_bound is not None
+        assert longer.decay_range_is_lower_bound is not None
+        bounded = (
+            short.decay_range_is_lower_bound
+            & ~longer.decay_range_is_lower_bound
+            & np.isfinite(_range(short, "t20"))
+        )
+        over.extend((_range(short, "t20") - _range(longer, "t20"))[bounded])
+        valid = bounded & short.t20_valid
+        errors.extend(100.0 * np.abs(short.t20 / quiet.t20 - 1.0)[valid])
+    assert len(errors) >= 4
+    assert max(errors) < 6.0
+    if past_s < 0.2:
+        assert len(over) >= 40
+        assert float(np.median(over)) < 0.0
+        assert max(over) > 5.0
+    else:
+        assert 4 <= len(over) < 40
+        assert float(np.median(over)) > 0.0
+        assert max(over) > 8.0
+
+
+@pytest.mark.parametrize(
+    ("limits", "fraction", "resolved_at_least", "off", "worst"),
+    [
+        ((990.0, 1010.0), 1, 30, (0, 0), 4.0),
+        ((240.0, 260.0), 1, 30, (0, 0), 5.0),
+        ((99.0, 101.0), 3, 20, (3, 12), 20.0),
+    ],
+)
+def test_an_early_decay_time_short_of_range_alone_is_right_in_a_wide_band(
+    limits: tuple[float, float],
+    fraction: int,
+    resolved_at_least: int,
+    off: tuple[int, int],
+    worst: float,
+) -> None:
+    """Thirty draws 3 dB under the 35 dB of 5.3.2, against the same without noise.
+
+    None is flagged. The 35 dB are the level of the standard for the curve the
+    EDT is read from, and not where the EDT turns wrong: short of that range
+    alone it is right in a wide band and one draw in four off in a narrow one.
+    In the 1 kHz and 250 Hz octaves, whose product of bandwidth and EDT is 587 to
+    825 and 150 to 237, every draw is within 5 %, 2.0 % and 3.7 % at worst, with
+    29.0 dB to 33.8 dB of range. In the 100 Hz one-third octave, a product of 16
+    to 44, seven of the 26 draws whose first 10 dB the band filter can follow are
+    further off, 12.9 % at worst. It cannot follow the other four, in the record
+    without noise either.
+    """
+    window = {"limits": limits, "fraction": fraction, "onset_time_s": 0.1}
+    errors = []
+    for draw in range(30):
+        clean = _decaying_noise(1.0, 3.0, 77 * draw + 3)
+        noise = np.random.default_rng(1000 + draw).standard_normal(clean.size)
+        gain = 1e-3 * float(np.max(np.abs(clean)))
+        for _ in range(2):
+            held = float(_range(_quiet(clean + gain * noise, **window), "edt")[0])
+            gain *= 10.0 ** ((held - 32.0 - 0.05) / 20.0)
+        noisy = _quiet(clean + gain * noise, **window)
+        assert not noisy.edt_valid[0]
+        assert noisy.bandwidth is not None
+        assert noisy.early_decay_span is not None
+        if noisy.bandwidth[0] * 6.0 * noisy.early_decay_span[0] > 16.0:
+            assert 28.0 < _range(noisy, "edt")[0] < 34.5
+            quiet = _quiet(clean, **window)
+            errors.append(100.0 * abs(float(noisy.edt[0] / quiet.edt[0]) - 1.0))
+    assert len(errors) >= resolved_at_least
+    assert off[0] <= sum(error > 5.0 for error in errors) <= off[1]
+    assert max(errors) < worst
 
 
 def test_a_band_read_to_a_stop_short_of_its_record_keeps_its_last_tenth() -> None:
@@ -572,3 +679,115 @@ def test_noise_at_the_level_asked_moves_a_value_within_the_accuracy(
     assert len(errors) >= 12
     assert abs(float(np.mean(errors))) < 1.5
     assert float(np.std(errors)) < spread
+
+
+# --------------------------------------------------------------------------
+# The straight line
+# --------------------------------------------------------------------------
+def _over_a_background_that_fades(fs: int = 48000) -> NDArray[np.float64]:
+    """T = 0.5 s over a background that falls 12 dB before the record ends.
+
+    The background stands 50 dB under the mean power of the first 50 ms for 3 s
+    of the 4 s of the record, falls steadily for 0.6 s and stands 62 dB under it
+    after that: one that fell at once would end the bands where it falls.
+    """
+    rng = np.random.default_rng(2)
+    n = 4 * fs
+    fall = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / fs / 0.5)
+    fall /= math.sqrt(float(np.mean(fall[: fs // 20] ** 2)))
+    level = 10.0 ** (np.interp(np.arange(n) / fs, [3.0, 3.6], [-50.0, -62.0]) / 20.0)
+    return np.concatenate((np.zeros(fs // 10), fall + level * rng.standard_normal(n)))
+
+
+def _two_slopes(fs: int = 48000) -> NDArray[np.float64]:
+    """T = 0.8 s and, from 20 dB down, T = 8 s, over a background 80 dB down."""
+    rng = np.random.default_rng(3)
+    n = 16 * fs
+    t = np.arange(n) / fs
+    rate = 6.0 * math.log(10.0)
+    power = np.exp(-rate * t / 0.8) + 0.01 * (0.8 / 8.0) * np.exp(-rate * t / 8.0)
+    x = rng.standard_normal(n) * np.sqrt(power)
+    x /= math.sqrt(float(np.mean(x[: fs // 20] ** 2)))
+    return np.concatenate((np.zeros(fs // 10), x + 1e-4 * rng.standard_normal(n)))
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_a_background_read_as_a_second_decay_is_not_flagged_valid(
+    filtering: room.DecayFiltering,
+) -> None:
+    """T30 of 3 s to 9 s in a room of 0.5 s, in the six octaves.
+
+    The range of each band suffices and each resolves its value: what tells it
+    is that no line stands for the curve. The value is kept, no warning is
+    given for it, and T20, which ends over the background, keeps its flag.
+    """
+    x = _over_a_background_that_fades()
+    result = room.room_parameters(x, 48000, decay_filtering=filtering)
+    assert result.nonlinearity_t30 is not None
+    assert np.all((result.t30 > 2.9) & (result.t30 < 9.0))
+    assert np.all((result.nonlinearity_t30 > 430) & (result.nonlinearity_t30 < 575))
+    assert not np.any(result.t30_valid)
+    alone = dataclasses.replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
+    assert np.all(alone.t30_valid)
+    np.testing.assert_array_equal(result.t20_valid, alone.t20_valid)
+    np.testing.assert_array_equal(result.edt_valid, alone.edt_valid)
+
+    found = room.decay_time(
+        x, 48000, evaluation_range=(-5.0, -35.0), decay_filtering=filtering
+    )
+    np.testing.assert_array_equal(found.times, result.t30)
+    assert not np.any(found.valid)
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_a_second_slope_ten_times_longer_keeps_the_flag(
+    filtering: room.DecayFiltering,
+) -> None:
+    """T30 of 5.35 s to 6.05 s, its line far from the curve and flagged valid.
+
+    The non-linearity of 100 to 190 permille says what the value is of; the flag
+    is for a curve that is no decay the line could stand for.
+    """
+    result = room.room_parameters(_two_slopes(), 48000, decay_filtering=filtering)
+    assert result.nonlinearity_t30 is not None
+    assert np.all((result.nonlinearity_t30 > 95) & (result.nonlinearity_t30 < 195))
+    assert np.all((result.t30 > 5.3) & (result.t30 < 6.1))
+    assert np.all(result.t30_valid)
+
+
+@pytest.mark.parametrize(
+    ("nonlinearity", "valid"),
+    [(None, True), (0.0, True), (300.0, True), (300.1, False), (math.nan, True)],
+)
+def test_the_line_of_t20_and_t30_leaves_300_permille_at_most(
+    nonlinearity: float | None, *, valid: bool
+) -> None:
+    """At the level the time is valid, and so is one whose fit gives none."""
+    given = None if nonlinearity is None else np.array([nonlinearity])
+    held = {"decay_range": np.array([60.0]), "early_decay_range": np.array([60.0])}
+    result = _result(nonlinearity_t20=given, nonlinearity_t30=np.array([0.0]), **held)
+    assert [bool(result.t20_valid[0]), bool(result.t30_valid[0])] == [valid, True]
+    result = _result(nonlinearity_t20=np.array([0.0]), nonlinearity_t30=given, **held)
+    assert [bool(result.t20_valid[0]), bool(result.t30_valid[0])] == [True, valid]
+    assert bool(result.edt_valid[0])
+
+
+@pytest.mark.parametrize(
+    ("evaluation_range", "asked"),
+    [
+        ((-5.0, -25.0), True),
+        ((-5.0, -35.0), True),
+        ((-5.0, -20.0), False),
+        ((0.0, -10.0), False),
+    ],
+)
+def test_only_the_ranges_of_t20_and_t30_are_asked_for_a_line(
+    evaluation_range: tuple[float, float], *, asked: bool
+) -> None:
+    far = _time(
+        evaluation_range,
+        nonlinearity=np.array([500.0]),
+        decay_range=np.array([70.0]),
+        bandwidth=np.array([_WIDE]),
+    )
+    assert far is not asked

@@ -981,7 +981,8 @@ def running_rms(
     else:
         msg = "'method' must be 'linear' or 'exponential'."
         raise ValueError(msg)
-    return np.sqrt(mean_power)
+    running: NDArray[np.float64] = np.sqrt(mean_power)
+    return running
 
 
 def mtvv(

@@ -53,7 +53,7 @@ packageurl-python==0.17.6
 packaging==26.4
 pip-requirements-parser==32.0.1
 py-serializable==2.2.0
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==4.0.0
 referencing==0.37.0
 rfc3339-validator==0.1.4

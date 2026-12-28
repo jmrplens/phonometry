@@ -1428,8 +1428,14 @@ def _large_volume(
         1.0 / (1.0j * omega * (volume / gas_stiffness + microphone_term)),
         dtype=np.complex128,
     )
-    corrected = 1.0 / (
-        1.0j * omega * (heat.volume_factor * volume / gas_stiffness + microphone_term)
+    corrected = np.asarray(
+        1.0
+        / (
+            1.0j
+            * omega
+            * (heat.volume_factor * volume / gas_stiffness + microphone_term)
+        ),
+        dtype=np.complex128,
     )
     return CouplerTransferImpedance(
         frequencies=frequencies,

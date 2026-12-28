@@ -123,8 +123,12 @@ def _library_correction(
     alpha_1 = tuple(table[empty][band] for band in frequencies)
     alpha_2 = tuple(table[with_specimen][band] for band in frequencies)
     # dB/km to dB/m, then the library's own EN ISO 354 8.1.2.1 conversion.
-    m_1 = ph.materials.power_attenuation_from_alpha(np.asarray(alpha_1) / 1000.0)
-    m_2 = ph.materials.power_attenuation_from_alpha(np.asarray(alpha_2) / 1000.0)
+    m_1 = ph.materials.power_attenuation_from_alpha(
+        np.asarray(alpha_1, dtype=np.float64) / 1000.0
+    )
+    m_2 = ph.materials.power_attenuation_from_alpha(
+        np.asarray(alpha_2, dtype=np.float64) / 1000.0
+    )
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         correction = ph.materials.air_absorption_correction(

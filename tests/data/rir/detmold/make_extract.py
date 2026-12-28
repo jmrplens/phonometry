@@ -13,7 +13,7 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   one value per third octave, which this suite takes to be this response's
   (the deposit does not name the file; its measurement software is "Matlab +
   ITA Toolbox", ``KH_Measurement_Info.txt``), and ``expected.json``
-  transcribes its columns T20, T30, C80 and TS, each value with its cell;
+  transcribes its columns EDT, T20, T30, C80 and TS, each value with its cell;
 - Set C sampled the stage densely with three receivers at each position;
   position S2R10 is kept with all three:
 
@@ -51,7 +51,7 @@ STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 #: The sheet of :data:`STAGE_PARAMETERS` that holds the values of ``_KH``.
 SHEET = "KHoriginalR1"
 #: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
-COLUMNS = ("T20 (s)", "T30 (s)", "C80 (dB)", "TS (s)")
+COLUMNS = ("EDT (s)", "T20 (s)", "T30 (s)", "C80 (dB)", "TS (s)")
 #: Fourteen more recordings, read by the local tests and not committed, of Set A
 #: but for the last:
 #: receivers R1 of the Konzerthaus with the artificial reverberation of

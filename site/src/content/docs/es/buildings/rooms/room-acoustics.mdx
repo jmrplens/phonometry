@@ -162,16 +162,20 @@ informarlo.
 Entre la respuesta grabada y esas fórmulas median cuatro decisiones, cada una
 tomada de un apartado de la norma.
 
-**El inicio del sonido directo se busca una sola vez, en la respuesta de
-banda ancha.** La ISO 3382-1, A.3.4, lo sitúa «donde la señal sube por
-primera vez de forma significativa por encima del fondo, pero está más de
-20 dB por debajo del máximo». `room_parameters` toma la primera muestra de la
-respuesta de banda ancha al cuadrado que queda a menos de 20 dB de su máximo,
-y todas las bandas cuentan el tiempo desde esa muestra: $t = 0$ es el mismo
-instante a 125 Hz y a 4 kHz. Cualquier retardo de propagación o del sistema
-que arrastre la grabación se elimina, así que una RI medida no necesita
-recorte manual. Cada integral que empieza en $t = 0$ se abre 1 ms antes, para
-que su borde caiga en el fondo y no dentro de la subida del sonido directo.
+**El inicio del sonido directo se busca una sola vez, en la respuesta de banda
+ancha.** La ISO 3382-1, A.3.4, lo sitúa «donde la señal sube por primera vez
+de forma significativa por encima del fondo, pero está más de 20 dB por debajo
+del máximo». `room_parameters` toma la primera muestra de la respuesta de
+banda ancha al cuadrado que queda a menos de 20 dB de su máximo, y todas las
+bandas cuentan el tiempo desde esa muestra: $t = 0$ es el mismo instante a 125
+Hz y a 4 kHz. Cualquier retardo de propagación o del sistema que arrastre la
+grabación se elimina, así que una RI medida no necesita recorte manual. Cada
+integral que empieza en $t = 0$ se abre 1 ms antes, para que su borde caiga en
+el fondo y no dentro de la subida del sonido directo. Lo que el registro
+contiene antes de ese 1 ms queda fuera de esas integrales: en las treinta
+respuestas con dodecaedro de tres salas del banco de pruebas BRAS es un 0,009
+% de la energía de un tercio de octava de 50 Hz a 10 kHz en la mediana, y un
+9,5 % como mucho.
 
 **Cada banda se filtra con la técnica de inversión temporal.** Un filtro de
 banda sigue resonando después de lo que se le da, durante un tiempo del orden
@@ -218,12 +222,28 @@ del ruido antes de que empiece la última décima parte. Un decaimiento de
 $T$ = 1 s y, desde 25 dB más abajo, de $T$ = 4 s da un T30 de 1,94 s en la
 octava de 1 kHz sin ruido; sobre un ruido estable 50 dB por debajo de su
 comienzo da 1,89 s, donde truncado en la primera pendiente daba 1,69 s,
-marcado como válido. Un fondo que se mantiene y luego baja de golpe, como
-cuando una máquina se para mientras se graba, cae de una vez donde una parte
-más lenta cae todo el tiempo, y la banda conserva su primera recta donde el
-registro lo muestra: una bajada de más de 5 dB, con la banda el tiempo
-suficiente sobre el fondo anterior a ella. La que no se ve así se traza como
-una parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
+marcado como válido.
+
+Un fondo que se mantiene y luego baja de golpe, como cuando una máquina se para
+mientras se graba, cae de una vez donde una parte más lenta cae todo el tiempo.
+La última décima parte del registro contiene entonces un nivel que el
+decaimiento nunca llegó a cortar. Donde una banda filtrada muestra la bajada, se
+lee hasta ella, y el nivel que mantenía es su fondo, el que 5.3.3 hace cortar a
+la recta del decaimiento y desde el que cuentan los indicadores de validez. La
+banda se lee en 64 celdas como mucho, y muestra una bajada de una de estas dos
+maneras:
+
+- desde donde la recta de su decaimiento queda 10 dB por encima del ruido en el
+  que acaba el registro, un nivel de al menos cuatro celdas que baja 5 dB o más;
+- desde el máximo de la banda, un nivel estable de al menos ocho celdas que baja
+  10 dB o más. El decaimiento tiene que quedar en la bajada 10 dB o más por
+  debajo de él, y el nivel 35 dB o más por debajo del máximo, o 15 dB y sin
+  dispersarse más que el ruido.
+
+Un decaimiento de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo
+de él que es 10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s
+en la octava de 500 Hz, marcado como válido; ahora da 0,51 s. La bajada que la banda no muestra así se traza como una
+parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
 registro, la octava de 125 Hz de un decaimiento de 1 s, filtrada hacia delante,
 da un T30 de 1,15 s donde su primera recta daba 1,07 s.
 
@@ -452,7 +472,7 @@ filtrada con el módulo de la respuesta del filtro y sin fase, que es también
 la media de los centros del filtro pasado hacia delante y hacia atrás. Un clic
 da 0 ms en todas las bandas. Una banda débil cuyas llegadas casi se cancelan
 puede tener su centro de gravedad antes del inicio: de los 56 304 tercios de
-octava de 50 Hz a 10 kHz de 2346 respuestas medidas, 47 dan menos de −2 ms.
+octava de 50 Hz a 10 kHz de 2346 respuestas medidas, 25 dan menos de −2 ms.
 
 Dos impulsos lo demuestran en forma cerrada. Un sonido directo y una
 reflexión con la mitad de su presión 100 ms después tienen cuatro quintos de
@@ -541,6 +561,69 @@ dispersa en torno a su media unos 4 dB y 3 dB, y unos 23 ms y 18 ms, con
 cualquiera de los dos análisis. Desde 1 kHz hacia arriba los dos análisis
 coinciden a menos de 0,1 dB en las octavas y a menos de 0,4 dB en los tercios
 de octava.
+
+**Una banda con poca energía al lado del resto.** Un corte pone un escalón en
+todas las bandas. Sus dos lados, filtrados por separado, contienen más energía
+que juntos, y la mitad de ese exceso es lo que el corte entrega de sí mismo. En
+una banda que contiene su parte de la respuesta no se nota. Donde la banda
+contiene poco, como por encima de una fuente que no emite agudos o por debajo de
+la frecuencia más baja de un barrido, ese escalón es la mayor parte de lo que
+entrega el filtro, y la relación que se lee allí es la de dos escalones.
+`room_parameters` lo mide, y una lectura es NaN donde los cortes en los que se
+apoya entregan más de la mitad de lo que la banda contiene de la respuesta. El
+tiempo de decaimiento temprano se compara además con su propia curva: es NaN
+donde, en más de la mitad de su tramo, el corte en cada muestra entrega más de la
+mitad de lo que la banda contiene desde ahí. Un solo `RoomAcousticsWarning` nombra
+la banda, las lecturas y los cortes, y dice qué tiempos de decaimiento faltan en
+una banda que se queda sin ninguna de las demás:
+
+| Lectura | Cortes en los que se apoya | Campo con la fracción |
+| :--- | :--- | :--- |
+| EDT | el inicio de las integrales, y los que caen en el tramo de sus primeros 10 dB | `edt_cut_share` |
+| C50 y D50 | el inicio y 50 ms después del sonido directo | `c50_cut_share` |
+| C80 | el inicio y 80 ms | `c80_cut_share` |
+| $T_\mathrm{S}$ | el inicio y el mayor de los de 50 ms y 80 ms | `ts_cut_share` |
+
+```python
+import warnings
+
+from scipy import signal
+
+# Un decaimiento de 1,8 s, y el mismo desde una fuente que no emite nada por encima de 250 Hz.
+rng, t = np.random.default_rng(1), np.arange(4 * fs) / fs
+fall = rng.standard_normal(t.size) * np.exp(-3 * np.log(10) / 1.8 * t)
+played = np.concatenate([np.zeros(fs // 10), fall / np.max(np.abs(fall))])
+played += 1e-3 * rng.standard_normal(played.size)
+dull = signal.sosfilt(signal.butter(8, 250.0, "low", fs=fs, output="sos"), played)
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    full, low = (room.room_parameters(x, fs, limits=(125.0, 2000.0)) for x in (played, dull))
+print(full.c80.round(1))                  # [ 1.6 -0.7 -1.1 -0.5 -0.8] dB
+print(low.c80.round(1))                   # [ 1.7  1.2 -0.3  nan  nan] dB
+print(low.c80_cut_share[:3].round(1))     # [0.  0.  0.3]
+print(low.c80_cut_share[3:].round())      # [118. 232.]
+print(low.edt.round(2))                   # [1.67 2.02 1.93  nan  nan] s
+print(str(caught[0].message)[:56])        # The 500 Hz band holds too little beside the rest of the
+```
+
+La octava de 500 Hz conserva su C80 (una fracción de 0,3) y pierde C50, D50 y
+$T_\mathrm{S}$ (3,4). T20 y T30 se leen de la banda filtrada entera, sin ningún
+corte, y no se tocan. El nivel de un medio es de esta biblioteca, y no es una
+prueba de exactitud: en 324 registros sintéticos de fuentes que caen en agudos o
+en graves, con cada banda frente al mismo registro sin esa caída, el 89 % de los
+C80 que se conservan quedan a menos de 1 dB, pero en las bandas con una fracción
+de 0,2 a 0,5 solo lo hace entre un cuarto y un tercio. Lee la fracción junto al
+valor. De los 304 C50 que se retiran allí, 71 eran correctos, y de los
+334 $T_\mathrm{S}$, 97.
+
+Una respuesta calculada puede contener igual de poco. Las llegadas de
+[`image_source_rir`](/es/buildings/rooms/room-image-sources/) tienen todas el
+mismo signo, así que contiene la mayor parte de su energía por debajo de las
+octavas más bajas, donde un altavoz no emite nada. De 34 salas así, de 5 m a 14 m,
+23 no dan EDT en 63 Hz, 15 no dan C80 y 16 no dan $T_\mathrm{S}$, y tres no dan EDT
+en 125 Hz. Un filtro paso alto a 20 Hz antes del análisis
+[los devuelve](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
 
 ### Leer EDT, T20 y T30 unos frente a otros
 
@@ -748,12 +831,13 @@ for product in (4.0, 5.0, 8.0, 16.0):
 | 16 | +1,2 % | +0,5 % | +0,13 % | +0,01 % |
 
 **Los indicadores.** `t20_valid` y `t30_valid` son verdaderos cuando se
-cumplen tres pruebas: el tiempo se pudo evaluar, la curva de decaimiento
+cumplen cuatro pruebas: el tiempo se pudo evaluar, la curva de decaimiento
 empieza 35 dB (T20) o 45 dB (T30) por encima del ruido de fondo, o más en una
 banda estrecha ([abajo](#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido)),
-y `bandwidth` por el tiempo de decaimiento supera
+`bandwidth` por el tiempo de decaimiento supera
 el límite del análisis usado, 4 por defecto y 16 con
-`decay_filtering="forward"`. `edt_valid` pide 35 dB y toma el producto con
+`decay_filtering="forward"`, y la recta ajustada a la curva no deja más de 300 ‰
+de no linealidad. `edt_valid` pide 35 dB y toma el producto con
 seis veces `early_decay_span`, el tiempo que tardaron los primeros 10 dB: el
 tiempo de decaimiento de una recta que cae igual de rápido, que debe superar
 16 porque la curva de la que sale el EDT se enventana y no se invierte en el
@@ -791,6 +875,27 @@ de una recta, y el T20 (1,24 s) y el T30 (1,18 s) de esa banda discrepan un
 reverberación informado es una media sobre posiciones y el indicador viaja
 con él.
 
+Esos niveles del anexo B son un motivo para mirar la curva, no un límite de
+validez: una sala medida los pasa a menudo. El apartado 6 de la ISO 3382-1 y el
+de la ISO 3382-2 piden otra cosa, que un tiempo de reverberación se especifique a
+partir de una curva que siga aproximadamente una recta, y `t20_valid` y
+`t30_valid` son falsos donde la recta deja más de 300 ‰. Ese nivel es de esta
+biblioteca, medido y no impreso. Un segundo decaimiento hasta 15 veces más largo
+que el primero queda por debajo. Por encima quedan un fondo leído como un segundo
+decaimiento y el codo de un sonido directo 20 dB o más por encima de la
+reverberación: un decaimiento de 0,5 s sobre un fondo que se apaga 12 dB entre
+los 3,0 s y los 3,6 s de un registro de 4 s da un T30 de 3,0 s a 8,9 s en las
+octavas de 125 Hz a 4 kHz, y sus rectas dejan de 439 ‰ a 568 ‰. El valor se conserva como se ajustó, no se
+avisa de nada, y la ficha lo marca con la letra «c». Algunos valores correctos por
+casualidad pierden también su indicador: de 32 T30 entre 300 ‰ y 400 ‰ leídos bajo
+un sonido directo de 20 dB a 30 dB por encima de la reverberación, 5 quedaban a
+menos de un 5 % del tiempo verdadero. Y puede pasar una pendiente que no es la de
+la sala: medida en la Galería de los Susurros de la catedral de San Pablo de
+Londres, la octava de 63 Hz da un T30 de 16,2 s, marcado válido con 46 ‰, donde una
+sola resonancia a 60,7 Hz, con un tiempo de decaimiento de unos 35 s, sigue por
+debajo de una banda que decae en 8,9 s. Lo que lo muestra es su `curvature` del
+49 %.
+
 <span id="cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido"></span>
 
 ### Cuánto rango de decaimiento permite el suelo de ruido
@@ -806,24 +911,28 @@ hasta el ruido, así que el comienzo de la curva de decaimiento queda por encima
 de C justo lo que el decaimiento queda por encima del ruido. `decay_range` es
 ese nivel para la curva de la que se leen T20 y T30, y `early_decay_range` para
 la del EDT, en dB por banda. No es `dynamic_range`, el nivel del pico de la
-banda sobre su suelo de ruido (la **relación impulso-ruido**, INR): un sonido
-directo fuerte sube el pico y no añade casi nada al decaimiento.
+banda sobre su suelo de ruido (la **relación pico-ruido**, PNR, de Hak,
+Wenmaekers y van Luxemburg, 2012): un sonido directo fuerte sube el pico y no
+añade casi nada al decaimiento. Lo que esos autores llaman **relación entre
+respuesta al impulso y ruido**, INR, toma la energía de toda la respuesta
+normalizada a su tiempo de decaimiento sobre el ruido, y es el rango de
+decaimiento.
 
 Los indicadores piden esos dos niveles, **35 dB para T20 y EDT y 45 dB para
 T30**, que son además los 10 dB que el análisis deja entre el final de un
 ajuste y el truncamiento (25 + 10 y 35 + 10). En una banda de $B\,T$ bajo, el
 ruido en el que acaba un decaimiento mueve más la recta, y el nivel que se pide
 crece en $10\lg(P / (B\,T))$ cuando $B\,T$ queda por debajo de $P$: 250 para
-T20, 100 para T30 y 1200 para los 10 dB del EDT, cuyo nivel ya está 15 dB por
-encima de lo mínimo que necesita su ajuste, así que solo crece por debajo de
-$B\,T$ = 38. En el tercio de octava de 100 Hz y un decaimiento de 1 s,
-$B\,T$ = 23, al T20 se le piden 45,4 dB, al T30 51,4 dB y al EDT 37,2 dB. Los
-productos están medidos con este análisis, no impresos en la norma: con ellos
-el ruido deja 95 de cada 100 decaimientos rectos dentro de la diferencia apenas
-perceptible del 5 %, y crecen con el rango como lo hace la varianza de un
-tiempo de decaimiento en la ISO 3382-2, ecuación (A.4). Un valor que no supera
-su indicador puede devolverse igualmente; si su ajuste acaba a menos de 10 dB
-de la cola compensada, es NaN.
+T20, 100 para T30 y 1200 para los 10 dB del EDT, cuyos 35 dB ya están 15 dB
+por encima de la suma de su rango y ese margen (10 + 10), así que solo crece
+por debajo de $B\,T$ = 38. En el tercio de octava de 100 Hz y un decaimiento
+de 1 s, $B\,T$ = 23, al T20 se le piden 45,4 dB, al T30 51,4 dB y al EDT
+37,2 dB. Los productos están medidos con este análisis, no impresos en la
+norma: con ellos el ruido deja 95 de cada 100 decaimientos rectos dentro de la
+diferencia apenas perceptible del 5 %, y crecen con el rango como lo hace la
+varianza de un tiempo de decaimiento en la ISO 3382-2, ecuación (A.4). Un
+valor que no supera su indicador puede devolverse igualmente; si su ajuste
+acaba a menos de 10 dB de la cola compensada, es NaN.
 
 ```python
 # `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s cortado
@@ -853,11 +962,38 @@ rango sobre ese nivel, `decay_range_is_lower_bound` es verdadero, y la ficha lo
 imprime con un signo ≥. Es menos de lo que decae el registro, unos 2 dB en un
 decaimiento de 35 dB y 3 dB en uno de 60 dB, y es una cota en el sentido en que puede serlo
 un nivel medido: la media de una última décima parte que dura unos pocos periodos
-de la banda se dispersa. En tercios de octava de 100 Hz a 1 kHz, un decaimiento
-de 1 s sobre un ruido 35 dB más abajo, grabado de 0,05 s a 0,15 s más allá de
-donde se encuentran, dio como mucho 3,4 dB más que la misma señal grabada 3 s, y
-de 2 dB a 5 dB menos en la mediana. Los indicadores piden a esa banda los mismos
-niveles, porque el registro no demuestra más que eso.
+de la banda se dispersa.
+
+Un registro que acaba dentro del decaimiento nunca mostró más rango que la
+misma señal grabada más tiempo: ni 0,1 dB en 5547 bandas de decaimientos
+sintéticos de 0,5 s a 2 s, ni en 2125 bandas de 22 respuestas medidas cortadas
+de 20 dB a 45 dB dentro de su decaimiento. Un registro que acaba después de
+que la banda haya llegado a su ruido es otra cosa. La media de su última
+décima parte es entonces una estimación del ruido a partir de $2B\tau$ valores
+independientes, con $\tau$ la duración de esa décima parte, y la banda solo se
+sigue leyendo así donde la estimación salió baja, de modo que el rango dado
+puede quedar por encima del verdadero. La frecuencia con que ocurre crece con
+lo que la recta del decaimiento ha bajado por debajo del ruido al acabar el
+registro, y baja con el número de valores. En tercios de octava de 100 Hz a
+5 kHz de decaimientos de 0,5 s a 4 s sobre un ruido de 33 dB a 48 dB más
+abajo, frente a la misma señal grabada más tiempo: con la recta 2 dB por
+debajo del ruido, dos de cada tres bandas se siguen leyendo así y 3 de 14 754
+dieron más de 3 dB de más; 5 dB por debajo, de 18 a 52 de cada 100 según el
+tiempo de decaimiento, y de 1 a 7 de cada 1000 de ellas dieron más de 3 dB de
+más; 10 dB por debajo, de 3 a 34 de cada 100 y de 2 a 5 de cada 100; 15 dB por
+debajo, como mucho 23 de cada 100 y de 6 a 30 de cada 100, hasta 9,4 dB de
+más; un decaimiento de 0,5 s grabado hasta 0,5 s después de llegar a su ruido
+dio 11,8 dB de más en una de las 21 bandas, 2 de cada 100, que aún se leían
+así. Con 32 valores o más en la última décima parte, 3 de 22 735 bandas dieron
+más de 3 dB de más, 3,4 dB la que más. Los indicadores piden a esa banda los
+mismos niveles, y los valores que dejan pasar se quedan en la exactitud para
+la que se fijaron esos niveles: de los T20 con indicador en ellas, de 1,0 a
+2,6 de cada 100 según el tiempo de decaimiento quedaron a más del 5 % del
+decaimiento sin ruido, con un percentil 95 del 3,6 % al 4,1 %, frente a 0,4 de
+cada 100 en las bandas que se ven llegar a su ruido; a menos de 3 dB por
+encima de su nivel, de 3 a 8 de cada 100. Un rango que se ve llegar a su ruido
+también es una estimación: frente al ruido realmente añadido dio más de 3 dB
+de más en 4 de cada 100 bandas, y la cota en 2 de cada 100.
 
 **Lo que dice un indicador y lo que no.** Acota el error que el ruido y el
 truncamiento dejan en un decaimiento que es una recta. No acota un decaimiento
@@ -866,11 +1002,44 @@ doblado por un sonido directo fuerte o por una segunda pendiente: de eso avisan
 arriba). Y un registro de una banda estrecha sigue siendo una sola realización:
 hasta un $B\,T$ de unos 100, de 1 a 4 de cada 100 T20 en el límite de su
 indicador se desvían más de un 5 %, hasta un 12 %; en tercios de octava cuyo
-registro acaba a menos de 0,2 s de donde llegan a su ruido, 6 de cada 100. Una
-banda que el análisis lee sin cola propia (llegadas separadas, un segundo sonido más tarde en el registro,
-un decaimiento recortado por encima de su fondo) no tiene rango de decaimiento que medir: `decay_range` es NaN, y
-sus indicadores piden entonces 35 dB (EDT), 46 dB (T20) o 54 dB (T30) de
-`dynamic_range`.
+registro acaba hasta 0,2 s después de donde llegan a su ruido, 2 de cada 100
+con un decaimiento de 2 s, 5 de cada 100 con uno de 1 s y 7 de cada 100 con
+uno de 0,5 s. Una banda que el análisis lee sin cola propia (llegadas
+separadas, un segundo sonido más tarde en el registro, un decaimiento
+recortado por encima de su fondo) no tiene rango de decaimiento que medir:
+`decay_range` es NaN, y sus indicadores piden entonces 35 dB (EDT), 46 dB
+(T20) o 54 dB (T30) de `dynamic_range`.
+
+**Qué vale un EDT sin su indicador.** La ISO 3382-1 no da al EDT un nivel
+propio: el apartado A.2.2 lo lee de la misma curva integrada que el tiempo de
+reverberación, y el 5.3.2 pide que esa curva empiece 35 dB por encima del
+ruido de fondo. `edt_valid` pide esos 35 dB de `early_decay_range`, y un EDT
+que se da sin su indicador es de dos clases, que distingue
+`bandwidth * 6 * early_decay_span > 16`. Donde ese producto no se supera, los
+primeros 10 dB cayeron más deprisa de lo que el filtro de banda puede seguir:
+el valor es del filtro y no de la sala, tenga el rango que tenga, y no debe
+darse. Donde se supera y solo falta rango, el valor es el de una curva que la
+norma no acepta, y lo acertado que sea depende de la banda. Veintidós
+respuestas medidas, analizadas con ruido estacionario de su propio espectro
+añadido a ocho niveles, dieron un EDT a menos del 5 % del de la respuesta sin
+el ruido (la diferencia apenas perceptible de la Tabla A.1) con un
+`early_decay_range` de 30 dB a 35 dB en 99 de cada 100 bandas con
+$B\,\mathrm{EDT}$ de 120 o más, en 92 de cada 100 de 38 a 120 y en 82 de cada
+100 por debajo de 38; con 25 dB a 30 dB, en 94, 77 y 60 de cada 100; con 20 dB
+a 25 dB, en 75, 44 y 33 de cada 100. En una banda ancha el ajuste de los
+primeros 10 dB se sostiene, pues, desde unos 30 dB, 5 dB por debajo del nivel
+de la norma; en una estrecha necesita ese nivel, y de 35 dB a 40 dB todavía 3
+de cada 100 con un producto de 38 a 120 se desvían más. Los decaimientos
+sintéticos dicen lo mismo de una banda ancha, 98 de cada 100 con 30 dB a
+35 dB, salvo que el sonido directo quede 10 dB por encima de la reverberación:
+entonces 39 de cada 100, y 63 de cada 100 con el indicador entre 35 dB y
+40 dB, porque el rango acota lo que el ruido deja en un decaimiento recto y
+ese no lo es. Hak, Wenmaekers y van Luxemburg (2012, Tabla III) encuentran 95
+de cada 100 valores de octava a menos de una diferencia apenas perceptible
+desde un rango de decaimiento de 31 dB para el EDT, 37 dB para T20 y 43 dB
+para T30; su medida de ese rango, la INR, es el nivel que dan `decay_range` y
+`early_decay_range`, no el pico sobre el ruido. Un EDT de la segunda clase se
+da con su `early_decay_range`, y no como un valor medido según la ISO 3382-1.
 
 Cuando una banda no supera su indicador, el orden de remedios es: usa T20
 en lugar de T30 (necesita 10 dB menos en una banda de $B\,T$ mayor que 250,
@@ -878,8 +1047,14 @@ en lugar de T30 (necesita 10 dB menos en una banda de $B\,T$ mayor que 250,
 `dynamic_range` en una banda sin rango de decaimiento); sube el nivel en la adquisición, porque
 duplicar la longitud del barrido o el número de promedios síncronos gana 3 dB
 cada vez; y solo entonces recurre al EDT, nunca a un ajuste estirado dentro
-del ruido. Hak, Wenmaekers y van Luxemburg (2012) estudian lo que el rango de
-decaimiento le hace a cada parámetro derivado.
+del ruido. Al EDT se le piden los mismos 35 dB que al T20, de la curva que
+empieza en el sonido directo, así que junto a un T20 que perdió su indicador
+por falta de rango solo conserva el suyo donde al T20 se le pedía más, en una
+banda de $B\,T$ menor que 250: en octavas con cada filtrado, y una vez en banda
+ancha, de 2346 respuestas medidas, en 633 de 1130 de esas bandas, y en ninguna
+de 747 más anchas. En las demás el EDT llega sin su indicador, y se da con su
+rango como se dice arriba. Hak, Wenmaekers y van Luxemburg (2012) estudian lo
+que el rango de decaimiento le hace a cada parámetro derivado.
 
 **De dónde sale el suelo de ruido.** La potencia de ruido es la media de la
 última décima parte del registro, así que la grabación debe contener el fondo
@@ -1026,6 +1201,34 @@ cuatro octavas más bajas dan $C_{80}$ unos 13 dB bajo y el aviso nombra la
 de 125 Hz; con el ruido 25 dB por debajo, cada banda tiene su recta y no se
 dice nada.
 
+Un registro también puede contener un fondo antes de su sonido directo y
+acabar por encima de él. No muestra entonces «the final background level
+following the decay», el nivel de fondo final que le pide la ISO 3382-1:2009,
+4.2.2.3: aquello en que acaba es la respuesta que aún decae, un sonido
+posterior o un fondo más fuerte, y nada en el registro dice cuál. A una banda
+suya sin recta de decaimiento no se le resta ni se le añade nada; el aviso
+nombra la más baja en que ese nivel movería $C_{80}$ más de 1 dB. Un
+decaimiento de $T$ = 0,8 s al que sigue, 1,15 s después de su sonido directo,
+un sonido grave 10 dB por debajo de su comienzo que dura hasta el final del
+registro da un $C_{80}$ de −0,18 dB en la octava de 125 Hz, frente a los
+10,14 dB sin ese sonido; cortado donde el sonido empieza, da 10,15 dB.
+[`sound_strength`](/es/buildings/rooms/sound-strength/),
+`sound_pressure_exposure_level` y `late_lateral_sound_level` dicen lo mismo de
+sus niveles. Una banda que sí tiene recta en un registro así toma por ruido el
+nivel que corta, y puede desviarse más. Cortado 0,5 s después de un sonido
+directo 10 dB más fuerte que él, un decaimiento de $T$ = 2 s da un $C_{80}$ de
+28,5 dB en la octava de 250 Hz, cuyas muestras contienen 12,8 dB: la recta es
+ahí la del sonido directo. El aviso de la banda más baja que cae menos de 30 dB
+añade entonces que no se ve que el nivel que corta sea ruido de fondo. Donde
+todas las bandas caen 30 dB o más no se dice nada, ni donde el registro acaba a
+menos de 10 dB de lo que contiene antes de su sonido directo. Tampoco se pone
+en duda ese nivel, ni aquí ni en `sound_strength` y las demás, cuando al
+registro lo sigue silencio digital: se toma entonces por grabado entero, y un
+sonido que dura hasta su última muestra se lee como parte de la respuesta. Unos
+ceros añadidos al registro de antes dejan su $C_{80}$ en −0,18 dB y quitan el
+aviso. Sigue grabando hasta que el nivel se quede donde estaba antes de que
+sonara la fuente.
+
 **Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
 calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,
 contiene silencio digital entre sus llegadas y tras la última: la mayor parte
@@ -1042,7 +1245,10 @@ le siguen ceros. Ningún tiempo de decaimiento, EDT incluido, se lee a menos
 de 10 dB de la energía de la última llegada o del decaimiento que le falta al
 registro, así que un par no da T20 ni T30, ni EDT mientras su reflexión
 quede a menos de 20 dB de la energía total, mientras que el tren largo de una
-respuesta de fuentes imagen conserva su T30. Cuando la última llegada
+respuesta de fuentes imagen conserva su T30. La excepción es una banda que
+muestra una recta propia en un registro con fondo: se lee hasta donde esa recta
+corta el nivel en que acaba la banda, menos ese nivel, y el aviso nombra la más
+baja. Cuando la última llegada
 precede a 50 ms u 80 ms y el registro sigue en ceros más allá de ese límite,
 la parte tardía es nula: $D_{50}$ vale 1, y $C_{50}$ o $C_{80}$, el cociente
 entre la parte temprana y nada, es NaN; los ceros tras una llegada posterior
@@ -1393,14 +1599,11 @@ C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
 registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
 decaimiento, con el ruido restado donde el registro y la banda terminan
 ambos en su fondo (una banda que termina en un sonido propio conserva todas
-sus muestras), salvo en una banda que alcanza su fondo antes de que el registro vuelva a
-sonar, que se lee hasta su $t_1$ como 5.3.3 lee un decaimiento y deja fuera
-el sonido posterior; un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Los niveles $G$ y
-$L_J$ leen así una banda más: cuando una banda no muestra decaimiento porque
-termina en el sonido posterior,
-[`sound_strength`](/es/buildings/rooms/sound-strength/) y
-`late_lateral_sound_level` la leen hasta donde el registro vuelve a sonar,
-mientras que el C80 de esa misma banda conserva todas sus muestras. Cada banda se
+sus muestras). Dos bandas de un registro que vuelve a sonar dejan fuera el
+sonido posterior: la que alcanza su fondo antes de ese sonido, que se lee hasta
+su $t_1$ como 5.3.3 lee un decaimiento, y aquella en la que se demuestra que ese
+sonido está presente, que se lee como el registro cortado antes de él (más
+abajo). Un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Cada banda se
 pregunta además si su propio rango de T20 o de T30 lo describe mejor un
 sonido estacionario que se detiene que una recta, y en ese caso no lee
 ningún tiempo de decaimiento; y la cola C solo se añade donde la banda
@@ -1435,6 +1638,36 @@ y sus autores 0,95 s. Corta la respuesta de un barrido antes de las imágenes
 de su distorsión para leer una banda así: el aviso da el instante, contado
 desde el sonido directo, y lo que vale para esas imágenes vale para cualquier
 sonido posterior que no forme parte de la respuesta, como un segundo disparo.
+
+Una banda en la que se demuestra que el sonido posterior está presente no
+necesita ese corte para dejarlo fuera. Lo está cuando la banda termina en él, a
+un nivel de más del doble de aquel en que termina el registro cortado donde
+vuelve a sonar por primera vez, y de más del doble de todo lo que ese registro
+contiene tras su decaimiento (en su último quinto, si su decaimiento no alcanza
+ahí ningún fondo), o cuando no muestra decaimiento en el
+registro completo y contiene a partir de ese instante más del doble del fondo
+que su decaimiento alcanza antes, demostrado en ambos casos con un 99 % de
+confianza. Entonces todas las medidas leen la banda como la lee ese registro
+cortado: C80 y D50, $T_\mathrm{S}$, la curva de decaimiento,
+[`sound_strength`](/es/buildings/rooms/sound-strength/) y
+`late_lateral_sound_level`; las ventanas cerradas de `stage_support` y de la
+fracción lateral toman de él el ruido que dejan fuera, y una ventana abierta de
+`interaural_cross_correlation` se cierra donde ese registro alcanza su fondo. El
+silencio digital añadido tras el registro no cambia la respuesta, salvo que el
+registro cortado tampoco contenga fondo, como ocurre en una respuesta calculada:
+seguida de ceros, esa conserva todas sus muestras. La octava de 125 Hz de un
+decaimiento de $T$ = 1 s que vuelve a sonar a los 2 s, y termina en un ruido de
+esa octava 12 dB por debajo de su inicio, da $C_{80}$ 6,68 dB y $T_\mathrm{S}$
+52 ms, donde 4.1.0 daba −26,1 dB y 47,2 s. Sus tiempos de decaimiento quedan a
+10 dB de lo que contiene después del corte, porque el registro no puede decir si
+ese sonido forma parte de la respuesta, y un `RoomAcousticsWarning` nombra la
+más grave de esas bandas y ese nivel. El registro cortado puede no mostrar en la
+banda ningún decaimiento que ajustar, o menos de 30 dB: C80, D50 y
+$T_\mathrm{S}$ contienen entonces su ruido o se apoyan en una cola extrapolada,
+y el aviso lo dice. Una banda en la que no se demuestra que el sonido posterior
+está presente se lee completa, y el registro cortado puede dar en ella otro
+valor.
+
 Cortar no es un remedio general, y el aviso no promete ninguno. Una banda que
 aún decae en el corte solo se lee hasta ahí. Una banda que ahí ya está en su
 fondo también puede perder su validez: un registro que vuelve a sonar no tiene
@@ -1443,17 +1676,20 @@ cortado sí lo tiene, y puede no llegar al que pide un decaimiento corto en una
 banda estrecha. Y antes del corte puede aparecer otro sonido más débil que el
 posterior tapaba. De 74 registros medidos que
 vuelven a sonar, cortado cada uno 50 ms antes del instante que da su aviso, 32
-ganan tiempos de decaimiento válidos en las octavas de 63 Hz a 8 kHz, 74 en
-total, 49 de ellos en trece registros de escenarios medidos con un barrido; 12
+ganan tiempos de decaimiento válidos en las octavas de 63 Hz a 8 kHz, 75 en
+total, 50 de ellos en trece registros de escenarios medidos con un barrido; 12
 pierden 55, 49 de ellos en siete registros de dos salas cuyas octavas aún decaen
 cuando entra el sonido posterior, y seis de los 74 vuelven a sonar tras el
-corte. En tercios de octava, los mismos cortes dan 133 tiempos de decaimiento
-válidos y quitan 262. Una banda que vuelve a sonar por sí sola (más abajo) no es caso para un
-corte: en 34 registros con una banda así, uno hecho antes de ella da 15 tiempos
-de decaimiento válidos y quita 166. En los registros medidos que
+corte. En tercios de octava, los mismos cortes dan 136 tiempos de decaimiento
+válidos y quitan 258. Una banda que vuelve a sonar por sí sola (más abajo) no es caso para un
+corte: en los 38 registros con una banda así en octavas, en tercios de octava o en
+banda ancha, uno hecho antes de ella da 11 tiempos de decaimiento válidos en las
+octavas de 63 Hz a 8 kHz y quita 196. En los registros medidos que
 comprueban los tests, 22 T20 y 33 T30 de 19 registros, 44 de ellos en doce
 de esos escenarios, pierden su rango por un sonido posterior; cortados antes
-de él, los registros dan 53 de ellos. Un registro demasiado corto antes de
+de él, los registros dan 53 de ellos. Otros dos T20 y cinco T30, de dos registros
+de uno de esos escenarios, se pierden en bandas leídas como el registro cortado, que da los
+siete. Un registro demasiado corto antes de
 su sonido posterior para el rango que perdió sigue sin dar ninguno.
 Un registro de una capilla cuyos
 agudos vuelven a sonar después de que su decaimiento haya encontrado su
@@ -1531,8 +1767,8 @@ print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
 Algunos registros se siguen leyendo mal. Tres impulsos deconvolucionados de
-un barrido sin ningún ruido dan en banda ancha un EDT de 20,9 s, un T20 de
-0,96 s y un T30 de 0,93 s, marcados válidos. Los impulsos mismos se
+un barrido sin ningún ruido dan en banda ancha un EDT de 20,9 s y un T20 de
+0,96 s, marcados válidos, y un T30 de 0,93 s que no lo está (365 ‰). Los impulsos mismos se
 apartan como llegadas; lo que la deconvolución deja tras el tercero,
 150 dB por debajo de ellos y 96 dB por encima de donde acaba el registro,
 cae como un decaimiento. Dos impulsos así, que en 4.1.0 daban un EDT de
@@ -1541,7 +1777,7 @@ cae como un decaimiento. Dos impulsos así, que en 4.1.0 daban un EDT de
 través de un filtro de banda se lee también como un decaimiento: un sonido
 directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
 en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
-marcados válidos. Una llegada, o una respuesta que sobresale demasiado
+marcados válidos donde su recta deja 300 ‰ o menos. Una llegada, o una respuesta que sobresale demasiado
 poco de su fondo para caer a lo largo de la parte a la que se ajusta una
 recta de 5.3.3, no se distingue de la parte temprana de un sonido más
 fuerte que empieza dentro de su propio tiempo de reverberación desde ella,
@@ -1558,7 +1794,8 @@ decaimiento acaban en el hueco, y el T20 es también el del hueco: un clic
 de 1 ms y, 0,3 s o 0,6 s después, la respuesta de una sala de $T$ = 1 s
 cuyo sonido directo es igual de fuerte dan en banda ancha T20 de 2,1 s a
 5,0 s en 6 de 8 registros, con un EDT de 0,03 s o de 180 s a 740 s,
-marcados válidos, como en 4.1.0. Una respuesta cuya reverberación no llega
+marcado válido, como en 4.1.0; ese T20 solo está marcado válido donde su recta
+deja 300 ‰ o menos. Una respuesta cuya reverberación no llega
 a la octava de 1 kHz por encima del ruido de esa octava no se distingue de
 un sonido directo con lo que una cadena resuena en su borde grave, que es
 el mismo registro: un sonido directo, una reverberación de $T$ = 0,4 s por
@@ -1583,7 +1820,8 @@ través de cuatro cadenas sobre fondos de 60 dB a 90 dB por debajo, 48 dan
 tiempos de decaimiento marcados válidos, ninguno de los separados 60 ms y
 uno sobre el fondo 60 dB por debajo; cuatro clics separados 15 ms a
 través del paso banda de 40 Hz a 16 kHz, sobre un fondo 90 dB por debajo,
-dan en banda ancha EDT 0,78 s, T20 1,29 s y T30 0,089 s. Una sala medida
+dan en banda ancha EDT 0,78 s, marcado válido, y T20 1,29 s y T30 0,089 s,
+que no lo están (952 ‰ y 710 ‰). Una sala medida
 a través de una cadena que no deja pasar la octava de 1 kHz se lee como un
 sonido tras el decaimiento donde su sonido directo ha alcanzado el fondo
 antes de que llegue la reverberación: de 36 respuestas a través de un paso
@@ -1812,11 +2050,21 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   máximo, es demasiado corta para sostener una cola que lleve una décima
   parte o más de la energía, y C, D y $T_\mathrm{S}$ se leen de las muestras
   hasta el suelo de ruido o el final del registro, como 5.3.3 lee un
-  decaimiento hasta su punto $t_1$. Un decaimiento de 1 s cortado 0,3 s
+  decaimiento hasta su punto $t_1$. Una banda cuya recta llegó al ruido se lee
+  hasta ahí, menos ese ruido. Una cuya recta no había llegado a él donde acaba
+  el registro se lee hasta el final sin restarle nada, y puede faltarle el resto
+  de su decaimiento o contener su ruido. Cada una de las dos tiene un aviso
+  propio, junto al de una banda más baja que conserva su cola, y dice cuánto
+  moverían $C_{80}$ y $T_\mathrm{S}$ las lecturas que no se dan: con la cola y,
+  para la segunda, restando a cada muestra la potencia de su última décima
+  parte. Esas cifras no son cotas: una cola ajustada a un decaimiento tan corto
+  es demasiado larga más veces que no, y la verdad puede quedar fuera de las
+  dos. El $T_\mathrm{S}$ de un decaimiento largo justo por debajo de los 15 dB
+  sale bajo sin la cola. Un decaimiento de 1 s cortado 0,3 s
   después de su sonido directo cae 8 dB en la octava de 1 kHz: con la cola
   daba $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
-  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso dice cuál de
-  los dos tuvo cada banda.
+  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso da las dos: 2,2 dB
+  menos y 72 ms más con la cola, 0,5 dB más y 5 ms menos quitando el ruido.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
   pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
   registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de
@@ -1832,12 +2080,21 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   [promediar sobre posiciones](#promediar-sobre-posiciones).
 
 - **Un final editado que el registro no muestra.** Un registro cuyas bandas
-  se cortan una tras otra, de modo que su respuesta de banda ancha nunca
-  cae por debajo de un nivel que mantenía, y la cola que una deconvolución
-  lineal de un barrido deja al final de una respuesta entregada como un
-  array sin más (ISO 18233:2006, B.5), no guardan ninguna caída que el
-  análisis pueda encontrar, y cada banda se lee hasta el final del
-  registro. Corta a mano un registro así donde empieza su edición.
+  se cortan una tras otra, y una respuesta deconvolucionada linealmente de un
+  barrido y entregada como un array sin más (ISO 18233:2006, B.5), acaban en
+  una cola que cae banda tras banda, y la respuesta de banda ancha nunca cae
+  por debajo de un nivel que mantenía. Una banda de cualquiera de los dos se
+  lee hasta donde baja de golpe el nivel que mantiene tras su decaimiento, si
+  mantiene uno. La respuesta de banda ancha se lee hasta el final del registro,
+  igual que una banda cuyo nivel se va apagando despacio. El final de una cola
+  así también se puede tomar por un sonido posterior. Una banda en la que se ve
+  ese sonido se lee como el registro cortado antes de él, y hasta la bajada de
+  su fondo si la hay antes de ese corte; las demás se leen hasta el final del
+  registro. Le pasa a uno de cuatro arrays sin más tras un barrido de 30 s con
+  2 s de silencio, y dos de sus siete octavas dan un T30 un 13 % y un 59 %
+  largo, marcado como válido. Entrega el propio resultado de
+  `impulse_response()`, o corta a mano un registro así donde empieza su
+  edición.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
   un decaimiento de dos pendientes solo se traza otra vez donde el registro
   muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece
@@ -1861,12 +2118,18 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   para 1,04 s; sobre uno 10 dB más fuerte que se apaga a lo largo de 3 s, la
   octava de 4 kHz de un decaimiento de 0,5 s da 0,67 s para 0,49 s, y uno más
   fuerte o que se apague más despacio alarga todavía más. Un ruido al que se
-  ve bajar de golpe no se traza como una parte más lenta, pero lo que la banda contiene de
-  él por encima del ruido del final del registro se sigue integrando: en la
-  Lady Chapel de Ely, cuyo ruido a 8 kHz baja entre 7 dB y 10 dB a los 2,5 s
-  del sonido directo, una posición da un T30 de 1,77 s donde cortada antes de
-  la bajada da 1,64 s, y otra da 2,8 s. Mira el registro, o graba el fondo
-  solo, y corta donde cambie.
+  ve bajar de golpe es el fondo hasta la bajada: en la Lady Chapel de Ely, cuyo
+  ruido a 8 kHz baja a los 2,5 s del sonido directo, cinco posiciones dan un
+  T30 de 1,60 s a 1,64 s en ese tercio de octava, dos cuyo decaimiento empieza
+  a menos de 45 dB de ese ruido no dan ninguno, y una, cuya bajada mide 4,8 dB,
+  sigue dando 1,77 s. También se leen como si el fondo fuera estable la
+  respuesta de banda ancha, un ruido que baja en dos escalones o dentro de la
+  última décima parte del registro, el que se mantuvo menos de cuatro celdas
+  o no era estable, y el que se apaga despacio al lado de las celdas: 10 dB
+  perdidos en 0,4 s de un registro de 4 s se leen como una bajada en las octavas
+  de 250 Hz a 4 kHz, y en 0,6 s en dos de las cinco. Dos señales de que algo falla son una `nonlinearity_t30` por
+  encima de 10 por mil y una `curvature` por encima del 10 %. Mira el registro,
+  o graba el fondo solo, y corta donde cambie.
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
 
@@ -1933,7 +2196,7 @@ directo.
 
 Devuelve un `RoomAcousticsResult`: `frequencies` (centros de banda, o `None` en
 banda ancha), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
-`dynamic_range` (dB, la INR por banda: pico de la señal de banda al cuadrado
+`dynamic_range` (dB, la relación pico-ruido por banda: pico de la señal de banda al cuadrado
 sobre su suelo de ruido), `decay_range` y `early_decay_range` (dB, cuánto
 empiezan por encima del ruido de fondo la curva de decaimiento de T20 y T30 y la
 del EDT) con `decay_range_is_lower_bound`, verdadero donde el registro acaba
@@ -1941,7 +2204,11 @@ antes de que se vea a la banda llegar a ese ruido, `curvature` (%),
 `nonlinearity_t20`/`nonlinearity_t30` (‰), `truncation_level` (dB, el nivel
 de la cola compensada sobre la curva de reverberación), `bandwidth` (Hz),
 `early_decay_span` (s, el tiempo que tardaron los primeros 10 dB),
-`decay_filtering`, y los indicadores `edt_valid`/`t20_valid`/`t30_valid`
+`decay_filtering`, `edt_cut_share`, `c50_cut_share` (C50 y D50), `c80_cut_share` y
+`ts_cut_share` (la parte de lo que la banda contiene que entregan los cortes de la
+ventana o, en el EDT, la parte de su tramo en la que el corte en cada muestra
+entrega más de la mitad de lo que la banda contiene desde ahí, si es mayor; por
+encima de 0,5 la lectura es NaN), y los indicadores `edt_valid`/`t20_valid`/`t30_valid`
 descritos en
 [Hasta dónde fiarse de un tiempo de decaimiento](#hasta-donde-fiarse-de-un-tiempo-de-decaimiento).
 
@@ -2125,30 +2392,63 @@ banda, casi toda del sonido directo: la claridad sale más baja y el tiempo
 central, más largo. A 100 Hz la hoja da $C_{80}$ = 12,5 dB y
 $T_\mathrm{S}$ = 21,9 ms; la misma cadena con esa energía conservada da
 14,4 dB y 11,2 ms, y `room_parameters`, 14,2 dB y 11,2 ms sobre las mismas seis
-cápsulas. Pasada por las diez respuestas de cada una de dos salas del banco de
-pruebas BRAS, la misma cadena da los EDT, T20, C80 y D50 publicados a menos de
-0,003 JND. Con sus ventanas cortadas antes del filtro, como dice la ISO 3382-1,
-A.3.4, y su filtro, su fondo y su cola tal como están, lee lo que lee
-`room_parameters`, a menos de 0,13 dB de C80 y de 0,28 JND de EDT en la media de
-una sala ([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
+cápsulas. El orden mueve también el EDT de esa hoja: la misma cadena con sus
+ventanas cortadas antes queda hasta a 18 JND de ella. En las bandas más bajas la
+resonancia del filtro es lo mínimo que la cadena puede leer, 2,93 dividido por
+la anchura de la banda para un impulso solo, 0,128 s a 100 Hz, donde la hoja da
+0,184 s; en la cápsula frontal, cuyo sonido directo cae 10 dB más deprisa de lo
+que el filtro de banda puede seguir, `room_parameters` lee ahí 0,037 s y no lo
+da por válido.
+
+Pasada por las diez respuestas de cada una de tres salas del banco de pruebas
+BRAS, la misma cadena da los EDT, T20, C80 y D50 publicados, la media de las
+diez, a menos de 0,003 JND. La ISO 3382-1, A.3.4, llama a cortar las ventanas
+antes del filtro el mejor planteamiento para las medidas con una parte
+temprana corta; A.2.2 pide para el EDT la recta de regresión de los primeros
+10 dB y no nombra ningún orden. Con sus ventanas cortadas antes, y su filtro,
+su fondo y su cola tal como están, la cadena lee lo que lee `room_parameters`,
+a menos de 0,13 dB de C80 y de 0,28 JND de EDT en la media de una sala, salvo
+un EDT, 0,72 JND a 100 Hz en la sala de música de cámara. Una cifra impresa
+para una sala no es el valor de ninguna de sus respuestas: leídas de una en
+una por la propia cadena de la toolbox, las treinta dan un EDT a menos de una
+JND de la media de su sala en 231 de 540 bandas
+([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
 
 OpenAIR imprime una tabla por espacio y no nombra ni la respuesta ni el
-método. En cuatro espacios la tabla se lee como una respuesta a través de
-seis polos pasados hacia delante sobre toda ella, cortada después en el inicio
-de banda ancha, sin hacer nada con el fondo. Esa cadena se eligió solo con el
-$C_{80}$ de 500 Hz a 8 kHz, y lee también las octavas de 62,5 Hz a 250 Hz,
-que no entraron en la elección, a menos de 0,17 dB de $C_{80}$ y $C_{50}$. Su
-$T_{30}$ es el de la tabla a menos de un 2,5 % en todas las octavas salvo las
-de 62,5 Hz y 125 Hz de All Saints, donde la tabla lee 30,04 s y 18,76 s y la
-cadena más de 60 s: ese registro no tiene un decaimiento que ninguna de las dos
-lea. El EDT de la tabla no lo da. Cada valor es seis veces el tiempo que va del
-inicio de la cadena al final de un bloque de 10,67 ms, y los bloques se cuentan
-desde la primera muestra del registro, no desde ese inicio. El bloque es aquel
-en que la curva de la cadena cruza -10 dB o el siguiente, y ninguna cadena
-probada da el bloque de la tabla en todas las octavas. En
-la octava de 62,5 Hz `room_parameters` lee un $C_{80}$ de 0,6 dB a 1,9 dB por
-encima de la tabla, que es el orden de esa cadena y la anchura de su banda
-([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), donde están las respuestas).
+método. En 39 de sus 57 espacios una respuesta disponible da el $C_{80}$ de la
+tabla a menos de 0,25 dB en todas las octavas de 500 Hz a 8 kHz, a través de
+cuatro, seis u ocho polos pasados hacia delante sobre toda ella y cortada
+después en el inicio de banda ancha; las otras 18 tablas no se ligan a ninguna
+respuesta. A partir de ahí las tablas se separan. En 26 el EDT se cuenta en
+bloques: seis veces el tiempo que va del inicio al final de un bloque de
+10,67 ms, con los bloques contados desde la primera muestra del registro y no
+desde ese inicio, y en 205 de sus 208 octavas el bloque es aquel en que la
+curva de la cadena cruza -10 dB o el siguiente. Ninguna cadena probada da el
+bloque de la tabla en todas las octavas, y seis veces un tiempo no es la
+pendiente de una recta. En cuatro tablas el EDT es la recta de mínimos
+cuadrados de los primeros 10 dB, la recta de regresión de A.2.2, y ahí
+`room_parameters` lo lee a menos de una JND, dado por válido, en 28 de las 32
+octavas y en las 20 desde 500 Hz. Las otras nueve no siguen ni una cosa ni la
+otra. En el $T_{30}$, parte de las tablas restan la potencia media de la última
+décima parte de la banda antes de trazar la recta, y parte dejan el fondo
+dentro.
+
+Cuatro espacios se sujetan más de cerca: R1 Nuclear Reactor Hall, All Saints
+North Street, St. Patrick's Church y York Minster. Su cadena tiene seis polos,
+se eligió solo con el $C_{80}$ de 500 Hz a 8 kHz, y lee también las octavas de
+62,5 Hz a 250 Hz, que no entraron en la elección, a menos de 0,17 dB de
+$C_{80}$ y $C_{50}$. Su $T_{30}$, con el fondo dentro, es el de la tabla a
+menos de un 2,5 % en todas las octavas salvo las de 62,5 Hz y 125 Hz de All
+Saints, donde la tabla lee 30,04 s y 18,76 s y la cadena más de 60 s: ese
+registro no tiene un decaimiento que ninguna de las dos lea. En la octava de
+8 kHz los seis polos dejan entrar el decaimiento más largo de las frecuencias
+de abajo y leen un $T_{30}$ de un 5 % a un 25 % más largo que doce: en York
+Minster 2,02 s, 2,00 s en la tabla, frente a 1,61 s con doce y 1,60 s con
+`room_parameters`. En la octava de 62,5 Hz `room_parameters` lee un $C_{80}$
+de 0,6 dB a 1,9 dB por encima de la tabla, que es el orden de esa cadena y la
+anchura de su banda
+([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py),
+donde están las respuestas).
 
 El EDT queda por encima del valor publicado un 6,7 % a 160 Hz, un 5,04 % a
 200 Hz y un 7,1 % a 5 kHz, frente a una JND del 5 %, y lo explican las mismas
@@ -2394,7 +2694,11 @@ Cada banda de la respuesta al impulso se convierte en una curva de decaimiento m
 
 ### ¿Cuánto rango de decaimiento necesito para un T20 o T30 válido?
 
-La curva de decaimiento debe empezar 35 dB por encima del ruido de fondo de su banda para T20 y 45 dB para T30 (ISO 3382-1, 5.3.2), y `res.decay_range` es ese nivel, medido en la respuesta. `room_parameters` da por válidos el T20 y el EDT desde 35 dB y el T30 desde 45 dB, y pide más donde el producto del ancho de banda y el tiempo de decaimiento es bajo: 45,4 dB, 37,2 dB y 51,4 dB en el tercio de octava de 100 Hz con un decaimiento de 1 s. Donde el registro acaba antes de que se vea a la banda llegar a su ruido, el rango es una cota inferior y `res.decay_range_is_lower_bound` es verdadero. El suelo de ruido se estima a partir de la última décima parte del registro, así que la grabación debe contener el fondo posterior al decaimiento.
+La curva de decaimiento debe empezar 35 dB por encima del ruido de fondo de su banda para T20 y 45 dB para T30 (ISO 3382-1, 5.3.2), y `res.decay_range` es ese nivel, medido en la respuesta. `room_parameters` da por válidos el T20 y el EDT desde 35 dB y el T30 desde 45 dB, y pide más donde el producto del ancho de banda y el tiempo de decaimiento es bajo: 45,4 dB, 37,2 dB y 51,4 dB en el tercio de octava de 100 Hz con un decaimiento de 1 s. Donde el registro acaba antes de que se vea a la banda llegar a su ruido, el rango es una cota inferior y `res.decay_range_is_lower_bound` es verdadero: una cota donde el registro acaba dentro del decaimiento, y una estimación de pocos valores, que puede salir alta, donde acaba justo después del punto en que la banda llega a su ruido. El suelo de ruido se estima a partir de la última décima parte del registro, así que la grabación debe contener el fondo posterior al decaimiento.
+
+### ¿Es erróneo un EDT que no se da por válido?
+
+Depende de por qué. Además del valor, `edt_valid` pide que la curva de decaimiento empiece 35 dB por encima del ruido de fondo, el nivel que la ISO 3382-1, 5.3.2, pide a una curva de decaimiento, y que el ancho de banda por seis veces `res.early_decay_span` supere 16. Donde ese producto no se supera, el filtro de banda no puede seguir los primeros 10 dB y el valor no es de la sala. Donde solo falta `res.early_decay_range`, el valor suele ser acertado: con 30 dB a 35 dB, 99 de cada 100 EDT de respuestas medidas con ruido añadido quedaron a menos del 5 % del valor sin el ruido en bandas cuyo producto de ancho de banda y EDT es 120 o más, y 89 de cada 100 por debajo de ese producto; con 25 dB a 30 dB, 94 y 72 de cada 100. Ese valor se da con su rango, y no como medido según la ISO 3382-1.
 
 ### ¿Qué tiempo de reverberación mínimo puede resolver una banda?
 

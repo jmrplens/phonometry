@@ -1102,9 +1102,9 @@ def _unsettled_in_a_window(
     """Whether the level a band ends at would move a window that closes.
 
     By more than the just noticeable difference of G (:func:`_moves_the_level`), of
-    a band with no decay line read on the whole record: :func:`_unsettled_level`,
-    over the length of the window. A band read as the record cut before a sound is
-    asked that sound instead (:class:`_OtherSound`).
+    a band with no decay line: :func:`_unsettled_level`, over the length of the
+    window. One with a line is asked what it holds beside its decay instead
+    (:class:`_OtherSound`), as is every band read as the record cut before a sound.
 
     :param response: The record.
     :param fs: Sample rate in Hz.
@@ -1113,11 +1113,7 @@ def _unsettled_in_a_window(
     :param analysis: The analysis of the band (:func:`_analysed`).
     :param window: First sample of the window and one past its last.
     """
-    if (
-        analysis is None
-        or analysis.later is not None
-        or math.isfinite(analysis.integration.decay_constant)
-    ):
+    if analysis is None or math.isfinite(analysis.integration.decay_constant):
         return False
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     x = response.centred[: response.live.size]
@@ -3907,7 +3903,9 @@ def interaural_cross_correlation(
     T = 0.4 s, each with a sound of its own under 400 Hz from 0.8 s on, read 0.57 up
     to 1 s in the 250 Hz octave, for the 0.76 of the two decays. A later sound of a
     record that goes back to its background after it is not told, nor is one inside
-    the 80 ms of the early window.
+    the 80 ms of the early window, nor one so loud that the band shows no decay to
+    fit beside it: 6 dB over the first 50 ms of the decay, such sounds leave 0.13 in
+    the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -4702,13 +4700,27 @@ def stage_support(
     125 Hz, 250 Hz and 500 Hz octaves, and reads none there; its 1 kHz octave, and
     the early support of every octave, are read.
 
-    Three sounds inside a window are not told, and are in the support: one of a
-    record that goes back to its background after it, in a band that is read up to
-    where it met that background; one that comes in before the band has met any; and
-    one that ends the record less than 10 dB over the background it held before its
-    direct sound, a comparison made on the broadband response, though it stands
-    higher in its own band.
-    The broadband response is not asked either.
+    **A band that shows no decay to fit** cannot say where such a sound starts, and a
+    low sound louder than the decay leaves none to fit. Its late support is given
+    whole, with a warning, where the record ends over the background it held before
+    its direct sound and the level the band ends at, over the length of the window,
+    would move it by more than 1 dB. That level can be the response still decaying or
+    a louder background as well. A decay of the same T, with such a sound 6 dB over
+    its first 50 ms instead of 10 dB under them, reads ST_Late 11.3 dB, 12.0 dB and
+    3.9 dB in the three octaves, for about -20 dB.
+
+    Not every other sound is told. Nothing is said, and the sound is in the support:
+    in a record that goes back to its background after it, for a band read up to where
+    it met that background; in a record that ends less than 10 dB over the background
+    it held before its direct sound, a comparison made on the broadband response,
+    though the sound stands higher in its own band, or that holds nothing before it,
+    unless the band is read as a cut record; in the early support of a band that shows
+    no decay to fit; and in a band whose decay line met no level that was taken off
+    it. A sound that comes in before the decay of a band has met a background can be
+    taken for that background and off the whole window: with a sound under 400 Hz from
+    0.4 s on, 20 dB down a decay of T = 1.2 s, the late support of the 125 Hz octave
+    reads -20.8 dB for -11.8 dB, or is NaN with nothing said. The broadband
+    response is asked only the level it ends at.
 
     :param ir: Impulse response measured on the platform (1D), 1.0 m from
         the acoustic centre of an omnidirectional source.
@@ -4748,9 +4760,12 @@ def stage_support(
         each said of the lowest such band; when a support of a
         band is withheld (NaN) because the cuts of its windows deliver more than
         half of what the band holds of the response (A.3.4), said of the lowest
-        such band; and when a support is not read (NaN) in the bands that hold
+        such band; when a support is not read (NaN) in the bands that hold
         inside its window a sound that is not the decay of the response, said once a
-        support, of every such band.
+        support, of every such band; and when the late support is read whole in
+        bands that show no decay to fit, in a record that ends over its background,
+        and the level they end at would move it by more than 1 dB, said once, of
+        every such band.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.

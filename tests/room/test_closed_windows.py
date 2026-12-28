@@ -449,6 +449,42 @@ def test_a_later_sound_that_hides_the_decay_is_told_as_an_end_not_shown(
     assert [text for text in said if "no decay to fit in the broadband resp" in text]
 
 
+def test_only_the_bands_the_level_of_their_end_would_move_are_named() -> None:
+    """A noise under 100 Hz and a decay that no octave shows a line of.
+
+    With the noise from 0.95 s on, 0.01 of the direct sound, the level of the end
+    would move the late window of the two lowest octaves alone. Ten times that and
+    from 0.6 s on, the 250 Hz octave is not read, for the cuts of its window, and is
+    named by that warning and not by this one.
+    """
+    _, faint = low_sound_to_the_end(1, low=0.01, wide_db=-40.0, t60=0.9, at=0.95)
+    for index in range(4):
+        _, _, band = analysed(faint, STAGE_OCTAVES, index)
+        assert math.isnan(band.integration.decay_constant)
+    read, texts = recorded(room.stage_support, faint, FS, limits=STAGE_OCTAVES)
+    np.testing.assert_allclose(read.late, [-10.62, -11.37, -11.72, -11.97], atol=0.01)
+    assert named(texts, UNSETTLED, "1 s") == "250 Hz, 500 Hz"
+    _, loud = low_sound_to_the_end(0, low=0.1, wide_db=-40.0)
+    read, texts = recorded(room.stage_support, loud, FS, limits=STAGE_OCTAVES)
+    np.testing.assert_array_equal(np.isnan(read.late), [True, False, False, False])
+    assert named(texts, UNSETTLED, "1 s") == "500 Hz, 1k Hz, 2k Hz"
+    assert [text for text in texts if f"250 Hz band of 'ir' {OF_ITS_CUTS}" in text]
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="nothing to hold the end against"
+)
+def test_a_sound_that_hides_the_decay_after_no_background_is_told() -> None:
+    """The record of the low sound 6 dB over the decay, from its direct sound on.
+
+    With nothing recorded before it, nothing says that the record ends over its
+    background, and ST_Late reads 11.3 dB in the 125 Hz octave as before.
+    """
+    _, x = later_sound("sus-6", 0.4, 0)
+    read, texts = recorded(room.stage_support, x[PRE:], FS, limits=LOW_OCTAVES)
+    assert texts or read.late[0] < 0.0
+
+
 def test_a_window_the_recording_does_not_reach_is_said_to_be_that_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

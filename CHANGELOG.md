@@ -1724,7 +1724,8 @@ upgrading guide lists every one with its size.
   octaves, for the -19.4 dB, -20.6 dB and -18.6 dB of the decay, and reads none
   of the three; the 1 kHz octave reads -20.1 dB, for -20.5 dB. Digital silence
   after the record changes nothing of it. Of the synthetic records tried no
-  support within 1 dB of the decay is lost.
+  support within 1 dB of the decay is lost. Of the supports of 2346 measured
+  responses none moves.
 
   `interaural_cross_correlation` with a window that closes still correlates it
   whole, and warns where such a sound moves the coefficient by more than 0.075,

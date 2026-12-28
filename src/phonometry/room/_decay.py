@@ -6015,17 +6015,35 @@ def early_curve(
     )
 
 
+def _samples_of_a_tenth(held: int) -> int:
+    """How many samples the last tenth of what a band is read over has, one or more.
+
+    The library measures the noise of 5.3.3 on it
+    (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`).
+
+    :param held: The samples the band is read over.
+    """
+    return max(round(NOISE_TAIL_FRACTION * held), 1)
+
+
+def _last_tenth_energy(energy: NDArray[np.float64], held: int) -> float:
+    """Energy a curve holds from the start of the last tenth of its record on.
+
+    :param energy: The curve, from its first sample to the end of the record.
+    :param held: Samples of the record the curve spans.
+    """
+    end = held - _samples_of_a_tenth(held)
+    return float(energy[min(max(end, 0), energy.size - 1)])
+
+
 def _last_tenth_level(energy: NDArray[np.float64], held: int) -> float:
     """Level, under the whole energy, of what a curve holds in its last tenth.
 
     :param energy: The curve, from its first sample to the end of the record.
     :param held: Samples of the record the curve spans.
-    :return: The level in dB of the energy from the start of the last tenth
-        of those samples on, where the library measures the noise of
-        5.3.3.
+    :return: The level in dB of that energy (:func:`_last_tenth_energy`).
     """
-    end = held - max(1, round(NOISE_TAIL_FRACTION * held))
-    return _ratio_db(float(energy[min(max(end, 0), energy.size - 1)]), float(energy[0]))
+    return _ratio_db(_last_tenth_energy(energy, held), float(energy[0]))
 
 
 def holds_no_energy(energy: float) -> bool:
@@ -6924,7 +6942,7 @@ def _level_before_silence(
     ):
         return ""
     first = max(span.start, span.record_start)
-    tenth = max(round(NOISE_TAIL_FRACTION * (span.stop - first)), 1)
+    tenth = _samples_of_a_tenth(span.stop - first)
     end = _mean_power(q, span.stop - tenth, span.stop)
     under_db = settled(_ratio_db(integration.noise, end))
     if not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB:
@@ -7524,7 +7542,7 @@ class _BandReader:
         )
         first = max(setup.start, setup.lead)
         last = setup.lead + x.size - setup.guard
-        tenth = max(round(NOISE_TAIL_FRACTION * (last - first)), 1)
+        tenth = _samples_of_a_tenth(last - first)
         if last - first < _MIN_TENTHS_OF_A_RISE * tenth:
             return []
         integration = whole.integration
@@ -7619,8 +7637,9 @@ class _BandReader:
             read = self.with_curves().read(x, verdict, complete=True).energies
         record = _BandRecord(x, x - self.offset, self.fs, onset, self.bank, self.index)
         samples = record.every_sample()
-        tenth = max(round(NOISE_TAIL_FRACTION * samples.energy.size), 1)
-        ends_at = float(samples.energy[-tenth]) * self.fs / tenth
+        held = samples.energy.size
+        ends_at = _last_tenth_energy(samples.energy, held) * self.fs
+        ends_at /= _samples_of_a_tenth(held)
         met = integration.stop - integration.record_start - onset.index
         return PastItsBackground(
             time=met / self.fs,
@@ -7967,7 +7986,7 @@ class _TwoReadings:
         ):
             stop = integration.stop
             return (_mean_power(q, stop, last), self._dof(last - stop)), True
-        tenth = max(round(NOISE_TAIL_FRACTION * (last - first)), 1)
+        tenth = _samples_of_a_tenth(last - first)
         dof = 2.0 * tail_dof(self.before, self.live, self.fs, self.onset)
         return (_mean_power(q, last - 2 * tenth, last), dof), False
 

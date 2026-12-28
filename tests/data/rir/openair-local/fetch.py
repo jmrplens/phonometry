@@ -20,8 +20,9 @@ Bruce Monument and Saint Lawrence Church, Molenbeek-Wersbeek, whose EDT, or
 T30 for the last, is within one just noticeable difference of the table of the
 space while the decay starts under the 35 dB or 45 dB over its noise asked;
 and five of the T2 Hangar, Alcuin College, the Innocent Railway Tunnel, St.
-Paul's Cathedral and Wheldrake Wood whose decay has two slopes. None is
-committed; see the README.
+Paul's Cathedral and Wheldrake Wood whose decay has two slopes, and one of the
+Whispering Gallery of St. Paul's Cathedral, whose first 10 dB are a shelf and a
+step. None is committed; see the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -298,6 +299,9 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P4T1 - S Choir R Choir .wav": (
             "f514b88452072f68d800d04e3a6a8cf2f7e43f4d5b852ab00b1db05ed2c13cee"
+        ),
+        "extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P7T1 - WG Facing (33).wav": (
+            "ccd25b5c43e4c6f4d5d45ddc1501ff4297a31ab3bb812a17d8caebfdf19ed1c2"
         ),
         "extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav": (
             "448b321ecfc6098c5dc48032639b4fe69f351face224b2c768ca6f3ffdf044bc"

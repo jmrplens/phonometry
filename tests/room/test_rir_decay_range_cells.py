@@ -209,6 +209,7 @@ def test_only_the_bands_listed_turn_their_flag(folder: str, source: str) -> None
     for analysis, filtering in itertools.product(_ANALYSES, _FILTERINGS):
         now = dataclasses.replace(
             _analysed(folder, source, analysis, filtering),
+            nonlinearity_edt=None,
             nonlinearity_t20=None,
             nonlinearity_t30=None,
         )

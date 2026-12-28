@@ -18,12 +18,13 @@ extra, matplotlib in ``phonometry[plot]``); each raises an actionable
 from __future__ import annotations
 
 import html
+import io
 import math
 import os
 import re
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
 
@@ -38,7 +39,7 @@ from .._internal.validation import (
 from ._i18n import format_number, t
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
     from contextlib import AbstractContextManager
 
     from reportlab.graphics.shapes import Drawing
@@ -1209,14 +1210,67 @@ def build_document(path: str | os.PathLike[str], flow: list[Any], title: str) ->
     whole, so a fiche that fails to build leaves what was there; a link, a
     pipe or a device at ``path`` is written as Python opens it.
     """
+    return build_first_that_fits(path, (flow,), title)
+
+
+def build_first_that_fits(
+    path: str | os.PathLike[str], flows: Iterable[list[Any]], title: str
+) -> str:
+    """Build the first of ``flows`` that comes to one page into a PDF at ``path``.
+
+    For a fiche with something to give up where its text is long: the figure
+    that is lower the more lines the footnotes take. How many they take is
+    reportlab's to say, and it says it by laying the sheet out, so each flow is
+    laid out in turn until one fits. Nothing is written at ``path`` before.
+
+    :param path: Destination, as :func:`build_document` takes it.
+    :param flows: The same fiche, the roomiest first. An iterator makes each
+        only when the one before did not fit.
+    :param title: The title of the document.
+    :return: ``path`` as a text.
+    :raises ValueError: If none of them comes to one page.
+    """
     target = os.fspath(path)
-    with writing_beside(Path(target)) as file:
-        _build_pdf(os.fspath(file), flow, title)
-    return target
+    pages, error = 0, None
+    for flow in flows:
+        pdf, pages, error = _laid_out(flow, title)
+        if pages == 1:
+            with writing_beside(Path(target)) as file:
+                file.write_bytes(pdf)
+            return target
+    # A fiche is one page, and nothing checked that it came to one. Too long
+    # a table failed in two ways, neither of them useful: up to about forty
+    # rows the sheet quietly ran on, leaving page 1 with the title over a
+    # blank half-page and the table, the result and the laboratory identity
+    # on pages nobody stamped; past that reportlab gave up with a LayoutError
+    # naming a flowable and a frame in points.
+    msg = (
+        f"{title!r} does not fit the single page a fiche is. Its table is "
+        "longer than the sheet holds: report a narrower frequency range, or "
+        "leave the verbose columns off."
+    )
+    if error is None:
+        msg = f"{msg} It came to {pages} pages."
+    raise ValueError(msg) from error
 
 
-def _build_pdf(target: str, flow: list[Any], title: str) -> None:
-    """Build the one-page fiche ``flow`` at ``target``, removing a sheet that runs on."""
+class _Sheet(NamedTuple):
+    """A fiche as reportlab laid it out."""
+
+    #: The document, empty where it could not be laid out.
+    pdf: bytes
+    #: The pages it came to, 0 where it could not be laid out.
+    pages: int
+    #: Why it could not: a flowable taller than the page.
+    error: Exception | None
+
+
+def _laid_out(flow: list[Any], title: str) -> _Sheet:
+    """Lay the fiche ``flow`` out on A4, as reportlab itself pages it.
+
+    Its own page count says whether the fiche fits: measuring the flow
+    beforehand would be a second copy of its layout, free to drift.
+    """
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
     from reportlab.platypus import SimpleDocTemplate
@@ -1230,34 +1284,15 @@ def _build_pdf(target: str, flow: list[Any], title: str) -> None:
         "bottomMargin": 14 * mm,
         "title": title,
     }
+    file = io.BytesIO()
     # invariant=1 drops the embedded timestamp for a reproducible PDF; the
     # guard tolerates reportlab builds that do not accept the keyword.
     try:
-        doc = SimpleDocTemplate(target, invariant=1, **doc_kwargs)
+        doc = SimpleDocTemplate(file, invariant=1, **doc_kwargs)
     except TypeError:  # pragma: no cover - older reportlab
-        doc = SimpleDocTemplate(target, **doc_kwargs)
-    # A fiche is one page, and nothing checked that it came to one. Too long
-    # a table failed in two ways, neither of them useful: up to about forty
-    # rows the sheet quietly ran on, leaving page 1 with the title over a
-    # blank half-page and the table, the result and the laboratory identity
-    # on pages nobody stamped; past that reportlab gave up with a LayoutError
-    # naming a flowable and a frame in points.
-    #
-    # reportlab's own page count settles the first case, since measuring the
-    # flow beforehand would be a second copy of its layout, free to drift.
-    # Either way the half-written sheet is taken away again: a fiche that
-    # does not fit is not a fiche.
-    too_long = (
-        f"{title!r} does not fit the single page a fiche is. Its table is "
-        "longer than the sheet holds: report a narrower frequency range, or "
-        "leave the verbose columns off."
-    )
+        doc = SimpleDocTemplate(file, **doc_kwargs)
     try:
         doc.build(flow)
     except LayoutError as exc:
-        Path(target).unlink(missing_ok=True)
-        raise ValueError(too_long) from exc
-    if doc.page != 1:
-        Path(target).unlink(missing_ok=True)
-        msg = f"{too_long} It came to {doc.page} pages."
-        raise ValueError(msg)
+        return _Sheet(b"", 0, exc)
+    return _Sheet(file.getvalue(), doc.page, None)

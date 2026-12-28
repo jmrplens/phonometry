@@ -72,7 +72,9 @@ B T > 16 for the traditional forward analysis and B T > 4 with the
 time-reversal technique. The curvature indicator C = 100 (T30/T20 - 1)
 follows ISO 3382-2:2008, B.3, and the non-linearity parameter
 :math:`\xi = 1000\,(1 - r^2)` its Equation (B.3); values above 10 % and 10 ‰
-flag a decay curve that is far from a straight line.
+flag a decay curve that is far from a straight line. A decay time is not flagged
+valid on a line that leaves more than 300 ‰, a level of this library: T20 and T30
+wherever it does, EDT where it is over twice the T20 of its band as well.
 
 Neither standard prints a worked example of the analysis. It is anchored in
 closed form (a damped mode at the centre of a band, a pair of impulses, an
@@ -97,7 +99,7 @@ from typing import (
 
 import numpy as np
 
-from .._internal.boundary import settled
+from .._internal.boundary import settled, settled_ratio
 from .._internal.decay_limits import (
     BANDWIDTH_PER_CENTRE_FREQUENCY,
     TIME_REVERSED_BANDWIDTH_TIME_PRODUCT,
@@ -297,9 +299,25 @@ _EARLY_DYNAMIC_RANGE_MARGIN_DB = 25.0
 _MAX_NONLINEARITY_PERMILLE = 300.0
 
 #: The evaluation ranges the level is asked of, those of T20 and T30: the line
-#: of an early decay time runs over the direct sound, and another range has no
-#: level measured.
+#: of an early decay time runs over the direct sound, and is asked for the level
+#: only beside the T20 of its band (:func:`_early_line_stands`), and another
+#: range has no level measured.
 _STRAIGHT_RANGES = frozenset({_T20_RANGE, _T30_RANGE})
+
+#: How many times the valid T20 of its band an early decay time can be and be
+#: flagged valid on a line that leaves more than
+#: :data:`_MAX_NONLINEARITY_PERMILLE`. A direct sound that falls shortens the
+#: early decay time and bends its line; one over twice the late decay on a bent
+#: line is a regression over a shelf and a step. The two are asked together,
+#: because neither tells such a value alone. Of the early decay times of 2346
+#: room responses that lie within one just noticeable difference of a published
+#: one, the longest beside its T20 is 1.95 times it (1.98 filtered forward) on a
+#: line of 61 permille, and the longest on a line over 300 permille is 1.66 times
+#: it, at 378. Of the values the two take together, the 5 of 71 computed rooms
+#: read 33 % to 136 % over those of the same response through a high-pass
+#: filter, and the 41 of synthetic decays near their source 1.8 to 3.9 times the
+#: decay they were made with.
+_MAX_EDT_OVER_T20 = 2.0
 
 #: The fraction of the averaging detector's own reverberation time a decay
 #: time must exceed when it is analysed with the time-reversal technique
@@ -466,6 +484,33 @@ def _straight_enough(
     )
 
 
+def _early_line_stands(
+    edt: NDArray[np.float64],
+    t20: NDArray[np.float64],
+    t20_valid: NDArray[np.bool_],
+    nonlinearity: NDArray[np.float64] | None,
+) -> NDArray[np.bool_]:
+    """Per band, whether a line stands for the first 10 dB of the decay.
+
+    False where the early decay time is over :data:`_MAX_EDT_OVER_T20` times the
+    valid T20 of its band and its line leaves more than
+    :data:`_MAX_NONLINEARITY_PERMILLE`. True wherever one of the three does not
+    hold, and in every band of a result that does not carry the non-linearity of
+    its early fit.
+
+    :param edt: The early decay times.
+    :param t20: The T20 of the same bands.
+    :param t20_valid: Whether those can be relied on.
+    :param nonlinearity: The non-linearity of the early fits, in permille, or
+        ``None``.
+    """
+    if nonlinearity is None:
+        return np.ones(np.shape(edt), dtype=np.bool_)
+    longer = settled_ratio(edt, t20) > _MAX_EDT_OVER_T20
+    bent = settled(nonlinearity) > _MAX_NONLINEARITY_PERMILLE
+    return ~np.asarray(longer & t20_valid & bent, dtype=np.bool_)
+
+
 def _range_suffices(
     evaluation_range: tuple[float, float],
     times: NDArray[np.float64],
@@ -545,8 +590,9 @@ class RoomAcousticsResult(OwnsArrays):
     ``edt_valid``, ``t20_valid`` and
     ``t30_valid`` are read from the fields, so they are not fields
     themselves. Each is true where the value could be evaluated, the range
-    suffices and the band can resolve the decay, and those of T20 and T30 only
-    where a straight line stands for the curve. The range asked is 35 dB of
+    suffices and the band can resolve the decay, and where a straight line
+    stands for the curve, which EDT is asked only where it is over twice the T20
+    of its band. The range asked is 35 dB of
     ``early_decay_range`` for EDT, 35 dB of ``decay_range`` for T20 and 45 dB
     for T30 (5.3.2), and in a narrow band or a short decay 10 lg(P/(B T)) dB
     more, B T the product of ``bandwidth`` and the decay time: P is 250 for
@@ -562,15 +608,18 @@ class RoomAcousticsResult(OwnsArrays):
     from 35 dB (EDT), 46 dB (T20) and 54 dB (T30). The range bounds what
     noise and the end of the record leave in a straight decay; it says
     nothing of a decay that is not straight, as one a strong direct sound
-    bends, which ``nonlinearity_t20``, ``nonlinearity_t30`` and ``curvature``
-    show. A reverberation time is specified from a curve that follows
+    bends, which ``nonlinearity_edt``, ``nonlinearity_t20``,
+    ``nonlinearity_t30`` and ``curvature`` show. A reverberation time is specified from a curve that follows
     approximately a straight line (ISO 3382-1:2009, Clause 6;
     ISO 3382-2:2008, Clause 6), and T20 or T30 is not valid where its line
     leaves more than 300 permille. That level is this library's, measured, and
     not the standard's, whose Annex B calls more than 10 permille suspicious: a
     second decay up to 15 times longer than the first stays under it, and above
     it lie a background read as a second decay and the knee of a direct sound
-    20 dB or more over the reverberation. The value is kept as it was fitted.
+    20 dB or more over the reverberation. An EDT is not valid where its line
+    leaves more than those 300 permille and it is over twice a valid T20 of its
+    band as well (:meth:`edt_valid`); the first alone is what a direct sound
+    does to it near the source. The value is kept as it was fitted.
     The band resolves the decay with
     ``bandwidth`` times the decay time above 4 for the
     time-reversed analysis and above 16 for the forward one
@@ -586,7 +635,9 @@ class RoomAcousticsResult(OwnsArrays):
     ``nonlinearity_t20`` and ``nonlinearity_t30`` are the parameter
     1000 (1 - r²) of ISO 3382-2:2008, Equation (B.3), in permille, of the two
     fits: 0 ‰ to 5 ‰ is typical and more than 10 ‰ a curve far from a
-    straight line. ``truncation_level`` is the level, in dB re the start of
+    straight line. ``nonlinearity_edt`` is that of the fit of EDT, whose line runs
+    over the direct sound and leaves more: the levels of Annex B are of a
+    reverberation time. ``truncation_level`` is the level, in dB re the start of
     the decay curve, of the tail the integration was compensated with
     (ISO 3382-1:2009, 5.3.3, the C of Equation (3)); a decay time whose range
     reaches within 10 dB of it is NaN, and it is ``+inf`` where no decay line
@@ -663,6 +714,7 @@ class RoomAcousticsResult(OwnsArrays):
             "early_decay_range": "dB",
             "early_decay_span": "s",
             "edt": "s",
+            "nonlinearity_edt": "‰",
             "nonlinearity_t20": "‰",
             "nonlinearity_t30": "‰",
             "t20": "s",
@@ -685,6 +737,7 @@ class RoomAcousticsResult(OwnsArrays):
     truncation_level: NDArray[np.float64] | None = None
     bandwidth: NDArray[np.float64] | None = None
     early_decay_span: NDArray[np.float64] | None = None
+    nonlinearity_edt: NDArray[np.float64] | None = None
     nonlinearity_t20: NDArray[np.float64] | None = None
     nonlinearity_t30: NDArray[np.float64] | None = None
     decay_range: NDArray[np.float64] | None = None
@@ -738,6 +791,7 @@ class RoomAcousticsResult(OwnsArrays):
             truncation_level=1,
             bandwidth=1,
             early_decay_span=1,
+            nonlinearity_edt=1,
             nonlinearity_t20=1,
             nonlinearity_t30=1,
             decay_range=1,
@@ -763,6 +817,7 @@ class RoomAcousticsResult(OwnsArrays):
             "truncation_level",
             "bandwidth",
             "early_decay_span",
+            "nonlinearity_edt",
             "nonlinearity_t20",
             "nonlinearity_t30",
             "decay_range",
@@ -782,8 +837,9 @@ class RoomAcousticsResult(OwnsArrays):
         :param name: The decay time the flag is of.
         :return: Per band, whether the range suffices for it
             (:func:`_range_suffices`), whether the band can resolve it and
-            whether a line stands for its decay (:func:`_straight_enough`),
-            which EDT is not asked.
+            whether a line stands for its decay: that of T20 and T30 by itself
+            (:func:`_straight_enough`), that of EDT beside the T20 of its band
+            (:func:`_early_line_stands`).
         """
         if name == "edt":
             reached = _range_suffices(
@@ -793,12 +849,14 @@ class RoomAcousticsResult(OwnsArrays):
                 dynamic_range=self.dynamic_range,
                 bandwidth=self.bandwidth,
             )
-            every = np.ones(np.shape(self.edt), dtype=np.bool_)
+            stands = _early_line_stands(
+                self.edt, self.t20, self._flag("t20"), self.nonlinearity_edt
+            )
             if self.early_decay_span is None:
-                return reached, every, every
+                return reached, np.ones(np.shape(self.edt), dtype=np.bool_), stands
             straight = _SPANS_PER_DECAY * self.early_decay_span
             resolved = _resolves(self.bandwidth, straight, MIN_BANDWIDTH_TIME_PRODUCT)
-            return reached, resolved, every
+            return reached, resolved, stands
         times, evaluation_range, nonlinearity = (
             (self.t20, _T20_RANGE, self.nonlinearity_t20)
             if name == "t20"
@@ -860,6 +918,33 @@ class RoomAcousticsResult(OwnsArrays):
         30 dB to 35 dB, unless the direct sound stands 10 dB over the
         reverberation: then 39 of 100, and 63 of 100 with the flag at 35 dB to
         40 dB, a decay that is not straight, of which the range says nothing.
+
+        Where the result carries ``nonlinearity_edt``, an EDT over twice a valid
+        T20 of its band is also asked for a line that leaves no more than
+        300 permille. A direct sound that falls shortens the EDT and bends its
+        line, and that is the EDT of A.2.2, so the line alone is not asked. An
+        EDT over twice the late decay on a line that is not straight is a
+        regression over a shelf and a step: the sound that follows the direct one
+        is too weak for the curve to fall, until more of it comes and goes, and
+        no straight line stands for that (Clause 6). The two levels are this
+        library's. In the Whispering Gallery of St Paul's Cathedral the EDT of
+        seven one-third octaves of three responses, 15.3 s to 16.8 s beside a T20
+        of 2.2 s to 4.5 s, is not flagged, its lines leaving 753 to 826 permille;
+        the value stays. Of the values read within one just noticeable difference
+        of a published one, the highest is 1.95 times its T20, on a line of
+        61 permille, and the highest on a line over 300 permille 1.66 times.
+
+        What it leaves flagged: an EDT over twice its T20 on a straighter line,
+        which in a low band can be a slow build-up of the sound, and one that
+        starts on a shelf and stays under twice T20. A direct sound 9 dB over the
+        rest of a decay of 2 s, most of which comes 0.3 s later, reads 26.8 s in
+        the 500 Hz octave beside a T20 of 2.59 s on a line of 251 permille,
+        flagged valid. And an EDT beside a T20 that is not flagged valid, or is
+        not given, is compared with nothing, however bent its line: of 2346
+        measured responses, 2 octave bands and 19 one-third-octave bands keep the
+        flag of an EDT over twice such a T20 on a line over 300 permille, one of
+        3.62 s beside 1.72 s on a line of 416 permille. Compare an EDT with the
+        T20 of its band, and with T30 where that T20 has no flag.
         """
         return self._flag("edt")
 
@@ -969,7 +1054,9 @@ class RoomAcousticsResult(OwnsArrays):
         :param language: Fiche language: ``"en"`` (default, English) or
             ``"es"`` (Spanish, with a comma decimal separator).
         :return: The written ``path`` as a :class:`str`.
-        :raises ValueError: If ``engine`` is not ``"reportlab"``.
+        :raises ValueError: If ``engine`` is not ``"reportlab"``, or the table
+            and its footnotes are longer than the page, as those of a
+            one-third-octave range under a full header can be.
         :raises ImportError: If reportlab is not installed
             (the ``[report]`` extra), or matplotlib is missing for
             the embedded figure (the ``[plot]`` extra).
@@ -1255,7 +1342,8 @@ class DecayTimeResult(OwnsArrays):
         with the decay time of a straight decay that falls to the lower level
         in ``early_decay_span``, which is the span times 60 dB over the depth
         of that level, and must exceed 16, so that ``(0.0, -10.0)`` carries
-        the verdict of ``edt_valid``. A result built without
+        the verdict of ``edt_valid`` but for its comparison with T20, which a
+        result of one range cannot make. A result built without
         ``early_decay_span`` is judged there on the decay time itself.
 
         The decay range asked for is the larger of 35 dB and
@@ -2822,7 +2910,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
         floor_noise, unfitted, untailed, buried, bound, decay_range,
         early_decay_range, decay_range_is_lower_bound, edt_cut_share,
-        c50_cut_share, c80_cut_share, ts_cut_share)``.
+        c50_cut_share, c80_cut_share, ts_cut_share, nonlinearity_edt)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. A band read to a stop short of the
@@ -2844,10 +2932,11 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         ``buried`` is 1 where the band is read as lying in its noise
         (:attr:`phonometry.room._decay.BandDecay.buried`), and 0 otherwise.
         ``bound`` is what :func:`_background_bound` gives, and the three after
-        it what :func:`_decay_ranges` does. The last four are what the cuts of
+        it what :func:`_decay_ranges` does. The four shares are what the cuts of
         the window deliver of the band (:class:`_ReadingCuts`): a value they
-        deliver most of is NaN, with ``early_decay_span`` and
-        ``early_decay_range`` where it is the early decay time.
+        deliver most of is NaN, with ``early_decay_span``,
+        ``early_decay_range`` and ``nonlinearity_edt`` where it is the early
+        decay time.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -2959,6 +3048,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         delivered(cuts.of("C50")),
         delivered(cuts.of("C80")),
         delivered(cuts.of("Ts")),
+        edt.nonlinearity,
     )
 
 
@@ -3034,7 +3124,8 @@ def room_parameters(
     45 dB (T30) over the background noise (ISO 3382-1:2009, 5.3.2), more in a
     band whose product of bandwidth and decay time is low, and for the limit
     of 7.3, and those of T20 and T30 a line that leaves no more than
-    300 permille of non-linearity; ``decay_range`` and ``early_decay_range`` give that level per
+    300 permille of non-linearity, which that of EDT asks where EDT is over twice
+    T20; ``decay_range`` and ``early_decay_range`` give the range per
     band. Zeros after the
     last non-zero sample of the record are digital silence, not background
     noise, and are left out of the analysis. At least 16 of them say the
@@ -3311,13 +3402,13 @@ def room_parameters(
     reverberation time of it: 8 orders of image sources followed 0.3 s or
     0.8 s later by a decay of T = 1 s 15 dB louder, over a background
     50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20
-    1.00 s, flagged valid. A response whose reverberation does not reach the
+    1.00 s, the T20 flagged valid. A response whose reverberation does not reach the
     octave at 1 kHz over the noise of that octave is not told from a direct
     sound with what a chain rings at its low edge: a direct sound, a
     reverberation of T = 0.4 s under 250 Hz that holds a tenth of its
     energy and, 0.3 s after that has fallen 60 dB, a decay of T = 1 s as
     loud, over a background 70 dB down, read broadband EDT 10.3 s, T20
-    1.00 s and T30 1.00 s, flagged valid. Nor are clicks heard through a
+    1.00 s and T30 1.00 s, the last two flagged valid. Nor are clicks heard through a
     measuring chain told from a decay where they come 30 ms apart or closer
     over a background 80 dB or more under them, which the ringing of the
     octave filter fills between them at 1 kHz: four clicks 15 ms apart
@@ -3458,7 +3549,7 @@ def room_parameters(
         early_level, recorded, noise_used, floor_noise, unfitted = columns[13:18]
         untailed, buried, bound = columns[18:21]
         decay_range, early_decay_range, is_bound = columns[21:24]
-        edt_cuts, c50_cuts, c80_cuts, ts_cuts = columns[24:]
+        edt_cuts, c50_cuts, c80_cuts, ts_cuts, xi_edt = columns[24:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -3475,6 +3566,7 @@ def room_parameters(
             truncation_level=truncation_level,
             bandwidth=bandwidth,
             early_decay_span=span,
+            nonlinearity_edt=xi_edt,
             nonlinearity_t20=xi_t20,
             nonlinearity_t30=xi_t30,
             decay_range=decay_range,

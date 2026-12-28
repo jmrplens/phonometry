@@ -2714,9 +2714,9 @@ def test_impulses_limited_to_the_sweep_read_no_decay_time(
     strict=True,
     reason=(
         "Known limit. Three impulses of 1.0, 0.4 and 0.3, 39.6 ms and 62.5 ms "
-        "apart, deconvolved with no noise read broadband EDT 20.87 s and T20 "
-        "0.962 s, flagged valid, and T30 0.933 s, not flagged valid (365 "
-        "permille; 336 to 447 in the octaves): the three are set aside as "
+        "apart, deconvolved with no noise read broadband T20 0.962 s, flagged "
+        "valid, and EDT 20.87 s and T30 0.933 s, not flagged valid (990 and "
+        "365 permille; T30 336 to 447 in the octaves): the three are set aside as "
         "arrivals, and what the deconvolution leaves after the third, 150 dB "
         "under them and 96 dB over where the record ends, falls like a decay. "
         "Over a background 80 dB or 120 dB under the peak they are read as "
@@ -2760,14 +2760,74 @@ def low_reverberation_then_slow() -> np.ndarray:
         "of a later sound. A direct sound, a reverberation of T = 0.4 s under "
         "250 Hz that holds a tenth of its energy and, 0.3 s after that has "
         "fallen 60 dB, a decay of T = 1 s as loud, over a background 70 dB "
-        "down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged "
-        "valid. Over a background 90 dB down the octave holds the skirt of "
+        "down, read broadband T20 1.00 s and T30 1.00 s, flagged valid, and "
+        "EDT 10.3 s, not flagged valid (611 permille). Over a background 90 dB down the octave holds the skirt of "
         "that reverberation, and the record sounds again."
     ),
 )
 def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
     result, _ = analysed(low_reverberation_then_slow(), BROADBAND)
     assert np.all(np.isnan(decay_times(result)))
+
+
+@pytest.mark.parametrize(
+    ("record", "edt", "nonlinearity"),
+    [
+        (lambda: with_floor(weak_then_slow(0.3), -50.0), 3.470, 368.0),
+        (lambda: with_floor(weak_then_slow(0.8), -50.0), 12.863, 655.0),
+        (low_reverberation_then_slow, 10.319, 611.0),
+    ],
+    ids=["a weak response, 0.3 s", "a weak response, 0.8 s", "a low reverberation"],
+)
+def test_the_early_decay_before_a_later_sound_is_not_flagged_valid(
+    record: Callable[[], np.ndarray], edt: float, nonlinearity: float
+) -> None:
+    """The later sound is not told, and its EDT is given without its flag.
+
+    The first 10 dB run over the end of the first sound and the start of the
+    second, 3.5 to 13 times the T20 of the second, and no line stands for
+    them. T20 is that of the second sound, 1.00 s, and keeps its flag.
+    """
+    result, _ = analysed(record(), BROADBAND)
+    assert result.nonlinearity_edt is not None
+    assert float(result.edt[0]) == pytest.approx(edt, rel=0.01)
+    assert float(result.nonlinearity_edt[0]) == pytest.approx(nonlinearity, abs=5.0)
+    assert float(result.t20[0]) == pytest.approx(1.0, rel=0.01)
+    assert result.t20_valid[0]
+    assert not result.edt_valid[0]
+
+
+@pytest.mark.parametrize(
+    ("lag_s", "edt", "edt_nonlinearity", "t20", "t20_nonlinearity"),
+    [(0.3, 181.8, 994.0, 2.02, 234.0), (0.6, 726.7, 997.0, 4.40, 453.0)],
+    ids=["0.3 s", "0.6 s"],
+)
+def test_an_early_decay_is_compared_only_with_a_valid_t20(
+    lag_s: float,
+    edt: float,
+    edt_nonlinearity: float,
+    t20: float,
+    t20_nonlinearity: float,
+) -> None:
+    """A known limit: the EDT of 727 s keeps its flag, the one of 182 s does not.
+
+    A click of 1 ms holds more energy than the hall of 1 s that follows it, and
+    the first 10 dB of either record run over the gap between them. T20 runs over
+    it too: 0.3 s apart its line still leaves less than 300 permille, and 0.6 s
+    apart it does not, which leaves the EDT with nothing to be compared with.
+    """
+    hall = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=3.0, seed=5)[PRE:]
+    record = arrival_then(1.0, hall, 0.0, lag_s, band_pass=False)
+    result, _ = analysed(record, BROADBAND)
+    assert result.nonlinearity_edt is not None
+    assert result.nonlinearity_t20 is not None
+    assert float(result.edt[0]) == pytest.approx(edt, rel=0.02)
+    assert float(result.nonlinearity_edt[0]) == pytest.approx(edt_nonlinearity, abs=2.0)
+    assert float(result.t20[0]) == pytest.approx(t20, rel=0.02)
+    assert float(result.nonlinearity_t20[0]) == pytest.approx(t20_nonlinearity, abs=5.0)
+    t20_stands = t20_nonlinearity < 300.0
+    assert bool(result.t20_valid[0]) is t20_stands
+    assert bool(result.edt_valid[0]) is not t20_stands
 
 
 @pytest.mark.xfail(
@@ -2877,8 +2937,8 @@ def test_decays_closer_than_a_window_read_no_decay_time(
         "reverberation time of it, as the reflections before the "
         "reverberation of a hall do. 8 orders of image sources followed 0.3 s "
         "or 0.8 s later by a decay of T = 1 s 15 dB louder, over a background "
-        "50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20 "
-        "1.00 s, flagged valid. 1.2 s later the record sounds again."
+        "50 dB under that decay, read broadband T20 1.00 s, flagged valid, and "
+        "EDT 3.5 s and 12.9 s, not flagged valid (368 and 655 permille). 1.2 s later the record sounds again."
     ),
 )
 @pytest.mark.parametrize("lag_s", [0.3, 0.8])

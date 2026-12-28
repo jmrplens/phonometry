@@ -40,7 +40,7 @@ import argparse
 import contextlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, BinaryIO
 from unittest import mock
 
 # The fiche builders live in the ``reports`` package beside this file. Running
@@ -339,7 +339,7 @@ def _example_document(url: str, language: str) -> Iterator[None]:
     )
 
     class ExampleDocument(platypus.SimpleDocTemplate):  # type: ignore[misc]
-        def __init__(self, filename: str, **kwargs: Any) -> None:
+        def __init__(self, filename: str | BinaryIO, **kwargs: Any) -> None:
             super().__init__(
                 filename, author="phonometry", creator="phonometry", **kwargs
             )

@@ -73,7 +73,7 @@ from ._layout import (
     _ACCENT_HEX,
     _LIGHT_HEX,
     _REPORTLAB_HINT,
-    build_document,
+    build_first_that_fits,
     display_round,
     document_styles,
     escaped_pairs,
@@ -137,6 +137,16 @@ _ROOMY_FIGURE_STEP = 0.3
 _ROOMY_FULL_FIGURE_ROWS = 6
 _COMPACT_FIGURE_HEIGHT = 1.75
 
+#: The lower heights the compact figure takes where its footnotes leave no room
+#: for the other, down to one whose bars can still be told. The roomy figure gives
+#: up a row of the table at a time, and is never lower than the compact one.
+_COMPACT_LOW_FIGURE_HEIGHTS = (1.6, 1.42)
+
+#: Size of the band names of a figure lower than the usual one, in points of a
+#: figure 9.2 in wide: written level, as they are there, those of 27 one-third
+#: octaves do not touch, and they leave the panel twice the height tilted ones do.
+_LEVEL_LABEL_SIZE = 8
+
 #: The one-third-octave bandwidth fraction as returned by
 #: ``_internal.bands._infer_band_fraction`` (3 bands per octave, vs 1 for
 #: octaves).
@@ -144,9 +154,10 @@ _THIRD_OCTAVE_FRACTION = 3
 
 #: Footnote letter of a decay time whose band has too short a range
 #: for it, of one whose band is too narrow to resolve it (ISO 3382-2:2008,
-#: 7.3), and of a T20 or T30 whose decay curve is too far from a straight line
-#: (ISO 3382-1:2009, Clause 6): the three reasons a validity flag of the result
-#: rejects a value that could be evaluated.
+#: 7.3), and of one whose decay curve is too far from a straight line
+#: (ISO 3382-1:2009, Clause 6), which an EDT is asked only where it is over twice
+#: the T20 of its band: the three reasons a validity flag of the result rejects a
+#: value that could be evaluated.
 _RANGE_MARK = "a"
 _RESOLUTION_MARK = "b"
 _STRAIGHT_MARK = "c"
@@ -189,8 +200,8 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     three reasons, one or more: the range of the band is too short for it
     (``"a"``), the band is too narrow to resolve the decay (``"b"``;
     ISO 3382-2:2008, 7.3), or its decay curve is too far from a straight
-    line (``"c"``; ISO 3382-1:2009, Clause 6), which only T20 and T30 are
-    asked. The flag of the result answers for the three at once, and the result
+    line (``"c"``; ISO 3382-1:2009, Clause 6), which EDT is asked only where it
+    is over twice the T20 of its band. The flag of the result answers for the three at once, and the result
     gives them apart as its flags read them, so no threshold is written here a
     second time.
 
@@ -584,7 +595,8 @@ def _table_notes(
             + t(
                 "Decay curve too far from a straight line for a reverberation "
                 "time: non-linearity (ISO 3382-2:2008, B.2) over 300 &#8240;, a "
-                "level of this library; ISO 3382-1:2009, Clause 6 asks for "
+                "level of this library, asked of an EDT only where it is over "
+                "twice the T20 of its band; ISO 3382-1:2009, Clause 6 asks for "
                 "approximately a straight line.",
                 language,
             )
@@ -1143,27 +1155,35 @@ def _measurement_basis(metadata: ReportMetadata | None, language: Language) -> s
     )
 
 
-def _figure_height(n_bands: int, *, compact: bool) -> float:
-    """Height of the decay-time figure, in inches, for a table of ``n_bands``.
+def _figure_heights(n_bands: int, *, compact: bool) -> tuple[float, ...]:
+    """The heights the decay-time figure can take, in inches, the tallest first.
 
-    The compact figure of a one-third-octave range is fixed; the roomy one of
-    an octave range gives up the height of each row the table has past six.
+    The first is the one it has where the text of the fiche leaves room for it:
+    in an octave range it gives up the height of each row the table has past
+    six. The rest are for a fiche whose footnotes take more lines than that.
+
+    :param n_bands: The rows of the table.
+    :param compact: Whether the table is in the compact layout.
     """
     if compact:
-        return _COMPACT_FIGURE_HEIGHT
-    return _ROOMY_FIGURE_HEIGHT - _ROOMY_FIGURE_STEP * max(
+        return (_COMPACT_FIGURE_HEIGHT, *_COMPACT_LOW_FIGURE_HEIGHTS)
+    tallest = _ROOMY_FIGURE_HEIGHT - _ROOMY_FIGURE_STEP * max(
         0, n_bands - _ROOMY_FULL_FIGURE_ROWS
     )
+    steps = math.floor((tallest - _COMPACT_FIGURE_HEIGHT) / _ROOMY_FIGURE_STEP)
+    return tuple(tallest - _ROOMY_FIGURE_STEP * step for step in range(steps + 1))
 
 
 def _plot_drawer(
-    result: RoomAcousticsResult, *, compact: bool
+    result: RoomAcousticsResult, *, compact: bool, lowered: bool
 ) -> Callable[[Axes, Language], None]:
     """The function that draws the result's decay-time plot on the fiche.
 
     :param result: The result whose own ``plot`` draws the figure.
     :param compact: Whether the figure is the compact one of a
         one-third-octave range, whose axes take the symbol for a label.
+    :param lowered: Whether the figure gave up height to the footnotes. Its
+        axes take the symbol as well, and its band names are written level.
     :return: A drawer for :func:`render_figure_drawing`.
     """
 
@@ -1175,10 +1195,15 @@ def _plot_drawer(
         for patch in ax.patches:
             if patch.get_hatch():
                 patch.set_hatch("")
-        if compact:
-            # The axes of the compact figure are shorter than the worded
-            # label, which ran past both ends of them; the symbol fits.
+        if compact or lowered:
+            # The axes of such a figure are shorter than the worded label,
+            # which ran past both ends of them; the symbol fits.
             ax.set_ylabel("T [s]")
+        if lowered:
+            # Tilted names took the height of the panel: at 1.42 in none was
+            # left, and the figure showed no bar.
+            for name in ax.get_xticklabels():
+                name.set(rotation=0, ha="center", fontsize=_LEVEL_LABEL_SIZE)
 
     return draw_plot
 
@@ -1232,73 +1257,81 @@ def render_iso3382_report(
     # A one-third-octave range makes the stacked table tall; shrink the
     # inter-element gaps and the landscape plot so the table + plot still fit
     # one A4 page (an octave range keeps the roomier spacing and a taller plot,
-    # which gives up the height of each row the table has past six).
+    # which gives up the height of each row the table has past six). A plot that
+    # leaves no room for the footnotes is drawn again, lower.
     n_bands = np.asarray(result.t30, dtype=np.float64).size
     compact = n_bands > _MAX_ROOMY_ROWS
     gap = 3 if compact else 8
     marks = _validity_marks(result)
     notes = _table_notes(result, marks, language)
-    fig_height = _figure_height(n_bands, compact=compact)
 
     header_pairs = (
         _metadata_pairs(metadata, language)
         if metadata is not None and not metadata.is_empty()
         else []
     )
-    flow = opening_flow(
-        title,
-        basis,
-        header_pairs,
-        title_style=title_style,
-        basis_style=basis_style,
-        gap=gap,
-    )
 
-    flow.extend(
-        (
-            # Full-width per-band parameter table, then the landscape decay-time plot
-            # drawn by the result's own single-panel plot(ax=...).
-            fiche_paragraph(
-                _fraction_label(result.frequencies, language), caption_style
-            ),
-            _parameter_table(result, marks, language),
+    heights = _figure_heights(n_bands, compact=compact)
+
+    def sheet(height: float) -> list[Any]:
+        """The flow of the fiche, with a decay-time figure ``height`` inches tall."""
+        flow = opening_flow(
+            title,
+            basis,
+            header_pairs,
+            title_style=title_style,
+            basis_style=basis_style,
+            gap=gap,
         )
-    )
-    if notes:
+
+        flow.extend(
+            (
+                # Full-width per-band parameter table, then the landscape decay-time plot
+                # drawn by the result's own single-panel plot(ax=...).
+                fiche_paragraph(
+                    _fraction_label(result.frequencies, language), caption_style
+                ),
+                _parameter_table(result, marks, language),
+            )
+        )
+        if notes:
+            flow.append(
+                fiche_paragraph(
+                    " &nbsp; ".join(notes),
+                    _small_print_style(small=True, space_before=2),
+                )
+            )
+        flow.append(Spacer(1, gap))
+
+        plot_drawing = render_figure_drawing(
+            _plot_drawer(result, compact=compact, lowered=height < heights[0]),
+            174 * mm,
+            y_top=None,
+            figsize=(9.2, height),
+            language=language,
+        )
+        flow.append(plot_drawing)
+        flow.append(Spacer(1, gap))
+
+        statement, extended = _statement(result, marks, language)
+        flow.append(result_box(statement, styles, accent, extended))
+        if metadata is not None and metadata.requirement is not None:
+            verdict = _verdict(result, metadata.requirement, marks, language)
+            if verdict is not None:
+                text, passed = verdict
+                flow.extend(
+                    verdict_flow(
+                        text=text, passed=passed, styles=styles, language=language
+                    )
+                )
+
         flow.append(
             fiche_paragraph(
-                " &nbsp; ".join(notes),
-                _small_print_style(small=True, space_before=2),
+                _basis_strip(result, language),
+                _small_print_style(small=compact, space_before=6),
             )
         )
-    flow.append(Spacer(1, gap))
+        flow.extend(footer_flow(metadata, language))
+        return flow
 
-    plot_drawing = render_figure_drawing(
-        _plot_drawer(result, compact=compact),
-        174 * mm,
-        y_top=None,
-        figsize=(9.2, fig_height),
-        language=language,
-    )
-    flow.append(plot_drawing)
-    flow.append(Spacer(1, gap))
-
-    statement, extended = _statement(result, marks, language)
-    flow.append(result_box(statement, styles, accent, extended))
-    if metadata is not None and metadata.requirement is not None:
-        verdict = _verdict(result, metadata.requirement, marks, language)
-        if verdict is not None:
-            text, passed = verdict
-            flow.extend(
-                verdict_flow(text=text, passed=passed, styles=styles, language=language)
-            )
-
-    flow.append(
-        fiche_paragraph(
-            _basis_strip(result, language),
-            _small_print_style(small=compact, space_before=6),
-        )
-    )
-    flow.extend(footer_flow(metadata, language))
-
-    return build_document(path, flow, title)
+    return build_first_that_fits(path, (sheet(height) for height in heights), title)

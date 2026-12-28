@@ -749,8 +749,9 @@ line fitted to the curve leaves no more than 300 ‰ of non-linearity.
 `edt_valid` asks for 35 dB and takes the product with six times
 `early_decay_span`, the time the first 10 dB took: the decay time of a
 straight line that falls as fast, which must exceed 16 because the curve EDT
-is read from is windowed, not time-reversed. A band that fails the test of
-7.3 also raises a `RoomAcousticsWarning` that names the lowest band that
+is read from is windowed, not time-reversed. An EDT over twice a valid T20 of
+its band is also asked for a line that leaves no more than 300 ‰. A band that
+fails the test of 7.3 also raises a `RoomAcousticsWarning` that names the lowest band that
 fails, its decay time and its $B\,T$, as above; the `t20_valid` and
 `t30_valid` flags tell the others.
 
@@ -759,7 +760,9 @@ decay is a straight line. ISO 3382-2 Annex B gives two indicators and the
 result carries both. `nonlinearity_t20` and `nonlinearity_t30` are
 $\xi = 1000\,(1 - r^2)$, in per mille, with $r$ the correlation coefficient
 of the fitted line over its range (Equation (B.3)): typical values are 0 ‰
-to 5 ‰, and above 10 ‰ the curve is far from a straight line. `curvature`
+to 5 ‰, and above 10 ‰ the curve is far from a straight line.
+`nonlinearity_edt` is that of the line of EDT, which runs over the direct sound
+and leaves more: those levels are of a reverberation time. `curvature`
 is $C = 100\,(T_{30}/T_{20} - 1)$, in per cent: 0 % to 5 % is typical, above
 10 % is not a single slope.
 
@@ -800,6 +803,31 @@ of the room can pass: measured in the Whispering Gallery of St Paul's Cathedral,
 the 63 Hz octave reads T30 16.2 s, flagged valid at 46 ‰, where a single
 resonance at 60.7 Hz with a decay time of about 35 s goes on under a band that
 decays in 8.9 s. Its `curvature` of 49 % is what shows it.
+
+An early decay time is asked for the same level only beside its T20. A direct
+sound that falls shortens the EDT and bends its line: 1 m to 2 m from a source
+that is what A.2.2 defines, and no reason to refuse it. An EDT over twice the
+T20 of its band on a line that is not straight is something else, a regression
+over a shelf and a step: after the direct sound too little follows for the curve
+to fall, until more sound comes and goes. `edt_valid` is false where the EDT is
+over twice a T20 flagged valid and `nonlinearity_edt` is over 300 ‰, both levels
+of this library. In the Whispering Gallery of St Paul's Cathedral seven one-third
+octaves of three responses, between 1.25 kHz and 4 kHz, read EDT of 15.3 s to
+16.8 s where T20 is 2.2 s to 4.5 s, on lines of 753 ‰ to 826 ‰. The value is
+kept, no warning is given, and the fiche marks it with the same "c". Of the
+measured EDT within one just noticeable difference of a published value, the
+highest is 1.95 times its T20, on a line of 61 ‰.
+
+What that leaves flagged is to be found by comparing the EDT with the T20 of its
+band. An EDT over twice its T20 on a straighter line stays: in a low band it can
+be sound that builds up slowly. So does the EDT of a shelf that stays under twice
+T20. A direct sound 9 dB over the rest of a decay of 2 s, most of which comes
+0.3 s later, reads 26.8 s in the 500 Hz octave where T20 is 2.59 s, on a line of
+251 ‰, flagged valid. And where T20 is not flagged valid, or is not given, the
+EDT is compared with nothing and keeps its flag however bent its line: of 2346
+measured responses, 2 octave bands and 19 one-third-octave bands give an EDT over
+twice such a T20 on a line over 300 ‰, flagged valid, one of 3.62 s where T20 is
+1.72 s, on a line of 416 ‰. Compare those with T30.
 
 ### How much decay range the noise floor allows
 
@@ -892,8 +920,8 @@ its noise is an estimate too: against the noise actually added it read over
 
 **What a flag says, and what it does not.** It bounds the error that noise and
 truncation leave on a decay that is a straight line. It does not bound a decay
-bent by a strong direct sound or by a second slope: `nonlinearity_t20`,
-`nonlinearity_t30` and `curvature` (ISO 3382-2, Annex B, above) tell those.
+bent by a strong direct sound or by a second slope: `nonlinearity_edt`,
+`nonlinearity_t20`, `nonlinearity_t30` and `curvature` (ISO 3382-2, Annex B, above) tell those.
 And one record of a narrow band is still one draw: up to a $B\,T$ of about 100,
 1 to 4 in 100 of the T20 at the edge of their flag are more than 5 % off, by up
 to 12 %; in one-third octaves whose record ends within 0.2 s past where they
@@ -907,8 +935,11 @@ flags ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
 of its own: A.2.2 reads it from the same integrated curve as the reverberation
 time, and 5.3.2 asks that curve to start 35 dB over the background noise.
 `edt_valid` asks those 35 dB of `early_decay_range`, and an EDT given without
-its flag is of two kinds, which `bandwidth * 6 * early_decay_span > 16` tells
-apart. Where that product is not exceeded, the first 10 dB fell faster than
+its flag is of three kinds. Where it is over twice a valid T20 of its band and
+`nonlinearity_edt` is over 300 ‰, no straight line stands for the first 10 dB,
+and the value is no decay time of the room ([above](#how-far-to-trust-a-decay-time)).
+The product `bandwidth * 6 * early_decay_span > 16` tells the other two apart.
+Where that product is not exceeded, the first 10 dB fell faster than
 the band filter can follow: the value is the filter's and not the room's,
 whatever its range, and is not to be reported. Where it is exceeded and only
 the range is short, the value is that of a curve the standard does not accept,
@@ -1601,8 +1632,8 @@ print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
 Some records are still read wrong. Three impulses deconvolved from a sweep
-with no noise at all read a broadband EDT of 20.9 s and T20 of 0.96 s,
-flagged valid, and a T30 of 0.93 s that is not (365 ‰). The impulses themselves are set aside as
+with no noise at all read a broadband T20 of 0.96 s, flagged valid, and an EDT
+of 20.9 s and a T30 of 0.93 s that are not (990 ‰ and 365 ‰). The impulses themselves are set aside as
 arrivals; what the deconvolution leaves after the third, 150 dB under them
 and 96 dB over where the record ends, falls like a decay. Two such
 impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
@@ -1618,22 +1649,26 @@ first reflections of a hall are the early part of its reverberation: 8
 orders of image sources followed 0.3 s or 0.8 s later by a decay of
 $T$ = 1 s 15 dB louder, over a background 50 dB under that decay and 35 dB
 under the response's peak, read broadband EDT 3.5 s and 12.9 s and T20
-1.00 s, flagged valid, and of 216 records of a click followed within that
+1.00 s, of which only T20 is flagged valid (the lines of EDT leave 368 ‰ and
+655 ‰), and of 216 records of a click followed within that
 time by a decay of $T$ = 0.3 s or 1 s, 210 read as one response, with a
 broadband EDT of 3.5 s to 8.8 s. Where the arrival holds more energy than
 the response that follows it, the first 5 dB of the decay curve end in the
 gap, and T20 is that of the gap too: a click of 1 ms and, 0.3 s or 0.6 s
 later, the response of a hall of $T$ = 1 s whose direct sound is as loud
 read broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of 0.03 s
-or of 180 s to 740 s, flagged valid, as in 4.1.0; that T20 is flagged valid
-only where its line leaves 300 ‰ or less. A response
+or of 180 s to 740 s, as in 4.1.0. That T20 is flagged valid only where its line
+leaves 300 ‰ or less, and an EDT is compared only with a T20 that is: 0.3 s
+apart, an EDT of 182 s beside a valid T20 of 2.0 s is not flagged valid, and
+0.6 s apart one of 727 s is, on a line of 997 ‰, because its T20 of 4.4 s is not
+(453 ‰). A response
 whose reverberation does not reach the octave at 1 kHz over the noise of
 that octave is not told from a direct sound with what a chain rings at its
 low edge, which is the same record: a direct sound, a reverberation of
 $T$ = 0.4 s under 250 Hz that holds a tenth of its energy and, 0.3 s after
 that has fallen 60 dB, a decay of $T$ = 1 s as loud, over a background
-70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged
-valid. Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
+70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, of which
+EDT is not flagged valid (611 ‰). Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
 direct sound as strong as that reverberation or 10 dB or 20 dB over it,
 and the same response, a burst or a decay of $T$ = 1 s after it, 19 read
 decay times flagged valid, 16 of them over a background 70 dB down and 18
@@ -2001,8 +2036,8 @@ broadband), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
 its noise floor), `decay_range` and `early_decay_range` (dB, how far the decay
 curve of T20 and T30, and that of EDT, start over the background noise) with
 `decay_range_is_lower_bound`, true where the record ends before the band is seen
-to meet that noise, `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
-(‰), `truncation_level` (dB, the level of the compensated tail on the
+to meet that noise, `curvature` (%), `nonlinearity_edt`, `nonlinearity_t20`
+and `nonlinearity_t30` (‰), `truncation_level` (dB, the level of the compensated tail on the
 reverberation curve), `bandwidth` (Hz), `early_decay_span` (s, the time the
 first 10 dB took), `decay_filtering`, `edt_cut_share`, `c50_cut_share` (C50 and
 D50), `c80_cut_share` and `ts_cut_share` (the part of what the band holds that
@@ -2466,7 +2501,7 @@ The decay curve must start 35 dB over the background noise of its band for T20 a
 
 ### Is an EDT that is not flagged valid wrong?
 
-It depends on why. Besides the value, `edt_valid` asks that the decay curve start 35 dB over the background noise, the level ISO 3382-1 5.3.2 asks of a decay curve, and that the bandwidth times six times `res.early_decay_span` exceed 16. Where that product is not exceeded the band filter cannot follow the first 10 dB and the value is not the room's. Where only `res.early_decay_range` is short the value is often right: with 30 dB to 35 dB, 99 of 100 EDT of measured responses with noise added were within 5 % of the value without the noise in bands whose product of bandwidth and EDT is 120 or more, and 89 of 100 under that product; with 25 dB to 30 dB, 94 and 72 of 100. Report such a value with its range, and not as measured to ISO 3382-1.
+It depends on why. Besides the value, `edt_valid` asks that the decay curve start 35 dB over the background noise, the level ISO 3382-1 5.3.2 asks of a decay curve, and that the bandwidth times six times `res.early_decay_span` exceed 16. Where that product is not exceeded the band filter cannot follow the first 10 dB and the value is not the room's. Where it is over twice a valid `res.t20` of its band and `res.nonlinearity_edt` is over 300 ‰, no straight line stands for the first 10 dB and the value is no decay time of the room either. Where only `res.early_decay_range` is short the value is often right: with 30 dB to 35 dB, 99 of 100 EDT of measured responses with noise added were within 5 % of the value without the noise in bands whose product of bandwidth and EDT is 120 or more, and 89 of 100 under that product; with 25 dB to 30 dB, 94 and 72 of 100. Report such a value with its range, and not as measured to ISO 3382-1.
 
 ### How short a reverberation time can a band resolve?
 

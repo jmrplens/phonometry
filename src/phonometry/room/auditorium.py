@@ -3903,14 +3903,17 @@ def interaural_cross_correlation(
     Where a band holds such a sound inside the window, as
     :func:`phonometry.room.stage_support` finds it, and the coefficient is more than
     0.075 away from that of the window closed before it, the just noticeable
-    difference B.4 assumes, a warning names the band. The coefficient is given, since
-    most of what such a window holds can still be the response: two ears of
-    T = 0.4 s, each with a sound of its own under 400 Hz from 0.8 s on, read 0.57 up
-    to 1 s in the 250 Hz octave, for the 0.76 of the two decays. A later sound of a
-    record that goes back to its background after it is not told, nor is one inside
-    the 80 ms of the early window, nor one so loud that the band shows no decay to
-    fit beside it: 6 dB over the first 50 ms of the decay, such sounds leave 0.13 in
-    the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
+    difference B.4 assumes, a warning names the band, however little the sound adds to
+    the level of an ear. A window that opens after the sound comes in holds nothing to
+    compare with, and its band is named where the sound moves its level in an ear by
+    more than 1 dB. The coefficient is given, since most of what such a window holds
+    can still be the response: two ears of T = 0.4 s, each with a sound of its own
+    under 400 Hz from 0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the
+    0.76 of the two decays. A later sound of a record that goes back to its
+    background after it is not told, nor is one inside the 80 ms of the early window,
+    nor one so loud that the band shows no decay to fit beside it: 6 dB over the
+    first 50 ms of the decay, such sounds leave 0.13 in the 125 Hz octave up to 1 s,
+    for the 0.73 of the two decays.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -3959,7 +3962,8 @@ def interaural_cross_correlation(
         end opens past it, which leaves that band unread (NaN)
         (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a
         sound that is not the decay of the response and moves the coefficient of a
-        band by more than 0.075, said once, of every such band; and when the
+        band by more than 0.075, or the level of a window that opens after it by
+        more than 1 dB, said once, of every such band; and when the
         coefficient of a band is withheld (NaN) because the cuts of the window
         deliver more than half of what the band holds of an ear (A.3.4), said
         of the lowest such band.
@@ -4338,8 +4342,9 @@ _EITHER_EAR: Final = "'left' or 'right'"
 #: How the warning of a correlation that holds another sound ends.
 _CORRELATED_WHOLE: Final = (
     f"moves the coefficient by more than {IACC_JND:g}, the just noticeable difference B.4 of "
-    "ISO 3382-1:2009 assumes. The window is correlated whole, that sound in it: the "
-    "record cannot tell whether it belongs to the response (4.2.2.3)."
+    "ISO 3382-1:2009 assumes, or is all the window holds. The window is correlated "
+    "whole, that sound in it: the record cannot tell whether it belongs to the "
+    "response (4.2.2.3)."
 )
 
 
@@ -4357,8 +4362,11 @@ def _correlates_another_sound(
     """Whether a sound that is not the decay moves the coefficient of a window.
 
     By more than :data:`IACC_JND`, against the window closed where the first of the
-    two ears starts to hold it. Asked where it moves the level of the window in that
-    ear (:meth:`_OtherSound.moves`).
+    two ears starts to hold it, whatever it adds to the level of the window: a sound
+    the two ears do not share moves the coefficient by 0.075 at levels that move an
+    ear by 0.3 dB. A window that holds nothing before that point has no coefficient
+    to hold it against, and is asked whether the sound moves its level in either ear
+    (:meth:`_OtherSound.moves`).
 
     :param ears: The left-ear and right-ear responses.
     :param analyses: The analysis of the band in each (:func:`_analysed`).
@@ -4374,19 +4382,17 @@ def _correlates_another_sound(
     if not closed:
         return False
     first, closes = window
-    sounds = (
+    asked = (
         _OtherSound.of(ear, fs, bank, index, analysis, closes)
         for ear, analysis in zip(ears, analyses, strict=True)
     )
-    starts = [
-        sound.start for sound in sounds if sound is not None and sound.moves(*window)
-    ]
-    if not starts:
+    sounds = [sound for sound in asked if sound is not None]
+    if not sounds:
         return False
-    before = min(starts)
+    before = min(sound.start for sound in sounds)
     left, right = (ear.centred for ear in ears)
     if not (np.any(left[first:before]) and np.any(right[first:before])):
-        return True
+        return any(sound.moves(*window) for sound in sounds)
     lags = np.arange(curve.size) - curve.size // 2
     alone = _correlation_curve(left, right, (first, before), lags, bank, index)
     moved = abs(float(np.max(np.abs(curve))) - float(np.max(np.abs(alone))))

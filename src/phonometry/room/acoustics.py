@@ -2693,9 +2693,9 @@ _CUT_TIMES_S = (0.0, *_EARLY_LIMITS_S, OVER_THE_EARLY_DECAY)
 #: room responses. Of the centre times the two inner cuts
 #: would have withheld, those that move by more than the just noticeable
 #: difference of 10 ms (ISO 3382-1:2009, Table A.1) when nothing is cut at the
-#: start are 3.4 % where the cut at the start delivers under 0.05 and 18 % from
+#: start are 3.6 % where the cut at the start delivers under 0.05 and 18 % from
 #: 0.05 to 0.1, against 15 % there of those the inner cuts do not touch. Past
-#: the level they are 43 % from 0.1 to 0.2 and 50 % from 0.2 to 0.5.
+#: the level they are 43 % from 0.1 to 0.2 and 47 % from 0.2 to 0.5.
 #:
 #: For the end it was measured on 864 synthetic records of a source that rolls
 #: off, stopped 20 dB to 50 dB down, each band set against the same record not

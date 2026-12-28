@@ -3442,3 +3442,17 @@ shows them with numbers.
 | the same, a band with no decay line in a record that holds a background before its direct sound and ends over it | nothing said | a `RoomAcousticsWarning` that says the record does not show its final background level and what C80 would be off by; nothing taken off. The warning of a band that decays less than 30 dB says so too of the level its decay meets, and `room.sound_strength`, `room.sound_pressure_exposure_level` and `room.late_lateral_sound_level` give an `AuditoriumWarning` for the levels of such a band |
 | `room.early_lateral_energy_fraction` on a band whose noise moves J_LF by more than 0.05 | nothing said, and the noise of a band with no decay line left in | that noise taken out where its record shows it lies in it, and an `AuditoriumWarning` that says what was done with it, apart for each case and of its lowest band |
 | `room.stage_support` on a band with no decay line whose record shows it lies in its noise | its noise left in the three windows | taken out of them |
+
+## After 4.0: flown ANP procedures in percent of thrust in 4.2
+
+The ANP database indexes the NPD tables of 17 aircraft on a percentage of the
+maximum static thrust. Up to 4.1.0 a flown procedure looked them up in pounds,
+and the tables were extrapolated far past their powers.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `ANPDatabase.procedural_profile`, and `event_level` and `noise_contour` with an `aerodrome`, for these types | the power of the path in pounds: the departure SEL of the DHC-8 3 000 m along the track, 300 m to the side and 4 m up read 524.3 dB | percent of the maximum static thrust: it reads 71.8 dB |
+| the same three, for an aircraft of an export of yours whose `Power Parameter` is blank, or anything but `CNT (lb)` and `CNT (% of Max Static Thrust)` | read as pounds | a `ValueError` that names the cell |
+
+`flight_profile` still reports pounds, and fixed-point profiles do not move.
+Recompute every level and contour of these types flown from an aerodrome.

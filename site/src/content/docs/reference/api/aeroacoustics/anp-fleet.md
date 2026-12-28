@@ -339,7 +339,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`). |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.flight_profile()
@@ -428,7 +428,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`). |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.npd_curves()
@@ -511,8 +511,13 @@ fixed-point bridge returns, so an aircraft that publishes procedural
 steps and one that publishes fixed points feed
 [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and [`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) alike. The units change on
 the way (Appendix B works in feet, knots and pounds; the noise chain in
-metres and metres per second) and the power setting stays the corrected
-net thrust per engine the NPD tables are indexed on.
+metres and metres per second) and the power setting is the corrected net
+thrust per engine in the unit the aircraft's NPD tables are indexed on:
+pounds where its `Power Parameter` is `CNT (lb)`, percent of the
+maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
+is `CNT (% of Max Static Thrust)`. Capitals and spaces aside, no
+other spelling is read, since a power in the wrong unit would be
+extrapolated to without a word.
 
 Takes the same arguments as `flight_profile`.
 
@@ -528,7 +533,7 @@ Takes the same arguments as `flight_profile`.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation` other than the four listed (the spelling as written), and as `flight_profile` does. |
+| ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose `Power Parameter` is blank or neither of those two, and as `flight_profile` does. |
 | TypeError | if `operation` is not a text. |
 
 ### ANPDatabase.procedural_steps()

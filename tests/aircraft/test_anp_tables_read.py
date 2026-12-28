@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 import pytest
 from special_files import SPECIAL_KINDS, make_special, raised_within
 
-from phonometry.aircraft import anp_fleet, load_anp_database
+from phonometry.aircraft import Aerodrome, anp_fleet, load_anp_database
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -342,3 +342,106 @@ def test_a_count_left_blank_is_refused_with_its_place(
     expected = f"ANP table {name!r}, line 2, column {column!r}: '' is not a number"
     with pytest.raises(ValueError, match=f"^{re.escape(expected)}$"):
         load_anp_database(root)
+
+
+def _flown(root: Path, aircraft_csv: str) -> anp_fleet.ANPProfile:
+    """The 1900D, whose row is line 2, flown from an export with that aircraft table."""
+    _export(root, *_OPTIONAL, Aircraft_csv=aircraft_csv)
+    database = load_anp_database(root)
+    return database.procedural_profile(
+        "1900D", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+    )
+
+
+@pytest.mark.parametrize(
+    "parameter",
+    ["", "CNT", "CNT (N)", "CNT (kN)", "CNT (%)", "% of Max Static Thrust", "SHP (%)"],
+)
+def test_a_power_parameter_that_says_no_known_unit_is_refused_when_flown(
+    parameter: str, tmp_path: Path
+) -> None:
+    """Each of them was read as pounds in 4.1.0, whatever it said.
+
+    ECAC Doc 29 Vol. 2 Table G-1 (folio G-11) prints the two spellings that say
+    how a corrected net thrust goes to the power of the NPD table. The NPD
+    tables of such an aircraft are still read, since they hold for whatever
+    unit their owner passes.
+    """
+    table = _first_row_with("Aircraft.csv", ";CNT (lb);", f";{parameter};")
+    with pytest.raises(
+        ValueError,
+        match=r"'1900D'.*'Aircraft\.csv', line 2, column 'Power Parameter'.*"
+        r"'CNT \(lb\)' or as 'CNT \(% of Max Static Thrust\)' only",
+    ) as refused:
+        _flown(tmp_path, table)
+    assert f"'{parameter}'" in str(refused.value) or not parameter
+    curves = load_anp_database(tmp_path).npd_curves("1900D", "departure")
+    assert curves.power_parameter == parameter
+
+
+def test_an_aircraft_table_without_the_power_parameter_flies_no_procedure(
+    tmp_path: Path,
+) -> None:
+    """The column left out says no more of the unit than the cell left blank."""
+    table = _bundled("Aircraft.csv").replace(";Power Parameter;", ";Another;", 1)
+    with pytest.raises(ValueError, match=r"'1900D'.*indexed on '' .*'Power Parameter'"):
+        _flown(tmp_path, table)
+
+
+@pytest.mark.parametrize(
+    "parameter", ["CNT (lb)", "cnt (LB)", " CNT  (lb) ", "CNT(lb)", "CNT ( lb )"]
+)
+def test_pounds_are_read_whatever_the_capitals_and_the_spaces(
+    parameter: str, tmp_path: Path
+) -> None:
+    bundled = load_anp_database().flight_profile(
+        "1900D", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+    )
+    table = _bundled("Aircraft.csv").replace(";CNT (lb);", f";{parameter};", 1)
+    path = _flown(tmp_path, table).path
+    assert path[:, 3].tolist() == bundled.corrected_net_thrust_lb.tolist()
+
+
+@pytest.mark.parametrize(
+    "parameter",
+    ["cnt (% of max static thrust)", "CNT(%of Max Static Thrust)"],
+)
+def test_a_percentage_is_taken_of_the_thrust_of_the_users_own_table(
+    parameter: str, tmp_path: Path
+) -> None:
+    """The 1900D at half its bundled thrust, 3367 lb, in percent of the 1683.5 left."""
+    table = _first_row_with(
+        "Aircraft.csv",
+        ";3367;1;PT6A67;CNT (lb);",
+        f";1683.5;1;PT6A67;{parameter};",
+    )
+    pounds = load_anp_database().flight_profile(
+        "1900D", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+    )
+    path = _flown(tmp_path, table).path
+    assert path[:, 3] == pytest.approx(
+        100.0 * pounds.corrected_net_thrust_lb / 1683.5, rel=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    ("thrust", "said"),
+    [
+        ("n/a", "column 'Max Sea Level Static Thrust \\(lb\\)': 'n/a' is not a number"),
+        ("nan", "column 'Max Sea Level Static Thrust \\(lb\\)': 'nan' is not a finite"),
+        ("", "'max_static_thrust_lb' must be positive"),
+        ("0", "'max_static_thrust_lb' must be positive"),
+        ("-3367", "'max_static_thrust_lb' must be positive"),
+    ],
+)
+def test_no_percentage_is_taken_of_a_thrust_that_is_none(
+    thrust: str, said: str, tmp_path: Path
+) -> None:
+    """At the load where the cell holds no number, when flown where it holds none to use."""
+    table = _first_row_with(
+        "Aircraft.csv",
+        ";3367;1;PT6A67;CNT (lb);",
+        f";{thrust};1;PT6A67;CNT (% of Max Static Thrust);",
+    )
+    with pytest.raises(ValueError, match=said):
+        _flown(tmp_path, table)

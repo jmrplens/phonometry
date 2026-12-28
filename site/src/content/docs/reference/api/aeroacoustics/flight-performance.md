@@ -15,8 +15,9 @@ and the aeroplane's own aerodynamic and engine coefficients. **ECAC Doc 29
 into the other: a *flight profile*, an ordered list of profile points carrying
 distance along the ground track, height above the aerodrome, true airspeed and
 corrected net thrust per engine. Corrected net thrust is what the NPD tables of
-[`phonometry.aircraft.airport_noise`](/reference/api/aeroacoustics/airport-noise/) are indexed on, so this model is what
-stands between a published procedure and a noise contour.
+[`phonometry.aircraft.airport_noise`](/reference/api/aeroacoustics/airport-noise/) are indexed on, in pounds or in percent
+of the maximum static thrust, so this model is what stands between a published
+procedure and a noise contour.
 
 * [`Aerodrome`](/reference/api/aeroacoustics/flight-performance/#aerodrome): the aerodrome and its weather, and the five atmosphere
   ratios of B3 that every equation below reads.
@@ -603,7 +604,7 @@ One point of a Doc 29 flight profile.
 | `distance_ft` | Distance along the ground track, ft. Measured from brake release on a departure, and from touchdown on an arrival, where it is negative while the aeroplane is still airborne (folio B-5). |
 | `altitude_ft` | Height above the aerodrome elevation, ft. |
 | `true_airspeed_kt` | True airspeed, kt. |
-| `corrected_net_thrust_lb` | Corrected net thrust `Fn/delta` per engine, lb. This is the power setting the NPD tables are indexed on. |
+| `corrected_net_thrust_lb` | Corrected net thrust `Fn/delta` per engine, lb. It is the power setting of NPD tables indexed on `CNT (lb)`; for tables indexed on a percentage of the maximum static thrust, `procedural_profile` converts it. |
 
 ## PropellerEngineCoefficients
 

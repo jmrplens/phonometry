@@ -26,8 +26,9 @@ ground-roll segments with the ``ground_roll`` mask of its
 evaluates it over a ground grid.
 
 Source (clean-room, implemented from the standard text): ECAC Doc 29, 4th ed.,
-Vol 2 (2016), §4.2-4.5. Validated per-term and end-to-end against the ECAC
-Doc 29 5th ed. Vol 3 Part 1 reference workbook.
+Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for a negative power, which the
+4th does not treat: Eq. 3-2e to 3-2g and the reset of §4.2. Validated per-term
+and end-to-end against the ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
 """
 
 from __future__ import annotations
@@ -501,7 +502,9 @@ def npd_level(
         increasing, positive).
     :param levels: Tabulated event levels, shape ``(len(powers), len(distances))``,
         in dB.
-    :param power: Query engine power setting ``P``.
+    :param power: Query engine power setting ``P``, read as given. Doc 29 Vol. 2
+        (5th ed.) §4.2 resets a negative thrust to one pound per engine before
+        this lookup; :func:`event_level` does it with its ``min_power``.
     :param distance_m: Query slant distance(s) ``d``, in metres.
     :return: The interpolated event level per query distance, in dB. A ``float`` for a
         number, an array for a sequence or an array, a zero-dimensional one included.
@@ -853,10 +856,26 @@ class FlyoverResult(OwnsArrays):
         return plot_flyover(self, ax=ax, language=check_language(language), **kwargs)
 
 
+def _checked_min_power(min_power: float | None) -> float | None:
+    """The power a lower one is reset to (Doc 29 §4.2), or ``None`` for no reset."""
+    if min_power is None:
+        return None
+    require_scalar(min_power, "min_power")
+    floor = float(min_power)
+    if not (np.isfinite(floor) and floor > 0.0):
+        msg = "'min_power' must be positive and finite."
+        raise ValueError(msg)
+    return floor
+
+
 def _validate_path(
     path: NumericArrayLike,
+    floor: float | None,
 ) -> NDArray[np.float64]:
-    """Coerce and validate a flight path to a finite ``(N, 5)`` array."""
+    """Coerce and validate a flight path to a finite ``(N, 5)`` array.
+
+    A negative power passes only with a *floor* to reset it to.
+    """
     pts = real_array(path, "path")
     # The number is a count of array axes, not a quantity.
     if pts.ndim != 2 or pts.shape[1] != 5 or pts.shape[0] < 2:  # noqa: PLR2004
@@ -865,8 +884,15 @@ def _validate_path(
     if not np.all(np.isfinite(pts)):
         msg = "'path' must contain only finite values."
         raise ValueError(msg)
-    if np.any(pts[:, 3] < 0.0):
-        msg = "'path' power settings (column 4) must be non-negative."
+    if floor is None and np.any(pts[:, 3] < 0.0):
+        msg = (
+            "'path' power settings (column 4) must be non-negative unless "
+            "'min_power' is given. ECAC Doc 29 Vol. 2 (5th ed.) section 4.2 "
+            "resets a negative power to one pound of thrust per engine: pass that "
+            "pound in the unit of 'powers', which is 1.0 where they are in pounds "
+            "and 100 over the maximum static thrust in pounds where they are a "
+            "percentage of it."
+        )
         raise ValueError(msg)
     if np.any(pts[:, 4] < 0.0):
         msg = "'path' speeds (column 5) must be non-negative."
@@ -989,6 +1015,46 @@ def _segment_speed(v1: float, v2: float, frac: float, *, on_roll: bool) -> float
     return v_seg
 
 
+def _segment_power(
+    p1: float,
+    p2: float,
+    frac: float | NDArray[np.float64],
+    floor: float | None,
+) -> NDArray[np.float64]:
+    """Power of a segment at the fraction *frac* of its length (Eq. 4-12).
+
+    The power varies linearly with time along the segment, and with distance as
+    Eq. 3-2d says between two powers that are not negative. The 5th edition adds
+    Eq. 3-2e to 3-2g (folio 20) for the ends that are, because a square root
+    loses the sign. The power goes from here to the NPD table, so the reset of
+    §4.2 (folio 28) comes last: "the minimum power should be reset to one pound
+    per engine, before any extrapolation is performed". Footnote 13 of folio 20
+    resets the ends in place of the interpolated value and calls the two
+    equivalent; between two ends of opposite sign they are close and not equal,
+    and the text is what is followed.
+    """
+    if p1 < 0.0 < p2:
+        power = p1 + (p2 - p1) * np.sqrt(frac)  # Eq. 3-2f
+    elif p2 < 0.0 < p1:
+        power = p2 + (p1 - p2) * np.sqrt(1.0 - frac)  # Eq. 3-2g
+    else:
+        size = np.sqrt(np.maximum(p1**2 + frac * (p2**2 - p1**2), 0.0))
+        power = -size if min(p1, p2) < 0.0 else size  # Eq. 3-2e, Eq. 3-2d
+    return np.asarray(
+        power if floor is None else np.maximum(power, floor), dtype=np.float64
+    )
+
+
+class _EventTables(NamedTuple):
+    """The cleaned NPD tables of a movement and the least power they are read at."""
+
+    p: NDArray[np.float64]
+    d: NDArray[np.float64]
+    le: NDArray[np.float64]
+    lm: NDArray[np.float64]
+    floor: float | None
+
+
 def _combine_segment_levels(seg_arr: NDArray[np.float64], key: str) -> float:
     """Event level from the segment contributions: the loudest, or their energy sum."""
     if seg_arr.size == 0:
@@ -1001,10 +1067,7 @@ def _combine_segment_levels(seg_arr: NDArray[np.float64], key: str) -> float:
 def _event_level_core(
     pts: NDArray[np.float64],
     obs: NDArray[np.float64],
-    p: NDArray[np.float64],
-    d: NDArray[np.float64],
-    le: NDArray[np.float64],
-    lm: NDArray[np.float64],
+    tables: _EventTables,
     vref: float,
     imp: float,
     mounting: Mounting,
@@ -1015,7 +1078,7 @@ def _event_level_core(
 ) -> tuple[float, NDArray[np.float64]]:
     """Segment loop and summation shared by :func:`event_level`/:func:`noise_contour`.
 
-    ``pts`` must be pre-validated and ``p, d, le, lm`` pre-cleaned; this hot path
+    ``pts`` must be pre-validated and ``tables`` pre-cleaned; this hot path
     is called once per grid point by :func:`noise_contour`, so all input coercion
     is hoisted out to the callers. ``ground_roll`` marks takeoff ground-roll
     segments (start-of-roll directivity and reduced noise fraction behind the
@@ -1023,8 +1086,9 @@ def _event_level_core(
     segments (reduced fraction Eq. 4-21b ahead, semi-circular directivity, no
     SOR); both use the §4.5.5 nearest-end lateral geometry and the Eq. 4-13b
     average segment speed. NPD lookups clamp to the recommended 30 m floor
-    (Doc 29 §4.2).
+    and to the least power of ``tables``, where there is one (Doc 29 §4.2).
     """
+    p, d, le, lm, floor = tables
     engine: Literal["jet", "turboprop"] = (
         "turboprop" if mounting == "propeller" else "jet"
     )
@@ -1061,7 +1125,7 @@ def _event_level_core(
             roll_ahead=roll_ahead,
         )
         frac = np.clip(q / length, 0.0, 1.0)
-        p_seg = np.sqrt(max(p1**2 + frac * (p2**2 - p1**2), 0.0))
+        p_seg = float(_segment_power(p1, p2, frac, floor))
         lam_att = lateral_attenuation(beta_att, ell_att)
         di = engine_installation_correction(phi_att, mounting)
         sor = _start_of_roll_correction(
@@ -1339,6 +1403,7 @@ class _GridContext(NamedTuple):
     mount_key: str
     engine_jet: bool
     maximum: bool
+    floor: float | None
 
 
 def _grid_segment_level(
@@ -1378,7 +1443,7 @@ def _grid_segment_level(
     di = _grid_installation(phi_att, ctx.mount_key)
     frac = np.clip(q / length, 0.0, 1.0)
     p1, p2 = seg_pts[0, 3], seg_pts[1, 3]
-    p_seg = np.sqrt(np.maximum(p1**2 + frac * (p2**2 - p1**2), 0.0))
+    p_seg = _segment_power(p1, p2, frac, ctx.floor)
     sor = (
         _grid_sor(q=q, ds=ds, roll_behind=roll_behind, engine_jet=ctx.engine_jet)
         if is_takeoff
@@ -1410,10 +1475,7 @@ def _grid_segment_level(
 def _grid_event_levels(
     pts: NDArray[np.float64],
     obs: NDArray[np.float64],
-    p: NDArray[np.float64],
-    d: NDArray[np.float64],
-    le: NDArray[np.float64],
-    lm: NDArray[np.float64],
+    tables: _EventTables,
     vref: float,
     imp: float,
     mounting: Mounting,
@@ -1438,15 +1500,16 @@ def _grid_event_levels(
         raise ValueError(msg)
     ctx = _GridContext(
         obs,
-        p,
-        le,
-        lm,
-        np.log10(d),
+        tables.p,
+        tables.le,
+        tables.lm,
+        np.log10(tables.d),
         vref,
         imp,
         mount_key,
         mount_key not in ("propeller", "prop"),
         key == "maximum",
+        tables.floor,
     )
     n_obs = obs.shape[0]
     total = np.full(n_obs, -np.inf)
@@ -1489,6 +1552,7 @@ def event_level(
     metric: EventMetric = "exposure",
     atmosphere: AerodromeAtmosphere = _STANDARD_ATMOSPHERE,
     segments: FlightSegmentState = _AIRBORNE,
+    min_power: float | None = None,
 ) -> FlyoverResult:
     r"""Single-event noise level of a flight path at a receiver (ECAC Doc 29).
 
@@ -1499,7 +1563,8 @@ def event_level(
     (energy sum, Eq. 4-11) or the maximum level (Eq. 4-10).
 
     :param path: Flight-path points, shape ``(N, 5)``: columns ``x, y, z`` (m),
-        engine power setting and speed (m/s). ``N-1`` segments are formed.
+        engine power setting, in the unit of ``powers``, and speed (m/s).
+        ``N-1`` segments are formed.
     :param observer: Receiver position ``(x, y, z)``, in metres.
     :param powers: NPD tabulated power settings.
     :param distances_m: NPD tabulated slant distances, in metres.
@@ -1515,15 +1580,28 @@ def event_level(
         :class:`FlightSegmentState` (default: airborne and unbanked): the
         takeoff ground-roll and landing-rollout masks and the per-segment bank
         angle.
+    :param min_power: One pound of thrust per engine in the unit of
+        ``powers``. The performance model of Appendix B can give a negative
+        thrust, at idle or where a step slows the aircraft faster than it would
+        slow with no thrust, and Doc 29 Vol. 2 (5th ed.) §4.2 resets a power
+        below that pound to it before the table is read: ``1.0`` for a table in
+        pounds, ``100.0 / max_static_thrust_lb`` for one in percent of the
+        maximum static thrust. The power is first interpolated along the
+        segment with its sign (Eq. 3-2d to 3-2g). ``None`` (default) resets
+        nothing and refuses a negative power, since the unit of ``powers`` is
+        not known here.
     :return: A :class:`FlyoverResult`. If every segment is degenerate
         (zero length) the level is ``-inf``.
-    :raises ValueError: If the inputs are invalid.
+    :raises ValueError: If the inputs are invalid, a negative power without a
+        ``min_power`` included.
     :raises TypeError: if ``metric`` or ``mounting`` is not a text, or ``distances_m``,
         ``exposure_levels``, ``max_levels``, ``observer``, ``path`` or ``powers`` holds
         a text or a value that is not a real number.
-        ``reference_speed_m_s`` is refused the same way when it is not one real number.
+        ``reference_speed_m_s`` and ``min_power`` are refused the same way
+        when they are not one real number.
     """
-    pts = _validate_path(path)
+    floor = _checked_min_power(min_power)
+    pts = _validate_path(path, floor)
     obs = real_array(observer, "observer").ravel()
     if obs.shape != (3,) or not np.all(np.isfinite(obs)):
         msg = "'observer' must be a finite (x, y, z) point."
@@ -1542,10 +1620,7 @@ def event_level(
     total, seg_arr = _event_level_core(
         pts,
         obs,
-        p,
-        d,
-        le,
-        lm,
+        _EventTables(p, d, le, lm, floor),
         real_number(reference_speed_m_s, "reference_speed_m_s"),
         imp,
         mounting,
@@ -1627,6 +1702,7 @@ def noise_contour(
     metric: EventMetric = "exposure",
     atmosphere: AerodromeAtmosphere = _STANDARD_ATMOSPHERE,
     segments: FlightSegmentState = _AIRBORNE,
+    min_power: float | None = None,
 ) -> NoiseContourResult:
     """Single-event noise level over a ground grid (ECAC Doc 29 contour).
 
@@ -1647,12 +1723,17 @@ def noise_contour(
         :class:`AerodromeAtmosphere` (impedance adjustment).
     :param segments: What each segment is doing, a
         :class:`FlightSegmentState` (see :func:`event_level`).
+    :param min_power: One pound of thrust per engine in the unit of
+        ``powers``, which a lower power is reset to (see :func:`event_level`);
+        ``None`` (default) refuses a negative power.
     :return: A :class:`NoiseContourResult`.
-    :raises ValueError: If the inputs are invalid.
+    :raises ValueError: If the inputs are invalid, a negative power without a
+        ``min_power`` included.
     :raises TypeError: if ``metric`` or ``mounting`` is not a text, or ``distances_m``,
         ``exposure_levels``, ``max_levels``, ``path``, ``powers``, ``x`` or ``y`` holds
         a text or a value that is not a real number.
-        ``reference_speed_m_s`` is refused the same way when it is not one real number.
+        ``reference_speed_m_s`` and ``min_power`` are refused the same way
+        when they are not one real number.
     """
     gx = real_array(x, "x").ravel()
     gy = real_array(y, "y").ravel()
@@ -1661,7 +1742,8 @@ def noise_contour(
         msg = "'x' and 'y' must each have at least two grid points."
         raise ValueError(msg)
     # Validate and clean the shared inputs once, not per grid point.
-    pts = _validate_path(path)
+    floor = _checked_min_power(min_power)
+    pts = _validate_path(path, floor)
     key = _checked_metric(metric)
     gr = _validate_ground_roll(segments.ground_roll, pts.shape[0])
     lr = _validate_ground_roll(segments.landing_roll, pts.shape[0])
@@ -1680,9 +1762,8 @@ def noise_contour(
     obs = np.zeros((xx.size, 3))
     obs[:, 0] = xx.ravel()
     obs[:, 1] = yy.ravel()
-    levels = _grid_event_levels(
-        pts, obs, p, d, le, lm, vref, imp, mounting, key, gr, lr, bk
-    )
+    tables = _EventTables(p, d, le, lm, floor)
+    levels = _grid_event_levels(pts, obs, tables, vref, imp, mounting, key, gr, lr, bk)
     return NoiseContourResult(
         x=gx,
         y=gy,

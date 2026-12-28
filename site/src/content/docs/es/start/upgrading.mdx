@@ -3568,3 +3568,23 @@ libras, y las tablas se extrapolaban muy lejos de sus potencias.
 `flight_profile` sigue dando libras, y los perfiles de puntos fijos no se
 mueven. Vuelve a calcular todo nivel y contorno de estos tipos volados desde un
 aeródromo.
+
+## Después de la 4.0: llegadas con empuje negativo en la 4.2
+
+El modelo de actuaciones da un empuje neto corregido negativo en la llegada por
+defecto de 14 aeronaves de la base incluida, en un aeródromo al nivel del mar:
+al ralentí en `737800`, `7378MAX`, `A300-622R`, `A310-304`, `A319-131`,
+`A320-211`, `A320-232`, `A321-232`, `A330-301`, `A340-211`, `A340-642`,
+`A380-841` y `A380-861`, y en el `ATR72` allí donde un paso lo frena más deprisa
+de lo que perdería velocidad sin empuje. Con otro tiempo se suman algunas, como
+el `EMB170` a 2 000 ft y 30 °C.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `ANPDatabase.event_level` y `ANPDatabase.noise_contour` con un `aerodrome`, y los métodos de `ANPAircraft`, donde el empuje se hace negativo | un `ValueError`, `'path' power settings (column 4) must be non-negative` | un nivel, con las tablas NPD leídas ahí a una libra por motor: 88,1 dB bajo el A320-211, 4 km antes del umbral |
+| Los mismos métodos sin `aerodrome`, con un perfil de puntos fijos de una exportación tuya que lleve una potencia negativa | el mismo `ValueError` | un nivel, leído de la misma manera, si el `Power Parameter` es `CNT (lb)` o `CNT (% of Max Static Thrust)`; en cualquier otra unidad, un `ValueError` que nombra la celda |
+| Lo mismo, con una potencia entre cero y una libra | un nivel leído a esa potencia | un nivel leído a una libra: se mueve lo que cambia la tabla en esa diferencia, 0,0009 dB como mucho en el 707, 2 km antes de su primer punto |
+| `aircraft.event_level` y `aircraft.noise_contour` con una trayectoria tuya que lleve una potencia negativa | el mismo `ValueError` | el `ValueError` nombra `min_power=`, la libra en la unidad de `powers` a la que se lleva una potencia menor; con él, un nivel |
+
+Ningún nivel que diera la 4.1.0 para la base incluida se mueve, y
+`flight_profile` sigue dando el empuje negativo.

@@ -141,6 +141,17 @@ default in place gives it a directivity it does not have. Where a real type's
 mounting and power units come from is
 [The ANP fleet database](anp-fleet.md).
 
+The power column can also hold the negative thrust that a performance model
+gives an engine at idle, or an aircraft slowed faster than it would slow with no
+thrust, and then `event_level` and `noise_contour` need `min_power=`: one pound
+of thrust per engine in the unit of the table, which is `1.0` for a table in
+pounds and `100.0 / max_static_thrust_lb` for one in percent of the maximum
+static thrust. The power is interpolated along the segment with its sign, and
+what falls below that pound is read at it (Doc 29, 5th ed., Vol. 2, Eqs. 3-2d to
+3-2g, p. 20, and section 4.2, p. 28). Without the argument a negative power is
+refused, because the functions are not told the unit of `powers`. The ANP wiring
+passes it by itself.
+
 Each segment starts from a baseline level read from the NPD table at that
 segment's power and distance, and is corrected term by term:
 
@@ -518,6 +529,8 @@ reference workbook are reproduced end-to-end in the test suite.
 
 - **European Civil Aviation Conference. (2016).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf) (ECAC.CEAC Doc 29, 4th ed.).
   The NPD event-level interpolation (section 4.2) and the single-event segment calculation (impedance adjustment, duration, engine installation, lateral attenuation, noise fraction, start-of-roll directivity, summation) of this guide, up to the ground-grid noise contours. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
+- **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements) (ECAC.CEAC Doc 29, 5th ed.).
+  Equations 3-2e to 3-2g and section 4.2 for a negative power, which the 4th edition does not treat. The volumes are catalogued on the ECAC documents page.
 - **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 3: Reference cases and verification framework*](https://www.ecac-ceac.org/images/documents/ECAC-CEAC-DOC_29_5th_Edition-REPORT_ON_STANDARD_METHOD_OF_COMPUTING_NOISE_CONTOURS_AROUND_CIVIL_AIRPORTS-Volume_3-REFERENCE_CASES_AND_VERIFICATION_FRAMEWORK.pdf) (ECAC.CEAC Doc 29, 5th ed.).
   The Part 1 reference workbook the single-event chain is validated against. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **SAE International. (2006).** [*Method for predicting lateral attenuation of airplane noise*](https://www.sae.org/standards/air5662-method-predicting-lateral-attenuation-airplane-noise/) (SAE AIR 5662).

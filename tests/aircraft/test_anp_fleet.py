@@ -24,6 +24,13 @@ from doc29_appendix_g_data import (
     SF340_PROPELLER,
     sf340_departure_percent,
 )
+from doc29_negative_thrust_data import (
+    NEGATIVE_ARRIVALS,
+    NODE_HEIGHT_FT,
+    level_below_node_db,
+    node_thrust_lb,
+    rows,
+)
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
@@ -1223,3 +1230,97 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
         path, *table, **grid, mounting="propeller", segments=segments
     ).levels
     np.testing.assert_allclose(contour.levels, swept, rtol=0.0, atol=1e-9)
+
+
+def test_the_arrivals_with_a_negative_thrust_are_the_fourteen_of_the_table() -> None:
+    """Over the default arrival of every type, at sea level in the standard air.
+
+    The A350-941 publishes two arrivals and neither is the default one; both
+    idle at a negative thrust too, and have to be asked for by name.
+    """
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    published = rows("Default_approach_procedural_steps.csv")
+    default = {
+        row["ACFT_ID"] for row in published if row["Profile_ID"].strip() == "DEFAULT"
+    }
+    negative = {
+        aircraft_id
+        for aircraft_id in default
+        if _DB.flight_profile(
+            aircraft_id, "A", aerodrome=aerodrome, profile_id="DEFAULT"
+        ).corrected_net_thrust_lb.min()
+        < 0.0
+    }
+    assert negative == set(NEGATIVE_ARRIVALS)
+    for profile_id in ("DEFAULT1", "DEFAULT2"):
+        flown = _DB.flight_profile(
+            "A350-941", "A", aerodrome=aerodrome, profile_id=profile_id
+        )
+        assert flown.corrected_net_thrust_lb.min() < 0.0
+
+
+@pytest.mark.parametrize("aircraft_id", list(NEGATIVE_ARRIVALS))
+def test_a_negative_thrust_reads_the_table_at_one_pound(aircraft_id: str) -> None:
+    """The level right below the point at 3000 ft where each of the 14 has one.
+
+    The thrust of the point and the level below it are worked by hand in
+    ``doc29_negative_thrust_data``, from the printed equations and the cells of
+    the ANP tables: ECAC Doc 29 Vol. 2 5th ed. section 4.2 (folio 28) resets
+    the power to one pound before Eq. 4-3. All 14 were refused in 4.1.0.
+    """
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    thrust_lb = node_thrust_lb(aircraft_id)
+    assert thrust_lb < 0.0
+    point = _DB.flight_profile(aircraft_id, "A", aerodrome=aerodrome).points[
+        NEGATIVE_ARRIVALS[aircraft_id].point
+    ]
+    # The performance model still says what the engine gives.
+    assert point.altitude_ft == NODE_HEIGHT_FT
+    assert point.corrected_net_thrust_lb == pytest.approx(thrust_lb, abs=1e-9)
+
+    x = point.distance_ft * _FT_M
+    expected = level_below_node_db(aircraft_id)
+    level = _DB.event_level(
+        aircraft_id, (x, 0.0, 0.0), "A", aerodrome=aerodrome, metric="maximum"
+    ).level
+    assert level == pytest.approx(expected, abs=1e-9)
+    contour = _DB.noise_contour(
+        aircraft_id,
+        "A",
+        x=[x, x + 100.0],
+        y=[0.0, 100.0],
+        aerodrome=aerodrome,
+        metric="maximum",
+    )
+    assert contour.levels[0, 0] == pytest.approx(expected, abs=1e-9)
+
+
+@pytest.mark.parametrize("aircraft_id", list(NEGATIVE_ARRIVALS))
+def test_the_other_reset_the_text_prints_gives_the_same_exposure(
+    aircraft_id: str,
+) -> None:
+    """Footnote 13 of folio 20 resets the ends of the segments and calls it equivalent.
+
+    With no negative end left the chain needs no pound, and the SEL along and
+    beside the approach is the same to 0.04 dB: the two differ only inside a
+    segment that crosses zero.
+    """
+    aerodrome = Aerodrome(elevation_ft=0.0)
+    flown = _DB.procedural_profile(aircraft_id, "A", aerodrome=aerodrome)
+    path = flown.path.copy()
+    path[:, 3] = np.maximum(path[:, 3], 1.0)
+    sel = _DB.npd_curves(aircraft_id, "A", "SEL")
+    lmax = _DB.npd_curves(aircraft_id, "A", "LAmax")
+    grid = {"x": np.linspace(-45000.0, 2000.0, 48), "y": [-2000.0, 0.0, 500.0]}
+    ends_reset = noise_contour(
+        path,
+        sel.powers,
+        sel.distances_m,
+        sel.levels,
+        lmax.levels,
+        **grid,
+        mounting=_DB.aircraft(aircraft_id).mounting,
+        segments=FlightSegmentState(landing_roll=flown.landing_roll),
+    ).levels
+    contour = _DB.noise_contour(aircraft_id, "A", **grid, aerodrome=aerodrome).levels
+    np.testing.assert_allclose(contour, ends_reset, rtol=0.0, atol=0.04)

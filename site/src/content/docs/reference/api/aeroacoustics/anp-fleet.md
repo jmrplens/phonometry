@@ -316,7 +316,10 @@ ANPDatabase.event_level(
 Doc 29 single-event level of an ANP aircraft at a receiver.
 
 Feeds the aircraft's profile and NPD curves into
-[`phonometry.aircraft.airport_noise.event_level`](/reference/api/aeroacoustics/airport-noise/#event_level).
+[`phonometry.aircraft.airport_noise.event_level`](/reference/api/aeroacoustics/airport-noise/#event_level). Where the thrust
+along the profile is below one pound per engine, as it is at idle on the
+arrival of many jets, the tables are read at that pound (ECAC Doc 29
+Vol. 2, 5th ed., section 4.2), in the unit they are indexed on.
 
 **Parameters**
 
@@ -339,7 +342,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), for a fixed-point profile with a negative power where the `Power Parameter` of the aircraft does not say what one pound of thrust is, and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.flight_profile()
@@ -404,7 +407,8 @@ ANPDatabase.noise_contour(
 Doc 29 single-event ground contour of an ANP aircraft.
 
 Feeds the aircraft's profile and NPD curves into
-[`phonometry.aircraft.airport_noise.noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour).
+[`phonometry.aircraft.airport_noise.noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour). A negative
+thrust is read as in [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level).
 
 **Parameters**
 
@@ -428,7 +432,7 @@ Feeds the aircraft's profile and NPD curves into
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), and with an *aerodrome* as `procedural_profile` does. |
+| ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), for a fixed-point profile with a negative power where the `Power Parameter` of the aircraft does not say what one pound of thrust is, and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
 ### ANPDatabase.npd_curves()
@@ -518,6 +522,11 @@ maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
 is `CNT (% of Max Static Thrust)`. Capitals and spaces aside, no
 other spelling is read, since a power in the wrong unit would be
 extrapolated to without a word.
+
+The power keeps the sign the performance model gives it, which can be
+negative at idle, or where a step slows the aircraft faster than it
+would slow with no thrust; [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and
+[`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) read the NPD tables at one pound per engine there.
 
 Takes the same arguments as `flight_profile`.
 

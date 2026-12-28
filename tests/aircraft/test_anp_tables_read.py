@@ -445,3 +445,135 @@ def test_no_percentage_is_taken_of_a_thrust_that_is_none(
     )
     with pytest.raises(ValueError, match=said):
         _flown(tmp_path, table)
+
+
+def _negative_737800(
+    root: Path, *replaced: tuple[str, str, str]
+) -> tuple[float, float]:
+    """SEL below the idle descent of the 737800, with cells of the tables replaced.
+
+    The level of the event and that of the contour, at one receiver.
+
+    :param replaced: The table, the text in it and the text in its place.
+    """
+    tables: dict[str, str] = {}
+    for name, old, new in replaced:
+        key = name.replace(".", "_")
+        text = tables.get(key, _bundled(name))
+        assert old in text
+        tables[key] = text.replace(old, new)
+    database = load_anp_database(_export(root, *_OPTIONAL, **tables))
+    sea_level = Aerodrome(elevation_ft=0.0)
+    level = database.event_level(
+        "737800", (-27000.0, 200.0, 0.0), "A", aerodrome=sea_level
+    ).level
+    contour = database.noise_contour(
+        "737800", "A", x=[-27000.0, 0.0], y=[200.0, 400.0], aerodrome=sea_level
+    )
+    return float(level), float(contour.levels[0, 0])
+
+
+def test_the_pound_of_a_table_in_percent_is_a_percentage(tmp_path: Path) -> None:
+    """One table written in both units gives one level, the reset included.
+
+    The bundled 737800 idles below zero and its NPD tables are in pounds. Here
+    their powers are divided by the 26300 lb of its static thrust, which is the
+    same table in percent. No bundled type in percent idles below zero.
+    """
+    pounds = _negative_737800(tmp_path)
+    in_percent = [
+        (
+            "NPD_data.csv",
+            f"CF567B;{metric};A;{power}.0;",
+            f"CF567B;{metric};A;{100.0 * power / 26300.0!r};",
+        )
+        for metric in ("SEL", "LAmax")
+        for power in (3000, 4000, 5000, 6000, 7000)
+    ]
+    percent = _negative_737800(
+        tmp_path,
+        (
+            "Aircraft.csv",
+            ";26300;3;CF567B;CNT (lb);",
+            ";26300;3;CF567B;CNT (% of Max Static Thrust);",
+        ),
+        *in_percent,
+    )
+    assert percent == pytest.approx(pounds, abs=1e-9)
+
+
+def _fixed_707(
+    root: Path, power: str, parameter: str, *, thrust: str | None = None
+) -> float:
+    """Maximum level 2 km short of the first fixed point of the 707, at 6000 ft.
+
+    A receiver behind the first segment reads the power of its nearest end
+    (ECAC Doc 29 Vol. 2 section 4.4.2), which is that point.
+
+    :param power: The power of the point, as its table writes it.
+    :param parameter: The power parameter of the aircraft.
+    :param thrust: Its maximum static thrust, the bundled 10120 lb unless given.
+    """
+    row = "707;A;DEFAULT;1;1;-114487.0;6000.0;250.0;600.0"
+    points = _bundled("Default_fixed_point_profiles.csv")
+    aircraft = _bundled("Aircraft.csv")
+    first = next(line for line in aircraft.splitlines() if line.startswith("707;"))
+    assert row in points
+    own = first.replace(";CNT (lb);", f";{parameter};")
+    if thrust is not None:
+        assert ";10120;" in own
+        own = own.replace(";10120;", f";{thrust};")
+    database = load_anp_database(
+        _export(
+            root,
+            Default_fixed_point_profiles_csv=points.replace(
+                row, row.replace(";600.0", f";{power}")
+            ),
+            Aircraft_csv=aircraft.replace(first, own),
+        )
+    )
+    behind = (-114487.0 * 0.3048 - 2000.0, 0.0, 0.0)
+    return float(database.event_level("707", behind, "A", metric="maximum").level)
+
+
+def test_a_fixed_point_with_a_negative_thrust_is_read_at_one_pound(
+    tmp_path: Path,
+) -> None:
+    """A trajectory of your own export may carry the idle thrust of its model."""
+    assert _fixed_707(tmp_path, "-600.0", "CNT (lb)") == pytest.approx(
+        _fixed_707(tmp_path, "1.0", "CNT (lb)"), abs=1e-9
+    )
+
+
+def test_a_negative_power_in_a_unit_that_is_no_thrust_is_refused(
+    tmp_path: Path,
+) -> None:
+    """There is no pound of thrust in revolutions per minute."""
+    first = next(
+        number
+        for number, line in enumerate(_bundled("Aircraft.csv").splitlines(), start=1)
+        if line.startswith("707;")
+    )
+    said = (
+        r"aircraft '707': its fixed-point profile 'DEFAULT', operation 'A', has a "
+        r"negative power, -600, and its NPD tables are indexed on 'Other \(RPM\)' \(ANP table "
+        rf"'Aircraft.csv', line {first}, column 'Power Parameter'\).*one pound of "
+        r"thrust per engine .*only where that parameter is 'CNT \(lb\)'"
+    )
+    with pytest.raises(ValueError, match=said):
+        _fixed_707(tmp_path, "-600.0", "Other (RPM)")
+
+
+def test_a_negative_percentage_of_no_thrust_is_refused(tmp_path: Path) -> None:
+    """A pound is a percentage of the static thrust, and the 707 here gives none."""
+    with pytest.raises(
+        ValueError, match=r"negative power, -3, .*with a positive 'Max Sea Level Static"
+    ):
+        _fixed_707(tmp_path, "-3.0", "CNT (% of Max Static Thrust)", thrust="0")
+
+
+def test_a_power_that_is_not_negative_needs_no_pound(tmp_path: Path) -> None:
+    """Fixed points in revolutions per minute are read as they always were."""
+    assert _fixed_707(tmp_path, "600.0", "Other (RPM)") == _fixed_707(
+        tmp_path, "600.0", "CNT (lb)"
+    )

@@ -9,6 +9,7 @@ is pinned here directly instead of through a ``report()`` call.
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -305,6 +306,7 @@ def test_the_first_flow_that_comes_to_one_page_is_the_one_written(
     assert out.read_bytes().startswith(b"%PDF")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links")
 @pytest.mark.parametrize(
     ("height", "ending"),
     [(720.0, r"It came to 2 pages\.$"), (900.0, r"columns off\.$")],

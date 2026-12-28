@@ -7595,6 +7595,34 @@ def test_a_quiet_later_sound_that_moves_c80_alone_is_left_out() -> None:
     assert RISES in text
 
 
+def test_a_level_names_a_band_it_cut_only_where_that_moves_it_by_1_db() -> None:
+    """The quiet later sound moves C80 by 1.9 dB, and L_pE by less than 1 dB.
+
+    The room parameters, a decay time and the curve of the 125 Hz octave name the
+    band. Its exposure level is that of the decay alone and says nothing, and L_J,
+    which holds the later sound beside less of the decay, names it.
+    """
+    clean, x, _ = sound_until_the_end("sus20", 1.2)
+    limits = (120.0, 130.0)
+    level, silence = recorded(
+        room.sound_pressure_exposure_level, x, LOW_FS, limits=limits
+    )
+    alone, _ = recorded(
+        room.sound_pressure_exposure_level, clean, LOW_FS, limits=limits
+    )
+    np.testing.assert_allclose(level, alone, atol=0.01)
+    assert not silence
+    _, (parameters,) = recorded(room.room_parameters, x, LOW_FS, limits=limits)
+    _, (time,) = recorded(room.decay_time, x, LOW_FS, limits=limits)
+    _, (curve,) = recorded(room.decay_curve, x, LOW_FS, band=125.0)
+    sides: dict[str, Any] = {"fs": LOW_FS, "reference_level": np.zeros(1)}
+    _, (late,) = recorded(
+        room.late_lateral_sound_level, x, 0.5 * x, limits=limits, **sides
+    )
+    assert all(RISES in text for text in (parameters, time, curve, late))
+    assert "would add more than 1 dB to its level" in late
+
+
 @pytest.mark.parametrize("over_noise", [10.0, 30.0, 100.0])
 def test_a_constant_offset_does_not_hide_that_a_record_ends_over_its_background(
     over_noise: float,

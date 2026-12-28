@@ -1656,23 +1656,25 @@ upgrading guide lists every one with its size.
   `stage_support` and `interaural_cross_correlation` read the bands the same way.
 
   Any other band says that the record does not show the level: `room_parameters`
-  names the lowest one with no decay line where that level would move C80 by more
-  than 1 dB, `decay_curve` says it of the curve of such a band, and the warning
-  of the lowest band that decays less than 30 dB says that the level it meets is
-  not shown to be background noise, or that it was read as the decay.
+  names the lowest one with no decay line where that level would move C80 by
+  more than 1 dB, `decay_curve` says it of the curve of such a band, and the
+  warning of the lowest band that decays less than 30 dB says that the level it
+  meets is not shown to be background noise, or that it was read as the decay.
   `sound_pressure_exposure_level`, `sound_strength` and
   `late_lateral_sound_level` give an `AuditoriumWarning` for a band that was cut
-  and for a level that would move by more than 1 dB. Only `room_parameters` says
-  that a band was read to its last sample, though the levels, the decay times and
-  the curve move with it: the late lateral level of the 250 Hz octave above goes
-  from 1.1 dB to 17.3 dB, for 17.1 dB in the record not cut. `decay_curve` also
-  says when it reads a band as the record cut before a later sound, which it did
-  without a word. The warning of a record of separate arrivals, which said that
-  the C, D and Ts of a band on a decay line of its own were those of the record,
-  now names it, and that of `decay_time`, which gives none of the three, no
-  longer speaks of them. The bound given for a band of a record that holds
-  nothing before its direct sound is no longer given for one whose noise was
-  taken off.
+  where what was left out would add more than 1 dB to its level, and say nothing
+  of one cut for its C80 or Ts alone; they give one too where the level a band
+  ends at, taken from every sample, would move its own by as much. Only
+  `room_parameters` says that a band was read to its last sample, though the
+  levels, the decay times and the curve move with it: the late lateral level of
+  the 250 Hz octave above goes from 1.1 dB to 17.3 dB, for 17.1 dB in the record
+  not cut. `decay_curve` also says when it reads a band as the record cut before
+  a later sound, which it did without a word. The warning of a record of
+  separate arrivals, which said that the C, D and Ts of a band on a decay line
+  of its own were those of the record, now names it, and that of `decay_time`,
+  which gives none of the three, no longer speaks of them. The bound given for a
+  band of a record that holds nothing before its direct sound is no longer given
+  for one whose noise was taken off.
 
   Over synthetic records of that kind in octaves, C80 within 1 dB of the record
   not cut goes from 4602 to 5488 of 6144 bands of decays cut short, and from 7411

@@ -1229,26 +1229,30 @@ level, so these readings, and the levels they are held to, are this library's:
 
 [`sound_strength`](/buildings/rooms/sound-strength/),
 `sound_pressure_exposure_level`, `late_lateral_sound_level`, `decay_curve` and
-`decay_time` read the bands the same way and warn of one read before it rises.
-Of one read to its last sample they say nothing, and their values move with it:
-$L_J$ of the 250 Hz octave of the second record above, with half its pressure
-as the lateral response, goes from 1.1 dB to 17.3 dB, for 17.1 dB in the record
-not cut. `early_lateral_energy_fraction` and `stage_support` say nothing of
-either. Four things stay as the record leaves them. A record cut while it
-decays over a steady sound louder than what precedes its direct sound can have
-that sound read as its decay: in 16 synthetic records of that kind the worst
-$C_{80}$ of an octave is 3.8 dB off (22.7 dB if the level is taken for noise),
-but 2 of the 167 octave readings that were within 1 dB no longer are. A narrow
-band can be read as still decaying by its own scatter: one-third octaves at low
-frequencies are the ones to look at twice. The two filterings can answer
-differently for one band, whose lowest stretch they deliver differently. Where
-every band falls 30 dB or more and none rises nothing is said, though a band
-can still be read as its own decay. And nothing is asked where the record ends
-within 10 dB of what it holds before its direct sound, nor where digital
-silence follows it: the record is then taken as recorded whole, and a sound
-held to its last sample is read as part of the response. Zeros appended to the
-first record above bring its $C_{80}$ back to −0.18 dB and take the warning
-away. Record on until the level stays where it was before the source sounded.
+`decay_time` read the bands the same way. `decay_curve` and `decay_time` always
+say that a band was read before it rises, as `room_parameters` does. The three
+levels say it where what was left out would add more than 1 dB to the level: a
+band cut because its $C_{80}$ or its $T_s$ moves can keep its level, and
+nothing is said of it then. Of one read to its last sample they say nothing,
+and their values move with it: $L_J$ of the 250 Hz octave of the second record
+above, with half its pressure as the lateral response, goes from 1.1 dB to 17.3
+dB, for 17.1 dB in the record not cut. `early_lateral_energy_fraction` and
+`stage_support` say nothing of either. Four things stay as the record leaves
+them. A record cut while it decays over a steady sound louder than what
+precedes its direct sound can have that sound read as its decay: in 16
+synthetic records of that kind the worst $C_{80}$ of an octave is 3.8 dB off
+(22.7 dB if the level is taken for noise), but 2 of the 167 octave readings
+that were within 1 dB no longer are. A narrow band can be read as still
+decaying by its own scatter: one-third octaves at low frequencies are the ones
+to look at twice. The two filterings can answer differently for one band, whose
+lowest stretch they deliver differently. Where every band falls 30 dB or more
+and none rises nothing is said, though a band can still be read as its own
+decay. And nothing is asked where the record ends within 10 dB of what it holds
+before its direct sound, nor where digital silence follows it: the record is
+then taken as recorded whole, and a sound held to its last sample is read as
+part of the response. Zeros appended to the first record above bring its
+$C_{80}$ back to −0.18 dB and take the warning away. Record on until the level
+stays where it was before the source sounded.
 
 **When the response is a set of separate arrivals.** A response computed from
 image sources, or a direct sound and a few reflections, holds digital silence

@@ -813,7 +813,17 @@ upgrading guide lists every one with its size.
   within 1 dB of the record not rolled off, 71 of the 304 C50, 28 of the 54 EDT
   within 10 % and 8 of the 215 Ts within 10 ms. Under the level a share is not a
   test of accuracy: with 0.2 to 0.5, a quarter to a third of the C80 were within
-  1 dB. The responses of `image_source_rir` are touched too: their arrivals all
+  1 dB. An early support near its published value is taken as well: in the 63 Hz
+  one-third octave of two positions of the St. Nicholas chapel, 12.90 m and 6.85
+  m from the source, the window from 20 ms to 100 ms holds, filtered alone, 1.02
+  and 1.33 times what the band holds of the whole response, and ST_Early is NaN
+  where it would read 12.71 dB and 9.99 dB and the authors' sheet, whose windows
+  are cut first too, prints 14.04 dB and 10.48 dB. Annex C defines it in octaves
+  from 250 Hz to 2 kHz at 1 m. J_LFC is asked the same of the omnidirectional
+  response cut from 5 ms to 80 ms, as the product of its numerator is taken: of
+  the 31 readings of measured pairs withheld for those cuts alone, 13 were over
+  1, and of the 11 read again with the band filtered whole 10 moved by more than
+  0.05. The responses of `image_source_rir` are touched too: their arrivals all
   have one sign, so they hold most of their energy under the lowest octaves, and
   of 34 computed rooms of 5 m to 14 m, 23 read no EDT at 63 Hz and 15 no C80,
   and three no EDT at 125 Hz; all of them read Ts. A high-pass filter at 20 Hz
@@ -832,8 +842,15 @@ upgrading guide lists every one with its size.
   lost with it: the flag of a few values that were right by chance under a direct
   sound 20 dB or more over the reverberation (5 of 32 synthetic T30 between 300
   and 400 permille lay within 5 % of the true time), and that of a coupled room
-  whose second decay is 15 times or more longer than its first. A result built
-  without `nonlinearity_t20` and `nonlinearity_t30` keeps its flags.
+  whose second decay is 15 times or more longer than its first. What it leaves
+  flagged is a straight line that is not of the room: in the Whispering Gallery
+  of St Paul's Cathedral a resonance at 60.7 Hz gives the 50 Hz one-third octave,
+  which does not hold it, T20 of 24.2 s to 25.0 s or T30 of 24.1 s to 24.7 s
+  through the skirt of its filter, 78 % to 98 % of what the filter delivers along
+  that decay. Any band filter of that order reads it; the warning that the band
+  holds too little beside the rest of the response, which takes its EDT, C50, D50
+  and Ts, is what tells of it. A result built without `nonlinearity_t20` and
+  `nonlinearity_t30` keeps its flags.
 
 - **An EDT over twice the T20 of its band is not flagged valid where no
   straight line stands for it.** A direct sound that falls shortens the EDT and
@@ -1359,7 +1376,7 @@ upgrading guide lists every one with its size.
   octaves 136 are gained and 258 lost. The warning of a single band that sounds
   again says nothing of a cut: over the 38 records with such a band in octaves,
   one-third octaves or broadband, one before that band gives 11 valid decay
-  times in the octaves from 63 Hz to 8 kHz and takes 196.
+  times in the octaves from 63 Hz to 8 kHz and takes 194.
 - **A band shown to hold a later sound is read as the record cut before it.**
   Where a record sounds again, `sound_strength` and `late_lateral_sound_level`
   left the later sound out of a band that ends in it, and `room_parameters`,
@@ -1707,13 +1724,19 @@ upgrading guide lists every one with its size.
   band of a record that holds nothing before its direct sound is no longer given
   for one whose noise was taken off.
 
-  Over synthetic records of that kind in octaves, C80 within 1 dB of the record
-  not cut goes from 4602 to 5488 of 6144 bands of decays cut short, and from 7411
-  to 8636 of 8640 with a later sound over the end; none of these that was within
-  1 dB is lost. Of 2346 measured responses it moves four 125 Hz octaves of the
-  C4DM Great Hall, whose Ts goes from between 477 ms and 652 ms to between 106 ms
-  and 198 ms, and one-third octaves up to 250 Hz in 21 responses, by up to 7.5 dB
-  of C80; no validity flag changes.
+  Over synthetic records of that kind in octaves and one-third octaves, C80 within
+  1 dB of the record not cut goes from 4602 to 5488 of 6144 bands of decays cut
+  short, and from 7411 to 8636 of 8640 with a later sound over the end; none of
+  these that was within 1 dB is lost. Of 2346 measured responses it moves four
+  125 Hz octaves of the C4DM Great Hall, whose Ts goes from between 477 ms and
+  652 ms to between 106 ms and 198 ms, and one-third octaves up to 250 Hz in 21
+  responses, by up to 7.5 dB of C80; no validity flag changes and no value with a
+  published one beside it comes within one just noticeable difference of it or
+  leaves it. In two of those four octaves `stage_support` moves too, by 0.25 dB at
+  most early and 0.7 dB late, and `decay_curve` ends 0.79 s and 0.37 s after the
+  direct sound, for 1.94 s. Of the octave curves from 125 Hz to 4 kHz of the 139
+  responses that end over their background or hold a later sound, 30 of 834 gain a
+  warning.
 
   Declared: a late sound of the response itself, a strong reflection or the
   energy of a coupled space, is left out as a later sound is where the record is
@@ -1732,10 +1755,18 @@ upgrading guide lists every one with its size.
   wrong T20 flagged valid go from 122 to 56); and the two filterings can answer
   apart for one band. Where every band decays 30 dB or more and none rises
   nothing is said, though a band can still be read as its own decay. Nothing is
-  asked of a record that ends within 10 dB of what it holds before its direct
-  sound. `stage_support` and
-  `early_lateral_energy_fraction` say nothing of the cut: an entry below says what
-  the first does with a sound inside its windows.
+  asked of a record whose broadband response ends within 10 dB of what it holds
+  before its direct sound, whatever one band ends in, nor of one that starts at
+  its direct sound: the decay of 2 s above, read from half a millisecond before
+  that sound, gives C80 15.9 dB and 27.8 dB in its two lowest octaves, for 13.8 dB
+  and 12.5 dB in the record not cut. What a record lost when it was cut does not
+  come back: of the 6144 bands above 656 stay more than 1 dB off in C80, 8 of them
+  with none and 16 by more than 3 dB, 12.6 dB at most, and 2052 more than 10 ms off
+  in Ts, all in results that carry a warning. No measured record has a truth to
+  hold the readings to: the four octaves of the Great Hall come nearer to those of
+  the same hall that show a decay line, which does not prove the cut.
+  `stage_support` and `early_lateral_energy_fraction` say nothing of the cut: an
+  entry below says what the first does with a sound inside its windows.
 - **A stage support that holds a sound beside the decay is not read.** The
   windows of ISO 3382-1:2009, Equations (C.1) and (C.2), close at 0.1 s and 1 s,
   and `stage_support` counted as support whatever the record held between their
@@ -1759,10 +1790,11 @@ upgrading guide lists every one with its size.
   can be, where the sound adds about 1 dB: of 1800 random records in octaves
   and 350 in one-third octaves two supports are, 0.9 dB off with that sound in.
   Of the octave supports of the 1871 measured responses long enough for the late
-  window (of 2346) none moves. In one-third octaves, read of the 117 of them
-  that a later sound or their end can reach, two late supports of the 125 Hz
-  band, 3.97 dB and 1.93 dB, are not read: one record of the Great Hall and one
-  of the Octagon of C4DM, whose records end in a low-frequency sound.
+  window (of 2346) none is withheld for it. In one-third octaves, read of the
+  117 of them that a later sound or their end can reach, two late supports of
+  the 125 Hz band, 3.97 dB and 1.93 dB, are not read: one record of the Great
+  Hall and one of the Octagon of C4DM, whose records end in a low-frequency
+  sound.
 
   **A late support in a band that shows no decay to fit** is given as before,
   and an `AuditoriumWarning` names the bands where the record ends over the

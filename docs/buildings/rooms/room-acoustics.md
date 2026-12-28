@@ -802,7 +802,20 @@ reverberation, 5 lay within 5 % of the true time. And a slope that is not that
 of the room can pass: measured in the Whispering Gallery of St Paul's Cathedral,
 the 63 Hz octave reads T30 16.2 s, flagged valid at 46 ‰, where a single
 resonance at 60.7 Hz with a decay time of about 35 s goes on under a band that
-decays in 8.9 s. Its `curvature` of 49 % is what shows it.
+decays in 8.9 s. Its `curvature` of 49 % is what shows it. In one-third octaves
+the same resonance is the reading of two bands. It lies inside the 63 Hz one, which
+reads T20 of 18.8 s to 18.9 s in the three responses the deposit names "Facing" and, in
+the three it names "Away", T20 of 11.6 s to 12.1 s and, in two of them, T30 of 18.1 s to
+18.7 s. It lies outside the 50 Hz one, which reads T20 of 24.2 s to 25.0 s in the three
+"Facing" and T30 of 24.1 s to 24.7 s in the three "Away". All of these are flagged
+valid. Along the decay of the 50 Hz band 78 % to 98 % of what the filter delivers lies
+between 59.7 Hz and 61.7 Hz and 0.6 % to 10.6 % inside the edges of the band, because
+in the response before the filter the line stands 36.2 dB to 48.0 dB over all that lies
+inside them. It comes in through the skirt of the filter, and any band filter of that
+order reads it. The flags say nothing of it. What shows it is that the same band reads
+no EDT, $C_{50}$, $D_{50}$ or $T_\mathrm{S}$ in any of the six, with the warning that it
+holds too little beside the rest of the response, and, where T30 is given, a `curvature`
+of 142 % to 183 %.
 
 An early decay time is asked for the same level only beside its T20. A direct
 sound that falls shortens the EDT and bends its line: 1 m to 2 m from a source
@@ -892,31 +905,35 @@ with a ≥ sign. That is less than the record decays, by about 2 dB for a decay 
 35 dB and 3 dB for one of 60 dB, and it is a bound in the sense a measured level can be: the
 mean of a last tenth that lasts a few periods of the band scatters.
 
-A record that ends within the decay never showed more range than the same
-signal recorded on: not by 0.1 dB in 5547 bands of synthetic decays of 0.5 s
-to 2 s, nor in 2125 bands of 22 measured responses cut 20 dB to 45 dB into
-their decay. A record that ends after the band has met its noise is another
-matter. The mean of its last tenth is then an estimate of the noise from
-$2B\tau$ independent values, $\tau$ the length of that tenth, and the band is
-still read this way only where the estimate came out low, so the range given
-can stand over the true one. How often grows with how far the decay line has
-fallen under the noise by the end of the record, and falls with the number of
-values. In one-third octaves from 100 Hz to 5 kHz of decays of 0.5 s to 4 s
-over noise 33 dB to 48 dB down, against the same signal recorded on: with the
-line 2 dB under the noise, two bands in three are still read this way and 3 of
-14 754 gave over 3 dB more; 5 dB under, 18 to 52 in 100 are, by decay time,
-and 1 to 7 in 1000 of them gave over 3 dB more; 10 dB under, 3 to 34 in 100
-and 2 to 5 in 100; 15 dB under, at most 23 in 100 and 6 to 30 in 100, by up to
-9.4 dB; a decay of 0.5 s recorded 0.5 s past its noise gave 11.8 dB more in
-one of the 21 bands, 2 in 100, still read this way. With 32 values or more in
-the last tenth, 3 of 22 735 bands gave over 3 dB more, 3.4 dB the most seen.
-The flags hold such a band to the same levels, and the values they pass stay
-at the accuracy those levels were set for: of the T20 flagged there, 1.0 to
-2.6 in 100 by decay time were more than 5 % off the decay without noise, with
-a 95th percentile of 3.6 % to 4.1 %, against 0.4 in 100 in bands seen to meet
-their noise; within 3 dB over their level, 3 to 8 in 100. A range seen to meet
-its noise is an estimate too: against the noise actually added it read over
-3 dB high in 4 of 100 bands, and the bound in 2 of 100.
+A record that ends within the decay shows no more range than the same signal
+recorded on, as long as what follows is the decay and a steady background: not
+0.1 dB more in 5547 bands of synthetic decays of 0.5 s to 2 s, nor in 2125
+bands of 22 measured responses cut 20 dB to 45 dB into their decay. It can
+show more where the longer record goes on to a level over the one the cut
+record ended at. Of 723 bands of four other responses cut that way, from two
+halls of the C4DM set, 13 showed over 0.1 dB more, and five, all in
+the one-third octave at 160 Hz, 9.5 dB to 12.3 dB more. A record that ends after the band has met
+its noise is another matter. The mean of its last tenth is then an estimate of
+the noise from $2B\tau$ independent values, $\tau$ the length of that tenth,
+and the band is still read this way only where the estimate came out low, so
+the range given can stand over the true one. How often grows with how far the
+decay line has fallen under the noise by the end of the record, and falls with
+the number of values. In one-third octaves from 100 Hz to 5 kHz of decays of
+0.5 s to 4 s over noise 33 dB to 48 dB down, against the same signal recorded
+on: with the line 2 dB under the noise, two bands in three are still read this
+way and 3 of 14 754 gave over 3 dB more; 5 dB under, 18 to 52 in 100 are, by
+decay time, and 1 to 7 in 1000 of them gave over 3 dB more; 10 dB under, 3 to
+34 in 100 and 2 to 5 in 100; 15 dB under, at most 23 in 100 and 6 to 30 in
+100, by up to 9.4 dB; a decay of 0.5 s recorded 0.5 s past its noise gave 11.8
+dB more in one of the 21 bands, 2 in 100, still read this way. With 32 values
+or more in the last tenth, 3 of 22 735 bands gave over 3 dB more, 3.4 dB the
+most seen. The flags hold such a band to the same levels, and the values they
+pass stay at the accuracy those levels were set for: of the T20 flagged there,
+1.0 to 2.6 in 100 by decay time were more than 5 % off the decay without
+noise, with a 95th percentile of 3.6 % to 4.1 %, against 0.4 in 100 in bands
+seen to meet their noise; within 3 dB over their level, 3 to 8 in 100. A range
+seen to meet its noise is an estimate too: against the noise actually added it
+read over 3 dB high in 4 of 100 bands, and the bound in 2 of 100.
 
 **What a flag says, and what it does not.** It bounds the error that noise and
 truncation leave on a decay that is a straight line. It does not bound a decay
@@ -1180,8 +1197,23 @@ the ones to look at twice. The two filterings can answer differently for one
 band, whose lowest stretch they deliver differently. Where every band falls 30
 dB or more and none rises nothing is said, though a band can still be read as
 its own decay. And nothing is asked where the record ends within 10 dB of what
-it holds before its direct sound. Record on until the level stays where it was
-before the source sounded.
+it holds before its direct sound. The two levels compared are those of the
+broadband response, so a sound over the end of one band alone is not asked for
+where the rest of the record drowns it. Nor is anything asked of a record that
+starts at its direct sound, which holds no level to compare: the second record
+above, read from half a millisecond before that sound, gives $C_{80}$ 15.9 dB and
+27.8 dB in its 125 Hz and 250 Hz octaves, for the 13.8 dB and 12.5 dB of the record
+not cut, and its warnings speak only of how far the bands decay.
+
+What a record lost when it was cut does not come back either. Of 6144 octave and
+one-third-octave bands of synthetic decays of 1 s to 4 s cut 0.25 s to 1.6 s after
+their direct sound, 5488 read $C_{80}$ within 1 dB of the record not cut. Of the
+656 others 8 read none and 16 lie more than 3 dB off, 12.6 dB the worst; and 2052
+$T_\mathrm{S}$ lie more than 10 ms off, all in results that carry a warning. Of a
+measured record there is no truth to set the reading against. The four 125 Hz octaves
+of the C4DM Great Hall that are read before they rise come nearer to those of the
+same hall that show a decay line, which speaks for the cut and does not prove it.
+Record on until the level stays where it was before the source sounded.
 
 **When digital silence follows such a record.** The zeros say that it was
 recorded whole, and a window laid over a measured decay is such a record: it
@@ -1654,7 +1686,7 @@ in; and six of the 74 sound again after the cut. In one-third octaves the same
 cuts give 136 valid decay times and take 258. A band that sounds again on
 its own (below) is no case for a cut: over the 38 records with such a band in
 octaves, one-third octaves or broadband, one before it gives 11 valid decay
-times in the octaves from 63 Hz to 8 kHz and takes 196. In the
+times in the octaves from 63 Hz to 8 kHz and takes 194. In the
 measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
 on twelve such stages, lose their range to a later sound; cut before it, the
 records read 53 of them. Two T20 and five T30 more, of two records of one such

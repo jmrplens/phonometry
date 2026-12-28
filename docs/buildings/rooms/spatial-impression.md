@@ -116,7 +116,9 @@ filter delivers. $J_\mathrm{LF}$, $J_\mathrm{LFC}$ and $L_J$ are NaN in a band
 where the cuts of one of their windows deliver more than half of what the band
 holds of the response the window is cut from, and so is the interaural
 coefficient of [section 4](#4-two-ears-one-coefficient)
-where those of either ear do. An `AuditoriumWarning` names the band, the response
+where those of either ear do. Three windows count for $J_\mathrm{LFC}$: the product of
+its numerator is taken between two responses cut from 5 ms to 80 ms, and its
+denominator runs from 0 to 80 ms. An `AuditoriumWarning` names the band, the response
 and the cut. The
 [room acoustics guide](room-acoustics.md) shows how the share is
 measured and what it does not tell.

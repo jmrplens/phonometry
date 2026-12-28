@@ -3230,9 +3230,14 @@ def early_lateral_energy_fraction(
     the start and at 80 ms of the omnidirectional one, deliver more than half of
     what the band holds of that response, as
     :func:`phonometry.room.room_parameters` withholds its readings; Equation
-    (A.15) also asks it of the 5 ms to 80 ms of the omnidirectional one. A pair
-    of responses of T = 1.8 s whose fraction is 0.25 at 500 Hz, low-passed at
-    250 Hz, would read 1.15 there and 14.8 at 1 kHz.
+    (A.15) also asks it of the 5 ms to 80 ms of the omnidirectional one, although
+    its denominator runs from 0 to 80 ms: the product of its numerator,
+    :math:`|p_\mathrm{L}(t) \cdot p(t)|`, is taken between two responses cut to that
+    window. A pair of responses of T = 1.8 s whose fraction is 0.25 at 500 Hz,
+    low-passed at 250 Hz, would read 1.15 there and 14.8 at 1 kHz. Of 31 readings
+    of measured pairs withheld for the cuts of that third window alone, 13 were
+    over 1; of the 11 of the 31 read again with the band filtered whole and the
+    windows cut after, 10 moved by more than the 0.05 of Table A.1.
 
     **The noise of each window is taken out of Equation (A.14)**, as it is
     out of the early window of the clarity: where a band of both responses
@@ -4672,6 +4677,17 @@ def stage_support(
     level it is given and can be decibels off: a response of T = 1.8 s
     low-passed at 1 kHz reads an early support of 4.4 dB in the 2 kHz octave,
     8.5 dB before the filter.
+
+    The withholding takes some values that lie near those of another analysis.
+    In the 63 Hz one-third-octave band of two positions of a chapel, 12.90 m and
+    6.85 m from the source, the window from 20 ms to 100 ms, filtered alone, holds
+    1.02 and 1.33 times what the band holds of the whole response, and its cuts
+    0.63 and 0.61 times: ST_Early is NaN in both, where it would read 12.71 dB and
+    9.99 dB. The sheet published with the recordings prints 14.04 dB and 10.48 dB,
+    and it too cuts its windows before it filters them: over the 1104
+    one-third-octave rows of the 46 positions the two readings lie a median 0.26 dB
+    apart. C.2 defines the support in octaves from 250 Hz to 2 kHz at 1 m; these are
+    one-third octaves at 12.90 m and 6.85 m.
 
     **The noise of each window is taken out**, as it is out of the early
     window of the clarity: where a band meets its background noise inside

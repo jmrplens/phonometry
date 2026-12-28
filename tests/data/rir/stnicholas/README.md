@@ -86,8 +86,9 @@ channels no test reads, and the audio of the speech tests.
 - Licence: CC BY 4.0.
 - Files: `impulse_responses.zip` (271 MB), with the nine recordings above
   and the other 37 positions, which only the local tests read
-  (`tests/room/test_rir_stnicholas_oracle.py`, the centre time of every
-  position) and which are not committed, and the five files below.
+  (`tests/room/test_rir_stnicholas_oracle.py`, the centre time and the early
+  decay time of every position, and the early support of `S1-Do_R20` and
+  `S1-Do_R22` at 63 Hz) and which are not committed, and the five files below.
 - Where it goes: `tests/data-local/st-nicholas-aachen-rir/`.
 - Download and check: `python -I tests/data/rir/stnicholas/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I

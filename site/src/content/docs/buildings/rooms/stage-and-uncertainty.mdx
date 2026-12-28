@@ -125,7 +125,12 @@ read −11.2 dB and −12.1 dB at 250 Hz, −4.1 dB and −7.6 dB at 125 Hz and
 number was the filter's and not the stage's. Where a band holds so little beside
 the rest of the response that the cuts of a window deliver more than half of what
 it holds, the support that needs that window is NaN and an `AuditoriumWarning`
-names the band.
+names the band. That takes values which would have been near those of another analysis:
+in the 63 Hz one-third octave of two positions of a chapel, 12.90 m and 6.85 m from the
+source, the window from 20 ms to 100 ms holds 1.02 and 1.33 times what the band holds of
+the whole response, its cuts 0.63 and 0.61 times, and $ST_\mathrm{Early}$ is NaN where
+it would read 12.7 dB and 10.0 dB and the sheet published with the recordings prints
+14.0 dB and 10.5 dB. Those are neither the octaves nor the 1 m of Annex C.
 
 **In noise.** The late window is 900 ms long and the direct one 10 ms, so
 stationary noise that the direct sound hides fills the late support: 50 dB

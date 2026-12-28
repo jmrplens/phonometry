@@ -1388,13 +1388,14 @@ its first 10 dB). A band with no early decay range is judged on a
 The 35 dB are the level 5.3.2 asks of a decay curve, and A.2.2 reads
 the EDT from that curve ("as the conventional reverberation time")
 without a level of its own: they say that the curve meets the standard,
-not where an EDT turns wrong. An EDT that is given and not flagged is of
-two kinds. Where `bandwidth` times six times `early_decay_span` does
-not exceed 16, the band filter cannot follow the fall of the first 10 dB
-and the value is not the room's, whatever its range. Where that product
-is exceeded and only `early_decay_range` is short, the value is that
-of a curve the standard does not accept, to be reported with its range
-and not as measured to ISO 3382-1.
+not where an EDT turns wrong. An EDT that is given and not flagged for
+its range or its bandwidth is of two kinds. Where `bandwidth` times
+six times `early_decay_span` does not exceed 16, the band filter
+cannot follow the fall of the first 10 dB and the value is not the
+room's, whatever its range. Where that product is exceeded and only
+`early_decay_range` is short, the value is that of a curve the
+standard does not accept, to be reported with its range and not as
+measured to ISO 3382-1.
 
 Of 22 measured responses with stationary noise added, an EDT of that
 second kind with 30 dB to 35 dB of range lay within 5 %, the just

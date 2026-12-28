@@ -470,6 +470,25 @@ def _energy(signal: NDArray[np.float64], fs: float) -> float:
     return _decay.sum_of_products(signal, signal) / fs
 
 
+def _window_energy(
+    window: NDArray[np.float64], kernel: NDArray[np.float64] | None
+) -> float:
+    """What a band filter delivers of a window cut before it is filtered.
+
+    The sum of the squared samples of the window :func:`_filtered` gives, read from
+    the increments of its early curve
+    (:func:`phonometry.room._decay.early_increments`).
+
+    :param window: The samples of the window; it can hold none.
+    :param kernel: The kernel of the band
+        (:func:`phonometry.room._decay.band_kernel`), or ``None`` for the broadband
+        response.
+    """
+    if not window.size:
+        return 0.0
+    return float(np.sum(_decay.early_increments(window, kernel)))
+
+
 def _level(energy: float, reference: float = 1.0) -> float:
     """Level of an energy over a reference in dB; ``-inf`` for none."""
     return 10.0 * math.log10(energy / reference) if energy > 0.0 else -math.inf
@@ -574,6 +593,34 @@ def _warn_other_sound(
         f"{seconds:g} s after the direct sound: the band is read as the record cut "
         "before that sound reads it, or its decay met its background before a sound "
         f"the record ends in, and what the window holds of the band after that point {read}",
+        AuditoriumWarning,
+    )
+
+
+def _warn_unsettled_windows(
+    name: str, bank: BandBank | None, bands: Sequence[int], seconds: float
+) -> None:
+    """Warn of a level that bands with no decay end at, and a closed window holds.
+
+    :param name: The record it is held in, as the caller named it.
+    :param bank: The bands of the analysis, or ``None`` for the broadband response.
+    :param bands: The bands it is held in (:func:`_unsettled_in_a_window`).
+    :param seconds: Where the window closes, from the direct sound.
+    """
+    if not bands:
+        return
+    held = "broadband response"
+    if bank is not None:
+        labels = ", ".join(f"{bank.labels[index]} Hz" for index in bands)
+        held = f"{labels} band{'s' if len(bands) > 1 else ''}"
+    warn_caller(
+        f"{name} shows no decay to fit in the {held}, and the record ends over the "
+        "background it holds before its direct sound, so it does not show the final "
+        "background level there (ISO 3382-1:2009, 4.2.2.3): the level it ends at is "
+        "the response still decaying, a later sound or a louder background, and the "
+        "record cannot tell which. Over the length of the window that closes "
+        f"{seconds:g} s after the direct sound, that level would move the level of the "
+        "window by more than 1 dB. The window is read whole, with what it holds of it.",
         AuditoriumWarning,
     )
 
@@ -724,15 +771,17 @@ class _OtherSound:
 
     :ivar start: The sample it starts at
         (:func:`phonometry.room._decay.another_sound_from`).
+    :ivar x: The record, cut at its live length, its background offset taken off.
+    :ivar kernel: The kernel of the band
+        (:func:`phonometry.room._decay.band_kernel`).
     :ivar before: The mean power of the band over the tenth before it, counted
         from the direct sound.
-    :ivar increments: The increments of the early curve of the band, over every
-        sample of the record.
     """
 
     start: int
+    x: NDArray[np.float64]
+    kernel: NDArray[np.float64]
     before: float
-    increments: NDArray[np.float64]
 
     @classmethod
     def of(
@@ -770,16 +819,21 @@ class _OtherSound:
         if start is None or closes <= start:
             return None
         x = response.centred[: response.live.size]
-        increments = _decay.early_increments(x, _decay.band_kernel(bank, index))
+        kernel = _decay.band_kernel(bank, index)
         tenth = max(round(NOISE_TAIL_FRACTION * (start - response.onset.start)), 1)
-        before = float(np.mean(increments[start - tenth : start]))
-        return cls(start, before, increments)
+        before = _window_energy(x[start - tenth : start], kernel) / tenth
+        return cls(start, x, kernel, before)
 
     def moves(self, opens: int, closes: int) -> bool:
         """Whether it moves the level of a window by more than the JND of G.
 
-        What the window holds from its start on, less the power the band held just
-        before it (:func:`_moves_the_level`).
+        The energy of the window, less that of the same window closed where the
+        sound starts and less the power the band held just before it
+        (:func:`_moves_the_level`). Each is the energy of a window cut and then
+        filtered, as the window is read, with what its own ends deliver into the
+        band. Part of the integral of the whole record is no energy beside a louder
+        sound of another band: its increments are signed, and those of a tenth of
+        it can sum to less than nothing.
 
         :param opens: First sample of the window.
         :param closes: One past its last sample.
@@ -787,8 +841,8 @@ class _OtherSound:
         first = max(self.start, opens)
         if closes <= first:
             return False
-        held = float(np.sum(self.increments[first:closes]))
-        whole = float(np.sum(self.increments[opens:closes]))
+        whole = _window_energy(self.x[opens:closes], self.kernel)
+        held = whole - _window_energy(self.x[opens:first], self.kernel)
         return _moves_the_level(held - self.before * (closes - first), whole)
 
 
@@ -1035,6 +1089,44 @@ def _unsettled_level(
     held = increments[response.onset.start :]
     tenth = max(int(NOISE_TAIL_FRACTION * held.size), 1)
     return float(np.mean(held[-tenth:]))
+
+
+def _unsettled_in_a_window(
+    response: _Response,
+    fs: float,
+    bank: BandBank | None,
+    index: int,
+    analysis: _decay.BandDecay | None,
+    window: tuple[int, int],
+) -> bool:
+    """Whether the level a band ends at would move a window that closes.
+
+    By more than the just noticeable difference of G (:func:`_moves_the_level`), of
+    a band with no decay line read on the whole record: :func:`_unsettled_level`,
+    over the length of the window. A band read as the record cut before a sound is
+    asked that sound instead (:class:`_OtherSound`).
+
+    :param response: The record.
+    :param fs: Sample rate in Hz.
+    :param bank: The bands of the analysis, or ``None`` for the broadband response.
+    :param index: Which band.
+    :param analysis: The analysis of the band (:func:`_analysed`).
+    :param window: First sample of the window and one past its last.
+    """
+    if (
+        analysis is None
+        or analysis.later is not None
+        or math.isfinite(analysis.integration.decay_constant)
+    ):
+        return False
+    kernel = None if bank is None else _decay.band_kernel(bank, index)
+    x = response.centred[: response.live.size]
+    read = _decay.early_increments(x, kernel)[: response.stop(bank, index)]
+    level = _unsettled_level(response, fs, analysis, read[: analysis.ends])
+    opens, closes = window
+    return level > 0.0 and _moves_the_level(
+        level * (closes - opens), _window_energy(x[opens:closes], kernel)
+    )
 
 
 def _without_what_it_ends_at(
@@ -4395,6 +4487,90 @@ _SUPPORT_NOT_READ: Final = (
 )
 
 
+#: What there is to say of a support window of a band: it closes past what the
+#: recording holds of the band (``"unread"``), or it holds a sound beside the decay
+#: of the band (``"other"``), and is not read; or it holds a level the record does not
+#: show to be a background (``"unsettled"``), and is.
+_SupportNote = Literal["unread", "other", "unsettled"]
+
+
+@dataclass(frozen=True)
+class _Support:
+    """One of the two stage supports, and what there is to say of its bands.
+
+    :ivar window: The limits of its window, in seconds from the direct sound.
+    :ivar values: Its value in each band, filled in as the bands are read.
+    :ivar noted: The bands of each note.
+    :ivar to_its_end: Whether it is asked the level each band ends at
+        (:func:`_unsettled_in_a_window`). The late one is. That level says little of
+        what a band holds within 0.1 s of the direct sound: of 1800 synthetic
+        records it would move an early support in 936 readings of a band, and 806
+        of them are within 1 dB of the decay alone.
+    """
+
+    window: tuple[float, float]
+    values: NDArray[np.float64]
+    noted: dict[_SupportNote, list[int]]
+    to_its_end: bool
+
+    @classmethod
+    def over(
+        cls, window: tuple[float, float], bands: int, *, to_its_end: bool = False
+    ) -> Self:
+        """A support of so many bands, none of them read."""
+        noted: dict[_SupportNote, list[int]] = {
+            "unread": [],
+            "other": [],
+            "unsettled": [],
+        }
+        return cls(window, np.full(bands, math.nan), noted, to_its_end)
+
+    def ask(
+        self,
+        response: _Response,
+        fs: float,
+        bank: BandBank | None,
+        index: int,
+        analysis: _decay.BandDecay | None,
+        sound: _OtherSound | None,
+    ) -> None:
+        """Note what the window of a band holds beside its decay.
+
+        :param response: The response.
+        :param fs: Sample rate in Hz.
+        :param bank: The bands of the analysis, or ``None`` for the broadband
+            response.
+        :param index: Which band.
+        :param analysis: The analysis of the band (:func:`_analysed`).
+        :param sound: The sound it holds beside its decay (:meth:`_OtherSound.of`).
+        """
+        opens, closes = (response.sample(limit, fs) for limit in self.window)
+        if _unrecorded((response,), bank, index, closes):
+            self.noted["unread"].append(index)
+            self.values[index] = math.nan
+        elif sound is not None and sound.moves(opens, closes):
+            self.noted["other"].append(index)
+            self.values[index] = math.nan
+        elif self.to_its_end and _unsettled_in_a_window(
+            response, fs, bank, index, analysis, (opens, closes)
+        ):
+            self.noted["unsettled"].append(index)
+
+    def warn_unread(self, bank: BandBank | None) -> None:
+        """Warn of the bands whose window closes past what the recording holds."""
+        _warn_unrecorded("'ir'", bank, self.noted["unread"], self.window[1])
+
+    def warn_held(self, bank: BandBank | None) -> None:
+        """Warn of the bands whose window holds what is not shown to be their decay.
+
+        A band not read for another reason holds no level to warn of.
+        """
+        closes = self.window[1]
+        _warn_other_sound("'ir'", bank, self.noted["other"], closes, _SUPPORT_NOT_READ)
+        kept = [i for i in self.noted["unsettled"] if not np.isnan(self.values[i])]
+        _warn_unsettled_windows("'ir'", bank, kept, closes)
+
+
 def _support_windows(
     response: _Response, fs: float
 ) -> tuple[NDArray[np.float64], list[float]]:
@@ -4586,20 +4762,12 @@ def stage_support(
         _refuse_short(response, fs, EARLY_SUPPORT_WINDOW_S[1])
         _refuse_short(response, fs, LATE_SUPPORT_WINDOW_S[1])
         windows, spans = _support_windows(response, fs)
-        early = np.empty(_n_bands(bank), dtype=np.float64)
-        late = np.empty(_n_bands(bank), dtype=np.float64)
-        unread: dict[float, list[int]] = {
-            LATE_SUPPORT_WINDOW_S[1]: [],
-            EARLY_SUPPORT_WINDOW_S[1]: [],
-        }
-        other: dict[float, list[int]] = {
-            EARLY_SUPPORT_WINDOW_S[1]: [],
-            LATE_SUPPORT_WINDOW_S[1]: [],
-        }
+        early = _Support.over(EARLY_SUPPORT_WINDOW_S, _n_bands(bank))
+        late = _Support.over(LATE_SUPPORT_WINDOW_S, _n_bands(bank), to_its_end=True)
         cut: list[_CutBand] = []
         silence = BandsBeforeSilence()
         supports = {_EARLY_SUPPORT: early, _LATE_SUPPORT: late}
-        for index in range(early.size):
+        for index in range(_n_bands(bank)):
             filtered = _filtered(windows, bank, index)
             direct = _energy(filtered[0], fs)
             if _decay.holds_no_energy(direct):
@@ -4610,46 +4778,29 @@ def stage_support(
             energies = [
                 _energy(filtered[row], fs) - noise * spans[row] for row in range(3)
             ]
-            early[index], late[index] = (
-                _support(energy, energies[0], noise) for energy in energies[1:]
-            )
-            sound = _OtherSound.of(
-                response,
-                fs,
-                bank,
-                index,
-                analysis,
-                response.onset.start + windows.shape[1],
-            )
-            for support, window in (
-                (early, EARLY_SUPPORT_WINDOW_S),
-                (late, LATE_SUPPORT_WINDOW_S),
-            ):
-                opens, closes = (response.sample(limit, fs) for limit in window)
-                if _unrecorded((response,), bank, index, closes):
-                    support[index] = math.nan
-                    unread[window[1]].append(index)
-                elif sound is not None and sound.moves(opens, closes):
-                    support[index] = math.nan
-                    other[window[1]].append(index)
+            closes = response.sample(LATE_SUPPORT_WINDOW_S[1], fs)
+            sound = _OtherSound.of(response, fs, bank, index, analysis, closes)
+            for support, energy in zip((early, late), energies[1:], strict=True):
+                support.values[index] = _support(energy, energies[0], noise)
+                support.ask(response, fs, bank, index, analysis, sound)
             (cuts,) = _band_cuts((response,), bank, index, (analysis,))
             bounds = _support_cuts(response, cuts, fs)
             for reading in _withheld(cut, index, bounds):
-                supports[reading][index] = math.nan
+                supports[reading].values[index] = math.nan
             _note_silence(
                 silence, bank, index, {"ir": analysis}, LATE_SUPPORT_WINDOW_S[1]
             )
 
         _warn_onset(response, "ir")
-        for seconds, bands in unread.items():
-            _warn_unrecorded("'ir'", bank, bands, seconds)
-        for seconds, bands in other.items():
-            _warn_other_sound("'ir'", bank, bands, seconds, _SUPPORT_NOT_READ)
+        for support in (late, early):
+            support.warn_unread(bank)
+        for support in (early, late):
+            support.warn_held(bank)
         _warn_before_silence(silence)
         _warn_window_cuts(bank, cut)
         _warn_edited_end(response, "ir")
         return StageSupportResult(
-            frequencies=_frequencies(bank), early=early, late=late
+            frequencies=_frequencies(bank), early=early.values, late=late.values
         )
 
 

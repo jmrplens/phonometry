@@ -7510,7 +7510,8 @@ def another_sound_from(
     ends over the background it holds before its direct sound and the decay line of
     the band met a background :data:`TRUST_MARGIN_DB` or more under the level the
     band ends at (:func:`_met_under_its_end`), the end of the lowest tenth-long
-    stretch of the band (:func:`_lowest_stretch`).
+    stretch of the band (:func:`_lowest_stretch`). A band with no decay line whose
+    noise is known has the level it ends at for it, and holds none.
 
     :param x: The record, cut at its live length, as it was given.
     :param fs: Sample rate in Hz.
@@ -7528,12 +7529,7 @@ def another_sound_from(
     if analysis.later is not None:
         return analysis.later.cut
     integration = analysis.integration
-    if (
-        analysis.ends is not None
-        or not integration.seen
-        or not math.isfinite(integration.decay_constant)
-        or not ends_over_its_background(x, fs, onset)
-    ):
+    if not (integration.seen and ends_over_its_background(x, fs, onset)):
         return None
     setup, q = _band_energy(
         x - offset,

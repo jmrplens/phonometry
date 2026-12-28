@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    from phonometry.room._shared import BandBank
+
 FS = 16000
 
 #: The amplitude exp(-A60 t / T) falls 60 dB in T.
@@ -54,6 +56,9 @@ STAGE_OCTAVES = (250.0, 2000.0)
 HELD = "a sound that is not the decay of the response inside the window that closes"
 NOT_READ = "the window is not read there (NaN)."
 CORRELATED = "The window is correlated whole, that sound in it"
+
+#: What is said of a window that holds the level a band with no decay line ends at.
+UNSETTLED = "the level it ends at is the response still decaying, a later sound or"
 
 #: What is said of a band whose windows hold more of their cuts than of the response.
 OF_ITS_CUTS = "holds too little beside the rest of the response to read"
@@ -93,7 +98,7 @@ def later_sound(
 
     ``sus10`` is a noise from 80 Hz to 400 Hz held to the end, 0.8 s on, 10 dB
     under the first 50 ms of the decay in the 125 Hz octave, with a white burst of
-    50 ms at its start; ``burst`` a white burst of 50 ms 15 dB under the start of
+    50 ms at its start, and ``sus-6`` the same 6 dB over them; ``burst`` a white burst of 50 ms 15 dB under the start of
     the decay, and nothing else.
 
     :return: The decay alone, not cut, and the record.
@@ -114,7 +119,8 @@ def later_sound(
         low = signal.sosfilt(low_bands, rng.standard_normal(size))
         low[:again] = 0.0
         held = float(np.mean(signal.sosfilt(octave, low)[again:] ** 2))
-        x += low * math.sqrt(0.1 * float(np.mean(first**2)) / held)
+        level = 10.0 ** (-float(kind[3:]) / 10.0)
+        x += low * math.sqrt(level * float(np.mean(first**2)) / held)
     x[again : again + burst] += math.sqrt(power * 10.0**-down) * rng.standard_normal(
         burst
     )
@@ -156,13 +162,51 @@ def low_sound_to_the_end(
     return alone, x
 
 
+def rising_low_sound(
+    seed: int, *, t60: float, at: float, level_db: float
+) -> NDArray[np.float64]:
+    """A decay over a background 50 dB down, and a noise under 400 Hz that rises.
+
+    :param seed: Which realisation.
+    :param t60: The decay time.
+    :param at: Seconds from the direct sound at which the noise comes in, to rise
+        linearly in amplitude up to the end of the record at 1.3 s.
+    :param level_db: Its mean power, over a tenth of that the decay starts at.
+    """
+    rng = np.random.default_rng([21, seed, int(100 * t60), int(1000 * at)])
+    size, again = PRE + round(1.3 * FS), PRE + round(at * FS)
+    decayed, power = decay(rng, t60, PRE + 4 * FS)
+    low_bands = signal.butter(4, [80.0, 400.0], "bandpass", fs=FS, output="sos")
+    sound = signal.sosfilt(low_bands, rng.standard_normal(size))
+    sound[:again] = 0.0
+    sound[again:] *= np.linspace(0.0, 1.0, size - again)
+    sound *= math.sqrt(0.1 * power * 10.0 ** (level_db / 10.0)) / sound[again:].std()
+    background = math.sqrt(1e-5 * power) * rng.standard_normal(size)
+    return np.asarray(decayed[:size] + sound + background)
+
+
 def analysed(
     x: NDArray[np.float64], limits: tuple[float, float], index: int
-) -> tuple[Any, Any, Any]:
+) -> tuple[auditorium._Response, BandBank, _decay.BandDecay]:
     """A record as the auditorium measures take it, its bands and one of them."""
     response = auditorium._response(x, FS)
     bank = auditorium._bands(FS, limits, 1)
-    return response, bank, auditorium._analysed(response, FS, bank, index)
+    band = auditorium._analysed(response, FS, bank, index)
+    assert bank is not None
+    assert band is not None
+    return response, bank, band
+
+
+def named(texts: list[str], held: str, closes: str) -> str:
+    """The bands named by the one warning that holds a text, of the window it closes.
+
+    Empty where no warning holds it; more than one fails.
+    """
+    texts = [
+        text for text in texts if held in text and f"closes {closes} after" in text
+    ]
+    assert len(texts) < 2
+    return texts[0].split(" band")[0].split("in the ")[1] if texts else ""
 
 
 # --- the supports of a stage -------------------------------------------------
@@ -232,6 +276,7 @@ def test_what_shows_the_sound_of_each_band_is_the_cut_or_the_background_it_met()
             )
         )
         if index == 0:
+            assert band.later is not None
             assert band.later.cut == points[0]
         if index == 2:
             assert band.later is None
@@ -239,6 +284,14 @@ def test_what_shows_the_sound_of_each_band_is_the_cut_or_the_background_it_met()
     met = points[2]
     assert met is not None
     assert (met - PRE) / FS == pytest.approx(0.612, abs=0.002)
+    # Of the 500 Hz octave: the power it held before it, over a tenth of the time
+    # since the direct sound.
+    response, bank, band = analysed(x, LOW_OCTAVES, 2)
+    sound = auditorium._OtherSound.of(response, FS, bank, 2, band, x.size)
+    assert sound is not None
+    tenth = round(0.1 * (met - response.onset.start))
+    energy = auditorium._window_energy(x[met - tenth : met], sound.kernel)
+    assert sound.before == pytest.approx(energy / tenth, rel=1e-9)
     broadband = auditorium._analysed(response, FS, None, 0)
     assert broadband is not None
     unasked = auditorium._OtherSound.of(response, FS, None, 0, broadband, x.size)
@@ -289,13 +342,123 @@ def test_the_background_after_the_point_of_a_band_is_no_other_sound() -> None:
         sound = auditorium._OtherSound.of(response, FS, bank, index, band, closes)
         assert sound is not None
         assert (sound.start - PRE) / FS == pytest.approx(at, abs=0.002)
-        held = float(np.sum(sound.increments[sound.start : closes]))
-        whole = float(np.sum(sound.increments[opens:closes]))
+        held, whole = (
+            auditorium._window_energy(sound.x[first:closes], sound.kernel)
+            for first in (sound.start, opens)
+        )
         assert auditorium._moves_the_level(held, whole)
         assert not sound.moves(opens, closes)
         assert not sound.moves(opens, sound.start)
         # Nor in a window of that background that closes before the point.
         assert not sound.moves(sound.start - FS // 5, sound.start - FS // 10)
+
+
+@pytest.mark.parametrize(
+    ("seed", "low", "wide_db", "t60", "at", "late", "alone_db"),
+    [
+        (0, 0.03, -40.0, 0.9, 0.95, -12.71, -12.78),
+        (5, 0.1, -40.0, 0.9, 0.8, -11.20, -11.62),
+        (6, 0.03, -99.0, 0.6, 0.8, -14.44, -14.48),
+    ],
+)
+def test_a_support_a_loud_sound_of_another_band_barely_moves_is_read(
+    seed: int,
+    low: float,
+    wide_db: float,
+    t60: float,
+    at: float,
+    late: float,
+    alone_db: float,
+) -> None:
+    """A noise under 100 Hz, and the 500 Hz octave read within 0.5 dB of its decay.
+
+    The octave is read as the record cut before it. What it holds of that noise is
+    asked of the energies of windows: the integral of the whole record, whose
+    increments are signed, sums to less than nothing over the tenth before the cut,
+    and that taken off as a background would leave 1 dB and more of another sound.
+    """
+    alone, x = low_sound_to_the_end(seed, low=low, wide_db=wide_db, t60=t60, at=at)
+    read, texts = recorded(room.stage_support, x, FS, limits=STAGE_OCTAVES)
+    quiet, _ = recorded(room.stage_support, alone, FS, limits=STAGE_OCTAVES)
+    assert read.late[1] == pytest.approx(late, abs=0.01)
+    assert quiet.late[1] == pytest.approx(alone_db, abs=0.01)
+    assert "500 Hz" not in named(texts, HELD, "1 s")
+    response, bank, band = analysed(x, STAGE_OCTAVES, 1)
+    closes = response.sample(1.0, FS)
+    sound = auditorium._OtherSound.of(response, FS, bank, 1, band, closes)
+    assert sound is not None
+    increments = _decay.early_increments(sound.x, sound.kernel)
+    tenth = round(0.1 * (sound.start - response.onset.start))
+    assert np.sum(increments[sound.start - tenth : sound.start]) < 0.0
+    assert sound.before >= 0.0
+
+
+def test_a_support_that_holds_the_step_of_its_own_end_is_not_read() -> None:
+    """The noise under 100 Hz comes in at 0.95 s, and the window cuts it at 1 s.
+
+    ST_Late would read -14.64 dB and -17.76 dB in the 250 Hz and 500 Hz octaves, for
+    -20.62 dB and -20.92 dB of the decay alone. In the second the integral of the
+    whole record sums to less than nothing over the window, and what that holds past
+    its decay is what its end at 1 s delivers.
+    """
+    alone, x = low_sound_to_the_end(0, low=0.1, wide_db=-40.0, at=0.95)
+    read, texts = recorded(room.stage_support, x, FS, limits=STAGE_OCTAVES)
+    quiet, _ = recorded(room.stage_support, alone, FS, limits=STAGE_OCTAVES)
+    np.testing.assert_allclose(quiet.late[:2], [-20.62, -20.92], atol=0.01)
+    np.testing.assert_allclose(read.late, [np.nan, np.nan, -18.89, -19.18], atol=0.01)
+    assert named(texts, HELD, "1 s") == "250 Hz, 500 Hz"
+
+
+def test_an_early_support_that_holds_a_later_sound_is_not_read() -> None:
+    """T = 0.05 s, and a low sound that rises from 70 ms on, louder than the decay.
+
+    The 125 Hz octave is cut before it 0.08 s after the direct sound, inside the early
+    window: neither support of it is read, and each window has its own warning, the
+    early one first. The decay alone gives ST_Early -19.6 dB there. The other octaves
+    show no decay to fit beside that sound, which is said of the late window alone.
+    """
+    x = rising_low_sound(1, t60=0.05, at=0.07, level_db=20.0)
+    read, texts = recorded(room.stage_support, x, FS, limits=LOW_OCTAVES)
+    assert math.isnan(read.early[0])
+    assert math.isnan(read.late[0])
+    np.testing.assert_allclose(read.early[1:], [-5.05, -11.93, -17.36], atol=0.01)
+    assert named(texts, HELD, "0.1 s") == named(texts, HELD, "1 s") == "125 Hz"
+    assert named(texts, UNSETTLED, "1 s") == "250 Hz, 500 Hz, 1k Hz"
+    assert ["closes 0.1 s after" in text for text in texts] == [True, False, False]
+
+
+@pytest.mark.parametrize("silence", [False, True], ids=["as it stops", "with zeros"])
+def test_a_later_sound_that_hides_the_decay_is_told_as_an_end_not_shown(
+    *, silence: bool
+) -> None:
+    """The low sound is 6 dB over the first 50 ms of the decay, and holds no line.
+
+    No octave shows a decay beside it, so nothing says where it starts. ST_Late reads
+    11.3 dB, 12.0 dB, 3.9 dB and -16.7 dB, for about -20 dB of the decay: the values
+    stand, and the late window names the bands whose end would move it. The broadband
+    response is asked it too.
+    """
+    _, x = later_sound("sus-6", 0.4, 0)
+    record = np.concatenate([x, SILENCE]) if silence else x
+    read, texts = recorded(room.stage_support, record, FS, limits=LOW_OCTAVES)
+    np.testing.assert_allclose(read.late, [11.3, 12.0, 3.9, -16.7], atol=0.1)
+    assert named(texts, UNSETTLED, "1 s") == "125 Hz, 250 Hz, 500 Hz, 1k Hz"
+    assert not named(texts, UNSETTLED, "0.1 s")
+    broadband, said = recorded(room.stage_support, record, FS, limits=None)
+    assert broadband.late[0] == pytest.approx(-1.93, abs=0.01)
+    assert [text for text in said if "no decay to fit in the broadband resp" in text]
+
+
+def test_a_window_the_recording_does_not_reach_is_said_to_be_that_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A window not recorded whole holds nothing to say of a later sound."""
+    monkeypatch.setattr(auditorium, "_unrecorded", lambda *_: True)
+    _, x = later_sound("sus10", 0.4, 0)
+    read, texts = recorded(room.stage_support, x, FS, limits=LOW_OCTAVES)
+    assert np.isnan(read.late).all()
+    assert len(texts) == 2
+    assert not [text for text in texts if HELD in text or UNSETTLED in text]
 
 
 @pytest.mark.xfail(
@@ -315,6 +478,48 @@ def test_a_burst_over_a_background_inside_the_late_window_is_told() -> None:
     alone, _ = recorded(room.stage_support, clean, FS, limits=LOW_OCTAVES)
     off = np.abs(read.late - alone.late) > 1.0
     assert texts or not off.any()
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="no level was taken off the band"
+)
+def test_a_later_sound_beside_a_line_that_met_no_level_is_told() -> None:
+    """A low sound that rises from 0.6 s, and the 1 kHz octave of T = 0.05 s.
+
+    A line is fitted to that octave and takes no level off it, so what it holds
+    before the sound is not shown to be a background: ST_Late reads -21.7 dB, for
+    -41.3 dB of the decay over its background, with nothing said of the octave.
+    """
+    x = rising_low_sound(0, t60=0.05, at=0.6, level_db=-3.0)
+    read, texts = recorded(room.stage_support, x, FS, limits=LOW_OCTAVES)
+    said = named(texts, HELD, "1 s") + named(texts, UNSETTLED, "1 s")
+    if "500 Hz" not in said:
+        pytest.fail("the record is not the one described", pytrace=False)
+    assert "1k Hz" in said or read.late[3] < -40.0
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="a sound taken for the background"
+)
+@pytest.mark.parametrize("seed", [0, 2])
+def test_a_low_sound_before_the_decay_met_a_background_is_told(seed: int) -> None:
+    """T = 1.2 s and a sound under 400 Hz from 0.4 s on, the decay 20 dB down.
+
+    The decay of the 125 Hz octave meets that sound, and its level is taken off the
+    whole window as if it were a background: ST_Late reads -20.8 dB for the -11.8 dB
+    of the decay in one realisation, and is NaN in the other, with nothing said.
+    """
+    rng = np.random.default_rng([9, seed])
+    size, again = PRE + round(1.8 * FS), PRE + round(0.4 * FS)
+    clean, power = decay(rng, 1.2, PRE + 4 * FS)
+    low_bands = signal.butter(4, [80.0, 400.0], "bandpass", fs=FS, output="sos")
+    sound = signal.sosfilt(low_bands, rng.standard_normal(size))
+    sound[:again] = 0.0
+    sound *= math.sqrt(0.05 * power * 10.0**-1.5) / sound[again:].std()
+    x = clean[:size] + sound + math.sqrt(1e-6 * power) * rng.standard_normal(size)
+    read, texts = recorded(room.stage_support, x, FS, limits=LOW_OCTAVES)
+    alone, _ = recorded(room.stage_support, clean, FS, limits=LOW_OCTAVES)
+    assert texts or read.late[0] == pytest.approx(alone.late[0], abs=1.0)
 
 
 @pytest.mark.xfail(
@@ -463,6 +668,107 @@ def test_a_correlation_that_closes_after_a_later_sound_is_read_with_it_and_told(
     assert text.startswith(f"'left' or 'right' holds, in the {told}, {HELD} 1 s after")
     assert "moves the coefficient by more than 0.075" in text
     assert CORRELATED in text
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="no band shows a decay beside it"
+)
+def test_a_later_sound_that_hides_the_decay_of_two_ears_is_told() -> None:
+    """The low sound is 6 dB over the first 50 ms of the decay in each ear.
+
+    Nothing says where it starts, and a correlation up to 1 s has no value to hold it
+    against: the three lowest octaves read 0.13, 0.06 and 0.23, for the 0.73, 0.80
+    and 0.81 of the two decays alone.
+    """
+    pairs = [later_sound("sus-6", 0.4, seed) for seed in (0, 1)]
+    measure = room.interaural_cross_correlation
+    (alone, _), (read, texts) = (
+        recorded(measure, *ears, FS, window=(0.0, 1.0), limits=LOW_OCTAVES)
+        for ears in zip(*pairs, strict=True)
+    )
+    assert texts or read.coefficient[:3] == pytest.approx(
+        alone.coefficient[:3], abs=0.075
+    )
+
+
+def test_the_coefficient_a_later_sound_moves_is_the_largest_magnitude() -> None:
+    """T = 0.3 s, two ears with independent later sounds, and a window from 80 ms.
+
+    The three lowest octaves are named. In the 250 Hz one the largest magnitude of
+    the correlation is that of a negative value, whose maximum would not move by the
+    0.075 it is held to; the 500 Hz one moves by 0.086, little more than that.
+    """
+    ears = [later_sound("sus10", 0.3, seed)[1] for seed in (2, 3)]
+    size = min(ear.size for ear in ears)
+    read, texts = recorded(
+        room.interaural_cross_correlation,
+        *(ear[:size] for ear in ears),
+        FS,
+        window=(0.08, 1.0),
+        limits=LOW_OCTAVES,
+    )
+    np.testing.assert_allclose(
+        read.coefficient, [0.151, 0.023, 0.164, 0.205], atol=0.001
+    )
+    assert named(texts, HELD, "1 s") == "125 Hz, 250 Hz, 500 Hz"
+
+
+def test_a_correlation_is_held_against_the_window_closed_at_the_first_sound() -> None:
+    """The later sound comes in at 0.6 s in the left ear and at 0.8 s in the right.
+
+    The 125 Hz octave holds one from 0.52 s in the left ear, and the coefficient moves
+    by 0.37 from that of the window closed there. Closed where the right ear starts to
+    hold its own, the window has the first sound in it already, and moves little.
+    """
+    ears = [
+        low_sound_to_the_end(seed, low=0.02, wide_db=-40.0, t60=0.6, at=at, last=2.6)[1]
+        for seed, at in ((0, 0.6), (1, 0.8))
+    ]
+    _, texts = recorded(
+        room.interaural_cross_correlation,
+        *ears,
+        FS,
+        window=(0.08, 1.0),
+        limits=LOW_OCTAVES,
+    )
+    assert named(texts, HELD, "1 s") == "125 Hz"
+
+
+def test_a_correlation_whose_level_no_later_sound_moves_is_not_told() -> None:
+    """A background 30 dB down, and a later sound at 0.6 s in both ears.
+
+    The 250 Hz octave of the left ear is read as the record cut before it. That sound
+    moves the level of the window from the direct sound by less than 1 dB in that ear,
+    so nothing is said of the octave, though its coefficient, 0.592, is more than
+    0.075 away from that of the window closed there.
+    """
+    ears = [
+        low_sound_to_the_end(
+            seed, low=0.1, wide_db=-20.0, t60=0.3, background_db=-30.0, last=2.6
+        )[1]
+        for seed in (0, 1)
+    ]
+    read, texts = recorded(
+        room.interaural_cross_correlation,
+        *ears,
+        FS,
+        window=(0.0, 1.0),
+        limits=LOW_OCTAVES,
+    )
+    assert read.coefficient[1] == pytest.approx(0.592, abs=0.001)
+    assert named(texts, HELD, "1 s") == "125 Hz"
+    response, bank, band = analysed(ears[0], LOW_OCTAVES, 1)
+    assert band.later is not None
+    left, right = (auditorium._response(ear, FS) for ear in ears)
+    closed = auditorium._correlation_curve(
+        left.centred,
+        right.centred,
+        (response.onset.start, band.later.cut),
+        np.arange(-16, 17),
+        bank,
+        1,
+    )
+    assert abs(read.coefficient[1] - np.abs(closed).max()) > 0.075
 
 
 def test_a_correlation_that_holds_nothing_before_a_later_sound_is_told() -> None:

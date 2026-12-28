@@ -62,7 +62,11 @@ truncates and compensates "if the level of the background noise is known",
 and the end of a window is not that level. Digital silence after the record
 says that it was recorded whole, so each band holds the energy of its
 samples, nothing taken out and nothing added, unless it ends in its
-background (:func:`_meets_its_background`). The decay times are still read
+background (:func:`_meets_its_background`). A window laid over a measured
+response ends over the background held before its direct sound, and a later sound
+over the end of a record does too: a band of such a record is read as the cut
+record or up to its own noise where the record shows that it ends in something
+else (:func:`analyse_band`). The decay times are still read
 from the truncated integral, and the early decay time from the compensated
 curve wherever no noise was found.
 
@@ -176,6 +180,8 @@ from ._shared import (
 from ._window_cuts import WindowCuts, window_cuts
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from numpy.typing import NDArray
 
 #: The reverberation time of a room over the longest gap after its direct
@@ -264,6 +270,10 @@ LaterWitness = Literal["ends", "holds", "rises"]
 #: What shows that the level the line of a band met is the band's own decay
 #: (:func:`_own_level`); empty where nothing does.
 OwnLevel = Literal["", "falls", "record", "arrivals"]
+
+#: Which level the line of a band met in a record that ends over its background
+#: and that digital silence follows (:func:`_level_before_silence`).
+SilencedLevel = Literal["", "under", "before", "end"]
 
 #: Whether a record was cut from another one where a band of it is read to end,
 #: and whether digital silence followed that one (:func:`analyse_band`).
@@ -575,6 +585,14 @@ class Integration:
         still decays where the record ends and the band falls by its best
         estimate, ``"arrivals"`` where the record holds separate arrivals.
         Empty for every other band.
+    :ivar silenced: For a band whose line met a level in a record that ends over
+        its background and that digital silence follows
+        (:func:`_level_before_silence`): ``"under"`` where that level lies 10 dB
+        or more under the one the band ends at, a background met inside the
+        record; ``"before"`` where it is the background the band held before the
+        direct sound too; ``"end"`` where it is the one the band ends at and
+        nothing shows it to be a background or the band's own decay. Empty for
+        every other band.
     """
 
     energy: NDArray[np.float64]
@@ -599,6 +617,7 @@ class Integration:
     last_tenth: float = 0.0
     first_crossing: int | None = None
     unmet: OwnLevel = ""
+    silenced: SilencedLevel = ""
 
     def with_floor_of(self, held: Integration) -> Self:
         """This integral with nothing taken off, holding the floor of ``held``.
@@ -636,6 +655,22 @@ class Integration:
         :param meeting: Its :attr:`meeting`.
         """
         return replace(self, last_tenth=last_tenth, meeting=meeting)
+
+    def before_silence(self, level: SilencedLevel) -> Self:
+        """The same integral, of a band of a record that digital silence follows.
+
+        :param level: Its :attr:`silenced`.
+        """
+        return replace(self, silenced=level)
+
+    @property
+    def met_a_background(self) -> bool:
+        """Whether the band is shown to meet one before digital silence.
+
+        Its energies are then read up to where it did, and are not those of every
+        sample (``"under"`` and ``"before"`` of :attr:`silenced`).
+        """
+        return self.silenced in {"under", "before"}
 
     @property
     def seen(self) -> bool:
@@ -741,6 +776,14 @@ class EarlyCurve:
     truncation_level: float
     floor: float = -math.inf
     cuts: WindowCuts | None = None
+
+    @property
+    def last_tenth_level(self) -> float:
+        """The level of what it holds from the start of its last tenth on, in dB.
+
+        Of a curve that runs to the end of its record (:func:`_last_tenth_level`).
+        """
+        return _last_tenth_level(self.energy, self.stop - self.start)
 
     @property
     def read_floor(self) -> float:
@@ -982,7 +1025,7 @@ def ends_in_arrivals(x: NDArray[np.float64], onset: Onset) -> bool:
     :return: Whether the record ends in arrivals.
     """
     held = x.size - onset.start
-    tail = max(1, round(NOISE_TAIL_FRACTION * held))
+    tail = samples_of_a_tenth(held)
     return digital_silence(x, x[-tail:])
 
 
@@ -1135,7 +1178,7 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     """
     if not ends_in_its_background(x, fs, onset):
         return 0.0
-    tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+    tail = x[-samples_of_a_tenth(x.size) :]
     about = _AboutItsOffset.of(x, fs, onset)
     if about is None or not about.holds_only_it:
         return 0.0
@@ -1193,7 +1236,7 @@ class _AboutItsOffset:
             float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
             _background_step(x, stretch) ** 2,
         )
-        tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+        tail = x[-samples_of_a_tenth(x.size) :]
         held = float(np.mean((tail - offset) ** 2))
         return cls(offset, noise, float(np.mean(tail)), held)
 
@@ -3520,7 +3563,7 @@ class _MidOctave:
         segment = band[setup.start : band.size - setup.guard]
         if segment.size < window:
             return None
-        tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
+        tail = samples_of_a_tenth(segment.size)
         noise = float(np.mean(segment[-tail:]))
         if math.isnan(noise) or noise <= 0.0:
             return None
@@ -4258,7 +4301,7 @@ def _broadband_verdict(
         return Verdict()
     window = min(max(round(MIN_SMOOTH_S * fs), 1), segment.size)
     background = ends_in_its_background(x, fs, onset)
-    end_tail = x[-max(1, round(NOISE_TAIL_FRACTION * (x.size - onset.start))) :]
+    end_tail = x[-samples_of_a_tenth(x.size - onset.start) :]
     if not background and not quantised_noise(x, end_tail):
         apart = _silence_verdict(held, segment, silent, window, fs, onset)
         if apart is not None:
@@ -4319,7 +4362,7 @@ def _broadband(
     background: bool,
 ) -> _Broadband:
     """Smooth the squared broadband response and find its stretches (5.3.3)."""
-    tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
+    tail = samples_of_a_tenth(segment.size)
     noise = float(np.mean(segment[-tail:]))
     running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
     smoothed = (running[:-window] - running[window:]) / window
@@ -5119,7 +5162,7 @@ def _read_band(
         record meets its background (:attr:`Verdict.meeting`), or NaN.
     """
     start, stop = span.start, span.stop
-    tail = max(1, round(NOISE_TAIL_FRACTION * span.usable))
+    tail = samples_of_a_tenth(span.usable)
     segment = q[start : span.record_stop]
     window = min(max(span.smooth, 1), segment.size)
     # Summed from the end: the running sum is then of the order of what is
@@ -5972,17 +6015,35 @@ def early_curve(
     )
 
 
+def samples_of_a_tenth(held: int) -> int:
+    """How many samples the last tenth of a stretch has, to the nearest, one or more.
+
+    The library measures the noise of 5.3.3 on it
+    (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`).
+
+    :param held: The samples of the stretch: a record, or what a band is read over.
+    """
+    return max(round(NOISE_TAIL_FRACTION * held), 1)
+
+
+def _last_tenth_energy(energy: NDArray[np.float64], held: int) -> float:
+    """Energy a curve holds from the start of the last tenth of its record on.
+
+    :param energy: The curve, from its first sample to the end of the record.
+    :param held: Samples of the record the curve spans.
+    """
+    end = held - samples_of_a_tenth(held)
+    return float(energy[min(max(end, 0), energy.size - 1)])
+
+
 def _last_tenth_level(energy: NDArray[np.float64], held: int) -> float:
     """Level, under the whole energy, of what a curve holds in its last tenth.
 
     :param energy: The curve, from its first sample to the end of the record.
     :param held: Samples of the record the curve spans.
-    :return: The level in dB of the energy from the start of the last tenth
-        of those samples on, where the library measures the noise of
-        5.3.3.
+    :return: The level in dB of that energy (:func:`_last_tenth_energy`).
     """
-    end = held - max(1, round(NOISE_TAIL_FRACTION * held))
-    return _ratio_db(float(energy[min(max(end, 0), energy.size - 1)]), float(energy[0]))
+    return _ratio_db(_last_tenth_energy(energy, held), float(energy[0]))
 
 
 def holds_no_energy(energy: float) -> bool:
@@ -6215,6 +6276,47 @@ class LaterSound:
     verdict: Verdict
 
 
+class PastItsBackground(NamedTuple):
+    """What a band holds after a background it met inside its record.
+
+    Of a record that ends over its background and that digital silence follows,
+    in a band read up to that background (``"under"`` of
+    :attr:`Integration.silenced`).
+
+    :ivar time: Seconds from the direct sound at which its decay line met it.
+    :ivar rise: How far the level the band ends at stands over it, in dB.
+    :ivar moves: Whether the band read from every sample would move C80 or the
+        centre time by more than their just noticeable differences
+        (ISO 3382-1:2009, Table A.1), or give one that is given none.
+    """
+
+    time: float
+    rise: float
+    moves: bool
+
+
+class BeforeSilence(NamedTuple):
+    """What a record that digital silence follows does not tell of a band.
+
+    Of one that ends over the background it holds before its direct sound
+    (:func:`ends_over_its_background`), read with no integration limit whatever
+    limit the caller asked for: what the band ends at does not depend on it.
+
+    :ivar rises: For a band that rises to the level it ends at and that
+        :func:`_before_it_rises` would cut there but for the silence, the seconds
+        from the direct sound to that cut: its samples hold the sound it ends in.
+        ``None`` for any other.
+    :ivar level: The level its decay line met (:attr:`Integration.silenced`);
+        with ``"end"`` its samples hold it.
+    :ivar past: What it holds after a background it met inside the record, and is
+        read without; ``None`` for a band that met none.
+    """
+
+    rises: float | None
+    level: SilencedLevel
+    past: PastItsBackground | None
+
+
 @dataclass(frozen=True)
 class BandDecay:
     """The decay analysis of one band of a record.
@@ -6228,8 +6330,9 @@ class BandDecay:
         or the energy of the samples alone where ``recorded``. ``None``
         when the early curve was not asked for.
     :ivar recorded: Whether digital silence follows the record and the band
-        does not end in its background, so that its energies are those of
-        the samples it holds, nothing taken out and nothing added.
+        does not end in its background, nor met one in a record that ends over
+        it (:attr:`Integration.met_a_background`), so that its energies are those
+        of the samples it holds, nothing taken out and nothing added.
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
         (:attr:`Verdict.faded`), where the background the band rests on after
@@ -6251,6 +6354,10 @@ class BandDecay:
         the noise where it is read to end, with the power of its last tenth
         taken off every sample; told by the advisory, read by no measure.
         ``None`` for every other band.
+    :ivar silence: What the record does not tell of the end of the band, where it
+        ends over its background and digital silence follows it; ``None`` for any
+        other record, and for a band read as the record cut before a sound it
+        holds (``later``).
     """
 
     bandwidth: float
@@ -6262,6 +6369,7 @@ class BandDecay:
     buried: bool = False
     later: LaterSound | None = None
     less_noise: EarlyCurve | None = None
+    silence: BeforeSilence | None = None
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -6270,6 +6378,29 @@ class BandDecay:
         times = np.arange(first, first + self.integration.energy.size, dtype=np.float64)
         times /= fs
         return times
+
+    def before_silence(
+        self,
+        unlimited: BandDecay,
+        rises: float | None,
+        past: PastItsBackground | None,
+    ) -> Self:
+        """This analysis with what digital silence after its record leaves untold.
+
+        A band stopped at an integration limit holds no energies of its samples,
+        and its early decay time keeps clear of the last tenth of the band all the
+        same.
+
+        :param unlimited: The analysis with no integration limit, this one where
+            the caller asked for none.
+        :param rises: :attr:`BeforeSilence.rises`.
+        :param past: :attr:`BeforeSilence.past`.
+        """
+        early, samples = self.early, unlimited.energies
+        if early is not None and samples is not None and unlimited.recorded:
+            early = replace(early, floor=max(early.floor, samples.last_tenth_level))
+        level = unlimited.integration.silenced
+        return replace(self, early=early, silence=BeforeSilence(rises, level, past))
 
     def without_early_curves(self) -> Self:
         """This analysis as read for a caller that asked for no early curve."""
@@ -6689,6 +6820,33 @@ def _over_its_background(record: _BandRecord, integration: Integration) -> bool:
     return bool(integration.noise > margin * background)
 
 
+def _can_be_its_own(
+    record: _BandRecord, integration: Integration, reading: Verdict
+) -> bool:
+    """Whether the level the line of a band met can be its own decay.
+
+    ISO 3382-1:2009, 5.3.3 takes t1 where the decay meets a horizontal line
+    through the background noise. A record that ends over the background it holds
+    before its direct sound (:func:`ends_over_its_background`) does not show that
+    level (4.2.2.3), and where the band ends more than
+    :data:`_BACKGROUND_OVER_TAIL_DB` over what it holds before the direct sound
+    (:func:`_over_its_background`) the level its line met can be its own decay,
+    which a line drawn through its first decibels crosses before the end.
+
+    :param record: The record and the band.
+    :param integration: The backward integral of the band, truncated where its
+        line met the level in question.
+    :param reading: What the broadband response says of the record.
+    :return: Whether it can; what shows that it is one is :func:`_own_level`.
+    """
+    return (
+        reading.kind in {"decay", "arrivals"}
+        and integration.seen
+        and ends_over_its_background(record.x, record.fs, record.onset)
+        and _over_its_background(record, integration)
+    )
+
+
 def _own_level(
     record: _BandRecord,
     integration: Integration,
@@ -6698,14 +6856,8 @@ def _own_level(
 ) -> OwnLevel:
     """What shows that the level the line of a band met is the band's own decay.
 
-    ISO 3382-1:2009, 5.3.3 takes t1 where the decay meets a horizontal line
-    through the background noise. A record that ends over the background it holds
-    before its direct sound (:func:`ends_over_its_background`) does not show that
-    level (4.2.2.3), and where the band ends more than
-    :data:`_BACKGROUND_OVER_TAIL_DB` over what it holds before the direct sound
-    (:func:`_over_its_background`) the level its line met can be its own decay,
-    which a line drawn through its first decibels crosses before the end. It is
-    read as that where one of three things shows it:
+    Asked where it can be (:func:`_can_be_its_own`). It is read as that where one
+    of three things shows it:
 
     - ``"arrivals"``: the record holds separate arrivals, and no decay that could
       have met anything;
@@ -6730,18 +6882,12 @@ def _own_level(
     :param stop: One past the last sample of it that is used.
     :return: The witness; empty where the level is taken for noise.
     """
-    if (
-        reading.kind not in {"decay", "arrivals"}
-        or not integration.seen
-        or not ends_over_its_background(record.x, record.fs, record.onset)
-        or not _over_its_background(record, integration)
-    ):
-        return ""
     if reading.kind == "arrivals":
         return "arrivals"
     met = integration.stop
-    held = (stop - met) // (_MIN_BAND_SAMPLES * _LEVEL_CELLS)
-    if held < 1 or (held > 1 and _shown_level(q, met, stop) < _OWN_DECAY_FALL_DB):
+    if stop - met < _MIN_BAND_SAMPLES * _LEVEL_CELLS or _keeps_its_level(
+        q, integration, stop
+    ):
         return ""
     fall = _level_line(q, met, stop)
     if fall is None or fall[0] < _OWN_DECAY_FALL_DB:
@@ -6749,6 +6895,87 @@ def _own_level(
     if fall[0] - _LEVEL_STANDARD_ERRORS * fall[1] >= _OWN_DECAY_FALL_DB:
         return "falls"
     return "record" if reading.still_decays and record.bank is not None else ""
+
+
+def _level_before_silence(
+    record: _BandRecord,
+    integration: Integration,
+    reading: Verdict,
+    q: NDArray[np.float64],
+    span: BandSpan,
+) -> SilencedLevel:
+    """Which level the line of a band met before the digital silence after its record.
+
+    Silence after a record says that it was recorded whole, and a window laid
+    over a decay is such a record: it holds a background before its direct sound
+    and ends over it (:func:`ends_over_its_background`), and what a band of it
+    ends at is what the window kept, to be read as recorded. Two things are told
+    of a band whose decay line met a level there:
+
+    - ``"under"``: that level lies :data:`TRUST_MARGIN_DB` or more under the one
+      the band ends at. The band met a background inside the record
+      (:func:`_background_after_decay`) and ends in something else, not where a
+      window cut its decay: ISO 3382-1:2009, 5.3.3 reads it up to its t1.
+    - ``"before"``: it lies no more than :data:`_BACKGROUND_OVER_TAIL_DB` over what
+      the band holds before the direct sound (:func:`_over_its_background`), and
+      the band is shown to keep it, within :data:`_OWN_DECAY_FALL_DB`, over the
+      second half of what it holds after t1 (:func:`_shown_level`). That is the
+      background that was there before the direct sound too, whatever another band
+      ends the record in, and no decay cut by a window, which falls.
+    - ``"end"``: it is the level the band ends at, nothing shows it to be either
+      of the two above, and nothing shows it to be the band's own decay
+      (:func:`_own_level`). The same record with no silence after it has it taken
+      off as noise. A window has not, and holds a background where it was one.
+
+    :param record: The record and the band.
+    :param integration: The backward integral of the band.
+    :param reading: What the broadband response says of the record.
+    :param q: The squared band signal.
+    :param span: Where it was recorded and where the integration starts.
+    :return: Which; empty for a band whose line met none, for one shown to decay
+        after it, and for a record that does not end over its background.
+    """
+    if not (
+        integration.seen
+        and math.isfinite(integration.decay_constant)
+        and ends_over_its_background(record.x, record.fs, record.onset)
+    ):
+        return ""
+    first = max(span.start, span.record_start)
+    tenth = samples_of_a_tenth(span.stop - first)
+    end = _mean_power(q, span.stop - tenth, span.stop)
+    under_db = settled(_ratio_db(integration.noise, end))
+    if not holds_no_energy(end) and under_db <= -TRUST_MARGIN_DB:
+        return "under"
+    if not _over_its_background(record, integration) and _keeps_its_level(
+        q, integration, span.stop
+    ):
+        return "before"
+    if reading.kind in {"decay", "arrivals"} and not _own_level(
+        record, integration, reading, q, span.stop
+    ):
+        return "end"
+    return ""
+
+
+def _keeps_its_level(
+    q: NDArray[np.float64], integration: Integration, stop: int
+) -> bool:
+    """Whether a band is shown to keep the level its decay line met.
+
+    Over the second half of what it holds from t1 on, within
+    :data:`_OWN_DECAY_FALL_DB`: the fall from t1, where the decay and the noise are
+    equal, to that noise. Not told of a stretch too short to hold samples in each
+    cell of its half.
+
+    :param q: The squared band signal.
+    :param integration: The backward integral of the band, truncated at that level.
+    :param stop: One past the last sample of the signal that is used.
+    """
+    met = integration.stop
+    return (stop - met) // (_MIN_BAND_SAMPLES * _LEVEL_CELLS) > 1 and _shown_level(
+        q, met, stop
+    ) < _OWN_DECAY_FALL_DB
 
 
 def _still_decays(
@@ -7127,9 +7354,19 @@ def analyse_band(
     carries what was left out as a later sound does (``"rises"``). A band whose
     decay line met that level, where the level is shown to be the band's own
     decay, is read to its last sample with nothing taken off
-    (:func:`_own_level`), its line continued from there. Neither is asked of a
-    record that digital silence follows, which was recorded whole up to a level
-    of its own.
+    (:func:`_own_level`), its line continued from there.
+
+    Digital silence after such a record says that it was recorded whole, and a
+    window laid over a measured decay is one: each band holds the energy of its
+    samples, nothing taken off and nothing added. That is not so of a band that
+    rises where the record cut before it does ends in the background held before
+    the direct sound, nor of one whose decay met a background inside the record or
+    the one it held before the direct sound (:func:`_level_before_silence`); all
+    three are read as if no silence followed.
+    What such a record cannot tell of a band is carried with it
+    (:attr:`BandDecay.silence`), and the early decay time of a band read as
+    recorded keeps clear of the level it ends at, both whatever the integration
+    limit.
 
     :param x: The record, cut at its live length (:func:`live_length`), as
         it was given: where it ends and whether a stretch of it is digital
@@ -7148,8 +7385,8 @@ def analyse_band(
         energy is measured.
     :param complete: Whether digital silence follows the record, which was
         then recorded whole: unless the band ends in its background
-        (:func:`_meets_its_background`), its energies are those of its
-        samples.
+        (:func:`_meets_its_background`) or met one (:func:`_level_before_silence`),
+        its energies are those of its samples.
     :param verdict: What the broadband response says of the record
         (:func:`record_verdict`), read once for all its bands; ``None``
         reads it as one decay.
@@ -7200,9 +7437,23 @@ def analyse_band(
     )
     if before is not None:
         return before
-    if stop is None and not reader.silence and not cut_from:
-        before = _before_it_rises(reader, x, whole, verdict, limit)
-    return whole if before is None else before
+    if stop is not None or cut_from or not ends_over_its_background(x, fs, onset):
+        return whole
+    unlimited = whole
+    if limit is not None:
+        unlimited = reader.read(x, verdict, complete=complete)
+    rise = _before_it_rises(
+        reader, x, unlimited, verdict, complete=complete, limit=limit
+    )
+    if rise.before is not None:
+        return rise.before
+    if not complete:
+        return whole
+    return whole.before_silence(
+        unlimited,
+        rise.kept if unlimited.recorded else None,
+        reader.past_its_background(x, unlimited, verdict),
+    )
 
 
 class _CutReading(NamedTuple):
@@ -7291,7 +7542,7 @@ class _BandReader:
         )
         first = max(setup.start, setup.lead)
         last = setup.lead + x.size - setup.guard
-        tenth = max(round(NOISE_TAIL_FRACTION * (last - first)), 1)
+        tenth = samples_of_a_tenth(last - first)
         if last - first < _MIN_TENTHS_OF_A_RISE * tenth:
             return []
         integration = whole.integration
@@ -7317,6 +7568,9 @@ class _BandReader:
     ) -> _CutReading | None:
         """The band on the record cut at a sample, where that gives it a decay.
 
+        The cut record is one no digital silence follows, whatever follows the
+        whole one.
+
         :param x: The record, cut at its live length.
         :param cut: The sample.
         :return: The reading, with its early curves; ``None`` where the band shows
@@ -7327,7 +7581,7 @@ class _BandReader:
         if live <= self.onset.start:
             return None
         verdict = record_verdict(x[:live], self.fs, self.onset, self.offset)
-        analysis = self.with_curves().read(x[:live], verdict)
+        analysis = replace(self.with_curves(), silence=False).read(x[:live], verdict)
         integration = analysis.integration
         if (
             integration.whole
@@ -7336,6 +7590,75 @@ class _BandReader:
         ):
             return None
         return _CutReading(cut, live, verdict, analysis)
+
+    def before_it_rises(
+        self,
+        x: NDArray[np.float64],
+        whole: BandDecay,
+        verdict: Verdict | None,
+        *,
+        complete: bool,
+    ) -> Iterator[_CutReading]:
+        """The band on the record cut before it rises, where that is a reading of it.
+
+        Of the cuts of :meth:`rises_from`, the ones that give the band a decay line
+        truncated :data:`_TAIL_READ_BELOW_DB` or more under its whole energy
+        (:meth:`on_the_record_cut_at`) and that move it (:meth:`reads_apart`).
+
+        :param x: The record, cut at its live length.
+        :param whole: The analysis of the band on it, with no integration limit.
+        :param verdict: What its broadband response says of it.
+        :param complete: Whether digital silence follows it.
+        """
+        cuts = self.rises_from(x, whole)
+        if cuts and whole.early is None:
+            whole = self.with_curves().read(x, verdict, complete=complete)
+        for cut in cuts:
+            short = self.on_the_record_cut_at(x, cut)
+            if short is not None and self.reads_apart(whole, short.analysis):
+                yield short
+
+    def past_its_background(
+        self, x: NDArray[np.float64], whole: BandDecay, verdict: Verdict | None
+    ) -> PastItsBackground | None:
+        """What the band holds after a background it met inside its record.
+
+        :param x: The record, cut at its live length, that digital silence follows.
+        :param whole: The analysis of the band on it, with no integration limit.
+        :param verdict: What its broadband response says of it.
+        :return: What it is; ``None`` for a band that met none, or none that lies
+            under the level it ends at.
+        """
+        integration, onset = whole.integration, self.onset
+        if integration.silenced != "under":
+            return None
+        read = whole.energies
+        if read is None:
+            read = self.with_curves().read(x, verdict, complete=True).energies
+        record = _BandRecord(x, x - self.offset, self.fs, onset, self.bank, self.index)
+        samples = record.every_sample()
+        held = samples.energy.size
+        ends_at = _last_tenth_energy(samples.energy, held) * self.fs
+        ends_at /= samples_of_a_tenth(held)
+        met = integration.stop - integration.record_start - onset.index
+        return PastItsBackground(
+            time=met / self.fs,
+            rise=_ratio_db(ends_at, integration.noise),
+            moves=self._moved(read, samples),
+        )
+
+    def up_to_the_limit(
+        self, x: NDArray[np.float64], short: _CutReading, limit: float | None
+    ) -> BandDecay:
+        """The analysis of the band on a cut record, as the caller asked for it.
+
+        :param x: The record it was cut from.
+        :param short: The reading.
+        :param limit: The integration limit of the caller.
+        """
+        if limit is not None:
+            return self.read(x[: short.live], short.verdict, limit=limit)
+        return short.analysis if self.early else short.analysis.without_early_curves()
 
     def with_curves(self) -> Self:
         """The same band, read with its early curves whatever the caller asked."""
@@ -7356,22 +7679,37 @@ class _BandReader:
             integration limit.
         :param short: Its analysis on the cut record.
         """
-        was, now = self._clarity_and_centre(whole), self._clarity_and_centre(short)
-        if not all(map(math.isfinite, now)):
+        if not all(map(math.isfinite, self._clarity_and_centre(short.energies))):
             return False
+        return self._moved(whole.energies, short.energies)
+
+    def _moved(self, was: EarlyCurve | None, now: EarlyCurve | None) -> bool:
+        """Whether C80 or the centre time is another on a second curve of the band.
+
+        By more than its just noticeable difference (ISO 3382-1:2009, Table A.1),
+        or because the first curve gives none.
+
+        :param was: The first curve.
+        :param now: The second.
+        """
         jnds = (_just_noticeable("C80"), _just_noticeable("Ts"))
         return any(
-            not math.isfinite(old) or settled(abs(old - new)) > jnd
-            for old, new, jnd in zip(was, now, jnds, strict=True)
+            math.isfinite(new)
+            and (not math.isfinite(old) or settled(abs(old - new)) > jnd)
+            for old, new, jnd in zip(
+                self._clarity_and_centre(was),
+                self._clarity_and_centre(now),
+                jnds,
+                strict=True,
+            )
         )
 
-    def _clarity_and_centre(self, analysis: BandDecay) -> tuple[float, float]:
-        """C80 and the centre time of the curve the energies of a band are read from.
+    def _clarity_and_centre(self, curve: EarlyCurve | None) -> tuple[float, float]:
+        """C80 and the centre time of a curve the energies of the band are read from.
 
-        :param analysis: The analysis of the band, with its early curves.
+        :param curve: The curve; ``None`` where none was asked for.
         :return: Both, NaN where the curve gives none.
         """
-        curve = analysis.energies
         if curve is None:
             return _NAN, _NAN
         clarity = _NAN
@@ -7441,13 +7779,30 @@ def _before_a_later_sound(
     return readings.as_the_cut_record(before, witness, later.time, later.before)
 
 
+class _Rise(NamedTuple):
+    """What is read of a band that rises to the level it ends at.
+
+    Nothing of either for a band that does not, or that the record cut before it
+    does gives no other reading of.
+
+    :ivar before: Its analysis on that cut record, where it is read so.
+    :ivar kept: Seconds from the direct sound to that cut, where it is not because
+        the cut record ends over the background before the direct sound too.
+    """
+
+    before: BandDecay | None = None
+    kept: float | None = None
+
+
 def _before_it_rises(
     reader: _BandReader,
     x: NDArray[np.float64],
-    whole: BandDecay,
+    unlimited: BandDecay,
     verdict: Verdict | None,
+    *,
+    complete: bool,
     limit: float | None,
-) -> BandDecay | None:
+) -> _Rise:
     """A band that rises to the level it ends at, as the record cut before reads it.
 
     Asked of a filtered band of one decay, or of separate arrivals, that holds no
@@ -7456,42 +7811,41 @@ def _before_it_rises(
     twice what the band holds over an earlier tenth of its length is no part of
     the decay before it, and no background it meets: ISO 3382-1:2009, 5.3.3 reads
     the band up to its own t1. The record is cut at the end of the lowest such
-    stretch, or at its middle (:meth:`_BandReader.rises_from`), and the band is
-    read as the first of the two cut records that gives it a decay line truncated
-    :data:`_TAIL_READ_BELOW_DB` or more under its whole energy
-    (:meth:`_BandReader.on_the_record_cut_at`) and that moves it
-    (:meth:`_BandReader.reads_apart`). What it holds after the cut is left out as a
-    later sound is: the record cannot tell whether it belongs to the response.
+    stretch, or at its middle, and the band is read as the first of the two cut
+    records that gives it a decay of its own and moves it
+    (:meth:`_BandReader.before_it_rises`). What it holds after the cut is left out
+    as a later sound is: the record cannot tell whether it belongs to the response.
+
+    A record that digital silence follows was recorded whole, and can be a window
+    laid over a decay: a band of it holds what its samples hold, unless it ends in
+    the background that was there before the direct sound. The cut record is asked
+    the same: where it ends over that background as the whole one does, the band
+    is left as recorded and carries where it would have been cut
+    (:attr:`BeforeSilence.rises`).
 
     :param reader: The band.
-    :param x: The record, cut at its live length.
-    :param whole: The analysis of the band on it, up to the integration limit.
+    :param x: The record, cut at its live length, which ends over its background.
+    :param unlimited: The analysis of the band on it, with no integration limit.
     :param verdict: What its broadband response says of it.
-    :param limit: The integration limit.
-    :return: The analysis; ``None`` for a band to be read on the whole record.
+    :param complete: Whether digital silence follows the record.
+    :param limit: The integration limit of the caller.
+    :return: The analysis on the cut record, or where it would have been cut.
     """
     fs, onset, bank = reader.fs, reader.onset, reader.bank
     if (
         bank is None
         or (verdict is not None and verdict.kind not in {"decay", "arrivals"})
-        or whole.integration.whole
-        or whole.ends is not None
-        or not ends_over_its_background(x, fs, onset)
+        or unlimited.integration.whole
+        or unlimited.ends is not None
     ):
-        return None
-    unlimited = whole if limit is None else reader.read(x, verdict)
-    cuts = reader.rises_from(x, unlimited)
-    if cuts and unlimited.early is None:
-        unlimited = reader.with_curves().read(x, verdict)
-    for cut in cuts:
-        short = reader.on_the_record_cut_at(x, cut)
-        if short is None or not reader.reads_apart(unlimited, short.analysis):
+        return _Rise()
+    kept: float | None = None
+    for short in reader.before_it_rises(x, unlimited, verdict, complete=complete):
+        seconds = (short.cut - onset.index) / fs
+        if complete and ends_over_its_background(x[: short.live], fs, onset):
+            kept = seconds if kept is None else kept
             continue
-        read = short.analysis
-        if not reader.early:
-            read = read.without_early_curves()
-        if limit is not None:
-            read = reader.read(x[: short.live], short.verdict, limit=limit)
+        read = reader.up_to_the_limit(x, short, limit)
         readings = _TwoReadings(
             centred=x - reader.offset,
             fs=fs,
@@ -7502,11 +7856,10 @@ def _before_it_rises(
             whole=unlimited,
             before=short.analysis,
             live=short.live,
-            cut=cut,
+            cut=short.cut,
         )
-        seconds = (cut - onset.index) / fs
-        return readings.as_the_cut_record(read, "rises", seconds, short.verdict)
-    return None
+        return _Rise(readings.as_the_cut_record(read, "rises", seconds, short.verdict))
+    return _Rise(kept=kept)
 
 
 def _can_be_cut(whole: BandDecay, size: int, onset: Onset, cut: int) -> bool:
@@ -7633,7 +7986,7 @@ class _TwoReadings:
         ):
             stop = integration.stop
             return (_mean_power(q, stop, last), self._dof(last - stop)), True
-        tenth = max(round(NOISE_TAIL_FRACTION * (last - first)), 1)
+        tenth = samples_of_a_tenth(last - first)
         dof = 2.0 * tail_dof(self.before, self.live, self.fs, self.onset)
         return (_mean_power(q, last - 2 * tenth, last), dof), False
 
@@ -7754,6 +8107,7 @@ def _band_as_recorded(
         and not integration.whole
         and setup.ends is None
         and not (integration.seen and _meets_its_background(record, integration))
+        and not integration.met_a_background
     )
     if integration.whole:
         reading = Verdict()
@@ -7876,6 +8230,18 @@ class _BandRecord:
             return early, None
         return early, centre_increments(self.filtered, kernel, self.onset.start)[:stop]
 
+    def every_sample(self) -> EarlyCurve:
+        """The early curve of the energy its samples hold, nothing off or added."""
+        kernel = None if self.bank is None else band_kernel(self.bank, self.index)
+        return _recorded_curve(
+            early_increments(self.filtered, kernel)[: self.x.size],
+            self.fs,
+            self.onset,
+            centre=centre_increments(self.filtered, kernel, self.onset.start)[
+                : self.x.size
+            ],
+        )
+
     def later_energy(
         self,
         increments: NDArray[np.float64],
@@ -7948,8 +8314,8 @@ def _integrated_band(
     :param arrivals: Whether the record ends in separate arrivals.
     :param integration_limit: Passed to :func:`integrate`.
     :param silence: Whether digital silence follows the record, or the one it was
-        cut from: the level a band ends at is then not asked whether it is its
-        own decay.
+        cut from: the level the line of a band met is then left as it is and
+        noted (:attr:`Integration.silenced`).
     :return: Where the integral starts, and the integral.
     """
     x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
@@ -8047,7 +8413,9 @@ def _past_its_own_level(
     drawn down to there (:func:`integrate`). A band read to a stop its reference
     sets can end in its own decay, which the noise read on its last tenth is
     then (:func:`_over_its_background`); one of a record that ends over its
-    background has to be shown to (:func:`_own_level`).
+    background has to be shown to (:func:`_own_level`). Where digital silence
+    follows the record its band is read as recorded, and the level its line met is
+    noted instead (:func:`_level_before_silence`).
 
     :param record: The record and the band.
     :param integration: Its integral, truncated at the noise of its last tenth.
@@ -8056,8 +8424,9 @@ def _past_its_own_level(
     :param span: Where it was recorded and where the integration starts.
     :param integration_limit: Passed to :func:`integrate`.
     :param silence: As for :func:`_integrated_band`.
-    :return: That integral, or ``integration`` where the band met its noise, or
-        offers no line down to its last sample.
+    :return: That integral, or ``integration`` where the band met its noise,
+        offers no line down to its last sample, or is of a record that digital
+        silence follows, with what its line met noted.
     """
     own: OwnLevel = ""
     if record.source is not None:
@@ -8066,8 +8435,12 @@ def _past_its_own_level(
             and integration.seen
             and _over_its_background(record, integration)
         )
+    elif silence:
+        met = _level_before_silence(record, integration, reading, q, span)
+        return integration.before_silence(met)
     else:
-        own = "" if silence else _own_level(record, integration, reading, q, span.stop)
+        if _can_be_its_own(record, integration, reading):
+            own = _own_level(record, integration, reading, q, span.stop)
         unmet = own != ""
     if not unmet:
         return integration
@@ -8159,6 +8532,11 @@ def _band_curves(
         and not (record.source is not None and not integration.seen),
     )
     floor = _early_floor(curve, integration, record, reading, later)
+    if recorded and ends_over_its_background(record.x, record.fs, record.onset):
+        # What a window ends at over the background before the direct sound can
+        # be a later sound: its early decay keeps clear of it as that of a band
+        # with no decay line does.
+        floor = max(floor, curve.last_tenth_level)
     if meeting is not None:
         energies = _buried_curve(
             increments, centre, record.fs, record.onset, integration.noise, meeting

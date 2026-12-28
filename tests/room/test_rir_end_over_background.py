@@ -20,8 +20,12 @@ responses whose 125 Hz octave decays 15 dB or more along a line, half read a
 centre time of 77 ms or less and nine in ten one of 0.22 s or less, where the
 whole records of these four held 0.48 s to 0.65 s.
 
-The responses are read from the set ``tests/data/rir/c4dm-isophonics`` pins and
-downloads, and the tests skip without it.
+One response of the Ron Cooke Hub in OpenAIR ends over its background too, and
+231 zeros follow it, as they would follow a window laid over its decay.
+
+The responses are read from the sets ``tests/data/rir/c4dm-isophonics`` and
+``tests/data/rir/openair-local`` pin and download, and the tests skip without
+them.
 """
 
 from __future__ import annotations
@@ -122,7 +126,9 @@ def test_a_band_that_rises_to_its_end_is_read_before_it(
     assert not result.t20_valid[0]
     assert not result.t30_valid[0]
 
-    monkeypatch.setattr(_decay, "_before_it_rises", lambda *_: None)
+    monkeypatch.setattr(
+        _decay._BandReader, "before_it_rises", lambda *_, **__: iter(())
+    )
     whole, _ = _measured(samples, fs, band)
     assert float(whole.c80[0]) == pytest.approx(band.clarity[1], abs=0.01)
     assert 1000.0 * float(whole.ts[0]) == pytest.approx(band.centre[1], abs=0.1)
@@ -180,3 +186,45 @@ def test_the_two_filterings_can_read_one_band_apart(position: str) -> None:
     with pytest.warns(room.RoomAcousticsWarning, match="No decay could be told"):
         result = room.room_parameters(samples, fs, limits=(120.0, 130.0), fraction=1)
     assert float(result.ts[0]) > 0.5
+
+
+#: A response of the Ron Cooke Hub, in B-format, that zeros follow.
+_RON_COOKE = (
+    "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/"
+    "ron-cooke-hub-university-york/b-format/tstr_ir.wav"
+)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "others"), [("time_reversed", 2), ("forward", 3)]
+)
+def test_a_measured_record_that_zeros_follow_keeps_its_samples(
+    decay_filtering: DecayFiltering, others: int
+) -> None:
+    """Its octaves hold what they held, and the level one met is said.
+
+    The decay line of the 250 Hz octave meets the level the record ends at, which
+    nothing shows to be its background. C80 and Ts are those of the samples, as
+    they were before that was said, and every decay time stays valid.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_OPENAIR_LOCAL, _RON_COOKE)
+    omni = np.ascontiguousarray(samples[0])
+    assert omni.size - _decay.live_length(omni) == 231
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            omni, fs, limits=(125.0, 4000.0), decay_filtering=decay_filtering
+        )
+    np.testing.assert_allclose(
+        result.c80, [12.080, 7.069, 5.318, 6.786, 3.154, 3.174], atol=0.01
+    )
+    np.testing.assert_allclose(
+        1000.0 * result.ts, [22.17, 50.39, 60.60, 50.15, 76.58, 74.74], atol=0.1
+    )
+    assert result.edt_valid.all()
+    assert result.t20_valid.all()
+    (text,) = [str(warning.message) for warning in caught]
+    assert text.startswith(
+        f"The decay line of the 250 Hz band, the lowest of {others} such bands, met "
+        "the level the band ends at"
+    )

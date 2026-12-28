@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import pytest
@@ -490,40 +490,21 @@ def test_a_curve_with_no_decay_in_a_record_that_ends_in_its_background_says_noth
     assert np.isposinf(curve.truncation_level)
 
 
-@pytest.mark.parametrize("measure", ["room", "level"])
-def test_digital_silence_after_the_record_changes_no_band(
-    monkeypatch: pytest.MonkeyPatch, measure: str
-) -> None:
-    """Declared: zeros say that the record was taken whole.
+def test_digital_silence_after_the_record_keeps_every_sample_of_a_band() -> None:
+    """Zeros say that the record was recorded whole, so no level is taken off.
 
-    No filtered band is asked either question then: each is analysed as the record
-    it is, with the level it ends at taken as before.
+    The 1 kHz octave is shown to fall after its line met the level it ends at, and
+    is read to its last sample with zeros after the record or with none. The 2 kHz
+    and 4 kHz octaves met the louder noise, which is taken off with none, C80
+    within 0.2 dB of the decay alone. With zeros it can be the decay at the end of
+    a window: they hold it, C80 1.0 dB and 1.2 dB lower, and are told of.
     """
-    own_level = _decay._own_level
-    asked: list[int] = []
-
-    def listening(record: _decay._BandRecord, *others: Any) -> _decay.OwnLevel:
-        if record.bank is not None:
-            asked.append(record.index)
-        return own_level(record, *others)
-
-    def cut(reader: _decay._BandReader, *_: object) -> None:
-        asked.append(reader.index)
-
-    monkeypatch.setattr(_decay, "_own_level", listening)
-    monkeypatch.setattr(_decay, "_before_it_rises", cut)
-    _, x = treble_in_a_steady_noise(3)
-
-    def read(record: NDArray[np.float64]) -> list[str]:
-        if measure == "room":
-            return advised(record)[1]
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            room.sound_pressure_exposure_level(record, FS)
-        return [str(warning.message) for warning in caught]
-
-    advisories = read(np.concatenate([x, np.zeros(FS)]))
-    assert not asked
-    assert not any("ends over the background" in text for text in advisories)
-    read(x)
-    assert set(asked) == set(range(6))
+    clean, x = treble_in_a_steady_noise(3)
+    alone, _ = advised(clean)
+    stops, _ = advised(x)
+    result, advisories = advised(np.concatenate([x, np.zeros(FS)]))
+    assert stops.c80[4:] == pytest.approx(alone.c80[4:], abs=0.2)
+    assert result.c80[3] == pytest.approx(stops.c80[3], abs=0.03)
+    assert result.c80[4:] == pytest.approx([20.715, 20.888], abs=0.005)
+    (text,) = [text for text in advisories if "met the level the band ends at" in text]
+    assert text.startswith("The decay line of the 2k Hz band, the lowest of 2 such")

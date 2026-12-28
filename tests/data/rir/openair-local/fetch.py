@@ -19,6 +19,8 @@ Air Museum, Alcuin College, Clifford's Tower, the Ron Cooke Hub, the Tyndall
 Bruce Monument and Saint Lawrence Church, Molenbeek-Wersbeek, whose EDT, or
 T30 for the last, is within one just noticeable difference of the table of the
 space while the decay starts under the 35 dB or 45 dB over its noise asked;
+one more of the Ron Cooke Hub, which ends over the background it holds before
+its direct sound with digital silence after it;
 and five of the T2 Hangar, Alcuin College, the Innocent Railway Tunnel, St.
 Paul's Cathedral and Wheldrake Wood whose decay has two slopes, and one of the
 Whispering Gallery of St. Paul's Cathedral, whose first 10 dB are a shelf and a
@@ -287,6 +289,9 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav": (
             "0049ababf3530eab8c05e9ab366233ee68330a11aad302f177b057f35a3e300c"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tstr_ir.wav": (
+            "b483b4c14f3f62cf9b417acdecc1ba3930ca6c72f99522393fe9bac11edf2838"
         ),
         "extracted/tyndall-bruce-monument/tyndall-bruce-monument/tyndall-bruce-monument/b-format/tyndall_bruce_b_format.wav": (
             "7466e3792792dad698bf840285a69cea11cdf8aeefb6b02db63541e1d6bb200b"

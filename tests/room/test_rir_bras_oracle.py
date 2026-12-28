@@ -113,12 +113,12 @@ _OUTER_JNDS = {"CR2": 3.0, "CR3": 3.0, "CR4": 4.0}
 #: (module docstring).
 _HELD_OF_TEN = {("CR2", "d50", 100): 9}
 
-#: What the analysis of one response warns of: the C50, D50 and Ts it does not give
-#: at 100 Hz.
+#: What the analysis of one response warns of: the C50 and D50 it does not give at
+#: 100 Hz.
 _ADVISORIES = {
     ("CR2", 1, 5): [
         "RoomAcousticsWarning: The # Hz band holds too little beside the rest of the "
-        "response to read C#"
+        "response to read C# and D#"
     ]
 }
 #: The quantities the deposit prints, as the library names them, and the flags.

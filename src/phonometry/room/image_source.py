@@ -623,8 +623,8 @@ def image_source_rir(
     most of its energy under the lowest octaves, where a loudspeaker plays
     nothing: before analysing a broadband RIR in low bands take that part out,
     with a high-pass filter at 20 Hz, or
-    :func:`~phonometry.room.room_parameters` can withhold their EDT, C50, C80,
-    D50 and Ts.
+    :func:`~phonometry.room.room_parameters` can withhold their EDT, C50, C80
+    and D50.
 
     :param dimensions: Room lengths ``(Lx, Ly, Lz)``, m.
     :param source: Source position ``(x, y, z)``, m, strictly inside the room.

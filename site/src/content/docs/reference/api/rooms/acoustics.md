@@ -742,8 +742,15 @@ start of the integrals and 50 ms or 80 ms after the direct sound, deliver
 more than half of what the band holds of the response. So is the early
 decay time where the cut at the start does, or where, over more than half
 of its span, the cut at each sample delivers more than half of what the
-band holds from there on. A `RoomAcousticsWarning` names the band. T20
-and T30, read from the band filtered whole, are not touched. The level is
+band holds from there on. Ts is read from the band filtered whole from the
+start of the integrals on, and what the cuts at 50 ms and 80 ms deliver
+cancels in it, but not what its two ends do: the cut at the start, and the
+step a record ends on that stops while it still sounds, read from the cuts in
+its last tenth. Where the band shows a decay line and neither end delivers
+more than a tenth of what the band holds, Ts is given whatever the cuts at
+50 ms and 80 ms deliver, and elsewhere the cut at the start and the larger of
+those two are asked together. A `RoomAcousticsWarning` names the band. T20
+and T30, read from the band filtered whole, are not touched. The levels are
 this library's, and `edt_cut_share`, `c50_cut_share`,
 `c80_cut_share` and `ts_cut_share` give the share of each reading. A
 response of T = 1.8 s over a noise 60 dB down, low-passed at 250 Hz, would
@@ -1257,8 +1264,13 @@ say how much of what a band holds of the response the cuts of the window a
 reading rests on deliver by themselves, 0 to 1 and more
 ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)). That of C50, and of D50, is the share of the cut
 at the start of the integrals and of the one at 50 ms, added; that of C80
-takes the one at 80 ms instead, and that of Ts the larger of the two. That
-of EDT is the larger of the share of the cut at the start and of the part
+takes the one at 80 ms instead. That of Ts is the share of the cut at the
+start alone where the band shows a decay line and neither that share nor that
+of the step the record ends on is over 0.1; elsewhere it is that share and the
+larger of the two inner ones, added. A finite `truncation_level` does not
+say that a band has such a line: where the sound of a record stops, or sounds
+again, it is the level the band has there, with a line or without.
+That of EDT is the larger of the share of the cut at the start and of the part
 of `early_decay_span` over which the cut at each sample delivers more
 than half of what the band holds from there on. A reading is NaN where its
 share is over 0.5. Under it the reading is given, and is less sure the
@@ -1269,6 +1281,15 @@ from 0.2 to 0.5, and a valid EDT within 10 % in 97 % under 0.02 and in 50 %
 to 73 % from 0.02 to 0.5. A cut that takes energy out of the band counts as
 zero. The four are NaN for a broadband analysis, which no filter spreads a
 cut in, and in a band that holds nothing.
+
+A Ts given where C50 and C80 are not is less sure than the others: in the
+one-third octaves of measured rooms 85 % of those lay within a factor of 2
+of the Ts of the bands beside them, against 98 % of the rest of the same
+records, and most of the ones apart at 50 Hz and 63 Hz. The decay line is
+that of `decay_filtering`, so the two filterings can disagree on whether
+a band has one. No range of decay is asked of Ts: in a band whose line stops
+a few decibels under its start it holds the noise of the band, and where that
+band is read without its tail the warning says what that can be.
 
 **Attributes**
 

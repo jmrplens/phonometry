@@ -347,6 +347,8 @@ for _path, _advisories in (
     RESPONSES[_path] = (oracle_data.RIR_OPENAIR_LOCAL, _advisories)
 
 #: The bands of a simulated membrane that hold too little beside the rest of it.
+#: All but the one at 630 Hz show no decay line. That one shows one, and most of
+#: what it holds is the step the record ends on.
 _MEMBRANE_CUTS = (100, 125, 160, 200, 250, 315, 400, 630)
 
 #: The one-third octaves whose reading rests on the cuts of its window more than
@@ -383,8 +385,8 @@ READ_FROM_THE_CUTS: dict[str, tuple[str, dict[str, tuple[int, ...]]]] = {
         {"edt": (125,)},
     ),
     _ALCUIN.format("alcuin_s4r1_bformat"): (
-        _CUTS.format("#", "C# and Ts"),
-        {"c80": (100,), "ts": (100,)},
+        _CUTS.format("#", "C#"),
+        {"c80": (100,)},
     ),
     _COOKE.format("fsfr"): (_CUTS.format("#", "EDT"), {"edt": (100,)}),
     _MEMBRANE: (

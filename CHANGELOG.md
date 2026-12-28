@@ -94,7 +94,9 @@ upgrading guide lists every one with its size.
 - EDT, C50, C80, D50, Ts and the auditorium measures of a band that holds too
   little beside the rest of the response, as above a source that plays no high
   frequencies: NaN, with a warning, where the cuts of their windows deliver more
-  than half of what the band holds.
+  than half of what the band holds. In a band that decays Ts asks the cut at the
+  start alone, where neither that one nor the step the record ends on delivers
+  more than a tenth.
 - The flags `edt_valid`, `t20_valid` and `t30_valid`, though no value: they
   read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
   and more in a narrow band, instead of the peak of the band over its noise.
@@ -790,7 +792,13 @@ upgrading guide lists every one with its size.
   `ts_cut_share` of `RoomAcousticsResult`, and withholds a reading (NaN, with
   one `RoomAcousticsWarning`) where its cuts deliver more than half, and an EDT
   also where, over more than half of its span, the cut at each sample delivers
-  more than half of what the band holds from there on.
+  more than half of what the band holds from there on. What the cuts at 50 ms and
+  80 ms deliver cancels in Ts, the centre of gravity of the band filtered whole,
+  so in a band that shows a decay line, and where neither the cut at the start nor
+  the step the record ends on delivers more than a tenth, Ts asks the cut at the
+  start alone and is given whatever the other two deliver; elsewhere it asks the
+  cut at the start and the larger of the two, as in a band whose sound stops with
+  no line to follow, though it has a `truncation_level`.
   `decay_time` from 0 dB does the same, `decay_curve(quantity="early_decay")`
   warns, and so do `sound_pressure_exposure_level`, `sound_strength`,
   `early_lateral_energy_fraction`, `late_lateral_sound_level`,
@@ -800,13 +808,13 @@ upgrading guide lists every one with its size.
   library's, and it takes readings that were right by chance with the rest: on
   324 synthetic records of sources that roll off, 33 of the 281 C80 withheld lay
   within 1 dB of the record not rolled off, 71 of the 304 C50, 28 of the 54 EDT
-  within 10 % and 97 of the 334 Ts within 10 ms. Under the level a share is not a
+  within 10 % and 8 of the 215 Ts within 10 ms. Under the level a share is not a
   test of accuracy: with 0.2 to 0.5, a quarter to a third of the C80 were within
   1 dB. The responses of `image_source_rir` are touched too: their arrivals all
   have one sign, so they hold most of their energy under the lowest octaves, and
-  of 34 computed rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and 16
-  no Ts, and three no EDT at 125 Hz. A high-pass filter at 20 Hz before the
-  analysis gives them back.
+  of 34 computed rooms of 5 m to 14 m, 23 read no EDT at 63 Hz and 15 no C80,
+  and three no EDT at 125 Hz; all of them read Ts. A high-pass filter at 20 Hz
+  before the analysis gives the others back.
 
 - **A T20 or a T30 whose curve no straight line stands for is not flagged
   valid.** ISO 3382-1:2009 and ISO 3382-2:2008, Clause 6, specify a

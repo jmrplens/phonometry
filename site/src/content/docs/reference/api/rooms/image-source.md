@@ -145,8 +145,8 @@ impulses that falls in the band. Every impulse is positive, so the RIR holds
 most of its energy under the lowest octaves, where a loudspeaker plays
 nothing: before analysing a broadband RIR in low bands take that part out,
 with a high-pass filter at 20 Hz, or
-[`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) can withhold their EDT, C50, C80,
-D50 and Ts.
+[`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) can withhold their EDT, C50, C80
+and D50.
 
 **Parameters**
 

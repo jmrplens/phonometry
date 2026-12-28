@@ -713,8 +713,8 @@
   "file": "openair-local/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 42866,
-  "sha256": "c5e93557554e56746667484a6a77423e69108026a5e41159e262260a435adee6"
+  "bytes": 42979,
+  "sha256": "2988e0c31e67bf1b392d7f09489fb83e5ec7a4350580370f24af5a79589d97ab"
  },
  {
   "file": "openair-local/fetch.py",

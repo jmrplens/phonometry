@@ -804,16 +804,18 @@ the 63 Hz octave reads T30 16.2 s, flagged valid at 46 ‰, where a single
 resonance at 60.7 Hz with a decay time of about 35 s goes on under a band that
 decays in 8.9 s. Its `curvature` of 49 % is what shows it. In one-third octaves
 the same resonance is the reading of two bands. It lies inside the 63 Hz one, which
-reads T20 and T30 of 18.1 s to 18.9 s. It lies outside the 50 Hz one, which reads T20
-of 24.2 s to 25.0 s in the three responses the deposit names "Facing" and T30 of
-24.1 s to 24.7 s in the three it names "Away", all flagged valid: along that decay
-78 % to 98 % of what the filter delivers lies between 59.7 Hz and 61.7 Hz and 0.6 % to 7.8 %
-inside the edges of the band, because in the response before the filter the line
-stands 37.5 dB to 48.0 dB over all that lies inside them. It comes in through the
-skirt of the filter, and any band filter of that order reads it. The flags say
-nothing of it. What shows it is that the same band reads no EDT, $C_{50}$, $D_{50}$
-or $T_\mathrm{S}$ in any of the six, with the warning that it holds too little beside
-the rest of the response, and, where T30 is given, a `curvature` of 142 % to 183 %.
+reads T20 of 18.8 s to 18.9 s in the three responses the deposit names "Facing" and, in
+the three it names "Away", T20 of 11.6 s to 12.1 s and, in two of them, T30 of 18.1 s to
+18.7 s. It lies outside the 50 Hz one, which reads T20 of 24.2 s to 25.0 s in the three
+"Facing" and T30 of 24.1 s to 24.7 s in the three "Away". All of these are flagged
+valid. Along the decay of the 50 Hz band 78 % to 98 % of what the filter delivers lies
+between 59.7 Hz and 61.7 Hz and 0.6 % to 10.6 % inside the edges of the band, because
+in the response before the filter the line stands 36.2 dB to 48.0 dB over all that lies
+inside them. It comes in through the skirt of the filter, and any band filter of that
+order reads it. The flags say nothing of it. What shows it is that the same band reads
+no EDT, $C_{50}$, $D_{50}$ or $T_\mathrm{S}$ in any of the six, with the warning that it
+holds too little beside the rest of the response, and, where T30 is given, a `curvature`
+of 142 % to 183 %.
 
 An early decay time is asked for the same level only beside its T20. A direct
 sound that falls shortens the EDT and bends its line: 1 m to 2 m from a source
@@ -1196,7 +1198,7 @@ broadband response, so a sound over the end of one band alone is not asked for
 where the rest of the record drowns it. Nor is anything asked of a record that
 starts at its direct sound, which holds no level to compare: the second record
 above, read from half a millisecond before that sound, gives $C_{80}$ 15.9 dB and
-27.8 dB in its 125 Hz and 250 Hz octaves, for the 13.8 dB and 12.6 dB of the record
+27.8 dB in its 125 Hz and 250 Hz octaves, for the 13.8 dB and 12.5 dB of the record
 not cut, and its warnings speak only of how far the bands decay.
 
 What a record lost when it was cut does not come back either. Of 6144 octave and

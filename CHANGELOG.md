@@ -1731,7 +1731,7 @@ upgrading guide lists every one with its size.
   before its direct sound, whatever one band ends in, nor of one that starts at
   its direct sound: the decay of 2 s above, read from half a millisecond before
   that sound, gives C80 15.9 dB and 27.8 dB in its two lowest octaves, for 13.8 dB
-  and 12.6 dB in the record not cut. What a record lost when it was cut does not
+  and 12.5 dB in the record not cut. What a record lost when it was cut does not
   come back: of the 6144 bands above 656 stay more than 1 dB off in C80, 8 of them
   with none and 16 by more than 3 dB, 12.6 dB at most, and 2052 more than 10 ms off
   in Ts, all in results that carry a warning. No measured record has a truth to

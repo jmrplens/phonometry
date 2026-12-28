@@ -109,8 +109,10 @@ which bands a flag withholds, beside the value of the table for the space
 (`tests/room/test_rir_decay_range_cells.py`), and for five responses which
 decay times of two slopes a later t1 withholds (`tests/room/test_rir_two_slopes.py`).
 For three responses it holds which early decay times are not flagged valid
-because no line stands for them (`tests/room/test_rir_early_line.py`). **None of the responses is committed.** **This
-repository's MIT licence does not cover them.**
+because no line stands for them and, for that of the Whispering Gallery, the
+T20 a resonance beside the band gives its one-third octave at 50 Hz
+(`tests/room/test_rir_early_line.py`). **None of the responses is committed.**
+**This repository's MIT licence does not cover them.**
 
 ## Getting the full set
 

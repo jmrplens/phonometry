@@ -4682,7 +4682,7 @@ def stage_support(
     In the 63 Hz one-third-octave band of two positions of a chapel, 12.90 m and
     6.85 m from the source, the window from 20 ms to 100 ms, filtered alone, holds
     1.02 and 1.33 times what the band holds of the whole response, and its cuts
-    0.71 and 0.60 times: ST_Early is NaN in both, where it would read 12.71 dB and
+    0.63 and 0.61 times: ST_Early is NaN in both, where it would read 12.71 dB and
     9.99 dB. The sheet published with the recordings prints 14.04 dB and 10.48 dB,
     and it too cuts its windows before it filters them: over the 1104
     one-third-octave rows of the 46 positions the two readings lie a median 0.26 dB

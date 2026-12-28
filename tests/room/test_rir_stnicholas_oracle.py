@@ -1266,12 +1266,17 @@ def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
 
 #: The two early supports of the deposit the library withholds for the cuts of
 #: their window: the published value and the one those windows give, dB, and what
-#: the window from 20 ms to 100 ms, filtered alone, holds of what the band holds
-#: of the whole response.
-_WITHHELD_SUPPORT: dict[str, tuple[float, float, float]] = {
-    "S1-Do_R20": (14.04, 12.71, 1.02),
-    "S1-Do_R22": (10.48, 9.99, 1.33),
+#: the window from 20 ms to 100 ms, filtered alone, and its two cuts together
+#: hold of what the band holds of the whole response.
+_WITHHELD_SUPPORT: dict[str, tuple[float, float, float, float]] = {
+    "S1-Do_R20": (14.04, 12.71, 1.02, 0.63),
+    "S1-Do_R22": (10.48, 9.99, 1.33, 0.61),
 }
+
+
+def _energy_through(band: np.ndarray, part: np.ndarray) -> float:
+    """What a band filter, given by its impulse response, delivers of a part."""
+    return float(np.sum(signal.fftconvolve(part, band) ** 2))
 
 
 @pytest.mark.parametrize("position", list(_WITHHELD_SUPPORT))
@@ -1286,8 +1291,11 @@ def test_the_early_support_of_two_positions_is_withheld_at_63_hz(position: str) 
     250 Hz to 2 kHz at 1 m from the source; these are thirds at 12.90 m and
     6.85 m. The 80 Hz third is read, within the 1 dB the standard gives a single
     position (C.2.4).
+
+    What a cut delivers of itself is half of what the band holds of its two sides
+    filtered apart less what it holds of them together.
     """
-    published, alone, holds = _WITHHELD_SUPPORT[position]
+    published, alone, holds, of_cuts = _WITHHELD_SUPPORT[position]
     ir, fs, onset = _deposit_w(position)
     with pytest.warns(
         room.AuditoriumWarning, match=r"63 Hz band of 'ir'[^.]*early support"
@@ -1304,10 +1312,17 @@ def test_the_early_support_of_two_positions_is_withheld_at_63_hz(position: str) 
     band = _filter_response(_ALL_BANDS_EXACT[1], _LIBRARY_POLES, fs)
     ends = [origin + round(t * fs) for t in (0.010, 0.020, 0.100)]
     direct, early, whole = (
-        float(np.sum(signal.fftconvolve(part, band) ** 2))
+        _energy_through(band, part)
         for part in (response[: ends[0]], response[ends[1] : ends[2]], response)
     )
     assert early / whole == pytest.approx(holds, abs=0.01)
+    cuts = math.fsum(
+        _energy_through(band, response[:end])
+        + _energy_through(band, response[end:])
+        - whole
+        for end in ends[1:]
+    )
+    assert 0.5 * cuts / whole == pytest.approx(of_cuts, abs=0.01)
     assert 10.0 * math.log10(early / direct) == pytest.approx(alone, abs=0.05)
 
 

@@ -230,7 +230,7 @@ import oracle_data
 import pytest
 import reference_chains
 import rir_records
-from scipy import fft
+from scipy import fft, signal
 
 from phonometry import room
 from phonometry.room import _decay
@@ -1262,6 +1262,53 @@ def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
             assert off == pytest.approx(now, abs=0.1), (position, band)
             assert bool(abs(off) > 10.0) is leaves, (position, band)
             assert (abs(before) > 10.0) is not leaves, (position, band)
+
+
+#: The two early supports of the deposit the library withholds for the cuts of
+#: their window: the published value and the one those windows give, dB, and what
+#: the window from 20 ms to 100 ms, filtered alone, holds of what the band holds
+#: of the whole response.
+_WITHHELD_SUPPORT: dict[str, tuple[float, float, float]] = {
+    "S1-Do_R20": (14.04, 12.71, 1.02),
+    "S1-Do_R22": (10.48, 9.99, 1.33),
+}
+
+
+@pytest.mark.parametrize("position", list(_WITHHELD_SUPPORT))
+def test_the_early_support_of_two_positions_is_withheld_at_63_hz(position: str) -> None:
+    """Declared: two early supports near the published ones, read as NaN.
+
+    In the 63 Hz third the window from 20 ms to 100 ms, filtered alone, holds
+    more than the band holds of the whole response, and its cuts more than half
+    of that, so the library gives no value. The workbook cuts its windows
+    before it filters them too, and prints one 1.33 dB and 0.49 dB from what the
+    windows give. ISO 3382-1:2009, C.2 defines the support in octaves from
+    250 Hz to 2 kHz at 1 m from the source; these are thirds at 12.90 m and
+    6.85 m. The 80 Hz third is read, within the 1 dB the standard gives a single
+    position (C.2.4).
+    """
+    published, alone, holds = _WITHHELD_SUPPORT[position]
+    ir, fs, onset = _deposit_w(position)
+    with pytest.warns(
+        room.AuditoriumWarning, match=r"63 Hz band of 'ir'[^.]*early support"
+    ) as caught:
+        read = room.stage_support(ir, fs, limits=(63.0, 80.0), fraction=3)
+    assert len(caught) == 1
+    assert np.isnan(read.early).tolist() == [True, False]
+    assert np.all(np.isfinite(read.late))
+    stated = _deposit_values("S1", "ST Early (dB)")[position][1:3]
+    assert stated[0] == pytest.approx(published, abs=0.005)
+    assert abs(float(read.early[1]) - stated[1]) <= 1.0
+
+    response, origin = _from_the_onset(ir, fs, onset)
+    band = _filter_response(_ALL_BANDS_EXACT[1], _LIBRARY_POLES, fs)
+    ends = [origin + round(t * fs) for t in (0.010, 0.020, 0.100)]
+    direct, early, whole = (
+        float(np.sum(signal.fftconvolve(part, band) ** 2))
+        for part in (response[: ends[0]], response[ends[1] : ends[2]], response)
+    )
+    assert early / whole == pytest.approx(holds, abs=0.01)
+    assert 10.0 * math.log10(early / direct) == pytest.approx(alone, abs=0.05)
 
 
 @functools.cache

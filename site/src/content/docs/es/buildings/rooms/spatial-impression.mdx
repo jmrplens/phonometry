@@ -184,7 +184,9 @@ son NaN en una banda donde los cortes de una de sus ventanas entregan más de la
 mitad de lo que la banda contiene de la respuesta de la que se corta la ventana, y
 también lo es el coeficiente interaural de la
 [sección 4](#dos-oidos-un-coeficiente) donde lo hacen los de
-cualquiera de los dos oídos. Un `AuditoriumWarning` nombra la banda, la respuesta y
+cualquiera de los dos oídos. Para $J_\mathrm{LFC}$ cuentan tres ventanas: el producto
+de su numerador se toma entre dos respuestas cortadas de 5 ms a 80 ms, y su
+denominador va de 0 a 80 ms. Un `AuditoriumWarning` nombra la banda, la respuesta y
 el corte. La [guía de acústica de salas](/es/buildings/rooms/room-acoustics/)
 enseña cómo se mide esa parte y qué no dice.
 

@@ -125,7 +125,13 @@ hacía phonometry hasta la 4.1.0, las mismas respuestas dan −11,2 dB y
 por debajo de los 250 Hz que pide C.2.4, el número era del filtro y no del
 escenario. Donde una banda contiene tan poco al lado del resto de la respuesta que
 los cortes de una ventana entregan más de la mitad de lo que contiene, el soporte
-que necesita esa ventana es NaN y un `AuditoriumWarning` nombra la banda.
+que necesita esa ventana es NaN y un `AuditoriumWarning` nombra la banda. Eso se lleva
+valores que habrían quedado cerca de los de otro análisis: en el tercio de octava de
+63 Hz de dos posiciones de una capilla, a 12,90 m y 6,85 m de la fuente, la ventana de
+20 ms a 100 ms contiene 1,02 y 1,33 veces lo que contiene la banda de toda la respuesta,
+y sus cortes 0,71 y 0,60 veces, así que el $ST_\mathrm{Early}$ es NaN donde daría
+12,7 dB y 10,0 dB y la hoja publicada con las grabaciones imprime 14,0 dB y 10,5 dB. No
+son ni las octavas ni el metro de distancia del anexo C.
 
 **Con ruido.** La ventana tardía dura 900 ms y la directa 10 ms, así que un
 ruido estacionario que el sonido directo tapa llena el soporte tardío: 50 dB

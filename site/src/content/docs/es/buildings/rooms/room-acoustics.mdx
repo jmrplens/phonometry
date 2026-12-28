@@ -915,7 +915,18 @@ la sala: medida en la Galería de los Susurros de la catedral de San Pablo de
 Londres, la octava de 63 Hz da un T30 de 16,2 s, marcado válido con 46 ‰, donde una
 sola resonancia a 60,7 Hz, con un tiempo de decaimiento de unos 35 s, sigue por
 debajo de una banda que decae en 8,9 s. Lo que lo muestra es su `curvature` del
-49 %.
+49 %. En tercios de octava esa misma resonancia es la lectura de dos bandas. Cae dentro
+de la de 63 Hz, que da T20 y T30 de 18,1 s a 18,9 s. Cae fuera de la de 50 Hz, que da
+un T20 de 24,2 s a 25,0 s en las tres respuestas que el depósito llama «Facing» y un
+T30 de 24,1 s a 24,7 s en las tres que llama «Away», todos marcados válidos: a lo largo
+de ese decaimiento, entre el 78 % y el 98 % de lo que entrega el filtro está entre
+59,7 Hz y 61,7 Hz, y entre el 0,6 % y el 7,8 % dentro de los bordes de la banda, porque
+en la respuesta sin filtrar la línea está de 37,5 dB a 48,0 dB por encima de todo lo
+que hay dentro de ellos. Entra por la falda del filtro, y cualquier filtro de banda de
+ese orden la lee. Los indicadores no dicen nada de ello. Lo que lo muestra es que esa
+misma banda no da EDT, $C_{50}$, $D_{50}$ ni $T_\mathrm{S}$ en ninguna de las seis,
+con el aviso de que contiene demasiado poco al lado del resto de la respuesta, y,
+donde se da el T30, una `curvature` del 142 % al 183 %.
 
 A un tiempo de decaimiento temprano se le pide el mismo nivel solo al lado de su
 T20. Un sonido directo que cae acorta el EDT y dobla su recta: a 1 m o 2 m de una
@@ -1327,8 +1338,25 @@ una misma banda, porque entregan distinto su tramo más bajo. Donde todas las
 bandas caen 30 dB o más y ninguna sube no se dice nada, aunque una banda todavía
 se puede leer como su propio decaimiento. Y no se pregunta nada donde el
 registro acaba a menos de 10 dB de lo que contiene antes de su sonido directo.
-Sigue grabando hasta que el nivel se quede donde estaba antes de que sonara la
-fuente.
+Los dos niveles que se comparan son los de la respuesta de banda ancha, así que
+no se pregunta por un sonido sobre el final de una sola banda que el resto del
+registro tapa. Tampoco se pregunta nada de un registro que empieza en su sonido
+directo, porque no contiene ningún nivel con el que comparar: el segundo
+registro de arriba, leído desde medio milisegundo antes de ese sonido, da un
+$C_{80}$ de 15,9 dB y 27,8 dB en sus octavas de 125 Hz y 250 Hz, para los 13,8
+dB y 12,6 dB del registro sin cortar, y sus avisos solo hablan de cuánto decaen
+las bandas.
+
+Lo que un registro perdió al cortarse tampoco vuelve. De 6144 bandas de octava y de
+tercio de octava de decaimientos sintéticos de 1 s a 4 s cortados de 0,25 s a 1,6 s
+después de su sonido directo, 5488 dan el $C_{80}$ a menos de 1 dB del registro sin
+cortar. De las otras 656, 8 no dan ninguno y 16 se desvían más de 3 dB, la peor
+12,6 dB; y 2052 $T_\mathrm{S}$ se desvían más de 10 ms, todos en resultados que
+llevan un aviso. De un registro medido no hay un valor verdadero con el que comparar
+la lectura. Las cuatro octavas de 125 Hz del Great Hall de C4DM que se leen antes de
+que suban se acercan a las de la misma sala que muestran una recta de decaimiento, lo
+que habla a favor del corte y no lo demuestra. Sigue grabando hasta que el nivel se
+quede donde estaba antes de que sonara la fuente.
 
 **Cuando a un registro así lo sigue silencio digital.** Los ceros dicen que se
 grabó entero, y una ventana puesta sobre un decaimiento medido es un registro
@@ -1843,7 +1871,7 @@ corte. En tercios de octava, los mismos cortes dan 136 tiempos de decaimiento
 válidos y quitan 258. Una banda que vuelve a sonar por sí sola (más abajo) no es caso para un
 corte: en los 38 registros con una banda así en octavas, en tercios de octava o en
 banda ancha, uno hecho antes de ella da 11 tiempos de decaimiento válidos en las
-octavas de 63 Hz a 8 kHz y quita 196. En los registros medidos que
+octavas de 63 Hz a 8 kHz y quita 194. En los registros medidos que
 comprueban los tests, 22 T20 y 33 T30 de 19 registros, 44 de ellos en doce
 de esos escenarios, pierden su rango por un sonido posterior; cortados antes
 de él, los registros dan 53 de ellos. Otros dos T20 y cinco T30, de dos registros

@@ -24,6 +24,10 @@ print the value read within one just noticeable difference at 1.95 times T20,
 and a meeting room of the ACE set at 200 Hz, over twice its T20 on a line of
 155 permille.
 
+A line can also be straight and not be of the band. The same take in the
+Whispering Gallery reads a T20 of 25 s in its one-third octave at 50 Hz, flagged
+valid: a resonance at 60.7 Hz, over the upper edge of the band.
+
 The records are read from the full sets the folders of ``tests/data/rir`` pin
 and download, and the tests skip without them.
 """
@@ -35,14 +39,16 @@ import functools
 import warnings
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
+import numpy as np
 import oracle_data
 import pytest
+import reference_chains
 import rir_records
+from scipy import signal
 
 from phonometry import room
 
 if TYPE_CHECKING:
-    import numpy as np
     from numpy.typing import NDArray
 
     from phonometry.room import DecayFiltering
@@ -147,3 +153,50 @@ def test_an_early_decay_far_over_its_t20_is_flagged_by_its_line(
     assert bool(read.edt_valid[0]) is band.valid
     alone = dataclasses.replace(read, nonlinearity_edt=None)
     assert bool(alone.edt_valid[0])
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20"), [("time_reversed", 25.0), ("forward", 24.6)]
+)
+def test_a_resonance_beside_the_band_gives_it_a_valid_t20(
+    decay_filtering: DecayFiltering, t20: float
+) -> None:
+    """Declared: the 50 Hz one-third octave reads what lies over its edge.
+
+    From 1 s to 12 s after the direct sound, more than nine tenths of what a
+    band filter of the same order delivers lies between 59.7 Hz and 61.7 Hz and
+    less than a tenth between the edges of the band, 44.7 Hz and 56.2 Hz, because
+    in the response before the filter that line stands more than 37 dB over all
+    that lies between them. The band says so in what it withholds: it holds too
+    little beside the rest of the response to read an EDT, C50, D50 or Ts.
+    """
+    x, fs = _samples("St Paul's gallery")
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match="The 50 Hz band holds too little beside the rest of the response to "
+        "read EDT, C50, D50 and Ts",
+    ):
+        read = room.room_parameters(
+            x, fs, limits=(49.0, 51.0), fraction=3, decay_filtering=decay_filtering
+        )
+    assert float(read.t20[0]) == pytest.approx(t20, abs=0.05)
+    assert bool(read.t20_valid[0])
+
+    edges = reference_chains.third_octave(1000.0 * 10.0**-1.3)
+    ring = reference_chains.filter_response(
+        *reference_chains.BandFilter(edges, 12, fs, int(4.0 * fs))
+    )
+    band = signal.fftconvolve(x, ring)[: x.size]
+    onset = reference_chains.onset(x)
+    for start, end in ((1.0, 4.0), (4.0, 8.0), (8.0, 12.0)):
+        held = slice(onset + round(start * fs), onset + round(end * fs))
+        window = np.hanning(held.stop - held.start)
+        hz = np.fft.rfftfreq(window.size, 1.0 / fs)
+        line = (hz >= 59.7) & (hz <= 61.7)
+        inside = (hz >= edges[0]) & (hz < edges[1])
+        out, into = (
+            np.abs(np.fft.rfft(part[held] * window)) ** 2 for part in (band, x)
+        )
+        assert np.sum(out[line]) > 0.9 * np.sum(out)
+        assert np.sum(out[inside]) < 0.1 * np.sum(out)
+        assert np.sum(into[line]) > 10.0**3.7 * np.sum(into[inside])

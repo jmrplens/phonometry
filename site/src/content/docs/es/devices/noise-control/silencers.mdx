@@ -813,7 +813,7 @@ Son tres afirmaciones que dependen de la frecuencia, así que aquí están sobre
 mismo eje, con todas las curvas calculadas con los modelos que se distribuyen y
 no dibujadas a mano.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/silencer_selection.svg" alt="Atenuación de 40 Hz a 8 kHz de cinco dispositivos. En azul, la familia reactiva: la cámara de expansión de 0,3 m, una joroba ancha que llega a 6,5 dB con un cero en 572 Hz, y una rama de Helmholtz sintonizada a 100 Hz, un pico de unos pocos hercios de ancho que llega a 18 dB y nada en el resto. En verde, 1,5 m de conducto revestido de 36 por 24 pulgadas con 25 mm y con 50 mm de revestimiento, que suben por las bandas medias hasta 12,6 y 13,6 dB y caen despacio por encima. En rojo, una unidad de láminas de cinco pasos, de 10,7 dB a 63 Hz a 40 dB a 500 Hz y de vuelta a 12,1 dB a 8 kHz. Una línea vertical de puntos en 891 Hz marca el primer corte del conducto, más allá del cual no se dibujan las curvas azules de cuatro polos" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/silencer_selection.svg" alt="Atenuación de 40 Hz a 8 kHz de cinco dispositivos. En azul, la familia reactiva: la cámara de expansión de 0,3 m, una joroba ancha que llega a 6,5 dB con un cero en 572 Hz, y una rama de Helmholtz sintonizada a 100 Hz, un pico de unos pocos hercios de ancho que llega a 18 dB y nada en el resto. En verde, 1,5 m de conducto revestido de 36 por 24 pulgadas con 25 mm y con 50 mm de revestimiento, que suben por las bandas medias hasta 12,6 y 13,6 dB y caen despacio por encima. En rojo, una unidad de láminas de cuatro pasos, de 4,0 dB a 63 Hz a 30,3 dB a 1 kHz y de vuelta a 11,7 dB a 8 kHz. Una línea vertical de puntos en 891 Hz marca el primer corte del conducto, más allá del cual no se dibujan las curvas azules de cuatro polos" width="88%" />
 
 *La regla de selección, dibujada. El resonador solo gana donde está el tono, y
 es transparente dos semitonos más allá. La cámara vale unos pocos decibelios en
@@ -821,8 +821,8 @@ una banda baja ancha y nada en absoluto en sus propias caídas de media onda. Un
 revestimiento realista casi no hace nada a 63 Hz (1,2 dB con 25 mm sobre 1,5 m)
 y doblar el espesor del revestimiento aporta 7 dB a 500 Hz y nada por encima
 de 1 kHz, porque ahí el sonido ya se colima por el paso libre. Solo la unidad de
-láminas, que estrecha el paso y multiplica el perímetro revestido, mantiene 30 dB
-en toda la zona media. Las curvas azules se cortan en 891 Hz porque es donde se
+láminas, que estrecha el paso y multiplica el perímetro revestido, mantiene de 26
+a 30 dB entre 500 Hz y 2 kHz. Las curvas azules se cortan en 891 Hz porque es donde se
 corta su modelo.*
 
 <details>
@@ -851,8 +851,12 @@ Las curvas disipativas salen de los modelos de instalación de los
 [métodos HVAC](/es/devices/noise-control/noise-control/), no de este
 módulo: `hvac.lined_rectangular_duct_attenuation(bands, 36 in, 24 in, 1.5 m, t,
 include_unlined=True)` para los dos revestimientos, y
-`hvac.splitter_silencer_insertion_loss(bands, 24 in, 5 ft, [4 in] * 5, 8 in)`
-para la unidad de láminas.
+`hvac.splitter_silencer_insertion_loss(bands, 24 in, 5 ft, [0.125 m] * 4, 0.10 m)`
+para la unidad de láminas. La regresión que hay detrás de ambos se ajustó a
+revestimientos de 25 mm a 52 mm y a una relación perímetro-área de 1,1667 a
+6 ft⁻¹, y todos los dispositivos dibujados están dentro de esos intervalos; un paso
+más estrecho o una lámina más gruesa reciben un `HVACWarning` junto con su cifra,
+porque ninguna medida la respalda.
 
 phonometry modela la familia reactiva en forma cerrada en esta página. El
 lado disipativo entra a nivel de instalación, por los

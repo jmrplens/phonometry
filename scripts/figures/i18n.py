@@ -4087,7 +4087,7 @@ _ES_EXACT = {
     "Choosing the family: where each one is worth having": "Elegir la familia: dónde compensa cada una",
     "Reactive: 0.3 m expansion chamber, $m = 4$": "Reactivo: cámara de expansión de 0,3 m, $m = 4$",
     "Reactive: Helmholtz branch tuned to 100 Hz": "Reactivo: rama de Helmholtz sintonizada a 100 Hz",
-    "Dissipative: five-airway splitter unit, 5 ft": "Disipativo: unidad de láminas de cinco pasos, 5 ft",
+    "Dissipative: four-airway splitter unit, 5 ft": "Disipativo: unidad de láminas de cuatro pasos, 5 ft",
     # silencer_extended_tube: the buried quarter-wave branches
     "Extended-tube chamber: quarter-wave branches buried inside": "Cámara de tubos extendidos: ramas de cuarto de onda "
     "enterradas dentro",
@@ -4114,10 +4114,10 @@ _ES_EXACT = {
     "Square, bare": "Cuadrado, desnudo",
     "Square, vanes": "Cuadrado, con deflectores",
     "Round, bare": "Circular, desnudo",
-    "Geometry-only model, 5 ft, 5 airways": "Modelo solo geométrico, 5 ft, 5 pasos",
+    "Geometry-only model, 5 ft, 4 airways": "Modelo solo geométrico, 5 ft, 4 pasos",
     "The unit Long's sheet specifies": "La unidad que especifica la hoja de Long",
-    "10.2 dB and 12.4 dB of low-frequency\nperformance the model "
-    "cannot see": "10,2 dB y 12,4 dB de rendimiento en baja\nfrecuencia que el modelo "
+    "12.0 dB and 14.4 dB of low-frequency\nperformance the model "
+    "cannot see": "12,0 dB y 14,4 dB de rendimiento en baja\nfrecuencia que el modelo "
     "no puede ver",
     # duct_sheet_verification legends (titles carry the computed worst Δ)
     "Long's printed row": "La fila impresa de Long",

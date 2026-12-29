@@ -800,6 +800,37 @@ upgrading guide lists every one with its size.
   value that is not given; where the 2/3/4 kHz mean rests on one, it prints no
   representative value and no verdict. An age that is NaN or infinite, which
   `age_threshold` took, is refused.
+- **A duct outside the sizes its table or its regression was drawn from says
+  so.** The functions of `noise_control.hvac` took any size and returned a
+  number with no word. `lined_circular_duct_attenuation` is a cubic in the
+  diameter that Long, Architectural Acoustics (2nd ed.), Eq. 14.13 (p. 536)
+  states for 6 to 60 in and for linings of 1 to 3 in: at 1 kHz, 3 m of duct with
+  50 mm of lining read 0.9 dB at 1.5 m of diameter, 18.2 dB at 2 m and the 40 dB
+  limit at 2.5 m, where the largest duct ASHRAE prints, of 1520 mm, takes 1 dB.
+  Each call outside its span now gives one `HVACWarning` that names the input,
+  the span and what it does to the result. The values do not change. The spans
+  are:
+  - `lined_rectangular_duct_attenuation` and `splitter_silencer_insertion_loss`:
+    a perimeter over area of 1.1667 to 6 ft⁻¹ (square ducts of 200 mm to
+    1.04 m) and linings of 25 to 52 mm, so splitters of 50 to 104 mm (Long
+    Eq. 14.12, p. 535);
+  - `lined_circular_duct_attenuation`: diameters of 150 mm to 1.524 m and
+    linings of 25 to 76.2 mm;
+  - `flexible_duct_insertion_loss`: diameters of 100 to 406 mm and lengths of
+    0.9 to 3.7 m (Long Table 14.4, pp. 538 and 539). The edge is held, so a run
+    of 0.3 m returns the 8 dB at 500 Hz of one of 0.9 m;
+  - `end_reflection_loss(method="bies")`: diameters of 150 to 1830 mm and bands
+    of 63 Hz to 2 kHz (Bies Table 8.14, p. 501). The edge is held, so a duct of
+    100 mm at 63 Hz gets 18 dB where the closed form of `method="long"` gives
+    21.5 dB. An edge that holds 0 dB gives no warning;
+  - `air_terminal_damper_correction`: pressure ratios of 1.5 to 6 (ASHRAE HVAC
+    Applications 2019, Chapter 49, Table 10, p. 49.15);
+  - VDI 2081-1:2001: `relative_flow` of 0.5 to 1.5 in `fan_sound_power`
+    (Figures 13 and 14, p. 25), a ratio of approach to branch velocity of 0.8 to
+    5 and a `rounding_ratio` up to 0.20 in `flow_noise_bend` (Figures 17 and 18,
+    p. 29), an `aspect_ratio` of 1 to 30 in `end_reflection_loss` (Figure 28,
+    p. 41), and straight ducts under 0.10 m, which get the first row of Table 5
+    (p. 37).
 - **A type whose NPD tables are indexed on percent of thrust is flown in that
   unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
   `noise_contour` with an `aerodrome`, handed the lookup the corrected net

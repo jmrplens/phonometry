@@ -318,9 +318,17 @@ respiración, así que apenas responde, y
 `unlined_circular_duct_attenuation` es una simple pérdida por unidad de
 longitud de 0,03 a 0,07 dB/ft. Revestirlo cambia el orden de magnitud:
 `lined_rectangular_duct_attenuation` y `lined_circular_duct_attenuation`
-evalúan las regresiones de Reynolds, válidas para revestimientos de 25 mm a
-52 mm y recortadas a 40 dB por tramo porque a partir de ahí manda la
-transmisión por flancos.
+evalúan las regresiones de Reynolds, recortadas a 40 dB por tramo porque a
+partir de ahí manda la transmisión por flancos.
+
+Cada regresión vale para los tamaños a los que se ajustó, que Long imprime a su
+lado: revestimientos de 25 mm a 52 mm y una relación perímetro-área de 1,1667 a
+6 ft⁻¹ (un conducto cuadrado de 200 mm a 1,04 m) para el rectangular,
+revestimientos de 25 mm a 76 mm y diámetros de 150 mm a 1,5 m para el circular.
+Fuera de ellos la cifra es una extrapolación, y puede ser grande: 3 m de conducto
+circular con 50 mm de revestimiento dan 1 dB a 1 kHz con 1,5 m de diámetro, 18 dB
+con 2 m y 40 dB con 2,5 m, porque el ajuste es un polinomio cúbico en el diámetro.
+La llamada lanza entonces un `HVACWarning` que nombra el tamaño y el intervalo.
 
 ```python
 from phonometry import noise_control
@@ -349,7 +357,10 @@ conducto flexible, y su pérdida por inserción publicada sorprende: de 2 a
 la Tabla 14.4 de ASHRAE en longitud y en logaritmo del diámetro. Parte de ese
 número es la radiación por la propia pared del conducto y no disipación, que
 es justo el motivo por el que un tramo serpenteante de conducto flexible en
-un forjado funciona como silenciador improvisado.
+un forjado funciona como silenciador improvisado. La tabla va de 100 mm a 406 mm
+de diámetro y de 0,9 m a 3,7 m de longitud y se mantiene en sus bordes, así que un
+tramo de 0,3 m devuelve los 8 dB a 500 Hz de uno de 0,9 m; un `HVACWarning` avisa
+cuando se ha usado un borde.
 
 **Codos y derivaciones.** `elbow_insertion_loss` se indexa por $W/\lambda$ y
 cubre codos cuadrados y redondos, con y sin álabes deflectores, revestidos y
@@ -382,7 +393,10 @@ R = 10\log_{10}\!\left[1 + \left(\frac{a\,c}{\pi f d}\right)^{1.88}\right],
 $$
 
 con $a = 0{,}8$ para una terminación enrasada y $a = 1$ para una libre. Los
-dos coinciden dentro de un decibelio en las bandas que ambos cubren. Usa
+dos coinciden dentro de un decibelio en las bandas que ambos cubren. La tabla
+termina en 150 mm y 1830 mm y en 63 Hz y 2 kHz, y `method="bies"` mantiene su
+borde con un `HVACWarning`: un conducto de 100 mm recibe los 18 dB de uno de
+150 mm a 63 Hz, donde la forma cerrada, que no tiene ese límite, da 21,5 dB. Usa
 `equivalent_diameter(area)` para un conducto rectangular, y no apliques la
 corrección en absoluto cuando el conducto termina en un difusor: el
 abocinamiento suaviza la transición de impedancia, y la valoración de un
@@ -415,27 +429,31 @@ import numpy as np
 IN, FT = 0.0254, 0.3048
 sil = noise_control.splitter_silencer_insertion_loss(
     frequencies=None, height_m=24 * IN, length=5 * FT,      # None -> las bandas de octava por omisión
-    airway_widths=[0.10] * 5, splitter_thickness_m=0.10,
+    airway_widths=[0.125] * 4, splitter_thickness_m=0.10,
 )
 print(np.round(sil.values, 1))
-# [ 5.8  8.6 14.1 28.2 34.5 33.5 18.4 12.1]
+# [ 4.   6.6 12.1 25.7 30.3 28.8 16.9 11.7]
 print(round(noise_control.plenum_attenuation(0.36, 2.4, 74.0, 0.5), 1))   # 16.1 dB
 ```
 
 Interpreta esa estimación por lo que es. La unidad de 5 ft que especifica de
 verdad el trayecto de retorno de Long es un diseño de baja frecuencia que
-vale 16 y 21 dB a 63 y 125 Hz, donde este modelo puramente geométrico da 6 y
-9. La pérdida por inserción dinámica publicada por el fabricante, medida con
+vale 16 y 21 dB a 63 y 125 Hz, donde este modelo puramente geométrico da 4 y
+7. La pérdida por inserción dinámica publicada por el fabricante, medida con
 el caudal de diseño y en el sentido de diseño según la
 [ISO 7235](/es/devices/noise-control/silencers/#como-se-mide-un-silenciador-iso-7235),
 es lo que corresponde poner en la hoja; el modelo sirve para dimensionar el paso
-de aire antes de que haya fabricante.
+de aire antes de que haya fabricante. Es la regresión del conducto revestido, con
+sus intervalos: láminas de 50 mm a 104 mm y pasos no más estrechos de unos 120 mm
+en una unidad de 24 in de alto. Muchas unidades del mercado tienen láminas más
+gruesas o pasos más estrechos, y el `HVACWarning` que lanzan es una razón más para
+pedir la pérdida medida.
 
 Elegir un elemento es una decisión sobre la *forma* (¿qué banda me compra este
 elemento?), así que todo el apartado 3 cabe en una hoja de papel mejor que en
 seis arrays impresos.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Cuatro paneles por bandas de octava de 63 Hz a 8 kHz. Panel a, un tramo de 36 por 24 pulgadas y 5 pies: el conducto desnudo que cae de 1,1 dB a 0,2, uno con manta exterior que arranca más alto, en 2,2 dB, y desaparece por encima de 500 Hz, y ese mismo tramo con 25 mm de revestimiento que llega a 12,8 dB a 1 kHz, dibujado con y sin la contribución de las paredes laterales. Panel b, un codo de 24 pulgadas en cuatro construcciones, el codo cuadrado revestido que llega a 11 dB y el circular plano en 3, con la abscisa W partido por lambda igual a uno marcada cerca de 563 Hz. Panel c, el extremo abierto de un conducto de 300 mm por la tabla de Bies y por la forma cerrada de Long, que coinciden dentro de un decibelio desde 12 dB a 63 Hz hasta cero a 1 kHz. Panel d, el modelo de silenciador de láminas de cinco pasos que sube a 34 dB a 1 kHz, con los dos valores de baja frecuencia de la unidad que especifica la hoja de Long marcados como rombos huecos 10 y 12 dB por encima del modelo" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Cuatro paneles por bandas de octava de 63 Hz a 8 kHz. Panel a, un tramo de 36 por 24 pulgadas y 5 pies: el conducto desnudo que cae de 1,1 dB a 0,2, uno con manta exterior que arranca más alto, en 2,2 dB, y desaparece por encima de 500 Hz, y ese mismo tramo con 25 mm de revestimiento que llega a 12,8 dB a 1 kHz, dibujado con y sin la contribución de las paredes laterales. Panel b, un codo de 24 pulgadas en cuatro construcciones, el codo cuadrado revestido que llega a 11 dB y el circular plano en 3, con la abscisa W partido por lambda igual a uno marcada cerca de 563 Hz. Panel c, el extremo abierto de un conducto de 300 mm por la tabla de Bies y por la forma cerrada de Long, que coinciden dentro de un decibelio desde 12 dB a 63 Hz hasta cero a 1 kHz. Panel d, el modelo de silenciador de láminas de cuatro pasos que sube a 30 dB a 1 kHz, con los dos valores de baja frecuencia de la unidad que especifica la hoja de Long marcados como rombos huecos 12 y 14 dB por encima del modelo" width="92%" />
 
 *Cuatro familias, cuatro trabajos distintos. Revestir un tramo cambia el orden
 de magnitud en las bandas medias y no hace nada a 63 Hz; un conducto desnudo con
@@ -445,7 +463,7 @@ comporta igual en conductos de tamaño distinto con una octava de diferencia. Lo
 dos métodos de reflexión de extremo coinciden dentro de un decibelio en las
 bandas que ambos cubren, así que elegir entre ellos no merece una discusión. Y
 el panel de las láminas es el honrado: la regresión puramente geométrica no puede
-ver los 10 a 12 dB de comportamiento en baja frecuencia para el que está
+ver los 12 a 14 dB de comportamiento en baja frecuencia para el que está
 diseñada una unidad de baja frecuencia real, que es la razón de que esa fila
 salga de una hoja de características.*
 
@@ -571,7 +589,8 @@ cribado del capítulo 49 de ASHRAE. `air_terminal_velocity_limit` (Tabla 9) da
 la máxima velocidad en el cuello para un RC de diseño, y
 `air_terminal_damper_correction` (Tabla 10) da la penalización por estrangular
 una compuerta de regulación, que es donde fracasan muchísimas instalaciones
-terminadas.
+terminadas. La Tabla 10 va de una relación de presiones de 1,5 a una de 6 y fuera
+de ahí se mantiene en su borde, con un `HVACWarning`.
 
 ```python
 from phonometry import noise_control

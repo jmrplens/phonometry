@@ -305,9 +305,17 @@ stiffer in its breathing mode, so it hardly responds at all, and
 `unlined_circular_duct_attenuation` is a bare length rate of 0.03 to
 0.07 dB/ft. Lining the duct changes the order of magnitude:
 `lined_rectangular_duct_attenuation` and
-`lined_circular_duct_attenuation` evaluate the Reynolds regressions, valid
-for 25 mm to 52 mm linings and clipped at 40 dB per run because flanking
-takes over beyond that.
+`lined_circular_duct_attenuation` evaluate the Reynolds regressions,
+clipped at 40 dB per run because flanking takes over beyond that.
+
+Each regression holds for the sizes it was fitted to, which Long prints beside
+it: linings of 25 mm to 52 mm and a perimeter over area of 1.1667 to 6 ft⁻¹
+(a square duct from 200 mm to 1.04 m) for a rectangular duct, linings of 25 mm
+to 76 mm and diameters of 150 mm to 1.5 m for a circular one. Outside them the
+number is an extrapolation, and it can be a large one: 3 m of circular duct with
+50 mm of lining read 1 dB at 1 kHz at 1.5 m of diameter, 18 dB at 2 m and 40 dB
+at 2.5 m, because the fit is a cubic in the diameter. The call then raises an
+`HVACWarning` that names the size and the range.
 
 ```python
 from phonometry import noise_control
@@ -335,7 +343,10 @@ duct, and its published insertion loss is startling: 2 to 3 dB per foot in
 the mid bands. `flexible_duct_insertion_loss` interpolates ASHRAE
 Table 14.4 over length and log diameter. Part of that number is the duct's
 own breakout rather than dissipation, which is exactly why a serpentine run
-of flexible duct in a joist space works as an improvised silencer.
+of flexible duct in a joist space works as an improvised silencer. The table
+runs from 100 mm to 406 mm of diameter and from 0.9 m to 3.7 m of length and is
+held at its edges, so a 0.3 m stub returns the 8 dB at 500 Hz of a 0.9 m run;
+an `HVACWarning` says when an edge has been held.
 
 **Elbows and splits.** `elbow_insertion_loss` is keyed by $W/\lambda$ and
 covers square and round bends, vaned and unvaned, lined and unlined; a
@@ -367,7 +378,10 @@ R = 10\log_{10}\!\left[1 + \left(\frac{a\,c}{\pi f d}\right)^{1.88}\right],
 $$
 
 with $a = 0.8$ for a flush termination and $a = 1$ for a free one. The two
-agree within a decibel or so over the bands both cover. Use
+agree within a decibel or so over the bands both cover. The table stops at
+150 mm and 1830 mm and at 63 Hz and 2 kHz, and `method="bies"` holds its edge
+with an `HVACWarning`: a 100 mm duct gets the 18 dB of a 150 mm one at 63 Hz,
+where the closed form, which has no such limit, gives 21.5 dB. Use
 `equivalent_diameter(area)` for a rectangular duct, and do not apply the
 correction at all when the duct terminates in a diffuser: the flare smooths
 the impedance transition, and a manufacturer's diffuser rating already
@@ -399,27 +413,30 @@ import numpy as np
 IN, FT = 0.0254, 0.3048
 sil = noise_control.splitter_silencer_insertion_loss(
     frequencies=None, height_m=24 * IN, length=5 * FT,      # None -> the default octave bands
-    airway_widths=[0.10] * 5, splitter_thickness_m=0.10,
+    airway_widths=[0.125] * 4, splitter_thickness_m=0.10,
 )
 print(np.round(sil.values, 1))
-# [ 5.8  8.6 14.1 28.2 34.5 33.5 18.4 12.1]
+# [ 4.   6.6 12.1 25.7 30.3 28.8 16.9 11.7]
 print(round(noise_control.plenum_attenuation(0.36, 2.4, 74.0, 0.5), 1))   # 16.1 dB
 ```
 
 Read that estimate for what it is. The 5 ft unit Long's return path
 actually specifies is a low-frequency design worth 16 and 21 dB at 63 and
-125 Hz, where this geometry-only model gives 6 and 9. Published dynamic
+125 Hz, where this geometry-only model gives 4 and 7. Published dynamic
 insertion loss from the manufacturer, measured with the design airflow and
 in the design direction to
 [ISO 7235](/devices/noise-control/silencers/#3-how-a-silencer-is-measured-iso-7235),
 is what belongs in the sheet; the model is for sizing the airway before there is
-a manufacturer.
+a manufacturer. It is the lined-duct regression, with its ranges: splitters of
+50 mm to 104 mm, and airways no narrower than about 120 mm in a unit 24 in high.
+Many units on the market have thicker splitters or narrower airways, and the
+`HVACWarning` they raise is one more reason to ask for the measured loss.
 
 Element selection is a decision about *shape* (which band does this element buy
 me?), so the whole of section 3 belongs on one sheet of paper rather than in six
 printed arrays.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Four octave-band panels from 63 Hz to 8 kHz. Panel a, a 36 by 24 inch run over 5 feet: bare duct falling from 1.1 dB to 0.2, an externally wrapped one starting higher at 2.2 dB and vanishing above 500 Hz, and the same run with 25 mm of lining reaching 12.8 dB at 1 kHz, drawn with and without the side-wall contribution. Panel b, one 24 inch bend in four constructions, the lined square bend reaching 11 dB and the round bend flat at 3, with the W over lambda equals one abscissa marked near 563 Hz. Panel c, the open end of a 300 mm duct by the Bies table and by Long's closed form, agreeing within a decibel from 12 dB at 63 Hz down to zero at 1 kHz. Panel d, the five-airway splitter model rising to 34 dB at 1 kHz, with the two low-frequency values of the unit Long's sheet specifies marked as open diamonds 10 and 12 dB above the model" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Four octave-band panels from 63 Hz to 8 kHz. Panel a, a 36 by 24 inch run over 5 feet: bare duct falling from 1.1 dB to 0.2, an externally wrapped one starting higher at 2.2 dB and vanishing above 500 Hz, and the same run with 25 mm of lining reaching 12.8 dB at 1 kHz, drawn with and without the side-wall contribution. Panel b, one 24 inch bend in four constructions, the lined square bend reaching 11 dB and the round bend flat at 3, with the W over lambda equals one abscissa marked near 563 Hz. Panel c, the open end of a 300 mm duct by the Bies table and by Long's closed form, agreeing within a decibel from 12 dB at 63 Hz down to zero at 1 kHz. Panel d, the four-airway splitter model rising to 30 dB at 1 kHz, with the two low-frequency values of the unit Long's sheet specifies marked as open diamonds 12 and 14 dB above the model" width="92%" />
 
 *Four families, four different jobs. Lining a run changes the order of
 magnitude in the mid bands and does nothing at 63 Hz; a wrapped bare duct does
@@ -428,7 +445,7 @@ $W/\lambda$, which is why the same bend behaves alike in ducts of different size
 one octave apart. The two end-reflection methods agree within a decibel over the
 bands both cover, so the choice between them is not worth an argument. And the
 splitter panel is the honest one: the geometry-only regression cannot see the
-10 to 12 dB of low-frequency performance a real low-frequency unit is designed
+12 to 14 dB of low-frequency performance a real low-frequency unit is designed
 for, which is why that row comes from a datasheet.*
 
 <details>
@@ -547,7 +564,8 @@ volume. Two screening rules from ASHRAE Chapter 49 come with it.
 `air_terminal_velocity_limit` (Table 9) gives the maximum neck velocity for
 a design RC, and `air_terminal_damper_correction` (Table 10) gives the
 penalty for throttling a balancing damper, which is where a great many
-finished installations fail.
+finished installations fail. Table 10 runs from a pressure ratio of 1.5 to 6 and
+is held outside it, with an `HVACWarning`.
 
 ```python
 from phonometry import noise_control

@@ -3639,3 +3639,26 @@ fractiles en el orden equivocado.
 
 El código que corre con `-W error` y oyentes de más de 70 años tiene que filtrar
 el aviso, o pedir solo las frecuencias hasta 2000 Hz.
+
+## Después de la 4.0: conductos fuera de los tamaños ensayados en la 4.2
+
+Las tablas y regresiones de `noise_control.hvac` valen para los tamaños que
+imprimen sus fuentes. Hasta la 4.1.0 la mayoría tomaba cualquier tamaño sin decir
+nada. En la 4.2 no se mueve ningún valor; una llamada fuera del intervalo da un
+`HVACWarning` que nombra la entrada, el intervalo y lo que le hace al resultado, y
+el código que convierte los avisos en errores se para ahora ahí.
+
+| Qué avisa en la 4.2 | El intervalo |
+| --- | --- |
+| `lined_rectangular_duct_attenuation` y `splitter_silencer_insertion_loss` | una relación perímetro-área de 1,1667 a 6 ft⁻¹, revestimientos de 25 mm a 52 mm, láminas de 50 mm a 104 mm |
+| `lined_circular_duct_attenuation` | diámetros de 150 mm a 1,524 m, revestimientos de 25 mm a 76,2 mm |
+| `flexible_duct_insertion_loss` | diámetros de 100 mm a 406 mm, longitudes de 0,9 m a 3,7 m |
+| `end_reflection_loss(method="bies")` | diámetros de 150 mm a 1830 mm, bandas de 63 Hz a 2 kHz |
+| `air_terminal_damper_correction` | relaciones de presiones de 1,5 a 6 |
+| `model="vdi2081"` de `fan_sound_power`, `flow_noise_bend` y los conductos sin revestir, y `method="vdi2081"` de `end_reflection_loss` | `relative_flow` de 0,5 a 1,5; una relación de velocidades de 0,8 a 5 y un `rounding_ratio` de hasta 0,20; conductos de 0,10 m o más; un `aspect_ratio` de 1 a 30 |
+
+El que hay que buscar es un conducto circular revestido de más de 1,5 m: con 2 m
+de diámetro la cúbica extrapolada da 18,2 dB a 1 kHz en 3 m, donde el mayor
+conducto que imprime ASHRAE quita 1 dB. La
+[guía del trayecto de conductos](/es/devices/noise-control/duct-path/) da cada
+intervalo junto a su función.

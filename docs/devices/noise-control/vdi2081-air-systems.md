@@ -81,6 +81,13 @@ tip speed and the impeller circumference, so $St = 60 f / (\pi n)$ depends on
 the running speed alone. A nomogram that asks for the impeller size is
 answering a different question.
 
+Off the design duty, `relative_flow` ($\dot{V}/\dot{V}_\mathrm{opt}$) adds the
+cubic printed beside Figures 13 and 14, which are drawn from 0.5 to 1.5. Outside
+that span the call gives an `HVACWarning` with what the cubic has added. At twice
+the design flow that is 16 dB to every band of a radial fan with rearwards curved
+blades (`"rr"`) or an axial one (`"am"`), and 21 dB to every band of a cylindrical
+rotor (`"t"`).
+
 The two models do not give the level of the same power either. $L_{W4}$ is the
 power into the discharge duct alone, and the ASHRAE law gives the intake and the
 discharge together, so subtract 3 dB from the ASHRAE level before comparing the
@@ -95,7 +102,9 @@ it.
   through `unlined_rectangular_duct_attenuation` and
   `unlined_circular_duct_attenuation` with `model="vdi2081"`. A rectangular
   duct of sheet steel takes far more out at 63 Hz than a round one, because
-  its walls are the thing that gives.
+  its walls are the thing that gives. The table runs from 0.10 m to 1.00 m: a
+  larger duct is refused and a smaller one gets the first row, with an
+  `HVACWarning`.
 - **Bend** (Section 6.2, Table 7): keyed on the bend's own size, through
   `elbow_insertion_loss`. The table is printed once, for a 1250 mm side, and
   carried along the frequency axis for every other size.
@@ -165,7 +174,10 @@ nothing else left to hear. VDI 2081 gives it in closed form.
   through `flow_noise_bend`. It is written on a Strouhal number built from the
   element's own diameter and the flow speed through it, and both figures state
   that they hold only above $St = 1$, so the library gives no level below it
-  rather than extrapolating a curve the guideline does not draw.
+  rather than extrapolating a curve the guideline does not draw. Figure 17 is
+  drawn for velocity ratios of 0.8 to 5 and Figure 18 for a rounding radius of
+  up to 0.20 of the branch diameter; past either the printed equation is still
+  evaluated, and an `HVACWarning` names the ratio.
 - **A splitter silencer's own noise** (Equation (49)), through
   `silencer_self_noise`, which depends on the speed in the gaps between the
   baffles and on the pressure drop across them. It is the reason a silencer

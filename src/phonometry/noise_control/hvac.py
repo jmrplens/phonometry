@@ -974,7 +974,8 @@ def end_reflection_loss(
       3.5 dB at 63 Hz for a 100 mm duct against the closed form, and past
       1830 mm or 2 kHz it is higher, by less than the edge value itself.
       :class:`HVACWarning` says when an edge has been held, except past
-      1830 mm or 2 kHz where the edge is already 0 dB.
+      1830 mm or 2 kHz where the edge is already 0 dB. A frequency within
+      5 per cent of 63 Hz or of 2 kHz is read as that band, with no warning.
     * ``method="long"`` evaluates Reynolds' closed form as given by Long
       (Eqs. 14.14-14.15), :func:`end_reflection_loss_closed_form`, which has no
       frequency or diameter range limit.

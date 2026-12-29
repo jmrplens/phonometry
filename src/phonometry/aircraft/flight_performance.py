@@ -43,7 +43,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple
 
 import numpy as np
 
@@ -607,6 +607,20 @@ class JetEngineCoefficients(RichDisplay):
     ``K1`` to ``K4`` and the Volume 3 column headers; the 4th edition printed
     four units for the five symbols of Eq. B-9.
     """
+
+    _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
+        {
+            "e": "lb",
+            "f": "lb/kt",
+            "ga": "lb/ft",
+            "gb": "lb/ft²",
+            "h": "lb/°C",
+            "k1": "lb",
+            "k2": "lb",
+            "k3": "lb/%",
+            "k4": "lb/%²",
+        }
+    )
 
     e: float
     f: float

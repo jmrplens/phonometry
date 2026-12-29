@@ -1385,12 +1385,12 @@ _ADVISED_THEN_REFUSED_ELSEWHERE: dict[
     "road-rolling-surface-bands": (
         lambda: environment.road_rolling_noise("2", 30.0, surface=_SHORT_SURFACE),
         ValueError,
-        "broadcast",
+        "'alpha' of the road surface 'seven bands' for category '2' .* 8; got 7",
     ),
     "road-propulsion-surface-bands": (
         lambda: environment.road_propulsion_noise("2", 30.0, surface=_SHORT_SURFACE),
         ValueError,
-        "broadcast",
+        "'alpha' of the road surface 'seven bands' for category '2' .* 8; got 7",
     ),
     "road-source-one-band": (_one_band_road_source, ValueError, "RoadEmissionResult"),
     "sea-water-density": (

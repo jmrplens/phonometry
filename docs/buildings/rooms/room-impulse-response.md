@@ -518,7 +518,7 @@ et al. 2015, A.2.3), which takes the low octaves' dynamic range with it.
 `remove_dc=True` subtracts the mean of the recording before either method
 deconvolves. A 5 s sweep from 20 Hz through a room of $T = 1$ s, with an
 offset of 1 % of the recording's peak, keeps 91 dB of range in the 63 Hz
-octave by the default division (57 dB and no T30 by the plain one), 128 dB
+octave by the default division (57 dB and no T30 with `edge_fraction=0`), 128 dB
 with no offset and 133 dB once `remove_dc` has taken the mean off:
 
 ```python

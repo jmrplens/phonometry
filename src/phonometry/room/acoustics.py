@@ -3368,9 +3368,10 @@ def room_parameters(
     as a fall in the five octaves from 250 Hz to 4 kHz, and over 0.6 s in two
     of them. Read to the end of the record, over a noise 6 dB louder that
     dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
-    reads T30 1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder
-    that fades for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s
-    for 0.49 s. A louder or a longer fade reads longer still.
+    reads T30 1.15 s with ``decay_filtering="forward"``, flagged valid, for
+    1.04 s, and over one 10 dB louder that fades for 3 s the 4 kHz octave of
+    a decay of T = 0.5 s reads 0.67 s for 0.49 s. A louder or a longer fade
+    reads longer still.
 
     A band of a record that holds one decay and falls less than 15 dB
     before its noise or the end of the record has C50, C80, D50 and Ts read
@@ -3636,8 +3637,8 @@ def room_parameters(
     falls 100 dB and more after its last arrival: such a response reads
     decay times, flagged valid, that are not those of a room. Nor does it
     tell one arrival seen through a band filter from a decay: a direct sound
-    held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
-    as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
+    held flat for up to 11 ms before a decay of T = 1 s reads T20 and T30
+    as short as 0.02 s and 0.05 s in the 125 Hz and 250 Hz octaves, flagged
     valid. An arrival, or a response that stands too little over its
     background to fall through the part a 5.3.3 line is fitted to, is not
     told from the early part of a louder sound that starts within its own

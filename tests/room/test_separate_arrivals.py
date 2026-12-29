@@ -349,7 +349,7 @@ def test_an_image_source_response_reads_its_own_energy_ratios(
     Measured: Ts within 2e-10 s, D50 within 3e-8 and C within 1e-6 dB of the
     brute force in every octave from 250 Hz to 4 kHz and broadband. 4.1.0,
     which read the zeros after a record as noise, was exact broadband once
-    the response was padded and off by up to 82 ms in Ts in the octaves.
+    the response was padded and off by up to 12 ms in Ts in those octaves.
     """
     record = _image_response(case)
     limits, fraction = OCTAVES

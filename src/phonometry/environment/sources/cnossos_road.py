@@ -856,6 +856,25 @@ def _surface_of(
     return row
 
 
+def _surface_bands(
+    row: RoadSurfaceCoefficients, key: RoadVehicleCode, base: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """``alpha_i,m`` of a category, held to the bands of the term it corrects.
+
+    A row of any other length would fail as two shapes NumPy cannot add, and a
+    row of one band would be added to all of them.
+    """
+    alpha = _bands(row.alpha[key])
+    if alpha.size != base.size:
+        msg = (
+            f"The 'alpha' of the road surface {row.name!r} for category {key!r} "
+            "must hold one value for each band of the emission coefficients, "
+            f"{base.size}; got {alpha.size}."
+        )
+        raise ValueError(msg)
+    return alpha
+
+
 def _junction_factor(distance: float | None, junction: JunctionType) -> float:
     """``Max(1 - |x|/100 ; 0)`` of (2.2.17)/(2.2.18); zero without a junction."""
     if junction is JunctionType.NONE or distance is None:
@@ -986,7 +1005,7 @@ def road_rolling_noise(
         + _bands(coefficients.rolling_b[key]) * log_speed
     )
     # (2.2.19) road-surface effect on rolling noise.
-    d_road = _bands(row.alpha[key]) + row.beta[key] * log_speed
+    d_road = _surface_bands(row, key, base) + row.beta[key] * log_speed
     d_stud = _studded_correction(
         key,
         v,
@@ -1067,7 +1086,7 @@ def road_propulsion_noise(
         coefficients.propulsion_b[key]
     ) * ((v - ROAD_REFERENCE_SPEED_KMH) / ROAD_REFERENCE_SPEED_KMH)
     # (2.2.20): only an absorbing surface (alpha < 0) affects propulsion noise.
-    d_road = np.minimum(_bands(row.alpha[key]), 0.0)
+    d_road = np.minimum(_surface_bands(row, key, base), 0.0)
     factor = _junction_factor(junction_distance, junction_type)
     d_acc = (
         coefficients.junction_c[key][junction_type.value - 1][1] * factor

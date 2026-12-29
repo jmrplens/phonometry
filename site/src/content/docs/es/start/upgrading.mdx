@@ -3582,9 +3582,9 @@ el `EMB170` a 2 000 ft y 30 °C.
 | Qué se movió | 4.1.0 | 4.2 |
 | --- | --- | --- |
 | `ANPDatabase.event_level` y `ANPDatabase.noise_contour` con un `aerodrome`, y los métodos de `ANPAircraft`, donde el empuje se hace negativo | un `ValueError`, `'path' power settings (column 4) must be non-negative` | un nivel, con las tablas NPD leídas ahí a una libra por motor: 88,1 dB bajo el A320-211, 4 km antes del umbral |
-| Los mismos métodos sin `aerodrome`, con un perfil de puntos fijos de una exportación tuya que lleve una potencia negativa | el mismo `ValueError` | un nivel, leído de la misma manera, si el `Power Parameter` es `CNT (lb)` o `CNT (% of Max Static Thrust)`; en cualquier otra unidad, un `ValueError` que nombra la celda |
+| Los mismos métodos sin `aerodrome`, con un perfil de puntos fijos de una exportación tuya que lleve una potencia negativa | el mismo `ValueError` | un nivel, leído de la misma manera, si el `Power Parameter` es `CNT (lb)`, o `CNT (% of Max Static Thrust)` con un empuje estático máximo positivo; si no, un `ValueError` que nombra la celda |
 | Lo mismo, con una potencia entre cero y una libra | un nivel leído a esa potencia | un nivel leído a una libra: se mueve lo que cambia la tabla en esa diferencia, 0,0009 dB como mucho en el 707, 2 km antes de su primer punto |
 | `aircraft.event_level` y `aircraft.noise_contour` con una trayectoria tuya que lleve una potencia negativa | el mismo `ValueError` | el `ValueError` nombra `min_power=`, la libra en la unidad de `powers` a la que se lleva una potencia menor; con él, un nivel |
 
-Ningún nivel que diera la 4.1.0 para la base incluida se mueve, y
+Este cambio no mueve ningún nivel que ya se diera para la base incluida, y
 `flight_profile` sigue dando el empuje negativo.

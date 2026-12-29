@@ -740,8 +740,9 @@ upgrading guide lists every one with its size.
   pound is for a table in percent of thrust. The power is first interpolated
   along the segment with its sign, by Eq. 3-2d to 3-2g (p. 20). Below the
   approach, 4 km before the threshold, the SEL reads from 82.3 dB (ATR72) to
-  93.8 dB (A300-622R). No level of the bundled database that was given before
-  moves, and `flight_profile` and `procedural_profile` keep the negative thrust.
+  93.8 dB (A300-622R). This change moves no level that was given before for the
+  bundled database, and `flight_profile` and `procedural_profile` keep the
+  negative thrust.
 
   A fixed-point profile of an export of your own is read the same way, without an
   `aerodrome` too: one with a negative power was refused and now has a level,

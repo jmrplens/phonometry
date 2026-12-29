@@ -816,6 +816,17 @@ def test_a_negative_power_without_its_unit_is_refused() -> None:
         noise_contour(path, _NP, _ND, _NSEL, _NMAX, x=[0.0, 1.0], y=[0.0, 1.0])
 
 
+@pytest.mark.parametrize(
+    ("min_power", "error"), [(10**400, ValueError), (object(), TypeError)]
+)
+def test_a_min_power_that_is_no_number_is_refused_by_name(
+    min_power: float, error: type[Exception]
+) -> None:
+    """One too large for a float, and one that is no number at all."""
+    with pytest.raises(error, match="'min_power' must be"):
+        _power_read_below((1000.0, 3000.0), 0.3, min_power)
+
+
 @pytest.mark.parametrize("min_power", [0.0, -1.0, float("nan"), float("inf")])
 def test_a_min_power_that_is_no_pound_is_refused(min_power: float) -> None:
     with pytest.raises(ValueError, match="'min_power' must be positive and finite"):

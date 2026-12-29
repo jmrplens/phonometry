@@ -1594,10 +1594,11 @@ class ANPDatabase:
         :meth:`flight_profile` converted into the same :class:`ANPProfile` the
         fixed-point bridge returns, so an aircraft that publishes procedural
         steps and one that publishes fixed points feed
-        :meth:`event_level` and :meth:`noise_contour` alike. The units change on
-        the way (Appendix B works in feet, knots and pounds; the noise chain in
-        metres and metres per second) and the power setting is the corrected net
-        thrust per engine in the unit the aircraft's NPD tables are indexed on:
+        :meth:`~ANPDatabase.event_level` and :meth:`~ANPDatabase.noise_contour`
+        alike. The units change on the way (Appendix B works in feet, knots and
+        pounds; the noise chain in metres and metres per second) and the power
+        setting is the corrected net thrust per engine in the unit the
+        aircraft's NPD tables are indexed on:
         pounds where its ``Power Parameter`` is ``CNT (lb)``, percent of the
         maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
         is ``CNT (% of Max Static Thrust)``. Capitals and spaces aside, no
@@ -1606,8 +1607,9 @@ class ANPDatabase:
 
         The power keeps the sign the performance model gives it, which can be
         negative at idle, or where a step slows the aircraft faster than it
-        would slow with no thrust; :meth:`event_level` and
-        :meth:`noise_contour` read the NPD tables at one pound per engine there.
+        would slow with no thrust; :meth:`~ANPDatabase.event_level` and
+        :meth:`~ANPDatabase.noise_contour` read the NPD tables at one pound per
+        engine there.
 
         Takes the same arguments as :meth:`flight_profile`.
 
@@ -1833,7 +1835,7 @@ class ANPDatabase:
 
         Feeds the aircraft's profile and NPD curves into
         :func:`phonometry.aircraft.airport_noise.noise_contour`. A negative
-        thrust is read as in :meth:`event_level`.
+        thrust is read as in :meth:`~ANPDatabase.event_level`.
 
         :param aircraft_id: ANP aircraft identifier.
         :param operation: ``"departure"``/``"D"`` or ``"arrival"``/``"A"``.

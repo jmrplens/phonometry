@@ -860,8 +860,7 @@ def _checked_min_power(min_power: float | None) -> float | None:
     """The power a lower one is reset to (Doc 29 §4.2), or ``None`` for no reset."""
     if min_power is None:
         return None
-    require_scalar(min_power, "min_power")
-    floor = float(min_power)
+    floor = real_number(min_power, "min_power")
     if not (np.isfinite(floor) and floor > 0.0):
         msg = "'min_power' must be positive and finite."
         raise ValueError(msg)

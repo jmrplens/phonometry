@@ -408,7 +408,7 @@ Doc 29 single-event ground contour of an ANP aircraft.
 
 Feeds the aircraft's profile and NPD curves into
 [`phonometry.aircraft.airport_noise.noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour). A negative
-thrust is read as in [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level).
+thrust is read as in [`event_level`](/reference/api/aeroacoustics/anp-fleet/#anpdatabaseevent_level).
 
 **Parameters**
 
@@ -513,10 +513,11 @@ A flown procedure as the flight path the Doc 29 noise chain reads.
 `flight_profile` converted into the same [`ANPProfile`](/reference/api/aeroacoustics/anp-fleet/#anpprofile) the
 fixed-point bridge returns, so an aircraft that publishes procedural
 steps and one that publishes fixed points feed
-[`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and [`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) alike. The units change on
-the way (Appendix B works in feet, knots and pounds; the noise chain in
-metres and metres per second) and the power setting is the corrected net
-thrust per engine in the unit the aircraft's NPD tables are indexed on:
+[`event_level`](/reference/api/aeroacoustics/anp-fleet/#anpdatabaseevent_level) and [`noise_contour`](/reference/api/aeroacoustics/anp-fleet/#anpdatabasenoise_contour)
+alike. The units change on the way (Appendix B works in feet, knots and
+pounds; the noise chain in metres and metres per second) and the power
+setting is the corrected net thrust per engine in the unit the
+aircraft's NPD tables are indexed on:
 pounds where its `Power Parameter` is `CNT (lb)`, percent of the
 maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
 is `CNT (% of Max Static Thrust)`. Capitals and spaces aside, no
@@ -525,8 +526,9 @@ extrapolated to without a word.
 
 The power keeps the sign the performance model gives it, which can be
 negative at idle, or where a step slows the aircraft faster than it
-would slow with no thrust; [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and
-[`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) read the NPD tables at one pound per engine there.
+would slow with no thrust; [`event_level`](/reference/api/aeroacoustics/anp-fleet/#anpdatabaseevent_level) and
+[`noise_contour`](/reference/api/aeroacoustics/anp-fleet/#anpdatabasenoise_contour) read the NPD tables at one pound per
+engine there.
 
 Takes the same arguments as `flight_profile`.
 

@@ -107,7 +107,7 @@ components.
 
 | Name | Description |
 | :--- | :--- |
-| `age` | Listener age, in years (at least 18, the ISO 7029 lower limit). |
+| `age` | Listener age, in years (at least 18, the ISO 7029 lower limit). The age component is specified up to 80 years, and for information only from 3000 Hz up above 70 years (ISO 7029:2017, clause 4.1); ISO 1999:2013 itself tabulates it from 30 to 70 years (Table A.3). |
 | `sex` | `"male"` or `"female"`. |
 | `l_ex` | Noise exposure level normalized to 8 h, `L_EX,8h`, in dB. |
 | `exposure_duration_years` | Exposure duration, in years. |
@@ -120,13 +120,21 @@ components.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an age below 18, an unknown sex, a non-positive duration, a fractile outside (0, 1), or an unknown frequency. |
+| ValueError | for an age below 18 or not finite, an unknown sex, a non-positive duration, a fractile outside (0, 1), or an unknown frequency. |
 | TypeError | if `age` or `fractile` is not a single number, or `sex` is not a text, or `frequencies` holds a text or a value that is not a real number. |
 
-The noise component inherits the validated-domain checks of [`nipts`](/reference/api/hearing/noise-induced-hearing-loss/#nipts),
-so exposure conditions outside the standard's stated ranges raise a
-[`NoiseInducedHearingLossWarning`](/reference/api/hearing/noise-induced-hearing-loss/#noiseinducedhearinglosswarning) and the `.report()` fiche prints
-the extrapolation caveat.
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HearingThresholdWarning | if `age` is past 80 years, or past 70 years with a frequency from 3000 Hz up among those asked for. |
+| NoiseInducedHearingLossWarning | if the exposure conditions lie outside the ranges of [`nipts`](/reference/api/hearing/noise-induced-hearing-loss/#nipts). |
+
+Each component inherits the checks of its own function, [`age_threshold`](/reference/api/hearing/threshold/#age_threshold)
+and [`nipts`](/reference/api/hearing/noise-induced-hearing-loss/#nipts), and the `.report()` fiche prints the matching caveats.
+Past 80 years the age component can be NaN at a frequency and fractile where
+[`age_threshold`](/reference/api/hearing/threshold/#age_threshold) gives none, and the combined threshold is NaN there
+with it.
 
 ## HTLANResult
 
@@ -158,9 +166,9 @@ All arrays are in dB and aligned with `frequencies`.
 | `exposure_duration_years` | Exposure duration, in years. |
 | `fractile` | Population fractile (0-1) applied to both components. |
 | `frequencies` | Audiometric frequencies, in hertz. |
-| `htla` | Age component `H` (HTLA, database A, evaluated from ISO 7029:2017, the edition ISO 1999:2013 references undated in 6.2.2). |
+| `htla` | Age component `H` (HTLA, database A, evaluated from ISO 7029:2017, the edition ISO 1999:2013 references undated in 6.2.2); NaN where [`age_threshold`](/reference/api/hearing/threshold/#age_threshold) gives none at that age and fractile. |
 | `nipts` | Noise component `N` (NIPTS at `fractile`). |
-| `threshold` | Combined HTLAN $H' = H + N - H N / 120$. |
+| `threshold` | Combined HTLAN $H' = H + N - H N / 120$; NaN where `htla` is. |
 
 ### HTLANResult.plot()
 

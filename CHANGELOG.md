@@ -97,6 +97,10 @@ upgrading guide lists every one with its size.
   than half of what the band holds. In a band that decays Ts asks the cut at the
   start alone, where neither that one nor the step the record ends on delivers
   more than a tenth.
+- A fractile of `hearing.age_threshold` and `hearing.htlan` past 80 years, at a
+  frequency where the extrapolated spread is negative: NaN, with a warning,
+  where 4.1.0 read the worst-hearing tenth of 90-year-old men at 8 kHz at
+  73.4 dB for a median of 106.7 dB.
 - The flags `edt_valid`, `t20_valid` and `t30_valid`, though no value: they
   read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
   and more in a narrow band, instead of the peak of the band over its noise.
@@ -129,6 +133,8 @@ upgrading guide lists every one with its size.
 
 ### Added
 
+- **`hearing.HearingThresholdWarning`**, the advisory of an age-related
+  threshold past the ages ISO 7029:2017 specifies it for.
 - **The decay range of each band, and whether the record only bounds it.**
   `RoomAcousticsResult` carries `decay_range`, how far the decay curve of T20
   and T30 starts over the background noise, `early_decay_range`, the same of
@@ -777,6 +783,23 @@ upgrading guide lists every one with its size.
   Without it a negative power is still refused, since the functions do not know
   that unit, and the message now says what to pass.
 
+- **An age past those of ISO 7029 no longer gives fractiles in the wrong order,
+  and is told.** ISO 7029:2017 gives its values from 18 to 80 years, and those
+  from 3000 Hz to 8000 Hz above 70 years for information only (clause 4.1).
+  `hearing.age_threshold` and `hearing.htlan` took any age from 18 and said
+  nothing. Past 80 years the polynomials of the spreads fall through zero, the
+  upper one of men at 80.6 years at 8 kHz, 81.9 at 6 kHz, 85.5 at 4 kHz and 88.0
+  at 3 kHz, the lower one of women from 90.0 years at 8 kHz: the worst-hearing
+  tenth of 90-year-old men came out 33 dB better than their median at 8 kHz,
+  24 dB at 6 kHz and 9 dB at 4 kHz. From the age a spread reaches zero on, that
+  spread and every fractile on its side of the median are now NaN, in
+  `threshold` and in the `htla` and `threshold` of `HTLANResult`. The other
+  values are the same as before, with a `HearingThresholdWarning` above 80 years,
+  and above 70 for a call that asks for a frequency from 3000 Hz up. The HTLAN
+  fiche says when the listener's age is past those limits and prints a dash for a
+  value that is not given; where the 2/3/4 kHz mean rests on one, it prints no
+  representative value and no verdict. An age that is NaN or infinite, which
+  `age_threshold` took, is refused.
 - **A type whose NPD tables are indexed on percent of thrust is flown in that
   unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
   `noise_contour` with an `aerodrome`, handed the lookup the corrected net

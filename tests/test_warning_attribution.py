@@ -426,6 +426,14 @@ def _clipping_through_convert(tmp_path: Path) -> None:
     io.convert(source, tmp_path / "narrow.wav", subtype="PCM_16", block_size=100)
 
 
+def _hearing_threshold() -> None:
+    hearing.age_threshold(90, "male", 0.5)
+
+
+def _hearing_threshold_through_htlan() -> None:
+    hearing.htlan(90, "male", 90.0, 30.0, 0.5)
+
+
 def _noise_induced_hearing_loss_through_htlan() -> None:
     hearing.htlan(60, "male", 90.0, 60.0, 0.5)
 
@@ -630,6 +638,11 @@ _CASES: dict[str, tuple[type[Warning], Callable[..., None]]] = {
     "sphere-division": (metrology.SphereDivisionWarning, _sphere_division),
     "tonality": (psychoacoustics.TonalityWarning, _tonality),
     "sti": (speech.STIWarning, _sti),
+    "hearing-threshold": (hearing.HearingThresholdWarning, _hearing_threshold),
+    "hearing-threshold-through-htlan": (
+        hearing.HearingThresholdWarning,
+        _hearing_threshold_through_htlan,
+    ),
     "noise-induced-hearing-loss-through-htlan": (
         hearing.NoiseInducedHearingLossWarning,
         _noise_induced_hearing_loss_through_htlan,

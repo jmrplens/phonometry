@@ -46,7 +46,7 @@ from .._internal.validation import (
     require_scalar,
 )
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
-from .threshold import age_threshold
+from .threshold import _MAX_AGE, age_threshold
 
 if TYPE_CHECKING:
     import os
@@ -348,9 +348,12 @@ class HTLANResult(OwnsArrays):
     :ivar fractile: Population fractile (0-1) applied to both components.
     :ivar frequencies: Audiometric frequencies, in hertz.
     :ivar htla: Age component ``H`` (HTLA, database A, evaluated from
-        ISO 7029:2017, the edition ISO 1999:2013 references undated in 6.2.2).
+        ISO 7029:2017, the edition ISO 1999:2013 references undated in 6.2.2);
+        NaN where :func:`~phonometry.hearing.age_threshold` gives none at that
+        age and fractile.
     :ivar nipts: Noise component ``N`` (NIPTS at ``fractile``).
-    :ivar threshold: Combined HTLAN :math:`H' = H + N - H N / 120`.
+    :ivar threshold: Combined HTLAN :math:`H' = H + N - H N / 120`; NaN where
+        ``htla`` is.
     """
 
     age: float
@@ -386,10 +389,15 @@ class HTLANResult(OwnsArrays):
         (``htlan(..., frequencies=[])`` selects an empty subset), and the
         fiche then dies hunting the representative rows in numpy's bare
         "argmax of an empty sequence", naming neither the field nor the
-        result. And the components must be finite: Formula (1) combines two
-        finite components into a finite threshold, so a NaN can only be
-        smuggled into a hand-built result, where it would crash the fiche's
-        rounding with a bare "cannot convert float NaN to integer".
+        result. And the components must be finite, with one exception: past
+        80 years the age component is NaN at a frequency where the spread of
+        ISO 7029:2017, extrapolated, has fallen to zero, and the combined
+        threshold is NaN there with it. Up to 80 years every spread is
+        positive, so a NaN there, even one the two share, can only come from a
+        hand-built result, and the fiche would explain it by an extrapolation
+        that never took place. At any age Formula (1) combines two finite
+        components into a finite threshold, so a NaN in one of the two and not
+        in the other is hand-built as well.
 
         The four scalars are pinned finite for a different reason: nothing
         computes with them here, so nothing downstream trips over them. They
@@ -404,8 +412,11 @@ class HTLANResult(OwnsArrays):
         :func:`htlan`.
 
         :raises ValueError: if any component disagrees with ``frequencies``,
-            is empty, or carries a non-finite value, or if ``age``, ``l_ex``,
+            is empty, or carries a non-finite value other than a NaN that
+            ``htla`` and ``threshold`` share past 80 years, or if ``age``, ``l_ex``,
             ``exposure_duration_years`` or ``fractile`` is not finite.
+        :raises TypeError: if ``htla`` or ``threshold`` holds a text or a value that
+            is not a real number.
         """
         require_finite_fields(
             self, "age", "l_ex", "exposure_duration_years", "fractile"
@@ -425,7 +436,18 @@ class HTLANResult(OwnsArrays):
                 "audiometric frequency; the prediction is empty."
             )
             raise ValueError(msg)
-        require_finite_fields(self, "frequencies", "htla", "nipts", "threshold")
+        require_finite_fields(self, "frequencies", "nipts")
+        htla = real_array(self.htla, "htla")
+        threshold = real_array(self.threshold, "threshold")
+        withheld = (self.age > _MAX_AGE) & np.isnan(htla) & np.isnan(threshold)
+        for name, values in (("htla", htla), ("threshold", threshold)):
+            if not np.all(np.isfinite(values) | withheld):
+                msg = (
+                    f"HTLANResult: '{name}' must contain only finite values, "
+                    f"but for a NaN that 'htla' and 'threshold' share past "
+                    f"{_MAX_AGE:g} years; got age {self.age:g}."
+                )
+                raise ValueError(msg)
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
@@ -694,6 +716,9 @@ def htlan(
     components.
 
     :param age: Listener age, in years (at least 18, the ISO 7029 lower limit).
+        The age component is specified up to 80 years, and for information only
+        from 3000 Hz up above 70 years (ISO 7029:2017, clause 4.1); ISO 1999:2013
+        itself tabulates it from 30 to 70 years (Table A.3).
     :param sex: ``"male"`` or ``"female"``.
     :param l_ex: Noise exposure level normalized to 8 h, ``L_EX,8h``, in dB.
     :param exposure_duration_years: Exposure duration, in years.
@@ -702,30 +727,38 @@ def htlan(
         hertz; ``None`` uses all six (500 Hz to 6000 Hz).
     :return: An :class:`HTLANResult` with ``htla``, ``nipts``, ``threshold`` and
         ``.plot()``.
-    :raises ValueError: for an age below 18, an unknown sex, a non-positive
-        duration, a fractile outside (0, 1), or an unknown frequency.
+    :raises ValueError: for an age below 18 or not finite, an unknown sex, a
+        non-positive duration, a fractile outside (0, 1), or an unknown frequency.
     :raises TypeError: if ``age`` or ``fractile`` is not a single number, or ``sex`` is
         not a text, or ``frequencies`` holds a text or a value that is not a real
         number.
+    :warns HearingThresholdWarning: if ``age`` is past 80 years, or past 70 years
+        with a frequency from 3000 Hz up among those asked for.
+    :warns NoiseInducedHearingLossWarning: if the exposure conditions lie outside
+        the ranges of :func:`nipts`.
 
-    The noise component inherits the validated-domain checks of :func:`nipts`,
-    so exposure conditions outside the standard's stated ranges raise a
-    :class:`NoiseInducedHearingLossWarning` and the ``.report()`` fiche prints
-    the extrapolation caveat.
+    Each component inherits the checks of its own function, :func:`age_threshold`
+    and :func:`nipts`, and the ``.report()`` fiche prints the matching caveats.
+    Past 80 years the age component can be NaN at a frequency and fractile where
+    :func:`age_threshold` gives none, and the combined threshold is NaN there
+    with it.
     """
-    freqs = _select(_NIPTS_FREQUENCIES, frequencies)
-    htla = age_threshold(age, sex, fractile, frequencies=freqs).threshold
-    noise = nipts(l_ex, exposure_duration_years, fractile, frequencies=freqs).value
-    threshold = age_and_noise_threshold(htla, noise)
+    # Each component advises on its own inputs; both wait for the other's
+    # refusals, which would otherwise be met only after an advisory.
+    with advisories_held():
+        freqs = _select(_NIPTS_FREQUENCIES, frequencies)
+        htla = age_threshold(age, sex, fractile, frequencies=freqs).threshold
+        noise = nipts(l_ex, exposure_duration_years, fractile, frequencies=freqs).value
+        threshold = age_and_noise_threshold(htla, noise)
 
-    return HTLANResult(
-        age=float(age),
-        sex=sex,
-        l_ex=float(l_ex),
-        exposure_duration_years=float(exposure_duration_years),
-        fractile=float(fractile),
-        frequencies=freqs,
-        htla=htla,
-        nipts=noise,
-        threshold=threshold,
-    )
+        return HTLANResult(
+            age=float(age),
+            sex=sex,
+            l_ex=float(l_ex),
+            exposure_duration_years=float(exposure_duration_years),
+            fractile=float(fractile),
+            frequencies=freqs,
+            htla=htla,
+            nipts=noise,
+            threshold=threshold,
+        )

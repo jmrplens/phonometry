@@ -17,6 +17,12 @@ median as two half-Gaussian standard deviations ``su`` (worse than median) and
 median by the standard-normal quantile times the appropriate spread
 (clause 4.4 / Annex A).
 
+The ages run from 18 to 80 years, and above 70 years the values from 3000 Hz to
+8000 Hz are informative only (clause 4.1). A call past either age warns with
+:class:`HearingThresholdWarning`. Past 80 years the polynomials of the spreads
+are extrapolated, and where one of them has fallen to zero it is NaN with every
+fractile on its side of the median.
+
 The noise-induced permanent threshold shift of ISO 1999 (which combines a noise
 component with this age component) is not part of this module.
 """
@@ -40,10 +46,12 @@ from .._internal.types import (
 from .._internal.validation import (
     real_array,
     require_choice,
+    require_finite,
     require_ranks,
     require_same_length,
     require_scalar,
 )
+from .._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -67,6 +75,7 @@ __all__ = [
     "RETSPL_FREQUENCIES_HZ",
     "SEXES",
     "AgeThresholdResult",
+    "HearingThresholdWarning",
     "age_threshold",
     "earphone_reference_level",
     "hearing_level_to_coupler_spl",
@@ -223,6 +232,21 @@ FIELDS: tuple[FreeOrDiffuseField, ...] = ("free", "diffuse")
 
 _REFERENCE_AGE = 18.0  # lower age limit of the ISO 7029 formulae.
 
+#: The age, in years, the range of the standard ends at (ISO 7029:2017,
+#: clause 4.1).
+_MAX_AGE = 80.0
+
+#: The age, in years, above which the values from
+#: :data:`_INFORMATIVE_FROM_HZ` up are "for information only" (clause 4.1),
+#: because the threshold of many subjects was off the scale of the audiometer
+#: (its NOTE).
+_MAX_SPECIFIED_AGE = 70.0
+_INFORMATIVE_FROM_HZ = 3000.0
+
+
+class HearingThresholdWarning(PhonometryWarning):
+    """An age-related threshold past the ages ISO 7029 specifies it for."""
+
 
 @dataclass(frozen=True)
 class AgeThresholdResult(OwnsArrays):
@@ -235,9 +259,12 @@ class AgeThresholdResult(OwnsArrays):
     :ivar fractile: Population fractile of ``threshold`` (0-1).
     :ivar frequencies: Audiometric frequencies, in hertz.
     :ivar median: Median threshold deviation from age 18 (clause 4.2).
-    :ivar spread_upper: Upper half-Gaussian standard deviation ``su``.
-    :ivar spread_lower: Lower half-Gaussian standard deviation ``sl``.
-    :ivar threshold: Threshold deviation at ``fractile`` (clause 4.4).
+    :ivar spread_upper: Upper half-Gaussian standard deviation ``su``; NaN where
+        its polynomial, extrapolated past 80 years, has fallen to zero.
+    :ivar spread_lower: Lower half-Gaussian standard deviation ``sl``; NaN on the
+        same terms.
+    :ivar threshold: Threshold deviation at ``fractile`` (clause 4.4); NaN where
+        the spread on its side of the median is.
     """
 
     age: float
@@ -328,10 +355,68 @@ def _select(
     return values[idx]
 
 
-def _spread(coeffs: NDArray[np.float64], u: float) -> NDArray[np.float64]:
-    """Evaluate the degree-5 spread polynomials (ascending powers) at ``u``."""
+def _spread(coeffs: NDArray[np.float64], age: float) -> NDArray[np.float64]:
+    """Evaluate the degree-5 spread polynomials (ascending powers) at ``age``.
+
+    A standard deviation is positive, and each polynomial is over the ages the
+    standard covers. Past them some fall through zero, and the fractile a
+    negative spread gives lies on the wrong side of the median. From the age a
+    polynomial reaches zero on, the spread is NaN; a polynomial that comes back
+    above zero later on does not describe a spread again.
+    """
+    u = age - _REFERENCE_AGE
     powers = u ** np.arange(coeffs.shape[1], dtype=np.float64)
-    return coeffs @ powers
+    spread = coeffs @ powers
+    if age > _MAX_AGE:
+        spread[[_has_reached_zero(row, u) for row in coeffs]] = np.nan
+    return spread
+
+
+def _has_reached_zero(coeffs: NDArray[np.float64], u: float) -> bool:
+    """Whether a polynomial (ascending powers) has a zero between 0 and ``u``."""
+    roots = np.polynomial.polynomial.polyroots(coeffs)
+    real = roots[np.isreal(roots)].real
+    return bool(np.any((real > 0.0) & (real <= u)))
+
+
+def _listed_hz(frequencies: NDArray[np.float64]) -> str:
+    """The frequencies of an advisory, ``"4000 Hz, 6000 Hz, 8000 Hz"``."""
+    return ", ".join(f"{f:g} Hz" for f in frequencies)
+
+
+def _warn_past_covered_ages(result: AgeThresholdResult) -> None:
+    """Warn, once, of an age past those ISO 7029 specifies its values for.
+
+    :param result: The distribution, over the frequencies asked for.
+    """
+    freqs = result.frequencies
+    informative = freqs[freqs >= _INFORMATIVE_FROM_HZ]
+    if result.age > _MAX_AGE and freqs.size:
+        withheld = "".join(
+            f" At {_listed_hz(freqs[np.isnan(spread)])} the {side} spread has "
+            f"fallen to zero on the way, so it and every fractile {where} the "
+            f"median are NaN."
+            for side, where, spread in (
+                ("upper", "above", result.spread_upper),
+                ("lower", "below", result.spread_lower),
+            )
+            if np.any(np.isnan(spread))
+        )
+        warn_caller(
+            f"age {result.age:g} years is past the 80 years ISO 7029:2017 covers "
+            f"(clause 4.1); the age-related threshold is an extrapolation of its "
+            f"formulae.{withheld}",
+            HearingThresholdWarning,
+        )
+    elif result.age > _MAX_SPECIFIED_AGE and informative.size:
+        warn_caller(
+            f"age {result.age:g} years is past the 70 years up to which "
+            f"ISO 7029:2017 specifies its values from 3000 Hz to 8000 Hz "
+            f"(clause 4.1); the age-related threshold at {_listed_hz(informative)} "
+            f"is informative only, with a high uncertainty, because the threshold "
+            f"of many subjects was off the scale of the audiometer.",
+            HearingThresholdWarning,
+        )
 
 
 def age_threshold(
@@ -346,25 +431,38 @@ def age_threshold(
     value at age 18 (clause 4.2), the upper/lower half-Gaussian spreads
     (clause 4.3) and the threshold at the requested population ``fractile``
     (clause 4.4): ``median + z * spread`` where ``z`` is the standard-normal
-    quantile of ``fractile`` and the spread is the upper one for ``z >= 0``
-    (worse than the median) or the lower one otherwise.
+    quantile of ``fractile`` and the spread is the upper one above the median
+    (worse hearing) or the lower one below it.
 
-    :param age: Listener age, in years (must be at least 18). The standard's
-        formulae are established up to 80 years for frequencies at or below
-        2000 Hz and up to 70 years above; ages beyond that extrapolate.
+    The standard gives its values from 18 to 80 years, and marks those from
+    3000 Hz to 8000 Hz above 70 years as informative only (clause 4.1). Past
+    80 years the formulae are extrapolated. The median goes on rising, but the
+    polynomials of the spreads can fall through zero: at 8000 Hz the upper one of
+    men does at 80.6 years, and the lower one of women at 90.0 years. A negative
+    spread would put the worst-hearing tenth on the better side of the median, so
+    from the age a spread reaches zero on, it is NaN, and so is every fractile on
+    its side of the median. The NaN is the library's reading: the standard gives
+    nothing there.
+
+    :param age: Listener age, in years (must be at least 18).
     :param sex: ``"male"`` or ``"female"``.
     :param fractile: Population fractile in the open interval (0, 1); ``0.5``
-        gives the median.
+        gives the median. The standard calls the tails of its distributions
+        reliable only from 0.05 to 0.95 (clause 4.4); a fractile beyond is
+        computed all the same.
     :param frequencies: Optional subset of the audiometric frequencies, in
         hertz; ``None`` uses all eleven (125 Hz to 8000 Hz).
     :return: An :class:`AgeThresholdResult` with the distribution and ``.plot()``.
-    :raises ValueError: for an age below 18, an unknown sex, a fractile outside
-        (0, 1), or an unknown frequency.
+    :raises ValueError: for an age below 18 or not finite, an unknown sex, a
+        fractile outside (0, 1), or an unknown frequency.
     :raises TypeError: if ``age`` or ``fractile`` is not a single number, or ``sex`` is
         not a text, or ``frequencies`` holds a text or a value that is not a real
         number.
+    :warns HearingThresholdWarning: if ``age`` is past 80 years, or past 70 years
+        with a frequency from 3000 Hz up among those asked for. The message names
+        the frequencies where a spread is NaN.
     """
-    require_scalar(age, "age")
+    require_finite(age, "age")
     if age < _REFERENCE_AGE:
         msg = (
             f"age must be at least {_REFERENCE_AGE:.0f} years (the ISO 7029 "
@@ -382,13 +480,19 @@ def age_threshold(
     u = float(age) - _REFERENCE_AGE
     med_coeffs = _MEDIAN[sex]
     median = med_coeffs[:, 0] * u ** med_coeffs[:, 1]
-    su = _spread(_SU[sex], u)
-    sl = _spread(_SL[sex], u)
+    su = _spread(_SU[sex], float(age))
+    sl = _spread(_SL[sex], float(age))
 
     z = float(ndtri(fractile))
-    threshold = median + z * (su if z >= 0.0 else sl)
+    # The median rests on neither spread, so it stands where one is NaN.
+    if z > 0.0:
+        threshold = median + z * su
+    elif z < 0.0:
+        threshold = median + z * sl
+    else:
+        threshold = median
 
-    return AgeThresholdResult(
+    result = AgeThresholdResult(
         age=float(age),
         sex=sex,
         fractile=float(fractile),
@@ -398,6 +502,8 @@ def age_threshold(
         spread_lower=_select(sl, frequencies),
         threshold=_select(threshold, frequencies),
     )
+    _warn_past_covered_ages(result)
+    return result
 
 
 @overload

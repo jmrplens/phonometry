@@ -30,6 +30,8 @@ from reference_data import (
     ISO1999_N50_4K_90_20,
 )
 
+from phonometry import PhonometryWarning
+from phonometry.hearing import HearingThresholdWarning
 from phonometry.hearing import noise_induced_hearing_loss as m
 
 # Annex D, per (level, years): rows are the six frequencies 500..6000 Hz,
@@ -345,6 +347,84 @@ def test_htlan_rejects_a_non_finite_component() -> None:
     threshold[3] = np.nan
     with pytest.raises(ValueError, match="'threshold' must contain only finite"):
         dataclasses.replace(result, threshold=threshold)
+
+
+def _with_a_gap_at_the_end(
+    result: m.HTLANResult, *fields: str, value: float = float("nan")
+) -> dict[str, np.ndarray]:
+    """The named spectra of a result, with ``value`` at its last frequency."""
+    return {field: np.append(getattr(result, field)[:-1], value) for field in fields}
+
+
+def test_htlan_takes_a_nan_the_age_component_and_the_threshold_share() -> None:
+    """A band with no age component has no combined threshold, and says so in both."""
+    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+        old = m.htlan(81, "male", 95.0, 20.0, 0.5)
+    shared = dataclasses.replace(
+        old, **_with_a_gap_at_the_end(old, "htla", "threshold")
+    )
+    np.testing.assert_array_equal(np.flatnonzero(np.isnan(shared.htla)), [5])
+    np.testing.assert_array_equal(np.flatnonzero(np.isnan(shared.threshold)), [5])
+
+    alone = _with_a_gap_at_the_end(old, "htla")
+    with pytest.raises(ValueError, match="'htla' must contain only finite"):
+        dataclasses.replace(old, **alone)
+    infinite = _with_a_gap_at_the_end(old, "htla", value=float("inf"))
+    gap = _with_a_gap_at_the_end(old, "threshold")
+    with pytest.raises(ValueError, match="'htla' must contain only finite"):
+        dataclasses.replace(old, **infinite, **gap)
+    noise = _with_a_gap_at_the_end(old, "nipts")
+    with pytest.raises(ValueError, match="'nipts' must contain only finite"):
+        dataclasses.replace(old, **noise)
+
+
+@pytest.mark.parametrize("age", [60.0, 80.0])
+def test_htlan_refuses_a_shared_nan_at_an_age_iso_7029_covers(age: float) -> None:
+    """Up to 80 years (clause 4.1) the age component has a value at every band.
+
+    The fiche explains the dash of a NaN by a spread that has fallen to zero in
+    the extrapolation, which is false of an age the standard covers.
+    """
+    # Up to 2000 Hz both ages are within what the standard specifies: no advisory.
+    result = m.htlan(age, "male", 95.0, 20.0, 0.5, frequencies=[500.0, 1000.0, 2000.0])
+    shared = _with_a_gap_at_the_end(result, "htla", "threshold")
+    message = f"'htla' must contain only finite .* past 80 years; got age {age:g}"
+    with pytest.raises(ValueError, match=message):
+        dataclasses.replace(result, **shared)
+
+
+def test_htlan_past_the_ages_of_iso_7029() -> None:
+    """The age component is NaN where ISO 7029, extrapolated, gives no fractile.
+
+    The upper spread of men has reached zero by 90 years at 3000 Hz, 4000 Hz
+    and 6000 Hz (Table 2, evaluated in ``test_hearing.py``), so the
+    worst-hearing tenth has no age component there. The noise component does
+    not depend on the age, and neither do the bands below.
+    """
+    with pytest.warns(HearingThresholdWarning, match="past the 80 years") as caught:
+        old = m.htlan(90, "male", 90.0, 40.0, 0.9)
+    assert len(caught) == 1
+    given = np.array([True, True, True, False, False, False])
+    np.testing.assert_array_equal(np.isfinite(old.htla), given)
+    np.testing.assert_array_equal(np.isfinite(old.threshold), given)
+    np.testing.assert_allclose(old.nipts, m.nipts(90.0, 40.0, 0.9).value)
+    np.testing.assert_allclose(
+        old.threshold[given],
+        (old.htla + old.nipts - old.htla * old.nipts / 120.0)[given],
+    )
+    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+        assert np.all(np.isfinite(m.htlan(90, "male", 90.0, 40.0, 0.5).threshold))
+
+
+def test_htlan_warns_of_each_component_for_its_own_input() -> None:
+    with pytest.warns(PhonometryWarning) as caught:
+        m.htlan(75, "female", 90.0, 45.0, 0.5)
+    assert [w.category for w in caught] == [
+        HearingThresholdWarning,
+        m.NoiseInducedHearingLossWarning,
+    ]
+    assert "3000 Hz, 4000 Hz, 6000 Hz is informative only" in str(caught[0].message)
+    m.htlan(75, "female", 90.0, 40.0, 0.5, frequencies=[500.0, 1000.0, 2000.0])
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf")])

@@ -23,6 +23,12 @@ median as two half-Gaussian standard deviations `su` (worse than median) and
 median by the standard-normal quantile times the appropriate spread
 (clause 4.4 / Annex A).
 
+The ages run from 18 to 80 years, and above 70 years the values from 3000 Hz to
+8000 Hz are informative only (clause 4.1). A call past either age warns with
+[`HearingThresholdWarning`](/reference/api/hearing/threshold/#hearingthresholdwarning). Past 80 years the polynomials of the spreads
+are extrapolated, and where one of them has fallen to zero it is NaN with every
+fractile on its side of the median.
+
 The noise-induced permanent threshold shift of ISO 1999 (which combines a noise
 component with this age component) is not part of this module.
 
@@ -45,16 +51,26 @@ Returns, per audiometric frequency, the median threshold deviation from the
 value at age 18 (clause 4.2), the upper/lower half-Gaussian spreads
 (clause 4.3) and the threshold at the requested population `fractile`
 (clause 4.4): `median + z * spread` where `z` is the standard-normal
-quantile of `fractile` and the spread is the upper one for `z >= 0`
-(worse than the median) or the lower one otherwise.
+quantile of `fractile` and the spread is the upper one above the median
+(worse hearing) or the lower one below it.
+
+The standard gives its values from 18 to 80 years, and marks those from
+3000 Hz to 8000 Hz above 70 years as informative only (clause 4.1). Past
+80 years the formulae are extrapolated. The median goes on rising, but the
+polynomials of the spreads can fall through zero: at 8000 Hz the upper one of
+men does at 80.6 years, and the lower one of women at 90.0 years. A negative
+spread would put the worst-hearing tenth on the better side of the median, so
+from the age a spread reaches zero on, it is NaN, and so is every fractile on
+its side of the median. The NaN is the library's reading: the standard gives
+nothing there.
 
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
-| `age` | Listener age, in years (must be at least 18). The standard's formulae are established up to 80 years for frequencies at or below 2000 Hz and up to 70 years above; ages beyond that extrapolate. |
+| `age` | Listener age, in years (must be at least 18). |
 | `sex` | `"male"` or `"female"`. |
-| `fractile` | Population fractile in the open interval (0, 1); `0.5` gives the median. |
+| `fractile` | Population fractile in the open interval (0, 1); `0.5` gives the median. The standard calls the tails of its distributions reliable only from 0.05 to 0.95 (clause 4.4); a fractile beyond is computed all the same. |
 | `frequencies` | Optional subset of the audiometric frequencies, in hertz; `None` uses all eleven (125 Hz to 8000 Hz). |
 
 **Returns:** An [`AgeThresholdResult`](/reference/api/hearing/threshold/#agethresholdresult) with the distribution and `.plot()`.
@@ -63,8 +79,14 @@ quantile of `fractile` and the spread is the upper one for `z >= 0`
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an age below 18, an unknown sex, a fractile outside (0, 1), or an unknown frequency. |
+| ValueError | for an age below 18 or not finite, an unknown sex, a fractile outside (0, 1), or an unknown frequency. |
 | TypeError | if `age` or `fractile` is not a single number, or `sex` is not a text, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HearingThresholdWarning | if `age` is past 80 years, or past 70 years with a frequency from 3000 Hz up among those asked for. The message names the frequencies where a spread is NaN. |
 
 ## AgeThresholdResult
 
@@ -94,9 +116,9 @@ All arrays are in dB and aligned with [`AUDIOMETRIC_FREQUENCIES_HZ`](/reference/
 | `fractile` | Population fractile of `threshold` (0-1). |
 | `frequencies` | Audiometric frequencies, in hertz. |
 | `median` | Median threshold deviation from age 18 (clause 4.2). |
-| `spread_upper` | Upper half-Gaussian standard deviation `su`. |
-| `spread_lower` | Lower half-Gaussian standard deviation `sl`. |
-| `threshold` | Threshold deviation at `fractile` (clause 4.4). |
+| `spread_upper` | Upper half-Gaussian standard deviation `su`; NaN where its polynomial, extrapolated past 80 years, has fallen to zero. |
+| `spread_lower` | Lower half-Gaussian standard deviation `sl`; NaN on the same terms. |
+| `threshold` | Threshold deviation at `fractile` (clause 4.4); NaN where the spread on its side of the median is. |
 
 ### AgeThresholdResult.plot()
 
@@ -263,6 +285,10 @@ is a decibel more in the coupler.
 | :--- | :--- |
 | ValueError | If the audiogram does not match the frequencies, or for an unknown earphone or frequency. |
 | TypeError | if `earphone` is not a text, or `hearing_level` or `frequencies` holds a text or a value that is not a real number. |
+
+## HearingThresholdWarning
+
+An age-related threshold past the ages ISO 7029 specifies it for.
 
 ## reference_threshold
 

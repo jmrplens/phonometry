@@ -91,12 +91,42 @@ salía de la escala del audiómetro), así que la dispersión ajustada descansa 
 sobre una muestra truncada. La ley de potencias está anclada en los 18 años,
 donde la desviación mediana es cero por construcción, y una edad inferior se
 rechaza sin más, porque la magnitud está definida *como* una desviación respecto
-a los 18. Por arriba, en cambio, nada la detiene: `age_threshold(90, "male")`
-devuelve 106,7 dB a 8 kHz, en silencio, y eso es una extrapolación que la norma
-no respalda. Un valor así se cita como extrapolación o se para en el límite. El
-fractil hereda la misma debilidad: describe una población cribada de tamaño
-finito, así que las colas lejanas son las que menos respaldo tienen justo donde
-están las edades lejanas.
+a los 18. Por arriba la biblioteca calcula y lo dice, con un
+`HearingThresholdWarning`: por encima de 70 años para los valores a partir de
+3000 Hz, que la norma da solo a título informativo, y por encima de 80 años
+para todos, que son entonces una extrapolación. La mediana de un hombre de 90
+años a 8 kHz es una de ellas, 106,7 dB. Se cita como extrapolación o se para en
+el límite.
+
+Las dispersiones no sobreviven a la extrapolación. Sus polinomios de quinto
+grado están ajustados entre los 18 y los 80 años, y más allá algunos caen por
+debajo de cero: en los hombres la dispersión superior a 8000 Hz a los 80,6
+años, a 6000 Hz a los 81,9, a 4000 Hz a los 85,5 y a 3000 Hz a los 88,0; en las
+mujeres la inferior a 8000 Hz a los 90,0 años y a 6000 Hz y 3000 Hz a los 95.
+Una dispersión negativa pondría los fractiles en el orden equivocado, con el
+décimo de los hombres de 90 años que peor oye en 73,4 dB a 8 kHz, 33 dB mejor
+que su mediana. La norma no da nada ahí y la biblioteca tampoco, por lectura
+propia: desde la edad en que una dispersión llega a cero, esa dispersión y todo
+fractil de su lado de la mediana son NaN, y el aviso nombra las frecuencias. La
+mediana y la otra mitad de la distribución se mantienen.
+
+El fractil tiene un límite propio, a cualquier edad. La distribución describe una
+población cribada de tamaño finito, y el apartado 4.4 solo considera fiables sus
+colas para $0{,}05 \le Q \le 0{,}95$, por la incertidumbre de los datos
+experimentales. `age_threshold` calcula sin avisar un fractil fuera de ese rango,
+y las colas lejanas son las que menos respaldo tienen justo donde están las
+edades lejanas.
+
+```python
+import warnings
+
+with warnings.catch_warnings(record=True) as raised:
+    warnings.simplefilter("always")
+    old = hearing.age_threshold(90, "male", fractile=0.9, frequencies=[1000, 2000, 8000])
+print(old.median.round(1))     # [ 30.1  45.5 106.7]
+print(old.threshold.round(1))  # [53.3 61.2  nan]
+print(raised[0].category.__name__)  # HearingThresholdWarning
+```
 
 **Quién cuenta como «otológicamente normal».** La población de la ISO 7029 no
 es la población general: son personas cribadas para estar en un estado normal
@@ -150,6 +180,7 @@ import numpy as np
 ages = np.arange(18.0, 81.0)
 i = 8   # 4000 Hz, la novena frecuencia audiométrica
 
+# Desde los 71 años cada llamada avisa: a 4 kHz los valores son solo informativos.
 fig, (ax_sex, ax_spread) = plt.subplots(1, 2, figsize=(12.5, 5.4))
 for sex, style in (("male", "-"), ("female", "--")):
     med = [hearing.age_threshold(a, sex, 0.5).median[i] for a in ages]
@@ -334,7 +365,7 @@ plt.show()
 
 # A mano, ambos paneles:
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-for age in (20, 40, 60, 80):
+for age in (20, 40, 60, 80):   # 80 avisa: solo informativo desde 3 kHz
     r = hearing.age_threshold(age, "male", 0.5)
     ax1.plot(f, r.median, "o-", label=f"{age} años")
 ax1.set_xscale("log"); ax1.invert_yaxis(); ax1.legend()
@@ -349,7 +380,7 @@ plt.show()
 
 El `AgeThresholdResult` lleva la `median`, las dispersiones `spread_upper` y
 `spread_lower`, y el `threshold` en el fractil pedido, y su `.plot()` dibuja la
-mediana con la banda del 10–90 %. El desplazamiento permanente del umbral
+mediana con la banda del 10–90 %, abierta donde una dispersión es NaN. El desplazamiento permanente del umbral
 inducido por ruido de ISO 1999, que añade una componente de ruido sobre esta
 componente de edad, es el tema de la guía de
 [pérdida auditiva inducida por ruido](/es/perception/hearing/noise-induced-hearing-loss/).

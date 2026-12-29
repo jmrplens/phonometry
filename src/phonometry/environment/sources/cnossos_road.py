@@ -859,10 +859,11 @@ def _surface_of(
 def _surface_bands(
     row: RoadSurfaceCoefficients, key: RoadVehicleCode, base: NDArray[np.float64]
 ) -> NDArray[np.float64]:
-    """``alpha_i,m`` of a category, held to the bands of the term it corrects.
+    """``alpha_i,m`` of a category, in dB, one value per band of ``base``.
 
-    A row of any other length would fail as two shapes NumPy cannot add, and a
-    row of one band would be added to all of them.
+    ``base`` is the term the surface corrects, in dB re 1 pW. A row of any
+    other length would fail as two shapes NumPy cannot add, and a row of one
+    band would be added to all of them.
     """
     alpha = _bands(row.alpha[key])
     if alpha.size != base.size:

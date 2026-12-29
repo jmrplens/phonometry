@@ -17,6 +17,7 @@ choosing one.
 
 from __future__ import annotations
 
+import itertools
 import re
 
 import pytest
@@ -61,6 +62,24 @@ def _rows_of(table: str) -> list[AbsorptionSpectrum | AbsorptionAreaSpectrum]:
         *((key, row) for key, row in PUBLISHED_ABSORPTION_AREAS.items()),
     ]
     return [row for key, row in mixed if key.startswith(f"{table}/")]
+
+
+def _as_printed(
+    row: AbsorptionSpectrum | AbsorptionAreaSpectrum, field: str
+) -> float | None:
+    """What the page prints in *field*, a cell withheld as a misprint included.
+
+    The oracles hold what each page prints, right or wrong. A cell the
+    catalogue withholds opens its reason with the figure of the page, so the
+    transcription of that cell is still compared.
+    """
+    if field not in row.misprinted:
+        held: float | None = getattr(row, field)
+        return held
+    assert getattr(row, field) is None
+    figure = re.match(r"the page prints (\d\.\d+)[, ]", row.misprinted[field])
+    assert figure is not None, row.misprinted[field]
+    return float(figure.group(1))
 
 
 def _plain(text: str) -> str:
@@ -130,7 +149,7 @@ def test_each_row_holds_what_the_second_reader_read(
     else:
         assert isinstance(row, AbsorptionSpectrum)
         fields = [f"absorption_coefficient_{band}" for band in ref.BIES_6_2_BANDS_HZ]
-    assert [getattr(row, field) for field in fields] == list(values)
+    assert [_as_printed(row, field) for field in fields] == list(values)
 
 
 def test_the_first_row_credits_the_study_the_page_prints_beside_it() -> None:
@@ -194,7 +213,7 @@ def test_each_long_row_holds_what_the_second_reader_read(
     if kind == ref.COEF:
         assert isinstance(row, AbsorptionSpectrum)
         held = [
-            getattr(row, f"absorption_coefficient_{band}")
+            _as_printed(row, f"absorption_coefficient_{band}")
             for band in ref.LONG_7_1_BANDS_HZ
         ]
         assert held == list(values)
@@ -399,19 +418,19 @@ def test_the_catalogues_cannot_be_written_to() -> None:
 #: same way: Bies writes a velour in grams per square metre and Long the same
 #: velour in ounces per square yard.
 #:
-#: Five of the ten agree in every band they share, digit for digit, which says
+#: Nine of the ten agree in every band both serve, digit for digit, which says
 #: the two tables are compilations of the same older measurements rather than
-#: two independent sets. The other five agree everywhere but one cell, and
-#: that cell is what a catalogue keyed by table exists to show: a reader who
-#: took either book alone would never learn that the other prints 0.57 where
-#: this one prints 0.37. It is not an erratum in either. Neither page
-#: contradicts itself, and a disagreement between two books is a disagreement
+#: two independent sets. Four of the nine printed one figure apart, and that
+#: figure was the misprint of one of the two books, withheld and in
+#: ``docs/ERRATA.md``. The tenth, the concrete floor, keeps 0.01 in one book
+#: and 0.015 in the other: neither page contradicts itself there, the two are a
+#: rounding apart, and a disagreement between two books is a disagreement
 #: between two books.
 CROSS_BOOK = (
-    ("glass_heavy_plate", "glass_1_4in_heavy_plate", {1000: (0.03, 0.05)}),
-    ("concrete_block_painted", "concrete_block_painted", {125: (0.01, 0.10)}),
-    ("carpet_heavy_on_concrete", "carpet_heavy_on_concrete", {1000: (0.37, 0.57)}),
-    ("ordinary_window", "glass_3_32in_ordinary_window", {125: (0.35, 0.55)}),
+    ("glass_heavy_plate", "glass_1_4in_heavy_plate", {}),
+    ("concrete_block_painted", "concrete_block_painted", {}),
+    ("carpet_heavy_on_concrete", "carpet_heavy_on_concrete", {}),
+    ("ordinary_window", "glass_3_32in_ordinary_window", {}),
     ("concrete_or_terrazzo", "floors_concrete_or_terrazzo", {500: (0.01, 0.015)}),
     ("gypsum_board_on_50_100_mm_studs", "gypsum_board_1_2in_on_2_x_4_studs", {}),
     (
@@ -454,21 +473,245 @@ def test_the_two_books_agree_about_a_finish_except_where_they_do_not(
         assert right[band] == in_long
 
 
-def test_the_pair_that_differs_most_is_the_carpet_at_one_kilohertz() -> None:
-    """Not an erratum, and worth a reader's attention all the same.
+def test_the_carpet_at_one_kilohertz_is_served_by_the_book_that_prints_it_right() -> (
+    None
+):
+    """Bies prints 0.37 there, as five more books do, and Long prints 0.57.
 
-    The heaviest disagreement of the ten is a heavy carpet on concrete, where
-    one book prints 0.37 at 1 kHz and the other 0.57 and every other band of
-    the row is identical. Nothing on either page says which is the typing
-    mistake, so both are served, each keyed by the book it came off, and
-    :func:`absorption_named` hands a caller both.
+    :func:`absorption_named` still hands a caller both rows, and the one of
+    Long says why its 1 kHz is empty instead of answering.
     """
     carpets = {
-        row.table: row.spectrum()[1000]
+        row.table: row.spectrum().get(1000)
         for row in absorption_named("carpet, heavy")
         if "concrete" in row.name.casefold()
     }
-    assert carpets == {BIES: 0.37, LONG: 0.57}
+    assert carpets == {BIES: 0.37, LONG: None}
+
+
+# ---------------------------------------------------------------------------
+# The cells withheld as misprints, against the other books that print the row
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("key", "band", "printed", "elsewhere", "books"),
+    ref.ABSORPTION_MISPRINTED_CELLS,
+    ids=[key.split("/")[1][:40] for key, *_ in ref.ABSORPTION_MISPRINTED_CELLS],
+)
+def test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted(
+    key: str, band: int, printed: float, elsewhere: tuple[float, ...], books: str
+) -> None:
+    """The row is that of the other books in five bands, and is empty in the sixth.
+
+    The six figures of *elsewhere* come from the pages of *books*, and not from
+    this library: five of them are what the row serves, which is what makes it
+    the same row, and the sixth is not what its page prints.
+    """
+    row = PUBLISHED_ABSORPTION[key]
+    field = f"absorption_coefficient_{band}"
+    others = dict(zip(ref.ABSORPTION_BANDS_OF_SIX, elsewhere, strict=True))
+    right = others.pop(band)
+    assert row.spectrum() == others, books
+    assert list(row.misprinted) == [field]
+    assert _as_printed(row, field) == printed != right
+    assert f"{right:.2f} here" in row.misprinted[field]
+    with pytest.raises(ValueError, match=f"{band} Hz band.*the page prints"):
+        row.absorption_coefficient(band)
+
+
+def test_a_carpet_of_long_no_longer_gives_a_room_the_reverberation_of_a_slip() -> None:
+    """60 m2 of heavy carpet in 200 m3: 1.45 s at 1 kHz, and not 0.94 s.
+
+    Sabine's formula with 0.161 V / S alpha, on the 0.37 the other books print
+    and on the 0.57 of Long, over a room with nothing else in it. The row refuses
+    the band, so neither figure can be reached from it.
+    """
+    volume_m3, carpet_m2 = 200.0, 60.0
+    right, slip = (0.161 * volume_m3 / (carpet_m2 * a) for a in (0.37, 0.57))
+    assert (round(right, 2), round(slip, 2)) == (1.45, 0.94)
+    row = PUBLISHED_ABSORPTION[f"{LONG}/carpet_heavy_on_concrete"]
+    with pytest.raises(ValueError, match=r"prints 0\.57"):
+        row.absorption_coefficient(1000)
+
+
+def test_the_100_mm_of_glass_fibre_keep_no_figure_under_the_thinner_ones() -> None:
+    """Row 62 prints 0.1 at 500 Hz, where 30, 50 and 70 mm of it give more.
+
+    No other book was found that prints the row, so its reason names no other
+    figure; what shows the misprint is on the page.
+    """
+    thinner = [PUBLISHED_ABSORPTION[_arau_key(n)] for n in (59, 60, 61)]
+    assert [row.spectrum()[500] for row in thinner] == [0.55, 0.77, 0.88]
+    row = PUBLISHED_ABSORPTION[_arau_key(62)]
+    assert row.spectrum() == {125: 0.54, 250: 0.87, 1000: 0.96, 2000: 0.97, 4000: 0.93}
+    assert _as_printed(row, "absorption_coefficient_500") == 0.1
+    assert "no other figure is offered" in row.why_missing("absorption_coefficient_500")
+
+
+def test_the_gravel_and_the_rough_soil_of_arau_hold_no_figure_of_another_row() -> None:
+    """Row 97 prints rough soil for gravel, and row 98 a foam for rough soil."""
+    fields = [f"absorption_coefficient_{b}" for b in ref.ABSORPTION_BANDS_OF_SIX]
+    gravel, soil, foam = (PUBLISHED_ABSORPTION[_arau_key(n)] for n in (97, 98, 79))
+    assert gravel.bands() == soil.bands() == ()
+    assert tuple(_as_printed(gravel, f) for f in fields) == ref.SOIL_ROUGH
+    assert tuple(_as_printed(soil, f) for f in fields) == tuple(
+        foam.spectrum().values()
+    )
+    for figure in ref.GRAVEL_LOOSE_AND_MOIST:
+        assert f"{figure:.2f}" in gravel.why_missing("absorption_coefficient_125")
+    for figure in ref.SOIL_ROUGH:
+        assert f"{figure:.2f}" in soil.why_missing("absorption_coefficient_125")
+
+
+@pytest.mark.parametrize(
+    ("key", "band", "served", "said"),
+    [
+        (f"{LONG}/unoccupied_leather_covered_seats", 250, 0.57, "0.37"),
+        (f"{LONG}/acoustical_coating_k_13_1in", 4000, 0.96, "0.76"),
+        (
+            f"{BIES}/unoccupied_average_well_upholstered_seating_areas",
+            1000,
+            0.84,
+            "0.89",
+        ),
+        (f"{BIES}/varnished_wood_joist_floor", 250, 0.12, "0.11"),
+        (
+            f"{ARAU}/92_revestimiento_textil_de_suelo_o_moqueta_de_terciopelo_trenza",
+            1000,
+            0.015,
+            "0.15",
+        ),
+        (f"{ARAU}/99_hierba_5_cm_de_altura", 2000, 0.82, "0.92"),
+    ],
+)
+def test_a_figure_that_is_only_doubtful_is_served_with_a_note(
+    key: str, band: int, served: float, said: str
+) -> None:
+    """The number stays, and the note gives the other one beside it."""
+    row = PUBLISHED_ABSORPTION[key]
+    assert row.absorption_coefficient(band) == served
+    assert not row.misprinted
+    assert said in row.note
+    assert "served as printed" in row.note
+
+
+def test_a_figure_the_rows_beside_it_agree_with_is_not_withheld() -> None:
+    """Three books print 0.76 for the inch of K-13 at 4 kHz, and Long 0.96.
+
+    The 0.96 stands: the 1.5 in and the 2 in of the same coating print 0.97, so
+    a thinner coat at 0.96 is one of a series, and 0.76 would not be.
+    """
+    inch, inch_and_half, two = (
+        PUBLISHED_ABSORPTION[f"{LONG}/acoustical_coating_k_13_{size}"].spectrum()
+        for size in ("1in", "1_5in", "2in")
+    )
+    elsewhere = dict(
+        zip(ref.ABSORPTION_BANDS_OF_SIX, ref.SPRAYED_CELLULOSE_1IN, strict=True)
+    )
+    assert {b: a for b, a in inch.items() if elsewhere[b] != a} == {4000: 0.96}
+    assert inch_and_half[4000] == two[4000] == 0.97
+
+
+def test_which_withheld_figures_the_row_of_another_table_holds() -> None:
+    """Every one but the fibrous plaster, the gravel, the soil and the fibre.
+
+    The upgrading guide sends a reader to the other tables for the rest. A row
+    of theirs is the same row when its six figures are those of the other
+    books.
+    """
+    served = {
+        tuple(row.spectrum().get(band) for band in ref.ABSORPTION_BANDS_OF_SIX)
+        for row in PUBLISHED_ABSORPTION.values()
+    }
+    alone = [
+        key
+        for key, _, _, elsewhere, _ in ref.ABSORPTION_MISPRINTED_CELLS
+        if elsewhere not in served
+    ]
+    assert alone == [_arau_key(10)]
+    assert ref.GRAVEL_LOOSE_AND_MOIST not in served
+    assert ref.SOIL_ROUGH not in served
+
+
+#: The rows of two tables with five figures in common and the sixth at least
+#: 0.015 and more than a quarter apart, both of them served, with why neither is a
+#: misprint of the other. A pair that is not here is a figure to look for in
+#: the other books.
+ONE_FIGURE_APART = {
+    # The lath on studs of Long and that of Cox, 0.15 and 0.10 at 250 Hz: Cox
+    # credits his row to a source of its own.
+    frozenset(
+        {
+            f"{LONG}/plaster_7_8in_lath_on_studs",
+            f"{COX}/plaster_on_laths_studs_air_space",
+        }
+    ),
+    # A cord carpet and an indoor-outdoor one, two finishes.
+    frozenset({f"{COX}/cord_carpet", f"{LONG}/indoor_outdoor_carpet"}),
+    frozenset({f"{COX}/cord_carpet", f"{EVEREST}/carpet_indoor_outdoor"}),
+    # Panes of 3 mm and of 6 mm, two finishes.
+    frozenset(
+        {f"{COX}/single_pane_of_glass_3_mm", f"{ARAU}/28_vidrios_de_6_mm_area_pequena"}
+    ),
+    # The leather seats of Long, whose note says the figure is doubtful.
+    frozenset({f"{LONG}/unoccupied_leather_covered_seats", f"{COX}/beraneks_values"}),
+}
+
+
+def test_no_other_row_is_one_figure_away_from_the_row_of_another_book() -> None:
+    """Every table against every other, for a copy with one figure changed.
+
+    The misprints of these tables showed as a row equal to that of another
+    book in five bands and far from it in the sixth. A new table, or an edit to
+    one of these, that brings such a pair fails here until the pages are read.
+    """
+    six = [
+        (key, tuple(row.spectrum().values()), row.table)
+        for key, row in PUBLISHED_ABSORPTION.items()
+        if set(ref.ABSORPTION_BANDS_OF_SIX) == set(row.bands()) - {63}
+        and 63 not in row.bands()
+    ]
+    apart = {
+        frozenset({one, other})
+        for (one, left, table), (other, right, book) in itertools.combinations(six, 2)
+        if table != book and len(set(left)) >= 4 and _one_figure_apart(left, right)
+    }
+    assert apart == ONE_FIGURE_APART
+
+
+def _one_figure_apart(left: tuple[float, ...], right: tuple[float, ...]) -> bool:
+    """Whether two rows share five figures and are far apart in the other."""
+    differing = [(a, b) for a, b in zip(left, right, strict=True) if a != b]
+    if len(differing) != 1:
+        return False
+    low, high = sorted(differing[0])
+    return round(high - low, 3) >= 0.015 and high > 1.25 * low
+
+
+@pytest.mark.parametrize(
+    ("key", "band", "printed", "elsewhere", "books"),
+    ref.ABSORPTION_MISPRINTED_CELLS,
+    ids=[key.split("/")[1][:40] for key, *_ in ref.ABSORPTION_MISPRINTED_CELLS],
+)
+def test_the_comparison_sees_each_figure_that_is_withheld(
+    key: str, band: int, printed: float, elsewhere: tuple[float, ...], books: str
+) -> None:
+    """With the printed figure back in the row, the pair is one to look into."""
+    assert key in PUBLISHED_ABSORPTION
+    assert books
+    page = tuple(
+        printed if hertz == band else figure
+        for hertz, figure in zip(ref.ABSORPTION_BANDS_OF_SIX, elsewhere, strict=True)
+    )
+    assert _one_figure_apart(page, elsewhere)
+
+
+def test_a_last_digit_rounded_another_way_is_not_a_figure_to_look_into() -> None:
+    """Concrete at 500 Hz is 0.01 in Bies, 0.015 in Long and 0.02 in Egan, p. 52."""
+    bies, long, egan = (
+        (0.01, 0.01, figure, 0.02, 0.02, 0.02) for figure in (0.01, 0.015, 0.02)
+    )
+    pairs = itertools.combinations((bies, long, egan), 2)
+    assert not any(_one_figure_apart(one, other) for one, other in pairs)
 
 
 # ---------------------------------------------------------------------------
@@ -704,7 +947,7 @@ def test_each_arau_row_holds_what_the_second_reader_read(
             assert getattr(row, field) is None
             assert row.ranges[field] == value
         else:
-            assert getattr(row, field) == value
+            assert _as_printed(row, field) == value
 
 
 def test_an_interval_says_so_rather_than_answering_with_a_midpoint() -> None:

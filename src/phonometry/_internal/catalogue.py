@@ -2290,7 +2290,13 @@ class CatalogueRow(RichDisplay):
         the narrowest of the hedges and the one that costs most to claim: a
         cell earns it only when the defect follows from the page itself or
         from something as settled as the molar mass of a named molecule, and
-        never from one book disagreeing with another.
+        never from one book disagreeing with another, except in a row that
+        books copy from one another. There, one figure is withheld when other
+        books print the rest of the row as the page does and at least two of
+        them agree on another figure, or one does where the row of the page
+        also breaks, and nothing else on the page speaks for the printed one;
+        and a whole row is withheld when its figures are those that other
+        books, or the same table, print for another material.
     :ivar not_derivable: Field to why this library leaves it empty although
         the arithmetic would reach it. Bies leaves the speed of his aluminium
         honeycomb panels blank, and the modulus and the density beside it are

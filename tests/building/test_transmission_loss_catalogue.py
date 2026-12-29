@@ -152,6 +152,30 @@ def test_every_value_is_a_plausible_transmission_loss() -> None:
             assert 0 <= value <= 90, f"{row.name} at {band} Hz: {value}"
 
 
+def test_the_one_band_that_falls_under_both_its_neighbours_says_it_is_doubtful() -> (
+    None
+):
+    """The Thermalite blocks lose 38 dB at 4 kHz, between 53 dB and 62 dB.
+
+    A coincidence dip is some decibels deep and, for a masonry wall of 125 kg/m2
+    and 100 mm, some octaves lower. No other row of any table of this
+    catalogue falls 10 dB under both its neighbours, so the cell is served with
+    a note that says what is wrong with it.
+    """
+    falls: dict[tuple[str, int], TransmissionLossSpectrum] = {}
+    for key, row in PUBLISHED_TRANSMISSION_LOSS.items():
+        loss = row.spectrum()
+        bands = row.bands()
+        for below, band, above in zip(bands, bands[1:], bands[2:], strict=False):
+            if min(loss[below], loss[above]) - loss[band] >= 10:
+                falls[key, band] = row
+    assert list(falls) == [(f"{BIES}/thermalite_blocks_100mm", 4000)]
+    ((_, blocks),) = falls.items()
+    assert blocks.transmission_loss(4000) == 38
+    assert not blocks.misprinted
+    assert blocks.note.startswith("The 38 dB at 4 kHz is doubtful")
+
+
 # ---------------------------------------------------------------------------
 # What the table is for
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 ---
 title: "Errata in Bies, Hansen & Howard (2017)"
-description: "Errata in Bies, Hansen & Howard (2017): 4 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Bies, Hansen & Howard (2017): 5 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1201-9781351228152"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 4 entries of the [errata registry](/reference/errata/) on Bies, Hansen & Howard (2017), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 5 entries of the [errata registry](/reference/errata/) on Bies, Hansen & Howard (2017), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Bies, Hansen & Howard, Engineering Noise Control 5e (2017), Eq. (8.141)
 
@@ -195,3 +195,40 @@ These are the 4 entries of the [errata registry](/reference/errata/) on Bies, Ha
   `test_a_ratio_of_specific_heats_at_or_below_one_is_refused` in
   [`tests/fluids/test_gas.py`](https://github.com/jmrplens/phonometry/blob/main/tests/fluids/test_gas.py) pins that.
 - **Status:** not reported.
+
+## Bies 5e (2017), Table 6.2 (three coefficients at 125 Hz printed ten times too small)
+
+- **Location:** Table 6.2, "Sabine absorption coefficients for some commonly
+  used materials", the 125 Hz column, three rows on printed page 339 (PDF
+  page 368). Non-normative source: a textbook.
+- **The print:** the smooth finish of gypsum or lime plaster prints 0.012 "on
+  concrete block" and 0.014 "on lath", and "Concrete block painted" prints
+  0.01.
+- **The problem:** the three are a tenth of what every other book that prints
+  the row gives, 0.12, 0.14 and 0.10, with the other five bands equal figure
+  for figure. The page itself points the same way for the two plasters: each
+  falls from 250 Hz to 4 kHz, from 0.09 to 0.04 and from 0.10 to 0.03, and the
+  printed 125 Hz would turn that fall round. The plaster on brick in the row
+  above them does print three decimals, 0.013, and the other books print that
+  figure too.
+- **Evidence:** the plaster on block is 0.12 in Long (2014), Table 7.1 (p. 283)
+  and Egan (2007) (p. 52); the plaster on lath 0.14 in Cox and D'Antonio (2017),
+  Appendix A (p. 478), Arau-Puchades (1999), Table 6.1 (p. 190), Harris (1995),
+  Table 30.1 (p. 30.19), and Barron (2003), Appendix D (p. 510); and the
+  painted block 0.10 in Long, Cox and D'Antonio (p. 477), Everest (2001)
+  (p. 586), Arau-Puchades (p. 190), Egan (p. 52), Harris (p. 30.18), Rossing
+  (2014), Table 11.1 (p. 407), and Barron (p. 510). Verified on PDF page 368
+  (printed p. 339) of Bies, Hansen and Howard (2017), *Engineering Noise
+  Control*, fifth edition.
+- **Consequence for the book's own tables:** three cells. The absorption area
+  of 60 m² of painted block at 125 Hz is 0.6 m² on the printed figure and
+  6.0 m² on 0.10.
+- **Library behaviour:** in
+  [`PUBLISHED_ABSORPTION`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/materials/absorbers/measured.py)
+  the three rows leave 125 Hz empty and hold the cell as `misprinted`, which
+  quotes the printed figure and the one the other books print;
+  `absorption_coefficient(125)` raises with it.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` in
+  [`tests/materials/absorbers/test_measured_absorption.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_measured_absorption.py)
+  pins the three.
+- **Status:** unreported.

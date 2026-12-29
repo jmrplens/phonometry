@@ -240,6 +240,10 @@ upgrading guide lists every one with its size.
   contribution the formula above it does not give; Formula (3) of
   ISO 10326-1:2016, where all four symbols carry the asterisk; and Clause 5.2
   against Table 3 of IEC 60534-8-3:2010 on where regime V opens.
+- **Three entries on textbooks in the errata registry**, in English and
+  Spanish: Long (2014), Table 7.1; Bies, Hansen and Howard (2017), Table 6.2;
+  and Arau-Puchades (1999), Table 6.1, for the absorption coefficients that the
+  other prints of their rows contradict.
 - **The auditorium measures say when their start cannot be trusted.**
   `sound_strength`, `sound_pressure_exposure_level`,
   `early_lateral_energy_fraction`, `late_lateral_sound_level`,
@@ -923,6 +927,24 @@ upgrading guide lists every one with its size.
   equation, 0 to 35 degC and 29 to 43, where it gave the 0 to 30 degC and 30 to 40
   its ITS-90 coefficients were refitted on. The absorption of Francois & Garrison
   is given from 200 Hz, as the paper does (Part II, p. 1888), and not from 100 Hz.
+- **Twenty-three misprinted absorption coefficients are no longer served.**
+  `materials.absorbers.PUBLISHED_ABSORPTION` handed over what its books print
+  in five cells of Long (2014), Table 7.1, three of Bies, Hansen and Howard
+  (2017), Table 6.2, and fifteen of Arau-Puchades (1999), Table 6.1, where
+  every other book with the same row prints another figure or the table itself
+  shows the slip. A heavy carpet on concrete read 0.57 at 1 kHz from Long where
+  six books print 0.37, so 60 m² of it as the only absorption of a 200 m³ room
+  gave 0.94 s for 1.45 s; painted block at 125 Hz read 0.01 from Bies for the
+  0.10 of eight books; and the gravel and the rough soil of Arau-Puchades
+  carried the six figures of other rows. Those bands are now empty:
+  `absorption_coefficient` and `values_at` raise a `ValueError` that quotes the
+  page and the other books, and `spectrum()` leaves the band out. A CSV file
+  holds no misprinted cell, so `io.write_catalogue` now refuses any of these
+  three tables whole as CSV: write it as JSON, or pass the rows with
+  `not row.misprinted`. Eight rows whose figure is only doubtful keep it and
+  gained a `note`, among them the Thermalite blocks of Bies, Table 7.6, at
+  4 kHz, and the class of 37 of the joist floor of Rossing (2014), Table 11.4,
+  which its bands do not give. The upgrading guide lists every cell.
 - **A type whose NPD tables are indexed on percent of thrust is flown in that
   unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
   `noise_contour` with an `aerodrome`, handed the lookup the corrected net

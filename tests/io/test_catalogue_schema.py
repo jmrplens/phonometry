@@ -353,7 +353,7 @@ def test_a_csv_files_header_is_valid(tmp_path: pathlib.Path) -> None:
     arau = {
         key: row
         for key, row in materials.PUBLISHED_ABSORPTION.items()
-        if row.table == "arau-1999-table-6-1"
+        if row.table == "arau-1999-table-6-1" and not row.misprinted
     }
     written = io.write_catalogue(
         arau,
@@ -402,7 +402,7 @@ def test_a_csv_files_header_may_name_the_schema(tmp_path: pathlib.Path) -> None:
     arau = {
         key: row
         for key, row in materials.PUBLISHED_ABSORPTION.items()
-        if row.table == "arau-1999-table-6-1"
+        if row.table == "arau-1999-table-6-1" and not row.misprinted
     }
     table, header_path = io.write_catalogue(
         arau, tmp_path / "arau.csv", catalogue="arau", delimiter=";", decimal=","

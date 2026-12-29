@@ -1,6 +1,6 @@
 {
   "source": "Bies 5e Table 6.2, PDF pages 367-369 (printed pp. 338-340)",
-  "about": "The fifty-nine rows Table 6.2, \"Sabine absorption coefficients for some commonly used materials\", prints over three pages, in eight groups headed in italics: concert hall seats, walls, acoustic material, floors, ceilings, curtains, glass and other. Columns as printed: \"Material\" and, under \"Octave band centre frequency (Hz)\", 63, 125, 250, 500, 1000, 2000 and 4000; the 63 Hz column is filled on two rows only. Fifty-seven rows are coefficients and two are not: the page prints \"Audience, per person seated\" and \"standing\" with S alpha-bar (m2) beside the name, the absorption area of Equation (6.78) on printed page 337, and those two are held as areas per person rather than as coefficients. Four rows are headings with no numbers of their own (the concert hall with no seats, the smooth plaster, the fibreglass or rockwool blanket, the light velour), and their indented sub-rows are held with the heading as the name and the sub-row as the variant. No cell carries a footnote marker and the pages print no footnote. The only credit on the page is the \"(Beranek and Hidaka, 1998)\" printed inside the first row's name. What the book says of the whole table is on printed page 337 (PDF page 366): the values are \"selected from the literature\", a Sabine coefficient \"is dependent on the sample size, sample distribution and the properties of the room in which it is measured\", reverberation times calculated from them \"are approximate only\", and \"the approximate nature of the available data makes it desirable to either use manufacturer's data or take measurements (if possible)\". No mounting is printed for any row. Two cells of the 48 kg/m3, 50 mm blanket print one decimal, 0.3 and 0.8, where the rest of the table prints two.",
+  "about": "The fifty-nine rows Table 6.2, \"Sabine absorption coefficients for some commonly used materials\", prints over three pages, in eight groups headed in italics: concert hall seats, walls, acoustic material, floors, ceilings, curtains, glass and other. Columns as printed: \"Material\" and, under \"Octave band centre frequency (Hz)\", 63, 125, 250, 500, 1000, 2000 and 4000; the 63 Hz column is filled on two rows only. Fifty-seven rows are coefficients and two are not: the page prints \"Audience, per person seated\" and \"standing\" with S alpha-bar (m2) beside the name, the absorption area of Equation (6.78) on printed page 337, and those two are held as areas per person rather than as coefficients. Four rows are headings with no numbers of their own (the concert hall with no seats, the smooth plaster, the fibreglass or rockwool blanket, the light velour), and their indented sub-rows are held with the heading as the name and the sub-row as the variant. No cell carries a footnote marker and the pages print no footnote. The only credit on the page is the \"(Beranek and Hidaka, 1998)\" printed inside the first row's name. What the book says of the whole table is on printed page 337 (PDF page 366): the values are \"selected from the literature\", a Sabine coefficient \"is dependent on the sample size, sample distribution and the properties of the room in which it is measured\", reverberation times calculated from them \"are approximate only\", and \"the approximate nature of the available data makes it desirable to either use manufacturer's data or take measurements (if possible)\". No mounting is printed for any row. Two cells of the 48 kg/m3, 50 mm blanket print one decimal, 0.3 and 0.8, where the rest of the table prints two. Three cells of the 125 Hz column print a tenth of what every other book with the same row prints; they are held as misprinted, and docs/ERRATA.md has each.",
   "rows": [
     {
       "key": "unoccupied_heavily_upholstered_seats",
@@ -59,7 +59,8 @@
       "absorption_coefficient_500": 0.77,
       "absorption_coefficient_1000": 0.84,
       "absorption_coefficient_2000": 0.82,
-      "absorption_coefficient_4000": 0.7
+      "absorption_coefficient_4000": 0.7,
+      "note": "Cox & D'Antonio (2017), Appendix A, prints the other five figures from 125 Hz to 4 kHz as this page does and 0.89 at 1 kHz where this page prints 0.84. Neither page shows which is right, so the value is served as printed."
     },
     {
       "key": "unoccupied_leather_covered_upholstered_seating_areas",
@@ -228,24 +229,28 @@
       "name": "Plaster, gypsum or lime, smooth finish",
       "variant": "on concrete block",
       "group": "Walls",
-      "absorption_coefficient_125": 0.012,
       "absorption_coefficient_250": 0.09,
       "absorption_coefficient_500": 0.07,
       "absorption_coefficient_1000": 0.05,
       "absorption_coefficient_2000": 0.05,
-      "absorption_coefficient_4000": 0.04
+      "absorption_coefficient_4000": 0.04,
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.012, ten times too small: Long (2014) and Egan (2007) give the other five figures of this row as this page does, and 0.12 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”."
+      }
     },
     {
       "key": "plaster_gypsum_or_lime_smooth_finish_on_lath",
       "name": "Plaster, gypsum or lime, smooth finish",
       "variant": "on lath",
       "group": "Walls",
-      "absorption_coefficient_125": 0.014,
       "absorption_coefficient_250": 0.1,
       "absorption_coefficient_500": 0.06,
       "absorption_coefficient_1000": 0.04,
       "absorption_coefficient_2000": 0.04,
-      "absorption_coefficient_4000": 0.03
+      "absorption_coefficient_4000": 0.03,
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.014, ten times too small: Cox & D'Antonio (2017), Harris (1995), Arau-Puchades (1999) and Barron (2003) give the other five figures of this row as this page does, and 0.14 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”."
+      }
     },
     {
       "key": "solid_timber_door",
@@ -462,12 +467,14 @@
       "key": "concrete_block_painted",
       "name": "Concrete block painted",
       "group": "Floors",
-      "absorption_coefficient_125": 0.01,
       "absorption_coefficient_250": 0.05,
       "absorption_coefficient_500": 0.06,
       "absorption_coefficient_1000": 0.07,
       "absorption_coefficient_2000": 0.09,
-      "absorption_coefficient_4000": 0.08
+      "absorption_coefficient_4000": 0.08,
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.01, ten times too small: Long (2014), Cox & D'Antonio (2017), Everest (2001) and five more give the other five figures of this row as this page does, and 0.10 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”."
+      }
     },
     {
       "key": "linoleum_asphalt_rubber_or_cork_tile_on_concrete",
@@ -489,7 +496,8 @@
       "absorption_coefficient_500": 0.1,
       "absorption_coefficient_1000": 0.07,
       "absorption_coefficient_2000": 0.06,
-      "absorption_coefficient_4000": 0.07
+      "absorption_coefficient_4000": 0.07,
+      "note": "Barron (2003), Appendix D, and the wood floor on joists of this table print the other five figures of this floor and 0.11 at 250 Hz where this row prints 0.12. Neither shows which is right, so the value is served as printed."
     },
     {
       "key": "carpet_heavy_on_concrete",

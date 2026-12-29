@@ -492,6 +492,12 @@ SOURCES: tuple[Source, ...] = (
         corrects=(Work(doi="10.1002/9780470747339"),),
     ),
     _source(
+        "arau-puchades",
+        r"Arau-Puchades\b",
+        "Arau-Puchades (1999)",
+        corrects=(Work(kind="book", who="Arau-Puchades", year=1999),),
+    ),
+    _source(
         "ashrae",
         r"ASHRAE\b",
         "ASHRAE (2019)",

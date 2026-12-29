@@ -378,3 +378,19 @@ concordancia con las fuentes publicadas:
   Engineering 2e (2006). La fila de conformidad de la tabla sostiene cada
   total a media unidad de su impreso más esos 0,05 dB, 0,10 dB, y el beneficio
   de 3,7 dB a media unidad de su décima; no hay que «corregir» el 82,4 a 82,5.
+
+- **Rossing (2014), Tabla 11.4, la clase de 37 del forjado de viguetas:** la
+  fila «Wood joist floor/ceiling with 1/2 inch plywood subfloor and 1/2 inch
+  drywall» imprime 23, 32, 36, 45, 49 y 56 dB de 125 Hz a 4 kHz y un STC de 37,
+  y el contorno de ASTM E413-22 puesto sobre esas seis octavas, una estimación
+  aproximada y no el método de la norma, que valora tercios de octava, llega a 42; las
+  otras veintidós filas de la tabla quedan así a 3 o menos de su clase. No se
+  registra como errata de esta página porque la cifra es la de la fuente: Egan
+  (2007), n.º 30 (pág. 204), imprime las mismas seis pérdidas y el mismo 37.
+  Verificado en la página PDF 428 (página impresa 413) de Rossing (2014),
+  *Springer Handbook of Acoustics*, segunda edición.
+  [`PUBLISHED_TRANSMISSION_LOSS`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/building/catalogue.py)
+  sirve el 37 con una nota que lo dice, y
+  `test_one_class_of_rossing_does_not_follow_from_its_bands_and_says_so`, de
+  [`tests/building/test_wave4_catalogues.py`](https://github.com/jmrplens/phonometry/blob/main/tests/building/test_wave4_catalogues.py),
+  mantiene las otras filas dentro de 3. No se debe «corregir» el 37 a 42.

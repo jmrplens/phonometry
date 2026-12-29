@@ -349,3 +349,52 @@ def test_catalogues_named_as_their_lookups_refuses_a_rename_it_cannot_make() -> 
     taken = fp.catalogues_named_as_their_lookups(fp.baseline())
     with pytest.raises(ValueError, match="cannot rename PUBLISHED_GROUND to"):
         fp.catalogues_named_as_their_lookups(taken)
+
+
+def test_misprinted_absorption_withheld_moves_the_cells_it_lists_and_no_others() -> (
+    None
+):
+    """The step empties 23 cells of 13 rows and adds eight notes, and no more.
+
+    Five cells of Long, three of Bies and fifteen of Arau-Puchades, twelve of
+    them the two rows whose six figures are another row's. Every number the
+    step does not name comes out as it went in, on those rows too.
+    """
+    before = fp.baseline()
+    for change in fp.CHANGES[: fp.CHANGES.index(fp.misprinted_absorption_withheld)]:
+        before = change(before)
+    after = fp.misprinted_absorption_withheld(before)
+    assert {name for name in before if before[name] != after[name]} == {
+        "PUBLISHED_ABSORPTION",
+        "PUBLISHED_TRANSMISSION_LOSS",
+    }
+    emptied: dict[str, int] = {}
+    noted: list[str] = []
+    for name in ("PUBLISHED_ABSORPTION", "PUBLISHED_TRANSMISSION_LOSS"):
+        assert list(after[name]) == list(before[name])
+        for key, old in before[name].items():
+            new = after[name][key]
+            gone = set(old) - set(new)
+            assert set(new) - set(old) <= {"misprinted", "note"}
+            assert gone == set(new.get("misprinted", {})) - set(
+                old.get("misprinted", {})
+            )
+            assert all(new[field] == old[field] for field in set(old) - gone)
+            if gone:
+                table = key.partition("/")[0]
+                emptied[table] = emptied.get(table, 0) + len(gone)
+            if new.get("note") != old.get("note"):
+                noted.append(key)
+    assert emptied == {
+        "long-2014-table-7-1": 5,
+        "bies-2017-table-6-2": 3,
+        "arau-1999-table-6-1": 15,
+    }
+    assert len(noted) == 8
+
+
+def test_misprinted_absorption_withheld_refuses_a_cell_it_does_not_find() -> None:
+    """A dump that has lost the number already cannot be said to lose it here."""
+    withheld = fp.expected()
+    with pytest.raises(ValueError, match="already holds a misprint"):
+        fp.misprinted_absorption_withheld(withheld)

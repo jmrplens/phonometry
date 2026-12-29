@@ -784,13 +784,14 @@ va en una cabecera JSON al lado, con el nombre del archivo CSV seguido de
 configurada con coma decimal, y nada del dialecto se adivina a partir del
 archivo. `write_catalogue` escribe el par cuando el nombre termina en `.csv`,
 así que una tabla publicada vuelve a ser la plantilla más rápida, aquí los
-coeficientes de absorción de la Tabla 6.1 de Arau-Puchades (1999):
+coeficientes de absorción de la Tabla 6.1 de Arau-Puchades (1999), menos las
+cinco filas con una errata en alguna celda, que sólo guarda un documento JSON:
 
 ```python
 arau = {
     key: row
     for key, row in materials.PUBLISHED_ABSORPTION.items()
-    if row.table == "arau-1999-table-6-1"
+    if row.table == "arau-1999-table-6-1" and not row.misprinted
 }
 written = io.write_catalogue(
     arau, "template.csv", catalogue="template-arau", delimiter=";", decimal=","
@@ -924,13 +925,14 @@ declarar.
 El crédito también viaja en el archivo: `write_catalogue` escribe el
 crédito de una fila en su columna `attributed_to.row`, y el que todas las
 filas dan a la tabla entera en la cabecera. La Tabla 6.2 de Bies atribuye
-su primera fila a Beranek e Hidaka (1998):
+su primera fila a Beranek e Hidaka (1998), y aquí también se dejan fuera las
+tres filas con una errata:
 
 ```python
 bies = {
     key: row
     for key, row in materials.PUBLISHED_ABSORPTION.items()
-    if row.table == "bies-2017-table-6-2"
+    if row.table == "bies-2017-table-6-2" and not row.misprinted
 }
 io.write_catalogue(bies, "bies.csv", catalogue="bies")
 lines = pathlib.Path("bies.csv").read_text(encoding="utf-8-sig").splitlines()

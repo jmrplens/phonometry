@@ -1,6 +1,6 @@
 {
   "source": "Long 2e Table 7.1, PDF pages 287-290 (printed pp. 283-286)",
-  "about": "The hundred and two rows Table 7.1, \"Absorption Coefficients of Common Materials\", prints over four pages, in eleven groups headed in bold: walls, floors, ceilings, acoustical tile, glass cloth acoustical ceiling panels, seats and audience, duct liners, building insulation - fiberglass, fiberglass board (FB) and miscellaneous. Columns as printed: \"Material\", \"Mount\" and, under \"Frequency, Hz\", 125, 250, 500, 1k, 2k and 4k. The mount column prints A, E400 or F on sixty-two rows and nothing on the other forty, and the row holds it as the page prints it; the prose on printed page 281 (PDF page 285) says the mountings are those of ASTM C423 as drawn in Figure 7.21 on the next page, that \"mountings A, B, D, and E are used for most prefabricated products\", that \"mounting F is for duct liners\", and that \"the designation E-400, for example, indicates that mounting E was used and there was a 400 mm (16 in) airspace behind the test sample\". Fourteen rows are printed with a thickness alone for a name under a heading (the K-13 coating after its first row, the four duct liners, the four fiberglass insulations), and those are held with the heading as the name and the printed row as the variant. Fifteen finishes are printed twice, on an A mount and on an E400 or F mount, and are two rows here, keyed by the mount. A hundred rows are coefficients and two, under \"Miscellaneous\", are not: \"Musician (per person), with instrument\" prints six figures with no unit, held as an absorption area in sabins, square feet per person, for the reasons its note gives, and \"Air, Sabins per 1000 cubic feet @ 50% RH\" is an absorption per volume of air, filled in the three highest bands only; both are held as areas, converted to square metres and, for the air, to a cubic metre, and each converted cell says so. The book prints the table in inches, pounds per cubic foot and ounces per square yard, and the names keep that. No credit is printed for any row and no footnote. What the book says of the whole table is on printed pages 281 and 282 (PDF pages 285 and 286): the values are \"a representative sample of measured absorption data\", the list \"is by no means complete\", a diffuse-field coefficient \"is, in theory, always less than or equal to a value of one\" and \"values of alpha greater than 1 are sometimes measured\" by the reverberation time method, \"normally attributed to diffraction, the lack of a perfectly diffuse field in the measuring room, and edge conditions\", and \"when data are reported, the test mounting method must also be included since the airspace behind the material greatly affects the results\". Two cells of the plaster on brick and one of the concrete or terrazzo floor print three decimals where the rest of the table prints two.",
+  "about": "The hundred and two rows Table 7.1, \"Absorption Coefficients of Common Materials\", prints over four pages, in eleven groups headed in bold: walls, floors, ceilings, acoustical tile, glass cloth acoustical ceiling panels, seats and audience, duct liners, building insulation - fiberglass, fiberglass board (FB) and miscellaneous. Columns as printed: \"Material\", \"Mount\" and, under \"Frequency, Hz\", 125, 250, 500, 1k, 2k and 4k. The mount column prints A, E400 or F on sixty-two rows and nothing on the other forty, and the row holds it as the page prints it; the prose on printed page 281 (PDF page 285) says the mountings are those of ASTM C423 as drawn in Figure 7.21 on the next page, that \"mountings A, B, D, and E are used for most prefabricated products\", that \"mounting F is for duct liners\", and that \"the designation E-400, for example, indicates that mounting E was used and there was a 400 mm (16 in) airspace behind the test sample\". Fourteen rows are printed with a thickness alone for a name under a heading (the K-13 coating after its first row, the four duct liners, the four fiberglass insulations), and those are held with the heading as the name and the printed row as the variant. Fifteen finishes are printed twice, on an A mount and on an E400 or F mount, and are two rows here, keyed by the mount. A hundred rows are coefficients and two, under \"Miscellaneous\", are not: \"Musician (per person), with instrument\" prints six figures with no unit, held as an absorption area in sabins, square feet per person, for the reasons its note gives, and \"Air, Sabins per 1000 cubic feet @ 50% RH\" is an absorption per volume of air, filled in the three highest bands only; both are held as areas, converted to square metres and, for the air, to a cubic metre, and each converted cell says so. The book prints the table in inches, pounds per cubic foot and ounces per square yard, and the names keep that. No credit is printed for any row and no footnote. What the book says of the whole table is on printed pages 281 and 282 (PDF pages 285 and 286): the values are \"a representative sample of measured absorption data\", the list \"is by no means complete\", a diffuse-field coefficient \"is, in theory, always less than or equal to a value of one\" and \"values of alpha greater than 1 are sometimes measured\" by the reverberation time method, \"normally attributed to diffraction, the lack of a perfectly diffuse field in the measuring room, and edge conditions\", and \"when data are reported, the test mounting method must also be included since the airspace behind the material greatly affects the results\". Two cells of the plaster on brick and one of the concrete or terrazzo floor print three decimals where the rest of the table prints two. Five cells print a figure that every other book with the same row prints otherwise; they are held as misprinted, and docs/ERRATA.md has each.",
   "rows": [
     {
       "key": "glass_1_4in_heavy_plate",
@@ -9,20 +9,24 @@
       "absorption_coefficient_125": 0.18,
       "absorption_coefficient_250": 0.06,
       "absorption_coefficient_500": 0.04,
-      "absorption_coefficient_1000": 0.05,
       "absorption_coefficient_2000": 0.02,
-      "absorption_coefficient_4000": 0.02
+      "absorption_coefficient_4000": 0.02,
+      "misprinted": {
+        "absorption_coefficient_1000": "the page prints 0.05, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and five more give its other five figures as this page does, and 0.03 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”."
+      }
     },
     {
       "key": "glass_3_32in_ordinary_window",
       "name": "Glass, 3/32″, ordinary window",
       "group": "Walls",
-      "absorption_coefficient_125": 0.55,
       "absorption_coefficient_250": 0.25,
       "absorption_coefficient_500": 0.18,
       "absorption_coefficient_1000": 0.12,
       "absorption_coefficient_2000": 0.07,
-      "absorption_coefficient_4000": 0.04
+      "absorption_coefficient_4000": 0.04,
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.55, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and three more give its other five figures as this page does, and 0.35 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”."
+      }
     },
     {
       "key": "gypsum_board_1_2in_on_2_x_4_studs",
@@ -66,7 +70,9 @@
       "absorption_coefficient_500": 0.06,
       "absorption_coefficient_1000": 0.04,
       "absorption_coefficient_2000": 0.04,
-      "absorption_coefficient_4000": 0.05
+      "misprinted": {
+        "absorption_coefficient_4000": "the page prints 0.05, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Harris (1995), Arau-Puchades (1999) and Barron (2003) give its other five figures as this page does, and 0.03 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”."
+      }
     },
     {
       "key": "plaster_7_8in_lath_on_studs",
@@ -118,10 +124,12 @@
       "group": "Walls",
       "absorption_coefficient_125": 0.36,
       "absorption_coefficient_250": 0.44,
-      "absorption_coefficient_500": 0.51,
       "absorption_coefficient_1000": 0.29,
       "absorption_coefficient_2000": 0.39,
-      "absorption_coefficient_4000": 0.25
+      "absorption_coefficient_4000": 0.25,
+      "misprinted": {
+        "absorption_coefficient_500": "the page prints 0.51, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Everest (2001), Rossing (2014) and five more give its other five figures as this page does, and 0.31 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”."
+      }
     },
     {
       "key": "concrete_block_painted",
@@ -311,9 +319,11 @@
       "absorption_coefficient_125": 0.02,
       "absorption_coefficient_250": 0.06,
       "absorption_coefficient_500": 0.14,
-      "absorption_coefficient_1000": 0.57,
       "absorption_coefficient_2000": 0.6,
-      "absorption_coefficient_4000": 0.65
+      "absorption_coefficient_4000": 0.65,
+      "misprinted": {
+        "absorption_coefficient_1000": "the page prints 0.57, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and three more give its other five figures as this page does, and 0.37 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”."
+      }
     },
     {
       "key": "carpet_on_40_oz_1_35_kg_m2_pad",
@@ -362,7 +372,8 @@
       "absorption_coefficient_500": 0.75,
       "absorption_coefficient_1000": 0.98,
       "absorption_coefficient_2000": 0.93,
-      "absorption_coefficient_4000": 0.96
+      "absorption_coefficient_4000": 0.96,
+      "note": "Egan (2007), Rossing (2014) and Barron (2003) print the other five figures of this row for one inch of sprayed cellulose, and 0.76 at 4 kHz where this page prints 0.96. The rows of the same coating agree with this page: its 1.5″ and 2″ print 0.97 there, and Barron prints 0.91 for a coat of 5/8 in, thinner than this one, so the value is served as printed."
     },
     {
       "key": "acoustical_coating_k_13_1_5in",
@@ -588,7 +599,8 @@
       "absorption_coefficient_500": 0.56,
       "absorption_coefficient_1000": 0.67,
       "absorption_coefficient_2000": 0.61,
-      "absorption_coefficient_4000": 0.59
+      "absorption_coefficient_4000": 0.59,
+      "note": "The 0.57 at 250 Hz is doubtful: the other five figures are those of the unoccupied well-upholstered seats in the row above, which print 0.37 there. No other book was found with these figures for leather, so the value is served as printed."
     },
     {
       "key": "wooden_pews_occupied",

@@ -694,13 +694,14 @@ how the file writes its cells, `"csv": {"delimiter": ";", "decimal": ","}`
 for a spreadsheet set up for a decimal comma, and nothing about the dialect
 is guessed from the file. `write_catalogue` writes the pair when the name
 ends in `.csv`, so a published table is again the quickest template, here
-the absorption coefficients of Tabla 6.1 of Arau-Puchades (1999):
+the absorption coefficients of Tabla 6.1 of Arau-Puchades (1999), less the
+five rows with a misprinted cell, which only a JSON document holds:
 
 ```python
 arau = {
     key: row
     for key, row in materials.PUBLISHED_ABSORPTION.items()
-    if row.table == "arau-1999-table-6-1"
+    if row.table == "arau-1999-table-6-1" and not row.misprinted
 }
 written = io.write_catalogue(
     arau, "template.csv", catalogue="template-arau", delimiter=";", decimal=","
@@ -831,13 +832,14 @@ refusal also says which one to declare.
 A credit travels in the file as well: `write_catalogue` puts the credit of
 a row in its `attributed_to.row` column, and the credit every row gives the
 whole table in the header. Table 6.2 of Bies credits its first row to
-Beranek and Hidaka (1998):
+Beranek and Hidaka (1998), and the three rows with a misprinted cell are
+again left out:
 
 ```python
 bies = {
     key: row
     for key, row in materials.PUBLISHED_ABSORPTION.items()
-    if row.table == "bies-2017-table-6-2"
+    if row.table == "bies-2017-table-6-2" and not row.misprinted
 }
 io.write_catalogue(bies, "bies.csv", catalogue="bies")
 lines = pathlib.Path("bies.csv").read_text(encoding="utf-8-sig").splitlines()

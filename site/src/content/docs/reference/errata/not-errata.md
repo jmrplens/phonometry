@@ -355,3 +355,19 @@ published sources:
   row on the table holds each total to half a unit of its print plus those
   0.05 dB, 0.10 dB, and the 3.7 dB benefit to half a unit of its tenth; do not
   "correct" the 82.4 to 82.5.
+
+- **Rossing (2014), Table 11.4, the class of 37 of the joist floor:** the row
+  "Wood joist floor/ceiling with 1/2 inch plywood subfloor and 1/2 inch
+  drywall" prints 23, 32, 36, 45, 49 and 56 dB from 125 Hz to 4 kHz and an STC
+  of 37, and the contour of ASTM E413-22 set over those six octaves, a rough
+  estimate and not the method of the standard, which rates third octaves, reaches
+  42; the other twenty-two rows of the table are within 3 of their class that way.
+  It is not registered as an erratum of this page because the figure is the
+  source's: Egan (2007), No. 30 (p. 204), prints the same six losses and the
+  same 37. Verified on PDF page 428 (printed p. 413) of Rossing (2014),
+  *Springer Handbook of Acoustics*, second edition.
+  [`PUBLISHED_TRANSMISSION_LOSS`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/building/catalogue.py)
+  serves the 37 with a note that says so, and
+  `test_one_class_of_rossing_does_not_follow_from_its_bands_and_says_so` in
+  [`tests/building/test_wave4_catalogues.py`](https://github.com/jmrplens/phonometry/blob/main/tests/building/test_wave4_catalogues.py)
+  holds the other rows to 3. Do not "correct" the 37 to 42.

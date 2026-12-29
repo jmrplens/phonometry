@@ -554,7 +554,8 @@
       "transmission_loss_1000": 45,
       "transmission_loss_2000": 53,
       "transmission_loss_4000": 38,
-      "transmission_loss_8000": 62
+      "transmission_loss_8000": 62,
+      "note": "The 38 dB at 4 kHz is doubtful: it stands between 53 dB at 2 kHz and 62 dB at 8 kHz, and the coincidence dip of a masonry wall 100 mm thick lies some octaves lower. No other construction of this table falls so far between two bands. It may be 58 with its first digit wrong, but no other table with these blocks was found, so the value is served as printed."
     },
     {
       "key": "glass_bricks_200mm",

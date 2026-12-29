@@ -1044,6 +1044,347 @@ def decimal_point_in_english(
     return out
 
 
+#: Where docs/ERRATA.md registers the misprints of each absorption table.
+ABSORPTION_ERRATA: Mapping[str, str] = MappingProxyType(
+    {
+        "long-2014-table-7-1": "Long, Architectural Acoustics 2e (2014), Table 7.1",
+        "bies-2017-table-6-2": "Bies 5e (2017), Table 6.2",
+        "arau-1999-table-6-1": "Arau-Puchades (1999), Table 6.1",
+    }
+)
+
+#: The absorption coefficients withheld as misprints, by row and band: the
+#: number the page prints, and why it cannot be the one of that row.
+ABSORPTION_MISPRINTS: Mapping[str, Mapping[int, tuple[float, str]]] = MappingProxyType(
+    {
+        "long-2014-table-7-1/glass_3_32in_ordinary_window": MappingProxyType(
+            {
+                125: (
+                    0.55,
+                    (
+                        "the page prints 0.55, a slip in one figure of a row that other "
+                        "books print too: Bies (2017), Cox & D'Antonio (2017), Everest "
+                        "(2001) and three more give its other five figures as this page "
+                        "does, and 0.35 here."
+                    ),
+                )
+            }
+        ),
+        "long-2014-table-7-1/glass_1_4in_heavy_plate": MappingProxyType(
+            {
+                1000: (
+                    0.05,
+                    (
+                        "the page prints 0.05, a slip in one figure of a row that other "
+                        "books print too: Bies (2017), Cox & D'Antonio (2017), Everest "
+                        "(2001) and five more give its other five figures as this page "
+                        "does, and 0.03 here."
+                    ),
+                )
+            }
+        ),
+        "long-2014-table-7-1/plaster_7_8in_on_lath": MappingProxyType(
+            {
+                4000: (
+                    0.05,
+                    (
+                        "the page prints 0.05, a slip in one figure of a row that other "
+                        "books print too: Cox & D'Antonio (2017), Harris (1995), Arau-"
+                        "Puchades (1999) and Barron (2003) give its other five figures as "
+                        "this page does, and 0.03 here."
+                    ),
+                )
+            }
+        ),
+        "long-2014-table-7-1/concrete_block_unpainted": MappingProxyType(
+            {
+                500: (
+                    0.51,
+                    (
+                        "the page prints 0.51, a slip in one figure of a row that other "
+                        "books print too: Cox & D'Antonio (2017), Everest (2001), Rossing "
+                        "(2014) and five more give its other five figures as this page "
+                        "does, and 0.31 here."
+                    ),
+                )
+            }
+        ),
+        "long-2014-table-7-1/carpet_heavy_on_concrete": MappingProxyType(
+            {
+                1000: (
+                    0.57,
+                    (
+                        "the page prints 0.57, a slip in one figure of a row that other "
+                        "books print too: Bies (2017), Cox & D'Antonio (2017), Everest "
+                        "(2001) and three more give its other five figures as this page "
+                        "does, and 0.37 here."
+                    ),
+                )
+            }
+        ),
+        "bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_concrete_block": MappingProxyType(
+            {
+                125: (
+                    0.012,
+                    (
+                        "the page prints 0.012, ten times too small: Long (2014) and Egan "
+                        "(2007) give the other five figures of this row as this page does, "
+                        "and 0.12 here."
+                    ),
+                )
+            }
+        ),
+        "bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_lath": MappingProxyType(
+            {
+                125: (
+                    0.014,
+                    (
+                        "the page prints 0.014, ten times too small: Cox & D'Antonio "
+                        "(2017), Harris (1995), Arau-Puchades (1999) and Barron (2003) give"
+                        " the other five figures of this row as this page does, and 0.14 "
+                        "here."
+                    ),
+                )
+            }
+        ),
+        "bies-2017-table-6-2/concrete_block_painted": MappingProxyType(
+            {
+                125: (
+                    0.01,
+                    (
+                        "the page prints 0.01, ten times too small: Long (2014), Cox & "
+                        "D'Antonio (2017), Everest (2001) and five more give the other five"
+                        " figures of this row as this page does, and 0.10 here."
+                    ),
+                )
+            }
+        ),
+        "arau-1999-table-6-1/10_yeso_escayola_fibrosa_5_cm": MappingProxyType(
+            {
+                1000: (
+                    0.55,
+                    (
+                        "the page prints 0.55 between 0.20 and 0.10. Barron (2003) prints "
+                        "the other five figures of this fibrous plaster as this page does, "
+                        "and 0.15 here."
+                    ),
+                )
+            }
+        ),
+        "arau-1999-table-6-1/18_contrachapado_de_madera_de_10_mm_formando_pequenas_cavidades": MappingProxyType(
+            {
+                4000: (
+                    0.08,
+                    (
+                        "the page prints 0.08, a slip in one figure of a row that "
+                        "other books print too: Cox & D'Antonio (2017), Everest "
+                        "(2001), Egan (2007), Harris (1995) and Barron (2003) give "
+                        "the other five figures of this plywood, 3/8 in thick, as "
+                        "this page does, and 0.11 here."
+                    ),
+                )
+            }
+        ),
+        "arau-1999-table-6-1/62_idem_100_mm": MappingProxyType(
+            {
+                500: (
+                    0.1,
+                    (
+                        "the page prints 0.1 between 0.87 at 250 Hz and 0.96 at 1 kHz, "
+                        "where the same fibre gives 0.55, 0.77 and 0.88 at 30, 50 and 70 mm"
+                        " in the three rows above it. No book was found that prints this "
+                        "row, so no other figure is offered."
+                    ),
+                )
+            }
+        ),
+    }
+)
+
+#: The two rows of Arau-Puchades whose six figures are another row's: the six
+#: the page prints, and whose they are.
+ABSORPTION_ROWS_MISPLACED: Mapping[str, tuple[tuple[float, ...], str]] = (
+    MappingProxyType(
+        {
+            "arau-1999-table-6-1/97_grava_suelta_y_humeda_de_20_cm_de_grosor": (
+                (0.15, 0.25, 0.4, 0.55, 0.6, 0.6),
+                (
+                    "one of six figures that belong to another row: they are the six "
+                    "Egan (2007) and Rossing (2014) print for rough soil, and loose, "
+                    "moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan "
+                    "(2007), Barron (2003) and Llinares et al. (1996)."
+                ),
+            ),
+            "arau-1999-table-6-1/98_suelo_aspero": (
+                (0.21, 0.52, 0.64, 0.64, 0.6, 0.62),
+                (
+                    "one of six figures that belong to another row: they are the six of"
+                    " row 79 of this table, a polyurethane foam with a plastic film, "
+                    "and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan "
+                    "(2007) and Rossing (2014), the six this table prints for the "
+                    "gravel above."
+                ),
+            ),
+        }
+    )
+)
+
+#: The rows that gained a note on a number that is doubtful and still served,
+#: by catalogue and row.
+DOUBTFUL_CELL_NOTES: Mapping[str, Mapping[str, str]] = MappingProxyType(
+    {
+        "PUBLISHED_ABSORPTION": MappingProxyType(
+            {
+                "long-2014-table-7-1/unoccupied_leather_covered_seats": (
+                    "The 0.57 at 250 Hz is doubtful: the other five figures are those "
+                    "of the unoccupied well-upholstered seats in the row above, which "
+                    "print 0.37 there. No other book was found with these figures for "
+                    "leather, so the value is served as printed."
+                ),
+                "long-2014-table-7-1/acoustical_coating_k_13_1in": (
+                    "Egan (2007), Rossing (2014) and Barron (2003) print the "
+                    "other five figures of this row for one inch of sprayed "
+                    "cellulose, and 0.76 at 4 kHz where this page prints 0.96. "
+                    "The rows of the same coating agree with this page: its "
+                    "1.5″ and 2″ print 0.97 there, and Barron prints 0.91 for a"
+                    " coat of 5/8 in, thinner than this one, so the value is "
+                    "served as printed."
+                ),
+                "bies-2017-table-6-2/unoccupied_average_well_upholstered_seating_areas": (
+                    "Cox & D'Antonio (2017), Appendix A, prints the other five figures "
+                    "from 125 Hz to 4 kHz as this page does and 0.89 at 1 kHz where "
+                    "this page prints 0.84. Neither page shows which is right, so the "
+                    "value is served as printed."
+                ),
+                "bies-2017-table-6-2/varnished_wood_joist_floor": (
+                    "Barron (2003), Appendix D, and the wood floor on joists of this "
+                    "table print the other five figures of this floor and 0.11 at 250 "
+                    "Hz where this row prints 0.12. Neither shows which is right, so "
+                    "the value is served as printed."
+                ),
+                "arau-1999-table-6-1/92_revestimiento_textil_de_suelo_o_moqueta_de_terciopelo_trenza": (
+                    "The 0.015 at 1 kHz is doubtful: it stands between 0.09 at 500 Hz "
+                    "and 0.30 at 2 kHz, where a carpet rises with frequency, and row "
+                    "94, the closest carpet of this table, gives 0.18. It reads as 0.15"
+                    " with a zero too many, but no other book was found with this row, "
+                    "so the value is served as printed."
+                ),
+                "arau-1999-table-6-1/99_hierba_5_cm_de_altura": (
+                    "Rossing (2014), Egan (2007) and Barron (2003) print the "
+                    "other five figures of this grass as this page does, and "
+                    "0.92 at 2 kHz where this page prints 0.82. The three agree"
+                    " against this page, but the two figures are only a tenth "
+                    "apart, so the value is served as printed."
+                ),
+            }
+        ),
+        "PUBLISHED_TRANSMISSION_LOSS": MappingProxyType(
+            {
+                "bies-2017-table-7-6/thermalite_blocks_100mm": (
+                    "The 38 dB at 4 kHz is doubtful: it stands between 53 dB at 2 kHz "
+                    "and 62 dB at 8 kHz, and the coincidence dip of a masonry wall 100 "
+                    "mm thick lies some octaves lower. No other construction of this "
+                    "table falls so far between two bands. It may be 58 with its first "
+                    "digit wrong, but no other table with these blocks was found, so "
+                    "the value is served as printed."
+                ),
+                "rossing-2014-table-11-4/wood_joist_floor_ceiling_with_1_2_inch_plywood_subfloor_and_1_2_inch_drywall": (
+                    "The class of 37 is doubtful beside the six octave bands. The "
+                    "contour of ASTM E413 set over the octaves, a rough estimate and "
+                    "not the method of the standard, which rates third octaves, would "
+                    "reach 42 with them, and every other row of this table is within "
+                    "3 of its class that way. Egan (2007), p. 204, prints the same "
+                    "six losses and the same 37 for this floor, so it is the figure "
+                    "of the source and not a misprint of this page; nothing found "
+                    "says which of the two is off."
+                ),
+            }
+        ),
+    }
+)
+
+
+def absorption_misprint(key: str, reason: str) -> str:
+    """What ``misprinted`` says of one withheld absorption coefficient."""
+    table = key.partition("/")[0]
+    return (
+        f"{reason} The defect is registered in docs/ERRATA.md under "
+        f"“{ABSORPTION_ERRATA[table]}”."
+    )
+
+
+def withheld_absorption() -> dict[str, dict[int, tuple[float, str]]]:
+    """Every coefficient the step empties: its number, and the text it leaves."""
+    withheld = {
+        key: {
+            band: (printed, absorption_misprint(key, reason))
+            for band, (printed, reason) in cells.items()
+        }
+        for key, cells in ABSORPTION_MISPRINTS.items()
+    }
+    bands = (125, 250, 500, 1000, 2000, 4000)
+    for key, (figures, whose) in ABSORPTION_ROWS_MISPLACED.items():
+        withheld[key] = {
+            band: (
+                printed,
+                absorption_misprint(key, f"the page prints {printed:.2f}, {whose}"),
+            )
+            for band, printed in zip(bands, figures, strict=True)
+        }
+    return withheld
+
+
+def _absorption_withheld(row: Row, cells: Mapping[int, tuple[float, str]]) -> Row:
+    """One absorption row with *cells* emptied and quoted in ``misprinted``.
+
+    :raises ValueError: when a cell to empty does not hold the number the page
+        prints there, or the row already holds a misprint.
+    """
+    row = dict(row)
+    if "misprinted" in row:
+        msg = f"{row['name']!r} already holds a misprint"
+        raise ValueError(msg)
+    row["misprinted"] = {}
+    for band, (printed, text) in cells.items():
+        field = f"absorption_coefficient_{band}"
+        if row.pop(field, None) != printed:
+            msg = f"{row['name']!r} does not hold {printed} at {band} Hz"
+            raise ValueError(msg)
+        row["misprinted"][field] = text
+    return row
+
+
+def misprinted_absorption_withheld(
+    catalogues: Mapping[str, Mapping[str, Row]],
+) -> dict[str, dict[str, Row]]:
+    """The dump taken through the misprints of the absorption tables.
+
+    Three tables of absorption coefficients print cells that the page itself,
+    or every other book that prints the row, shows to be misprints. Two things
+    moved, and nothing else may:
+
+    * each cell of :data:`ABSORPTION_MISPRINTS` and all six of the two rows of
+      :data:`ABSORPTION_ROWS_MISPLACED` were emptied, and ``misprinted``
+      quotes the number the page prints and why it cannot be that one.
+    * each row of :data:`DOUBTFUL_CELL_NOTES` gained its note, and kept every
+      number.
+
+    :raises ValueError: when a cell does not hold the number to empty, or a row
+        that is to gain a note has one.
+    """
+    out = {name: dict(rows) for name, rows in catalogues.items()}
+    absorption = out["PUBLISHED_ABSORPTION"]
+    for key, cells in withheld_absorption().items():
+        absorption[key] = _absorption_withheld(absorption[key], cells)
+    for name, notes in DOUBTFUL_CELL_NOTES.items():
+        for key, note in notes.items():
+            if "note" in out[name][key]:
+                msg = f"{name}[{key!r}] already has a note"
+                raise ValueError(msg)
+            out[name][key] = {**out[name][key], "note": note}
+    return out
+
+
 #: Every change since the baseline, oldest first.
 CHANGES: tuple[Change, ...] = (
     one_row_shape,
@@ -1059,6 +1400,7 @@ CHANGES: tuple[Change, ...] = (
     catalogues_named_as_their_lookups,
     fiber_spelled_the_american_way,
     decimal_point_in_english,
+    misprinted_absorption_withheld,
 )
 
 

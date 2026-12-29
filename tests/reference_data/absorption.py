@@ -2354,3 +2354,108 @@ EVEREST_ABSORPTION: tuple[tuple[str, str, tuple[float, ...], str], ...] = (
         "BBC, ref 9-18",
     ),
 )
+
+#: The octave bands of :data:`ABSORPTION_MISPRINTED_CELLS`.
+ABSORPTION_BANDS_OF_SIX = (125, 250, 500, 1000, 2000, 4000)
+
+#: The rows of three of these tables with one figure that other books print
+#: otherwise: ``(catalogue key, band, what this page prints there, the row as
+#: the other books print it, those books with the page of each)``. The other
+#: books' rows were read from their pages, printed page numbers: Bies, Hansen &
+#: Howard (2017), Cox & D'Antonio (2017), Everest (2001), Arau-Puchades (1999),
+#: Avilés & Perera (2017) Table 8.3, Egan (2007), Harris (1995) Table 30.1,
+#: Rossing (2014) Table 11.1, Barron (2003) Appendix D and Llinares, Llopis &
+#: Sancho (1996).
+ABSORPTION_MISPRINTED_CELLS: tuple[
+    tuple[str, int, float, tuple[float, ...], str], ...
+] = (
+    (
+        "long-2014-table-7-1/glass_3_32in_ordinary_window",
+        125,
+        0.55,
+        (0.35, 0.25, 0.18, 0.12, 0.07, 0.04),
+        "Bies p. 340, Cox p. 478, Everest p. 586, Arau p. 191, Avilés p. 522, "
+        "Egan p. 52",
+    ),
+    (
+        "long-2014-table-7-1/glass_1_4in_heavy_plate",
+        1000,
+        0.05,
+        (0.18, 0.06, 0.04, 0.03, 0.02, 0.02),
+        "Bies p. 340, Cox p. 478, Everest p. 586, Arau p. 191, Egan p. 52, "
+        "Harris p. 30.19, Barron p. 512, Llinares p. 184",
+    ),
+    (
+        "long-2014-table-7-1/plaster_7_8in_on_lath",
+        4000,
+        0.05,
+        (0.14, 0.10, 0.06, 0.04, 0.04, 0.03),
+        "Cox p. 478, Arau p. 190, Harris p. 30.19, Barron p. 510",
+    ),
+    (
+        "long-2014-table-7-1/concrete_block_unpainted",
+        500,
+        0.51,
+        (0.36, 0.44, 0.31, 0.29, 0.39, 0.25),
+        "Cox p. 477, Everest p. 586, Arau p. 190, Avilés p. 522, Egan p. 52, "
+        "Harris p. 30.18, Rossing p. 407, Barron p. 510",
+    ),
+    (
+        "long-2014-table-7-1/carpet_heavy_on_concrete",
+        1000,
+        0.57,
+        (0.02, 0.06, 0.14, 0.37, 0.60, 0.65),
+        "Bies p. 339, Cox p. 475, Everest p. 585, Arau p. 191, Egan p. 52, "
+        "Harris p. 30.18",
+    ),
+    (
+        "bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_concrete_block",
+        125,
+        0.012,
+        (0.12, 0.09, 0.07, 0.05, 0.05, 0.04),
+        "Long p. 283, Egan p. 52",
+    ),
+    (
+        "bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_lath",
+        125,
+        0.014,
+        (0.14, 0.10, 0.06, 0.04, 0.04, 0.03),
+        "Cox p. 478, Arau p. 190, Harris p. 30.19, Barron p. 510",
+    ),
+    (
+        "bies-2017-table-6-2/concrete_block_painted",
+        125,
+        0.01,
+        (0.10, 0.05, 0.06, 0.07, 0.09, 0.08),
+        "Long p. 283, Cox p. 477, Everest p. 586, Arau p. 190, Egan p. 52, "
+        "Harris p. 30.18, Rossing p. 407, Barron p. 510",
+    ),
+    (
+        "arau-1999-table-6-1/10_yeso_escayola_fibrosa_5_cm",
+        1000,
+        0.55,
+        (0.35, 0.30, 0.20, 0.15, 0.10, 0.04),
+        "Barron p. 510",
+    ),
+    (
+        "arau-1999-table-6-1/18_contrachapado_de_madera_de_10_mm_formando_pequenas_cavidades",
+        4000,
+        0.08,
+        (0.28, 0.22, 0.17, 0.09, 0.10, 0.11),
+        "Cox p. 477, Everest p. 586, Egan p. 52, Harris p. 30.19, Barron p. 511",
+    ),
+)
+
+#: One inch of sprayed cellulose on a solid backing as Egan (2007) p. 53,
+#: Rossing (2014) p. 407 and Barron (2003) p. 510 print it: the row of the K-13
+#: coating of Long, p. 284, in every band but the last, where Long prints 0.96.
+#: Barron prints 0.91 there for a coat of 5/8 in of it.
+SPRAYED_CELLULOSE_1IN = (0.08, 0.29, 0.75, 0.98, 0.93, 0.76)
+
+#: Loose, moist gravel as Egan (2007) No. 61, p. 53, Barron (2003) p. 513 and
+#: Llinares et al. (1996) p. 183 print it, and rough soil as Egan No. 64 and
+#: Rossing (2014) p. 407 do. Arau-Puchades prints the second set for his gravel
+#: (row 97) and, for his rough soil (row 98), the six figures of the foam of
+#: his row 79.
+GRAVEL_LOOSE_AND_MOIST = (0.25, 0.60, 0.65, 0.70, 0.75, 0.80)
+SOIL_ROUGH = (0.15, 0.25, 0.40, 0.55, 0.60, 0.60)

@@ -1,6 +1,6 @@
 ---
 title: "Erratas de Long (2014)"
-description: "Erratas de Long (2014): 5 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de Long (2014): 6 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "doi-10-1016-c2012-0-03257-5"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre Long (2014), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre Long (2014), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 <span id="long-architectural-acoustics-2e-2014-ec-18-24-signo-de-la-directividad-del-microfono"></span>
 
@@ -222,3 +222,54 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py))
   y la comprobación de conformidad «Long 2e Eqs. 13.27-13.33».
 - **Estado:** sin notificar (libro, no una norma).
+
+<span id="long-architectural-acoustics-2e-2014-tabla-7-1-cinco-coeficientes-de-absorcion-que-todas-las-demas-impresiones-de-la-fila-dan-de-otro-modo"></span>
+
+## Long, Architectural Acoustics 2e (2014), Tabla 7.1 (cinco coeficientes de absorción que todas las demás impresiones de la fila dan de otro modo)
+
+- **Localización:** Tabla 7.1, «Absorption Coefficients of Common Materials»,
+  cuatro celdas de «Walls» en la página impresa 283 (PDF 287), y una de
+  «Floors» en la página impresa 284 (PDF 288). Fuente no normativa: un libro de
+  texto.
+- **Lo impreso:** «Glass, 3/32″, ordinary window» imprime «0.55» a 125 Hz;
+  «Glass, 1/4″, heavy plate», «0.05» a 1 kHz; «Plaster, 7/8″, on lath», «0.05»
+  a 4 kHz; «Concrete block, unpainted», «0.51» a 500 Hz; y «Carpet, heavy on
+  concrete», «0.57» a 1 kHz.
+- **El problema:** cada una de estas filas la imprimen entre cuatro y ocho
+  libros más, cifra por cifra en las otras cinco bandas, y todos ellos imprimen
+  otro número en esta: 0,35, 0,03, 0,03, 0,31 y 0,37, en el mismo orden. Cinco
+  cifras iguales hasta el segundo decimal no son cinco medidas que coinciden,
+  sino una fila copiada, y los libros que la copiaron coinciden entre sí y no
+  con esta página. En las cinco, la cifra equivocada está a un solo dígito de
+  la buena.
+- **Evidencia:** las cinco filas se han comparado con las mismas filas de Bies,
+  Hansen y Howard (2017), Tabla 6.2 (págs. 339 y 340); Cox y D'Antonio (2017),
+  Apéndice A (págs. 475, 477 y 478); Everest (2001), el apéndice (págs. 585 y
+  586); Arau-Puchades (1999), Tabla 6.1 (págs. 190 y 191); Avilés y Perera
+  (2017), Tabla 8.3 (pág. 522); Egan (2007) (pág. 52); Harris (1995), Tabla
+  30.1 (págs. 30.18 y 30.19); Rossing (2014), Tabla 11.1 (pág. 407); Barron
+  (2003), Apéndice D (págs. 510 y 512); y Llinares, Llopis y Sancho (1996)
+  (pág. 184). El vidrio de ventana es 0,35 en seis de ellos, la luna gruesa
+  0,03 en ocho, el enlucido sobre listones 0,03 en cuatro, el bloque sin pintar
+  0,31 en ocho y la moqueta 0,37 en seis. Verificado en la página PDF 287
+  (página impresa 283) y en la página PDF 288 (página impresa 284) de Long
+  (2014), *Architectural Acoustics*, segunda edición.
+- **Consecuencia para las tablas del propio libro:** cinco celdas de cinco
+  filas. Con 60 m² de la moqueta gruesa como única absorción de una sala de
+  200 m³, la fórmula de Sabine da 0,94 s a 1 kHz con el 0,57 impreso y 1,45 s
+  con 0,37.
+- **Comportamiento de la biblioteca:** en
+  [`PUBLISHED_ABSORPTION`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/materials/absorbers/measured.py)
+  las cinco filas dejan vacía esa banda y guardan la celda como `misprinted`:
+  `absorption_coefficient(band)` lanza un error con la cifra que imprime la
+  página y la que imprimen los demás libros, y `spectrum()` da las otras cinco
+  bandas. La cifra corregida no se sirve a nombre de Long; la tienen las filas
+  de las otras tablas. El revestimiento K-13 de 1″ de la página impresa 284 no
+  es una de ellas: Egan, Rossing y Barron imprimen sus otras cinco cifras para
+  una pulgada de celulosa proyectada, y 0,76 a 4 kHz donde esta página imprime
+  0,96, pero la página imprime 0,97 para 1,5″ y 2″ del mismo revestimiento, y
+  Barron 0,91 para 5/8 de pulgada, así que el 0,96 se sirve con una nota.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted`, de
+  [`tests/materials/absorbers/test_measured_absorption.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_measured_absorption.py),
+  fija las cinco.
+- **Estado:** sin notificar.

@@ -478,11 +478,12 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in Allard & Atalla (2009)](https://phonometry.dev/reference/errata/allard-atalla/): 8 entries
 - [Errata in ANSI S1.4](https://phonometry.dev/reference/errata/ansi-s1-4/): 1 entry
 - [Errata in ANSI S3.5](https://phonometry.dev/reference/errata/ansi-s3-5/): 2 entries
+- [Errata in Arau-Puchades (1999)](https://phonometry.dev/reference/errata/arau-puchades/): 1 entry
 - [Errata in ASHRAE (2019)](https://phonometry.dev/reference/errata/ashrae/): 1 entry
 - [Errata in Attenborough & Van Renterghem (2021)](https://phonometry.dev/reference/errata/attenborough-van-renterghem/): 3 entries
 - [Errata in Barham, Barrera-Figueroa & Avison (2014)](https://phonometry.dev/reference/errata/barham-barrera-figueroa-avison/): 1 entry
 - [Errata in Bendat & Piersol (2010)](https://phonometry.dev/reference/errata/bendat-piersol/): 1 entry
-- [Errata in Bies, Hansen & Howard (2017)](https://phonometry.dev/reference/errata/bies-hansen-howard/): 4 entries
+- [Errata in Bies, Hansen & Howard (2017)](https://phonometry.dev/reference/errata/bies-hansen-howard/): 5 entries
 - [Errata in Cox & D'Antonio (2017)](https://phonometry.dev/reference/errata/cox-dantonio/): 3 entries
 - [Errata in DIN 4150](https://phonometry.dev/reference/errata/din-4150/): 17 entries
 - [Errata in DIN 45669](https://phonometry.dev/reference/errata/din-45669/): 2 entries
@@ -559,7 +560,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ITU-R BS.468](https://phonometry.dev/reference/errata/itu-r-bs-468/): 1 entry
 - [Errata in Jarvis (1996)](https://phonometry.dev/reference/errata/jarvis/): 1 entry
 - [Errata in Jiménez et al. (2017)](https://phonometry.dev/reference/errata/jimenez/): 2 entries
-- [Errata in Long (2014)](https://phonometry.dev/reference/errata/long/): 5 entries
+- [Errata in Long (2014)](https://phonometry.dev/reference/errata/long/): 6 entries
 - [Errata in Maa (1998)](https://phonometry.dev/reference/errata/maa/): 1 entry
 - [Errata in Mechel (2008)](https://phonometry.dev/reference/errata/mechel/): 1 entry
 - [Errata in Medwin & Clay (1998)](https://phonometry.dev/reference/errata/medwin-clay/): 2 entries

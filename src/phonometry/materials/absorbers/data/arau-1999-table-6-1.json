@@ -1,6 +1,6 @@
 {
   "source": "Arau-Puchades (1999) Tabla 6.1, PDF pages 193-195 (printed pp. 190-192)",
-  "about": "Las noventa y nueve filas numeradas que la Tabla 6.1, sin título más allá del número, imprime a lo largo de tres páginas. Columnas tal como se imprimen: «Material» y, bajo «Absorción acústica(en bandas de octavas)», 125, 250, 500, 1000, 2000 y 4000, sin la unidad Hz en ninguna parte. No hay cabeceras de grupo: es una lista corrida, y el libro se refiere a sus filas por el número, de manera que la clave de cada fila lo conserva. Once filas se escriben como referencia a una anterior, «Ídem 50 mm» o «Igual que 19, pero sin material absorbente»; el texto impreso se guarda como variante y el material al que remite pasa a ser el nombre, para que quien busque fibra de vidrio encuentre los cuatro espesores y no sólo el primero. Tres filas de la tabla no son coeficientes de absorción sino el coeficiente de atenuación del aire m, en metros a la menos uno, y sólo a 2000 y 4000 Hz: las filas 63, 64 y 65, para 30, 50 y 70 % de humedad relativa. No se sirven aquí, porque un número en m⁻¹ detrás de un campo adimensional acabaría tarde o temprano en un error de unidades, y la biblioteca calcula esa atenuación desde la norma en otro sitio. Dos filas imprimen intervalos: la 6 y la 11 escriben dos cifras separadas por la palabra «a» en una línea intermedia, y se guardan como intervalo en las seis bandas. La fila 96, las rejillas del aire acondicionado, imprime «0.15 – 0.50» una sola vez, a caballo de las dos primeras columnas y sin decir a qué bandas se aplica, de modo que ninguna banda recibe número y las seis dicen lo que la página pone. Quince celdas llevan una raya y quedan vacías. El libro no dice de dónde salen estas cifras: no cita norma de ensayo, ni tipo de incidencia, ni fuente, ni tolerancia. Lo único que dice, en la página anterior a la tabla (PDF 193, folio 190), es que el coeficiente depende de la frecuencia, que en los materiales porosos crece con ella, y que «a continuación, presentamos un listado del coeficiente de absorción acústica por frecuencias de distintos materiales». El escaneo degrada las comas hasta parecer puntos, incluso en la prosa, así que los nombres se transcriben con la puntuación que la gramática española exige y que la ampliación confirma; la excepción es la fila 55, «fruncida al 187,5 %», donde la coma decimal es la que imprime la página. Dos filas imprimen kg/m² donde el contexto pide kg/m³, la 59 y la 74, y se dejan como están porque es lo que hay impreso.",
+  "about": "Las noventa y nueve filas numeradas que la Tabla 6.1, sin título más allá del número, imprime a lo largo de tres páginas. Columnas tal como se imprimen: «Material» y, bajo «Absorción acústica(en bandas de octavas)», 125, 250, 500, 1000, 2000 y 4000, sin la unidad Hz en ninguna parte. No hay cabeceras de grupo: es una lista corrida, y el libro se refiere a sus filas por el número, de manera que la clave de cada fila lo conserva. Once filas se escriben como referencia a una anterior, «Ídem 50 mm» o «Igual que 19, pero sin material absorbente»; el texto impreso se guarda como variante y el material al que remite pasa a ser el nombre, para que quien busque fibra de vidrio encuentre los cuatro espesores y no sólo el primero. Tres filas de la tabla no son coeficientes de absorción sino el coeficiente de atenuación del aire m, en metros a la menos uno, y sólo a 2000 y 4000 Hz: las filas 63, 64 y 65, para 30, 50 y 70 % de humedad relativa. No se sirven aquí, porque un número en m⁻¹ detrás de un campo adimensional acabaría tarde o temprano en un error de unidades, y la biblioteca calcula esa atenuación desde la norma en otro sitio. Dos filas imprimen intervalos: la 6 y la 11 escriben dos cifras separadas por la palabra «a» en una línea intermedia, y se guardan como intervalo en las seis bandas. La fila 96, las rejillas del aire acondicionado, imprime «0.15 – 0.50» una sola vez, a caballo de las dos primeras columnas y sin decir a qué bandas se aplica, de modo que ninguna banda recibe número y las seis dicen lo que la página pone. Quince celdas llevan una raya y quedan vacías. El libro no dice de dónde salen estas cifras: no cita norma de ensayo, ni tipo de incidencia, ni fuente, ni tolerancia. Lo único que dice, en la página anterior a la tabla (PDF 193, folio 190), es que el coeficiente depende de la frecuencia, que en los materiales porosos crece con ella, y que «a continuación, presentamos un listado del coeficiente de absorción acústica por frecuencias de distintos materiales». El escaneo degrada las comas hasta parecer puntos, incluso en la prosa, así que los nombres se transcriben con la puntuación que la gramática española exige y que la ampliación confirma; la excepción es la fila 55, «fruncida al 187,5 %», donde la coma decimal es la que imprime la página. Dos filas imprimen kg/m² donde el contexto pide kg/m³, la 59 y la 74, y se dejan como están porque es lo que hay impreso. Quince celdas de cinco filas, la 10, la 18, la 62, la 97 y la 98, imprimen cifras que no son las de su fila; se guardan como erratas de la página, sin número, y docs/ERRATA.es.md recoge cada una.",
   "rows": [
     {
       "key": "01_pared_de_ladrillo",
@@ -117,9 +117,11 @@
       "absorption_coefficient_125": 0.35,
       "absorption_coefficient_250": 0.3,
       "absorption_coefficient_500": 0.2,
-      "absorption_coefficient_1000": 0.55,
       "absorption_coefficient_2000": 0.1,
-      "absorption_coefficient_4000": 0.04
+      "absorption_coefficient_4000": 0.04,
+      "misprinted": {
+        "absorption_coefficient_1000": "the page prints 0.55 between 0.20 and 0.10. Barron (2003) prints the other five figures of this fibrous plaster as this page does, and 0.15 here. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”."
+      }
     },
     {
       "key": "11_enlucido_de_paredes",
@@ -219,7 +221,9 @@
       "absorption_coefficient_500": 0.17,
       "absorption_coefficient_1000": 0.09,
       "absorption_coefficient_2000": 0.1,
-      "absorption_coefficient_4000": 0.08
+      "misprinted": {
+        "absorption_coefficient_4000": "the page prints 0.08, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Everest (2001), Egan (2007), Harris (1995) and Barron (2003) give the other five figures of this plywood, 3/8 in thick, as this page does, and 0.11 here. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”."
+      }
     },
     {
       "key": "19_contrachapado_de_madera_de_6_mm_con_80_mm_cavidad_de_aire_re",
@@ -660,10 +664,12 @@
       "variant": "Ídem 100 mm",
       "absorption_coefficient_125": 0.54,
       "absorption_coefficient_250": 0.87,
-      "absorption_coefficient_500": 0.1,
       "absorption_coefficient_1000": 0.96,
       "absorption_coefficient_2000": 0.97,
-      "absorption_coefficient_4000": 0.93
+      "absorption_coefficient_4000": 0.93,
+      "misprinted": {
+        "absorption_coefficient_500": "the page prints 0.1 between 0.87 at 250 Hz and 0.96 at 1 kHz, where the same fibre gives 0.55, 0.77 and 0.88 at 30, 50 and 70 mm in the three rows above it. No book was found that prints this row, so no other figure is offered. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”."
+      }
     },
     {
       "key": "66_agua_piscinas",
@@ -938,7 +944,8 @@
       "absorption_coefficient_500": 0.09,
       "absorption_coefficient_1000": 0.015,
       "absorption_coefficient_2000": 0.3,
-      "absorption_coefficient_4000": 0.38
+      "absorption_coefficient_4000": 0.38,
+      "note": "The 0.015 at 1 kHz is doubtful: it stands between 0.09 at 500 Hz and 0.30 at 2 kHz, where a carpet rises with frequency, and row 94, the closest carpet of this table, gives 0.18. It reads as 0.15 with a zero too many, but no other book was found with this row, so the value is served as printed."
     },
     {
       "key": "93_moqueta_con_espuma_sbr_en_zona_dorsal_2_235_kg_m2_10_mm",
@@ -986,22 +993,26 @@
     {
       "key": "97_grava_suelta_y_humeda_de_20_cm_de_grosor",
       "name": "Grava suelta y húmeda de 20 cm de grosor",
-      "absorption_coefficient_125": 0.15,
-      "absorption_coefficient_250": 0.25,
-      "absorption_coefficient_500": 0.4,
-      "absorption_coefficient_1000": 0.55,
-      "absorption_coefficient_2000": 0.6,
-      "absorption_coefficient_4000": 0.6
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.15, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_250": "the page prints 0.25, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_500": "the page prints 0.40, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_1000": "the page prints 0.55, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_2000": "the page prints 0.60, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_4000": "the page prints 0.60, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”."
+      }
     },
     {
       "key": "98_suelo_aspero",
       "name": "Suelo áspero",
-      "absorption_coefficient_125": 0.21,
-      "absorption_coefficient_250": 0.52,
-      "absorption_coefficient_500": 0.64,
-      "absorption_coefficient_1000": 0.64,
-      "absorption_coefficient_2000": 0.6,
-      "absorption_coefficient_4000": 0.62
+      "misprinted": {
+        "absorption_coefficient_125": "the page prints 0.21, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_250": "the page prints 0.52, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_500": "the page prints 0.64, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_1000": "the page prints 0.64, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_2000": "the page prints 0.60, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+        "absorption_coefficient_4000": "the page prints 0.62, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”."
+      }
     },
     {
       "key": "99_hierba_5_cm_de_altura",
@@ -1011,7 +1022,8 @@
       "absorption_coefficient_500": 0.6,
       "absorption_coefficient_1000": 0.69,
       "absorption_coefficient_2000": 0.82,
-      "absorption_coefficient_4000": 0.99
+      "absorption_coefficient_4000": 0.99,
+      "note": "Rossing (2014), Egan (2007) and Barron (2003) print the other five figures of this grass as this page does, and 0.92 at 2 kHz where this page prints 0.82. The three agree against this page, but the two figures are only a tenth apart, so the value is served as printed."
     }
   ]
 }

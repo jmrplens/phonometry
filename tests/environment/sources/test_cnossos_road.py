@@ -52,6 +52,8 @@ from cnossos_road_oracle import surfaces_2015 as _surfaces_2015
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from numpy.typing import NDArray
+
     from phonometry.environment.sources.cnossos_road import RoadVehicleCode
 
 
@@ -1120,3 +1122,18 @@ def test_a_category_the_row_does_not_correct_is_not_asked_its_speed() -> None:
 def test_the_reference_surface_has_no_speed_to_leave() -> None:
     for speed in (20.0, 200.0):
         environment.road_vehicle_sound_power("1", speed)
+
+
+@pytest.mark.parametrize(
+    "term", [environment.road_rolling_noise, environment.road_propulsion_noise]
+)
+def test_a_surface_of_one_value_is_not_spread_over_the_eight_bands(
+    term: Callable[..., NDArray[np.float64]],
+) -> None:
+    surface = environment.RoadSurfaceCoefficients(
+        name="one value", alpha={"1": (-3.0,)}, beta={"1": 0.0}, speed_range_kmh=None
+    )
+    with pytest.raises(
+        ValueError, match=r"'alpha' of the road surface 'one value' .* 8; got 1\."
+    ):
+        term("1", 50.0, surface=surface)

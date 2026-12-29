@@ -1119,8 +1119,8 @@ def test_three_orders_of_image_sources_stop_above_their_background(
     Nothing follows that reflection, as nothing follows a gate: the record
     stops there, and reads with the background what it reads without it,
     the early decay time and no T20 or T30, none of which is read within
-    10 dB of the last arrival. 4.1.0 read T20 0.110 s and T30 0.108 s
-    broadband with the background or without it, flagged valid.
+    10 dB of the last arrival. 4.1.0 read T20 0.110 s to 0.112 s and T30
+    0.108 s to 0.111 s broadband with the background, flagged valid.
     """
     alone, _ = analysed(image_room(3), BROADBAND)
     result, advisories = analysed(image_room(3, floor_db), BROADBAND)

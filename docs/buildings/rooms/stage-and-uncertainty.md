@@ -110,8 +110,8 @@ not shown to be its decay, and that sound moves the level of the window by more
 than 1 dB, the support is NaN and an `AuditoriumWarning` names the bands. The
 record cannot tell whether such a sound belongs to the response, and a window cut
 short would not be the printed quantity. A decay of $T$ = 0.4 s with a sound under
-400 Hz held from 0.8 s after the direct sound on read $ST_\mathrm{Late}$ −4.1 dB
-to −11.3 dB in the octaves from 125 Hz to 500 Hz, for the −18.6 dB to −20.6 dB of
+400 Hz held from 0.8 s after the direct sound on read in 4.1.0
+$ST_\mathrm{Late}$ −0.4 dB to −11.2 dB in the octaves from 125 Hz to 500 Hz, for the −18.6 dB to −20.6 dB of
 the decay, and reads none; the 1 kHz octave reads −20.1 dB, and the early support
 is read in every octave. Each support is asked apart: a sound that comes in before
 0.1 s can take both of a band.

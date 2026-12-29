@@ -111,8 +111,8 @@ jobs:
     # The scope only narrows the matrix: a failed scope leaves every cell.
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.os }}
-    # Longest cell measured: 65 min, macOS on 3.12 in run 44041238523.
-    timeout-minutes: 95
+    # Longest cell measured: 78 min, macOS on 3.14 in run 52366874708.
+    timeout-minutes: 130
     permissions:
       contents: read
       # Required for the OIDC-based Codecov upload (no token secret needed).
@@ -145,8 +145,8 @@ jobs:
     # The heavy oracle sets are not fetched: their suites read tests/data/.
     - name: The library's tests pass
       id: tests
-      # The step took at most 43 min; a hung test still ends inside 80.
-      timeout-minutes: 80
+      # On macOS the step has been cut at 80 min with 99 % of the tests done.
+      timeout-minutes: 115
       env:
         OMP_NUM_THREADS: "1"
         MKL_NUM_THREADS: "1"

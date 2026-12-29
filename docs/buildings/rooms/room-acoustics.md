@@ -142,8 +142,8 @@ Lundeby et al. (1995) iterate the point where the decay meets the noise. That
 line gives the truncation point and the rate of the tail when it is 10 dB
 under the noise before the last tenth begins. A decay of $T$ = 1 s and, from
 25 dB down, of $T$ = 4 s reads T30 1.94 s in the 1 kHz octave without noise;
-over a steady noise 50 dB under its start it reads 1.89 s, where truncated on
-the first slope it read 1.69 s, flagged valid.
+over a steady noise 50 dB under its start it reads 1.89 s, where 4.1.0,
+truncated on the first slope, read 1.73 s, flagged valid.
 
 A background that stands and then steps down, as when a machine stops while the
 record runs, falls at once where a slower part falls all the way. The last
@@ -1116,7 +1116,7 @@ a product of bandwidth and record length of some 1500, so it reaches the wide
 or high bands of long records. With white noise 30 dB under the peak of that
 chapel, the 4 kHz octave of two seeds in four passes it and reads $C_{80}$ 6.04
 dB and 5.24 dB, $D_{50}$ 0.709 and 0.719 and $T_\mathrm{S}$ 42 ms, where the
-noise of the whole record gave −12.8 dB and −13.0 dB, 0.042 and 4.72 s, and the
+noise of the whole record gave −12.8 dB and −13.1 dB, 0.04 and 4.72 s, and the
 record without the noise gives 4.25 dB, 0.650 and 67 ms. A record cut in its
 decay, or one that ends near its noise, ends at a level that is still its own
 decay and fails the test: taken off, that level would lose the $C_{80}$ the
@@ -1147,7 +1147,7 @@ level, so these readings, and the levels they are held to, are this library's:
   where the record was cut. A decay of $T$ = 0.8 s followed, 1.15 s after its
   direct sound, by a low-frequency sound 10 dB under its start that lasts to
   the end of the record reads $C_{80}$ 10.15 dB in the 125 Hz octave, for 10.14
-  dB without that sound; read whole it was −0.18 dB. No decay time is given
+  dB without that sound; 4.1.0 read none. No decay time is given
   within 10 dB of what was left out, so that octave reads none. A late sound of
   the response itself is left out in the same way, a strong reflection from a
   far wall or the late energy of a coupled space, where the record is cut soon
@@ -1161,8 +1161,8 @@ level, so these readings, and the levels they are held to, are this library's:
   after the crossing, or where the record holds separate arrivals and no decay.
   Nothing is then taken off. Cut 0.5 s after a direct sound 10 dB stronger than
   it, a decay of $T$ = 2 s reads $C_{80}$ 12.4 dB in the 250 Hz octave, for
-  12.5 dB in the record not cut; with that level taken for noise it was 28.5
-  dB. The warning of the lowest band that falls less than 30 dB says that the
+  12.5 dB in the record not cut; 4.1.0, which took that level for noise, read
+  14.4 dB. The warning of the lowest band that falls less than 30 dB says that the
   level was read as the decay of the band. How far the band falls is then known
   only from below (`decay_range_is_lower_bound`), and an EDT with an
   `early_decay_range` under 35 dB loses its flag and keeps its value. It
@@ -1574,7 +1574,7 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   far over its background, and stops there too: over a background 60 dB
   to 100 dB down it reads its early decay time and no T20 or T30
   broadband, as it does without the background, where 4.1.0 read T20
-  0.110 s and T30 0.108 s, flagged valid.
+  0.110 s to 0.112 s and T30 0.108 s to 0.111 s over it, flagged valid.
 - **A record that ends under the background its decay met.** A record
   faded out or gated at its end holds in its last tenth what the edit
   leaves, 10 dB or more under the level it held before, and that tenth is
@@ -1693,15 +1693,15 @@ records read 53 of them. Two T20 and five T30 more, of two records of one such
 stage, are lost in bands read as the cut record, which reads all seven. A record too short before its later sound for the
 range it lost still reads none.
 A record of a chapel whose treble sounds again after its
-decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
-5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now
+decay has met its background read T30 15.06 s at 4 kHz and 19.90 s at
+5 kHz in 4.1.0, flagged valid, where its authors read 1.99 s and 1.59 s; it now
 reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
 noticeable differences of theirs. The background is the noise before the
 direct sound, whether the analysis finds where that starts or
 `onset_time_s` gives it: from a start its authors gave, a gallery position
-of the same chapel read no T30 at 500 Hz to 800 Hz, where they read
-4.48 s, 4.45 s and 4.41 s, and now reads 4.61 s and 4.67 s, and 4.58 s
-flagged invalid at 800 Hz. A band that sounds again before it meets its
+of the same chapel, which read no valid T30 at 500 Hz to 800 Hz, where
+they read 4.48 s, 4.45 s and 4.41 s, now reads 4.61 s, 4.67 s and 4.58 s,
+all valid. A band that sounds again before it meets its
 background has no such point: it falls, rises 10 dB or more over the lowest
 level it has fallen to and over the line it followed, for longer than the
 window, and goes on, and 5.3.3 says nothing of where its decay would have
@@ -1709,7 +1709,7 @@ met the noise. No decay time is read within 10 dB of all it holds from
 where it falls lowest, on either curve, and a `RoomAcousticsWarning` names
 the band, that time and the level there. Three bands of the gallery of the
 same chapel do so 3.3 s to 3.5 s after the direct sound, rising 12.7 dB to
-15.4 dB: their T30 read 7.03 s, 8.75 s and 8.14 s, flagged valid, where its
+15.4 dB: their T30 read 6.99 s, 8.60 s and 8.14 s in 4.1.0, flagged valid, where its
 authors read 4.48 s, 4.47 s and 4.36 s, and they read none now, nor T20.
 The rule asks for a band that still follows its line where it falls lowest,
 within 10 dB of it and less than 10 dB under its background, and that
@@ -1770,8 +1770,8 @@ arrivals; what the deconvolution leaves after the third, 150 dB under them
 and 96 dB over where the record ends, falls like a decay. Two such
 impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
 and so are the three with a background 80 dB under their peak. A single
-arrival seen through a band filter reads as a decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
-$T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
+arrival seen through a band filter reads as a decay too: a direct sound held flat for up to 11 ms before a decay of
+$T$ = 1 s reads T20 and T30 as short as 0.02 s and 0.05 s in the 125 Hz
 and 250 Hz octaves, flagged valid where their line leaves 300 ‰ or less. An
 arrival, or a response that stands
 too little over its background to fall through the part a 5.3.3 line is
@@ -2045,7 +2045,7 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   lie outside both. The $T_\mathrm{S}$ of a long decay just under the 15 dB
   reads low without the tail. A
   1 s decay cut 0.3 s after its direct sound falls 8 dB in the 1 kHz octave:
-  with the tail it read $C_{80}$ 1.26 dB and $T_\mathrm{S}$ 138 ms for the
+  with the tail it would read $C_{80}$ 1.26 dB and $T_\mathrm{S}$ 138 ms for the
   3.28 dB and 71 ms of the whole record, and without it it reads 3.49 dB
   and 66 ms. The warning gives both ways: 2.2 dB lower and 72 ms higher with
   the tail, 0.5 dB higher and 5 ms lower less the noise.
@@ -2091,9 +2091,10 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
 - **A noise louder while the band decays than where the record ends.** 5.3.3
   takes the background as steady. A noise that falls steadily in decibels
   before the last tenth passes for a slower part. Over one 6 dB louder during
-  the decay the 125 Hz octave of a 1 s decay read T30 1.15 s, flagged valid,
+  the decay the 125 Hz octave of a 1 s decay, filtered forward, reads T30
+  1.15 s, flagged valid,
   for 1.04 s; over one 10 dB louder that fades for 3 s the 4 kHz octave of a
-  0.5 s decay read 0.67 s for 0.49 s, and a louder or longer fade reads
+  0.5 s decay reads 0.67 s for 0.49 s, and a louder or longer fade reads
   longer still. A noise seen to step down is the background up to the step:
   in the Ely Lady Chapel, whose noise at 8 kHz falls 2.5 s after the direct
   sound, five positions read a T30 of 1.60 s to 1.64 s in that one-third

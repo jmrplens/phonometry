@@ -221,8 +221,8 @@ da el punto de truncamiento y la tasa de la cola cuando está 10 dB por debajo
 del ruido antes de que empiece la última décima parte. Un decaimiento de
 $T$ = 1 s y, desde 25 dB más abajo, de $T$ = 4 s da un T30 de 1,94 s en la
 octava de 1 kHz sin ruido; sobre un ruido estable 50 dB por debajo de su
-comienzo da 1,89 s, donde truncado en la primera pendiente daba 1,69 s,
-marcado como válido.
+comienzo da 1,89 s, donde 4.1.0, truncando en la primera pendiente, daba
+1,73 s, marcado como válido.
 
 Un fondo que se mantiene y luego baja de golpe, como cuando una máquina se para
 mientras se graba, cae de una vez donde una parte más lenta cae todo el tiempo.
@@ -1255,7 +1255,7 @@ duración del registro de unos 1500, así que alcanza las bandas anchas o altas
 de registros largos. Con ruido blanco 30 dB bajo el máximo de esa capilla, la
 octava de 4 kHz de dos semillas de cuatro la pasa y da $C_{80}$ 6,04 dB y 5,24
 dB, $D_{50}$ 0,709 y 0,719 y $T_\mathrm{S}$ 42 ms, donde el ruido del registro
-entero daba −12,8 dB y −13,0 dB, 0,042 y 4,72 s, y el registro sin el ruido da
+entero daba −12,8 dB y −13,1 dB, 0,04 y 4,72 s, y el registro sin el ruido da
 4,25 dB, 0,650 y 67 ms. Un registro cortado en su decaimiento, o uno que acaba
 cerca de su ruido, acaba en un nivel que es todavía su propio decaimiento y no
 pasa la prueba: restado, ese nivel perdería el $C_{80}$ que el registro da
@@ -1289,7 +1289,7 @@ les exigen, son de esta biblioteca:
   decaimiento de $T$ = 0,8 s al que sigue, 1,15 s después de su sonido directo,
   un sonido grave 10 dB por debajo de su comienzo que dura hasta el final del
   registro da un $C_{80}$ de 10,15 dB en la octava de 125 Hz, frente a los
-  10,14 dB sin ese sonido; leído entero daba −0,18 dB. No se da ningún tiempo
+  10,14 dB sin ese sonido; 4.1.0 no daba ninguno. No se da ningún tiempo
   de decaimiento a menos de 10 dB de lo que queda fuera, así que esa octava no
   da ninguno. Un sonido tardío de la propia respuesta queda fuera de la misma
   manera, una reflexión fuerte de una pared lejana o la energía tardía de un
@@ -1305,7 +1305,7 @@ les exigen, son de esta biblioteca:
   decaimiento. No se le resta nada entonces. Cortado 0,5 s después de un sonido
   directo 10 dB más fuerte que él, un decaimiento de $T$ = 2 s da un $C_{80}$
   de 12,4 dB en la octava de 250 Hz, frente a los 12,5 dB del registro sin
-  cortar; con ese nivel tomado por ruido daba 28,5 dB. El aviso de la banda más
+  cortar; 4.1.0, que tomaba ese nivel por ruido, daba 14,4 dB. El aviso de la banda más
   baja que cae menos de 30 dB dice que el nivel se leyó como el decaimiento de
   la banda. Cuánto cae la banda solo se conoce entonces por abajo
   (`decay_range_is_lower_bound`), y un EDT con un `early_decay_range` por
@@ -1753,7 +1753,8 @@ ancha y frente al ruido de su última décima parte, y un
   termina en su última reflexión muy por encima de su fondo, y también se
   detiene ahí: sobre un fondo de 60 dB a 100 dB por debajo da su tiempo
   de decaimiento inicial y ningún T20 ni T30 en banda ancha, igual que sin
-  el fondo, donde 4.1.0 daba T20 0,110 s y T30 0,108 s, marcados válidos.
+  el fondo, donde 4.1.0 daba sobre él T20 de 0,110 s a 0,112 s y T30 de
+  0,108 s a 0,111 s, marcados válidos.
 - **Un registro que termina por debajo del fondo que alcanzó su
   decaimiento.** Un registro atenuado o cortado con una puerta al final
   guarda en su última décima lo que deja la edición, 10 dB o más por debajo
@@ -1886,14 +1887,14 @@ siete. Un registro demasiado corto antes de
 su sonido posterior para el rango que perdió sigue sin dar ninguno.
 Un registro de una capilla cuyos
 agudos vuelven a sonar después de que su decaimiento haya encontrado su
-fondo daba T30 15,06 s a 4 kHz y 19,98 s a 5 kHz, marcados válidos, donde
+fondo daba en 4.1.0 T30 15,06 s a 4 kHz y 19,90 s a 5 kHz, marcados válidos, donde
 sus autores leen 1,99 s y 1,59 s; ahora da cada EDT, T20 y T30 de 100 Hz
 a 5 kHz a menos de 1,1 diferencias apenas perceptibles de los suyos. El
 fondo es el ruido anterior al sonido directo, tanto si el análisis
 encuentra dónde empieza como si lo da `onset_time_s`: desde un inicio dado
 por sus autores, una posición de la galería de la misma capilla no daba
-ningún T30 de 500 Hz a 800 Hz, donde ellos leen 4,48 s, 4,45 s y 4,41 s,
-y ahora da 4,61 s y 4,67 s, y 4,58 s marcado no válido a 800 Hz. Una
+ningún T30 válido de 500 Hz a 800 Hz, donde ellos leen 4,48 s, 4,45 s y
+4,41 s, y ahora da 4,61 s, 4,67 s y 4,58 s, todos válidos. Una
 banda que vuelve a sonar antes de alcanzar su fondo no tiene ese punto: cae,
 sube 10 dB o más sobre el nivel más bajo al que ha caído y sobre la recta
 que seguía, durante más que la ventana, y sigue, y 5.3.3 no dice nada de
@@ -1902,7 +1903,7 @@ decaimiento a menos de 10 dB de todo lo que contiene desde donde cae más
 bajo, en ninguna de las dos curvas, y un `RoomAcousticsWarning` nombra la
 banda, ese instante y el nivel ahí. Tres bandas de la galería de la misma
 capilla lo hacen entre 3,3 s y 3,5 s después del sonido directo, subiendo
-de 12,7 dB a 15,4 dB: su T30 daba 7,03 s, 8,75 s y 8,14 s, marcado válido,
+de 12,7 dB a 15,4 dB: en 4.1.0 su T30 daba 6,99 s, 8,60 s y 8,14 s, marcado válido,
 donde sus autores leen 4,48 s, 4,47 s y 4,36 s, y ahora no da ninguno, ni
 T20. La regla pide una banda que aún siga su recta donde cae más bajo, a
 menos de 10 dB de ella y a menos de 10 dB bajo su fondo, y que caiga más
@@ -1968,8 +1969,8 @@ cae como un decaimiento. Dos impulsos así, que en 4.1.0 daban un EDT de
 18,2 s, se leen como llegadas separadas, y también los tres con un fondo
 80 dB bajo su pico. Una sola llegada vista a
 través de un filtro de banda se lee también como un decaimiento: un sonido
-directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
-en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
+directo plano durante un máximo de 11 ms antes de un decaimiento de $T$ = 1 s da
+en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,02 s y 0,05 s,
 marcados válidos donde su recta deja 300 ‰ o menos. Una llegada, o una respuesta que sobresale demasiado
 poco de su fondo para caer a lo largo de la parte a la que se ajusta una
 recta de 5.3.3, no se distingue de la parte temprana de un sonido más
@@ -2259,7 +2260,7 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   dos. El $T_\mathrm{S}$ de un decaimiento largo justo por debajo de los 15 dB
   sale bajo sin la cola. Un decaimiento de 1 s cortado 0,3 s
   después de su sonido directo cae 8 dB en la octava de 1 kHz: con la cola
-  daba $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
+  daría $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
   del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso da las dos: 2,2 dB
   menos y 72 ms más con la cola, 0,5 dB más y 5 ms menos quitando el ruido.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
@@ -2311,7 +2312,8 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   El apartado 5.3.3 toma el fondo como estable. Un ruido que cae de forma
   constante en decibelios antes de la última décima parte pasa por una parte
   más lenta. Sobre uno 6 dB más fuerte durante el decaimiento, la octava de
-  125 Hz de un decaimiento de 1 s da un T30 de 1,15 s, marcado como válido,
+  125 Hz de un decaimiento de 1 s, filtrada hacia delante, da un T30 de 1,15 s,
+  marcado como válido,
   para 1,04 s; sobre uno 10 dB más fuerte que se apaga a lo largo de 3 s, la
   octava de 4 kHz de un decaimiento de 0,5 s da 0,67 s para 0,49 s, y uno más
   fuerte o que se apague más despacio alarga todavía más. Un ruido al que se

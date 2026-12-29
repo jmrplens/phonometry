@@ -890,6 +890,11 @@ upgrading guide lists every one with its size.
 - **`vibration.hav_vwf_lifetime_years` answers an exposure next to zero.** Below
   about 1e-290 m/s2 it raised an `OverflowError`. The lifetime is now infinite,
   with the warning given for any other outside 1 to 10 years.
+- **A road surface of your own needs one `alpha` for each band.** A
+  `environment.RoadSurfaceCoefficients` row with a single value in `alpha` was
+  added to all eight octave bands by the CNOSSOS-EU road functions, and one with
+  any other wrong count failed as two shapes that cannot be added. Both are now a
+  `ValueError` that names the surface, the category and the two counts.
 - **An age past those of ISO 7029 no longer gives fractiles in the wrong order,
   and is told.** ISO 7029:2017 gives its values from 18 to 80 years, and those
   from 3000 Hz to 8000 Hz above 70 years for information only (clause 4.1).

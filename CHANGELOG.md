@@ -1514,7 +1514,7 @@ label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
   of the table the two differ in reading: the library reads the table linearly,
   as ISO 532-2 does, and the program with a cubic spline over the logarithm of
   frequency. A tone between rows reads, library minus program, up to
-  +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in a free field, +0.91 phon
+  +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in a free field, +0.91 phon
   at the eardrum and +0.55 phon in a diffuse field, both at 7.1 kHz, and a band
   of noise from 6.3 kHz to 8 kHz +0.45 phon. Lines 80 dB below the strongest
   one were dropped as well, audible or not; only those below the threshold of

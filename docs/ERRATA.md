@@ -10168,6 +10168,144 @@ in the same order.
   pin the six.
 - **Status:** unreported.
 
+## Long, Architectural Acoustics 2e (2014), Table 7.1 (five absorption coefficients that every other print of the row gives otherwise)
+
+- **Location:** Table 7.1, "Absorption Coefficients of Common Materials", four
+  cells under "Walls" on printed page 283 (PDF page 287), and one under
+  "Floors" on printed page 284 (PDF page 288). Non-normative source: a
+  textbook.
+- **The print:** "Glass, 3/32″, ordinary window" prints 0.55 at 125 Hz; "Glass,
+  1/4″, heavy plate" 0.05 at 1 kHz; "Plaster, 7/8″, on lath" 0.05 at 4 kHz;
+  "Concrete block, unpainted" 0.51 at 500 Hz; and "Carpet, heavy on concrete"
+  0.57 at 1 kHz.
+- **The problem:** each of these rows is printed by between four and eight
+  other books, figure for figure in the other five bands, and all of them print
+  another number in this one: 0.35, 0.03, 0.03, 0.31 and 0.37, in the same
+  order. Five figures equal to two decimals are not five measurements that
+  agree but one row copied, and the books that copied it agree with one another
+  and not with this page. The wrong figure is one digit away from the right one
+  in each of the five.
+- **Evidence:** the five rows were compared with the same rows of Bies, Hansen
+  and Howard (2017), Table 6.2 (pp. 339 and 340); Cox and D'Antonio (2017),
+  Appendix A (pp. 475, 477 and 478); Everest (2001), the appendix (pp. 585 and
+  586); Arau-Puchades (1999), Table 6.1 (pp. 190 and 191); Avilés and Perera
+  (2017), Table 8.3 (p. 522); Egan (2007) (p. 52); Harris (1995), Table 30.1
+  (pp. 30.18 and 30.19); Rossing (2014), Table 11.1 (p. 407); Barron (2003),
+  Appendix D (pp. 510 and 512); and Llinares, Llopis and Sancho (1996)
+  (p. 184). The window glass is 0.35 in six of them, the heavy plate 0.03 in
+  eight, the plaster on lath 0.03 in four, the unpainted block 0.31 in eight,
+  the carpet 0.37 in six. Verified on PDF page 287 (printed p. 283) and PDF
+  page 288 (printed p. 284) of Long (2014), *Architectural Acoustics*, second
+  edition.
+- **Consequence for the book's own tables:** five cells of five rows. With
+  60 m² of the heavy carpet as the only absorption of a 200 m³ room, Sabine's
+  formula gives 0.94 s at 1 kHz on the printed 0.57 and 1.45 s on 0.37.
+- **Library behaviour:** in
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  the five rows leave that band empty and hold the cell as `misprinted`:
+  `absorption_coefficient(band)` raises with the figure the page prints and the
+  one the other books do, and `spectrum()` gives the other five bands. The
+  corrected figure is not served under Long's name; the rows of the other
+  tables hold it. The K-13 coating 1″ of printed page 284 is not one of these:
+  Egan, Rossing and Barron print its other five figures for an inch of sprayed
+  cellulose, and 0.76 at 4 kHz where this page prints 0.96, but the page prints
+  0.97 for 1.5″ and 2″ of the same coating and Barron 0.91 for 5/8 in, so the
+  0.96 is served with a note.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` in
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py)
+  pins the five.
+- **Status:** unreported.
+
+## Bies 5e (2017), Table 6.2 (three coefficients at 125 Hz printed ten times too small)
+
+- **Location:** Table 6.2, "Sabine absorption coefficients for some commonly
+  used materials", the 125 Hz column, three rows on printed page 339 (PDF
+  page 368). Non-normative source: a textbook.
+- **The print:** the smooth finish of gypsum or lime plaster prints 0.012 "on
+  concrete block" and 0.014 "on lath", and "Concrete block painted" prints
+  0.01.
+- **The problem:** the three are a tenth of what every other book that prints
+  the row gives, 0.12, 0.14 and 0.10, with the other five bands equal figure
+  for figure. The page itself points the same way for the two plasters: each
+  falls from 250 Hz to 4 kHz, from 0.09 to 0.04 and from 0.10 to 0.03, and the
+  printed 125 Hz would turn that fall round. The plaster on brick in the row
+  above them does print three decimals, 0.013, and the other books print that
+  figure too.
+- **Evidence:** the plaster on block is 0.12 in Long (2014), Table 7.1 (p. 283)
+  and Egan (2007) (p. 52); the plaster on lath 0.14 in Cox and D'Antonio (2017),
+  Appendix A (p. 478), Arau-Puchades (1999), Table 6.1 (p. 190), Harris (1995),
+  Table 30.1 (p. 30.19), and Barron (2003), Appendix D (p. 510); and the
+  painted block 0.10 in Long, Cox and D'Antonio (p. 477), Everest (2001)
+  (p. 586), Arau-Puchades (p. 190), Egan (p. 52), Harris (p. 30.18), Rossing
+  (2014), Table 11.1 (p. 407), and Barron (p. 510). Verified on PDF page 368
+  (printed p. 339) of Bies, Hansen and Howard (2017), *Engineering Noise
+  Control*, fifth edition.
+- **Consequence for the book's own tables:** three cells. The absorption area
+  of 60 m² of painted block at 125 Hz is 0.6 m² on the printed figure and
+  6.0 m² on 0.10.
+- **Library behaviour:** in
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  the three rows leave 125 Hz empty and hold the cell as `misprinted`, which
+  quotes the printed figure and the one the other books print;
+  `absorption_coefficient(125)` raises with it.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` in
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py)
+  pins the three.
+- **Status:** unreported.
+
+## Arau-Puchades (1999), Table 6.1 (three figures out of their rows, and two rows with the figures of others)
+
+- **Location:** Table 6.1 of *ABC de la acústica arquitectónica*: row 10,
+  "Yeso, escayola fibrosa, 5 cm", and row 18, "Contrachapado de madera de 10 mm
+  formando pequeñas cavidades máx. 25 mm en dorso", on printed page 190 (PDF
+  page 193); row 62, "Ídem 100 mm", on printed page 191 (PDF page 194); and
+  rows 97, "Grava suelta y húmeda de 20 cm de grosor", and 98, "Suelo áspero",
+  on printed page 192 (PDF page 195). Non-normative source: a textbook.
+- **The print:** row 10 prints 0.35, 0.30, 0.20, 0.55, 0.10 and 0.04 from
+  125 Hz to 4 kHz; row 18 prints 0.28, 0.22, 0.17, 0.09, 0.10 and 0.08; row 62
+  prints 0.54, 0.87, 0.1, 0.96, 0.97 and 0.93; row 97 prints 0.15, 0.25, 0.40,
+  0.55, 0.60 and 0.60; and row 98 prints 0.21, 0.52, 0.64, 0.64, 0.60 and 0.62.
+- **The problem:** the 0.55 of row 10 stands in a row that falls from 0.35 to
+  0.04, and the row is printed elsewhere with 0.15 there. The 0.08 of row 18 is
+  0.11 in the five books that print its other five figures. The 0.1 of row 62
+  stands between 0.87 and 0.96, and the same fibre in 30, 50 and 70 mm gives
+  0.55, 0.77 and 0.88 at 500 Hz in the three rows above it, so 100 mm cannot
+  give 0.1. The six figures of row 97 are those other books print for rough
+  soil, and not for gravel; and the six of row 98, which is the rough soil, are
+  the six this same table prints in row 79 for a polyurethane foam with a
+  plastic film.
+- **Evidence:** Barron (2003), Appendix D (p. 510), prints "Plaster, fibrous"
+  with 0.35, 0.30, 0.20, 0.15, 0.10 and 0.04. The plywood of 3/8 in, or 1 cm,
+  is 0.28, 0.22, 0.17, 0.09, 0.10 and 0.11 in Cox and D'Antonio (2017),
+  Appendix A (p. 477), Everest (2001), the appendix (p. 586), Egan (2007),
+  No. 14 (p. 52), Harris (1995), Table 30.1 (p. 30.19), and Barron (p. 511);
+  none of them names the cavity behind it, which would show in the low bands
+  first, and those are equal. Rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and
+  0.60 in Egan (2007), No. 64 (p. 53), and in Rossing (2014), Table 11.1
+  (p. 407), and loose and moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and
+  0.80 in Egan, No. 61 (p. 53), for a layer of four inches, in Barron (p. 513)
+  and in Llinares, Llopis and Sancho (1996) (p. 183); the 20 cm of row 97 are a
+  thicker layer and would not absorb less. The defect of row 62 follows from
+  the page, and no other book was found that prints that row, so the figure it
+  should be is not known. Verified on PDF page 193 (printed p. 190), PDF
+  page 194 (printed p. 191) and PDF page 195 (printed p. 192) of Arau-Puchades
+  (1999), *ABC de la acústica arquitectónica*.
+- **Consequence for the book's own tables:** fifteen cells of five rows.
+- **Library behaviour:** in
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  the fifteen cells are empty and held as `misprinted`, so rows 97 and 98 serve
+  no band at all and `spectrum()` of either is empty. The right figure of
+  row 18 is in the rows of Cox and D'Antonio and of Everest; no other table of
+  the library holds the fibrous plaster, the gravel or the rough soil, and
+  their reasons quote what the books named above print.
+  `test_the_100_mm_of_glass_fibre_keep_no_figure_under_the_thinner_ones` and
+  `test_the_gravel_and_the_rough_soil_of_arau_hold_no_figure_of_another_row` in
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py)
+  pin rows 62, 97 and 98, and
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` pins
+  rows 10 and 18.
+- **Status:** unreported.
+
 ## Ver & Beranek 2e (2006), TABLE 14.1 (three moduli whose e-notation is corrupted in the printing)
 
 - **Location:** TABLE 14.1, "Properties of Some Commercial Damping Materials",
@@ -12375,3 +12513,19 @@ published sources:
   row on the table holds each total to half a unit of its print plus those
   0.05 dB, 0.10 dB, and the 3.7 dB benefit to half a unit of its tenth; do not
   "correct" the 82.4 to 82.5.
+
+- **Rossing (2014), Table 11.4, the class of 37 of the joist floor:** the row
+  "Wood joist floor/ceiling with 1/2 inch plywood subfloor and 1/2 inch
+  drywall" prints 23, 32, 36, 45, 49 and 56 dB from 125 Hz to 4 kHz and an STC
+  of 37, and the contour of ASTM E413-22 set over those six octaves, a rough
+  estimate and not the method of the standard, which rates third octaves, reaches
+  42; the other twenty-two rows of the table are within 3 of their class that way.
+  It is not registered as an erratum of this page because the figure is the
+  source's: Egan (2007), No. 30 (p. 204), prints the same six losses and the
+  same 37. Verified on PDF page 428 (printed p. 413) of Rossing (2014),
+  *Springer Handbook of Acoustics*, second edition.
+  [`PUBLISHED_TRANSMISSION_LOSS`](../src/phonometry/building/catalogue.py)
+  serves the 37 with a note that says so, and
+  `test_one_class_of_rossing_does_not_follow_from_its_bands_and_says_so` in
+  [`tests/building/test_wave4_catalogues.py`](../tests/building/test_wave4_catalogues.py)
+  holds the other rows to 3. Do not "correct" the 37 to 42.

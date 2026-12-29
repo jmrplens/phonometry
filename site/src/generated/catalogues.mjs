@@ -69134,7 +69134,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Bies 5e Table 6.2, PDF pages 367-369 (printed pp. 338-340)",
-        "note": "",
+        "note": "Cox & D'Antonio (2017), Appendix A, prints the other five figures from 125 Hz to 4 kHz as this page does and 0.89 at 1 kHz where this page prints 0.84. Neither page shows which is right, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -69183,6 +69183,7 @@ export const catalogues = {
         "es": {
           "name": "Sin ocupar – zonas de butacas bien tapizadas, caso medio",
           "group": "Butacas de sala de conciertos",
+          "note": "Cox y D'Antonio (2017), Apéndice A, imprime las otras cinco cifras de 125 Hz a 4 kHz como esta página, y 0,89 a 1 kHz donde esta imprime 0,84. Ninguna de las dos páginas muestra cuál es la buena, así que el valor se sirve tal como está impreso.",
           "source": "Bies 5e Tabla 6.2, páginas 367-369 del PDF (pp. 338-340 impresas)"
         }
       },
@@ -70006,10 +70007,10 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.012",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,012"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.012, ten times too small: Long (2014) and Egan (2007) give the other five figures of this row as this page does, and 0.12 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”.",
+            "noteEs": "la página imprime 0,012, diez veces menos de lo debido: Long (2014) y Egan (2007) dan las otras cinco cifras de esta fila como esta página, y aquí 0,12. El defecto consta en docs/ERRATA.es.md, en «Bies 5e (2017), Tabla 6.2»."
           },
           {
             "text": "0.09",
@@ -70073,10 +70074,10 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.014",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,014"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.014, ten times too small: Cox & D'Antonio (2017), Harris (1995), Arau-Puchades (1999) and Barron (2003) give the other five figures of this row as this page does, and 0.14 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”.",
+            "noteEs": "la página imprime 0,014, diez veces menos de lo debido: Cox y D'Antonio (2017), Harris (1995), Arau-Puchades (1999) y Barron (2003) dan las otras cinco cifras de esta fila como esta página, y aquí 0,14. El defecto consta en docs/ERRATA.es.md, en «Bies 5e (2017), Tabla 6.2»."
           },
           {
             "text": "0.1",
@@ -71303,10 +71304,10 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.01",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,01"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.01, ten times too small: Long (2014), Cox & D'Antonio (2017), Everest (2001) and five more give the other five figures of this row as this page does, and 0.10 here. The defect is registered in docs/ERRATA.md under “Bies 5e (2017), Table 6.2”.",
+            "noteEs": "la página imprime 0,01, diez veces menos de lo debido: Long (2014), Cox y D'Antonio (2017), Everest (2001) y cinco más dan las otras cinco cifras de esta fila como esta página, y aquí 0,10. El defecto consta en docs/ERRATA.es.md, en «Bies 5e (2017), Tabla 6.2»."
           },
           {
             "text": "0.05",
@@ -71426,7 +71427,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Bies 5e Table 6.2, PDF pages 367-369 (printed pp. 338-340)",
-        "note": "",
+        "note": "Barron (2003), Appendix D, and the wood floor on joists of this table print the other five figures of this floor and 0.11 at 250 Hz where this row prints 0.12. Neither shows which is right, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -71474,6 +71475,7 @@ export const catalogues = {
         "es": {
           "name": "Suelo de madera barnizada sobre viguetas",
           "group": "Suelos",
+          "note": "Barron (2003), Apéndice D, y el suelo de madera sobre viguetas de esta tabla imprimen las otras cinco cifras de este suelo, y 0,11 a 250 Hz donde esta fila imprime 0,12. Nada muestra cuál es la buena, así que el valor se sirve tal como está impreso.",
           "source": "Bies 5e Tabla 6.2, páginas 367-369 del PDF (pp. 338-340 impresas)"
         }
       },
@@ -72644,10 +72646,10 @@ export const catalogues = {
             "textEs": "0,04"
           },
           {
-            "text": "0.05",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,05"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.05, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and five more give its other five figures as this page does, and 0.03 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”.",
+            "noteEs": "la página imprime 0,05, un desliz en una cifra de una fila que otros libros imprimen también: Bies (2017), Cox y D'Antonio (2017), Everest (2001) y cinco más dan las otras cinco cifras como esta página, y aquí 0,03. El defecto consta en docs/ERRATA.es.md, en «Long, Architectural Acoustics 2e (2014), Tabla 7.1»."
           },
           {
             "text": "0.02",
@@ -72692,10 +72694,10 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.55",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,55"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.55, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and three more give its other five figures as this page does, and 0.35 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”.",
+            "noteEs": "la página imprime 0,55, un desliz en una cifra de una fila que otros libros imprimen también: Bies (2017), Cox y D'Antonio (2017), Everest (2001) y tres más dan las otras cinco cifras como esta página, y aquí 0,35. El defecto consta en docs/ERRATA.es.md, en «Long, Architectural Acoustics 2e (2014), Tabla 7.1»."
           },
           {
             "text": "0.25",
@@ -72986,10 +72988,10 @@ export const catalogues = {
             "textEs": "0,04"
           },
           {
-            "text": "0.05",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,05"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.05, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Harris (1995), Arau-Puchades (1999) and Barron (2003) give its other five figures as this page does, and 0.03 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”.",
+            "noteEs": "la página imprime 0,05, un desliz en una cifra de una fila que otros libros imprimen también: Cox y D'Antonio (2017), Harris (1995), Arau-Puchades (1999) y Barron (2003) dan las otras cinco cifras como esta página, y aquí 0,03. El defecto consta en docs/ERRATA.es.md, en «Long, Architectural Acoustics 2e (2014), Tabla 7.1»."
           }
         ],
         "es": {
@@ -73298,10 +73300,10 @@ export const catalogues = {
             "textEs": "0,44"
           },
           {
-            "text": "0.51",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,51"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.51, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Everest (2001), Rossing (2014) and five more give its other five figures as this page does, and 0.31 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”.",
+            "noteEs": "la página imprime 0,51, un desliz en una cifra de una fila que otros libros imprimen también: Cox y D'Antonio (2017), Everest (2001), Rossing (2014) y cinco más dan las otras cinco cifras como esta página, y aquí 0,31. El defecto consta en docs/ERRATA.es.md, en «Long, Architectural Acoustics 2e (2014), Tabla 7.1»."
           },
           {
             "text": "0.29",
@@ -74426,10 +74428,10 @@ export const catalogues = {
             "textEs": "0,14"
           },
           {
-            "text": "0.57",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,57"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.57, a slip in one figure of a row that other books print too: Bies (2017), Cox & D'Antonio (2017), Everest (2001) and three more give its other five figures as this page does, and 0.37 here. The defect is registered in docs/ERRATA.md under “Long, Architectural Acoustics 2e (2014), Table 7.1”.",
+            "noteEs": "la página imprime 0,57, un desliz en una cifra de una fila que otros libros imprimen también: Bies (2017), Cox y D'Antonio (2017), Everest (2001) y tres más dan las otras cinco cifras como esta página, y aquí 0,37. El defecto consta en docs/ERRATA.es.md, en «Long, Architectural Acoustics 2e (2014), Tabla 7.1»."
           },
           {
             "text": "0.6",
@@ -74663,7 +74665,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Long 2e Table 7.1, PDF pages 287-290 (printed pp. 283-286)",
-        "note": "",
+        "note": "Egan (2007), Rossing (2014) and Barron (2003) print the other five figures of this row for one inch of sprayed cellulose, and 0.76 at 4 kHz where this page prints 0.96. The rows of the same coating agree with this page: its 1.5″ and 2″ print 0.97 there, and Barron prints 0.91 for a coat of 5/8 in, thinner than this one, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -74711,6 +74713,7 @@ export const catalogues = {
         "es": {
           "name": "Revestimiento acústico K-13",
           "group": "Techos",
+          "note": "Egan (2007), Rossing (2014) y Barron (2003) imprimen las otras cinco cifras de esta fila para una pulgada de celulosa proyectada, y 0,76 a 4 kHz donde esta página imprime 0,96. Las filas del mismo revestimiento dan la razón a esta página: las de 1,5″ y 2″ imprimen ahí 0,97, y Barron imprime 0,91 para una capa de 5/8 de pulgada, más fina que esta, así que el valor se sirve tal como está impreso.",
           "source": "Long 2e Tabla 7.1, páginas 287-290 del PDF (pp. 283-286 impresas)"
         }
       },
@@ -75915,7 +75918,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Long 2e Table 7.1, PDF pages 287-290 (printed pp. 283-286)",
-        "note": "",
+        "note": "The 0.57 at 250 Hz is doubtful: the other five figures are those of the unoccupied well-upholstered seats in the row above, which print 0.37 there. No other book was found with these figures for leather, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -75963,6 +75966,7 @@ export const catalogues = {
         "es": {
           "name": "Butacas forradas de cuero, sin ocupar",
           "group": "Asientos y público",
+          "note": "El 0,57 a 250 Hz es dudoso: las otras cinco cifras son las de las butacas bien tapizadas y desocupadas de la fila de encima, que ahí imprimen 0,37. No se ha encontrado otro libro con estas cifras para el cuero, así que el valor se sirve tal como está impreso.",
           "source": "Long 2e Tabla 7.1, páginas 287-290 del PDF (pp. 283-286 impresas)"
         }
       },
@@ -90760,10 +90764,10 @@ export const catalogues = {
             "textEs": "0,2"
           },
           {
-            "text": "0.55",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,55"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.55 between 0.20 and 0.10. Barron (2003) prints the other five figures of this fibrous plaster as this page does, and 0.15 here. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,55 entre 0,20 y 0,10. Barron (2003) imprime las otras cinco cifras de esta escayola fibrosa como esta página, y aquí 0,15. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
             "text": "0.1",
@@ -91290,10 +91294,10 @@ export const catalogues = {
             "textEs": "0,1"
           },
           {
-            "text": "0.08",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,08"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.08, a slip in one figure of a row that other books print too: Cox & D'Antonio (2017), Everest (2001), Egan (2007), Harris (1995) and Barron (2003) give the other five figures of this plywood, 3/8 in thick, as this page does, and 0.11 here. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,08, un desliz en una cifra de una fila que otros libros imprimen también: Cox y D'Antonio (2017), Everest (2001), Egan (2007), Harris (1995) y Barron (2003) dan las otras cinco cifras de este contrachapado, de 3/8 de pulgada, como esta página, y aquí 0,11. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           }
         ],
         "es": {
@@ -94088,10 +94092,10 @@ export const catalogues = {
             "textEs": "0,87"
           },
           {
-            "text": "0.1",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,1"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.1 between 0.87 at 250 Hz and 0.96 at 1 kHz, where the same fibre gives 0.55, 0.77 and 0.88 at 30, 50 and 70 mm in the three rows above it. No book was found that prints this row, so no other figure is offered. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,1 entre 0,87 a 250 Hz y 0,96 a 1 kHz, donde la misma fibra da 0,55, 0,77 y 0,88 con 30, 50 y 70 mm en las tres filas de encima. No se ha encontrado ningún libro que imprima esta fila, así que no se ofrece otra cifra. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
             "text": "0.96",
@@ -95792,7 +95796,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Arau-Puchades (1999) Tabla 6.1, PDF pages 193-195 (printed pp. 190-192)",
-        "note": "",
+        "note": "The 0.015 at 1 kHz is doubtful: it stands between 0.09 at 500 Hz and 0.30 at 2 kHz, where a carpet rises with frequency, and row 94, the closest carpet of this table, gives 0.18. It reads as 0.15 with a zero too many, but no other book was found with this row, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -95838,6 +95842,7 @@ export const catalogues = {
           }
         ],
         "es": {
+          "note": "El 0,015 a 1 kHz es dudoso: está entre 0,09 a 500 Hz y 0,30 a 2 kHz, donde una moqueta crece con la frecuencia, y la fila 94, la moqueta más parecida de esta tabla, da 0,18. Parece un 0,15 con un cero de más, pero no se ha encontrado otro libro con esta fila, así que el valor se sirve tal como está impreso.",
           "source": "Arau-Puchades (1999) Tabla 6.1, páginas 193-195 del PDF (pp. 190-192 impresas)"
         }
       },
@@ -96127,40 +96132,40 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.15",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,15"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.15, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,15, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.25",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,25"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.25, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,25, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.4",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,4"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.40, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,40, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.55",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,55"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.55, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,55, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.6",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,6"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.60, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,60, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.6",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,6"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.60, one of six figures that belong to another row: they are the six Egan (2007) and Rossing (2014) print for rough soil, and loose, moist gravel is 0.25, 0.60, 0.65, 0.70, 0.75 and 0.80 in Egan (2007), Barron (2003) and Llinares et al. (1996). The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,60, una de seis cifras que son de otra fila: son las seis que Egan (2007) y Rossing (2014) imprimen para el suelo áspero, y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70, 0,75 y 0,80 en Egan (2007), Barron (2003) y Llinares et al. (1996). El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           }
         ],
         "es": {
@@ -96191,40 +96196,40 @@ export const catalogues = {
             "note": ""
           },
           {
-            "text": "0.21",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,21"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.21, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,21, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.52",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,52"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.52, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,52, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.64",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,64"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.64, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,64, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.64",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,64"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.64, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,64, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.6",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,6"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.60, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,60, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           },
           {
-            "text": "0.62",
-            "kind": "printed",
-            "note": "",
-            "textEs": "0,62"
+            "text": "",
+            "kind": "absent",
+            "note": "the page prints 0.62, one of six figures that belong to another row: they are the six of row 79 of this table, a polyurethane foam with a plastic film, and rough soil is 0.15, 0.25, 0.40, 0.55, 0.60 and 0.60 in Egan (2007) and Rossing (2014), the six this table prints for the gravel above. The defect is registered in docs/ERRATA.md under “Arau-Puchades (1999), Table 6.1”.",
+            "noteEs": "la página imprime 0,62, una de seis cifras que son de otra fila: son las seis de la fila 79 de esta tabla, una espuma de poliuretano con film de plástico, y el suelo áspero es 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60 en Egan (2007) y Rossing (2014), las seis que esta tabla imprime para la grava de encima. El defecto consta en docs/ERRATA.es.md, en «Arau-Puchades (1999), Tabla 6.1»."
           }
         ],
         "es": {
@@ -96246,7 +96251,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Arau-Puchades (1999) Tabla 6.1, PDF pages 193-195 (printed pp. 190-192)",
-        "note": "",
+        "note": "Rossing (2014), Egan (2007) and Barron (2003) print the other five figures of this grass as this page does, and 0.92 at 2 kHz where this page prints 0.82. The three agree against this page, but the two figures are only a tenth apart, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -96292,6 +96297,7 @@ export const catalogues = {
           }
         ],
         "es": {
+          "note": "Rossing (2014), Egan (2007) y Barron (2003) imprimen las otras cinco cifras de esta hierba como esta página, y 0,92 a 2 kHz donde esta imprime 0,82. Los tres coinciden frente a esta página, pero las dos cifras sólo se separan una décima, así que el valor se sirve tal como está impreso.",
           "source": "Arau-Puchades (1999) Tabla 6.1, páginas 193-195 del PDF (pp. 190-192 impresas)"
         }
       },
@@ -103197,7 +103203,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Bies 5e Table 7.6, PDF pages 428-433 (printed pp. 399-404)",
-        "note": "",
+        "note": "The 38 dB at 4 kHz is doubtful: it stands between 53 dB at 2 kHz and 62 dB at 8 kHz, and the coincidence dip of a masonry wall 100 mm thick lies some octaves lower. No other construction of this table falls so far between two bands. It may be 58 with its first digit wrong, but no other table with these blocks was found, so the value is served as printed.",
         "attributedTo": {},
         "cells": [
           {
@@ -103264,6 +103270,7 @@ export const catalogues = {
         "es": {
           "name": "Bloques Thermalite",
           "group": "Paredes simples de fábrica",
+          "note": "Los 38 dB a 4 kHz son dudosos: están entre 53 dB a 2 kHz y 62 dB a 8 kHz, y la caída por coincidencia de un muro de fábrica de 100 mm queda varias octavas más abajo. Ninguna otra construcción de esta tabla cae tanto entre dos bandas. Puede ser 58 con la primera cifra equivocada, pero no se ha encontrado otra tabla con estos bloques, así que el valor se sirve tal como está impreso.",
           "source": "Bies 5e Tabla 7.6, páginas 428-433 del PDF (pp. 399-404 impresas)"
         }
       },
@@ -110332,7 +110339,7 @@ export const catalogues = {
         "weave": "",
         "bonding": "",
         "source": "Rossing (2014) Table 11.4, PDF page 428 (printed p. 413)",
-        "note": "",
+        "note": "The class of 37 is doubtful beside the six octave bands. The contour of ASTM E413 set over the octaves, a rough estimate and not the method of the standard, which rates third octaves, would reach 42 with them, and every other row of this table is within 3 of its class that way. Egan (2007), p. 204, prints the same six losses and the same 37 for this floor, so it is the figure of the source and not a misprint of this page; nothing found says which of the two is off.",
         "attributedTo": {},
         "cells": [
           {
@@ -110398,6 +110405,7 @@ export const catalogues = {
         ],
         "es": {
           "name": "Forjado (suelo/techo) de viguetas de madera con tablero base de contrachapado de 1/2 pulgada y placa de yeso laminado de 1/2 pulgada",
+          "note": "La clase de 37 es dudosa junto a las seis bandas de octava. El contorno de ASTM E413 puesto sobre las octavas, una estimación aproximada y no el método de la norma, que valora tercios de octava, llegaría con ellas a 42, y todas las demás filas de esta tabla quedan así a 3 o menos de su clase. Egan (2007), p. 204, imprime las mismas seis pérdidas y el mismo 37 para este suelo, así que es la cifra de la fuente y no una errata de esta página; nada de lo encontrado dice cuál de las dos falla.",
           "source": "Rossing (2014) Tabla 11.4, página 428 del PDF (p. 413 impresa)"
         }
       },

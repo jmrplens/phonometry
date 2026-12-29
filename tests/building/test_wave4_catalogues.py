@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 import re
+from typing import TYPE_CHECKING
 
 import pytest
 import reference_data as ref
@@ -26,6 +27,9 @@ from phonometry.building import (
     ImpactInsulation,
     TransmissionLossSpectrum,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 STC = "sound_transmission_class"
 
@@ -309,6 +313,56 @@ def test_the_open_plan_partition_keeps_the_name_the_page_prints() -> None:
     (row,) = (row for row in _table("rossing-2014-table-11-4") if "office" in row.name)
     assert row.name == "Open-plane office partition"
     assert "ERRATA" in row.note
+
+
+#: The contour of ASTM E413-22 Table 1 at the octave centres, in decibels, for
+#: a class of zero.
+E413_AT_THE_OCTAVES = {125: -16, 250: -7, 500: 0, 1000: 3, 2000: 4, 4000: 4}
+
+
+def _class_over_octaves(loss: Mapping[int, float]) -> int:
+    """The class of six octave losses, by the rule of ASTM E413-22, 5.4.
+
+    The standard sets the contour over sixteen third octaves, with no
+    deficiency over 8 dB and 32 dB in all. Over six octaves the sum is taken in
+    the same proportion, 12 dB, which rates a partition to within a few
+    decibels of its third octaves and is the only reading a table of octaves
+    allows.
+    """
+
+    def fits(rating: int) -> bool:
+        short = [
+            max(0.0, rating + contour - loss[band])
+            for band, contour in E413_AT_THE_OCTAVES.items()
+        ]
+        return max(short) <= 8 and sum(short) <= 12
+
+    return max(rating for rating in range(100) if fits(rating))
+
+
+def test_one_class_of_rossing_does_not_follow_from_its_bands_and_says_so() -> None:
+    """The joist floor prints 37 over losses that reach 42; the rest agree.
+
+    Twenty-two of the twenty-three rows are within 3 of the class their six
+    octaves give, an estimate and not the rating of ASTM E413, which takes
+    third octaves. Egan (2007), p. 204, prints the same losses and the same 37
+    for this floor, so the row keeps the class and its note says what it is
+    worth.
+    """
+    off = {}
+    for row in _table("rossing-2014-table-11-4"):
+        loss = {band: row.transmission_loss(band) for band in E413_AT_THE_OCTAVES}
+        assert row.sound_transmission_class is not None
+        reached = _class_over_octaves(loss)
+        if abs(reached - row.sound_transmission_class) > 3:
+            off[row.name] = (row.sound_transmission_class, reached)
+            assert "is doubtful beside the six octave bands" in row.note
+            assert "a rough estimate and not the method" in row.note
+            assert f"would reach {reached} " in row.note
+    assert off == {
+        "Wood joist floor/ceiling with 1/2 inch plywood subfloor and 1/2 inch "
+        "drywall": (37, 42)
+    }
 
 
 # ---------------------------------------------------------------------------

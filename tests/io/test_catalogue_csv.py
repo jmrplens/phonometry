@@ -1527,7 +1527,11 @@ def test_a_published_table_that_credits_a_row_or_itself_goes_into_a_sheet(
     column: str | None,
     credit: str | None,
 ) -> None:
-    rows = {key: row for key, row in published.items() if row.table == table}
+    rows = {
+        key: row
+        for key, row in published.items()
+        if row.table == table and not row.misprinted
+    }
     assert any(row.attributed_to for row in rows.values())
     path = tmp_path / "credited.csv"
     io.write_catalogue(rows, path, catalogue="credited", delimiter=";", decimal=",")
@@ -1946,7 +1950,8 @@ def test_most_published_tables_go_into_a_sheet(tmp_path: pathlib.Path) -> None:
     """A floor under how many packaged tables a CSV file holds whole.
 
     The others print what one cell cannot say (a credit for one cell,
-    several readings, a figure in a unit no family holds), which the test
+    several readings, a figure in a unit no family holds) or hold a cell as a
+    misprint, as three tables of absorption do, which the test
     above holds to a refusal at its pointer. A credit of a row or of the
     whole table keeps no table out: fourteen go into a sheet whole for that,
     Rossing's Tables 8.2 to 8.4 of B/A among them.
@@ -1956,7 +1961,7 @@ def test_most_published_tables_go_into_a_sheet(tmp_path: pathlib.Path) -> None:
         for index, (_, table, rows) in enumerate(TABLES)
         if _write_sheet(rows, tmp_path / f"{index}.csv") is None
     ]
-    assert len(whole) >= 58
+    assert len(whole) >= 55
 
 
 def test_a_published_table_is_the_same_rows_from_either_file(
@@ -1965,7 +1970,7 @@ def test_a_published_table_is_the_same_rows_from_either_file(
     rows = {
         key: row
         for key, row in materials.PUBLISHED_ABSORPTION.items()
-        if row.table == "arau-1999-table-6-1"
+        if row.table == "arau-1999-table-6-1" and not row.misprinted
     }
     assert rows
     sheet, document = tmp_path / "t.csv", tmp_path / "t.json"

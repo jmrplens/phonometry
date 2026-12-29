@@ -93,7 +93,8 @@ def test_the_loaders_build_what_they_built_before_but_the_listed_cells() -> None
     the notes of the eight wetted sands of Cox Table 6.7, the decay rate of
     Harris's damping treatments, which spells its unit ``_db_per_s`` now, and
     the fiber of the carpets and the fiber diameter of the porous materials,
-    spelled the American way, wherever a row keys the cell by its field.
+    spelled the American way, wherever a row keys the cell by its field, and
+    the misprinted absorption coefficients with the notes on doubtful cells.
     Nothing else of any row moved; the three catalogues renamed after their
     lookups are compared under the names they carry now.
     """
@@ -145,6 +146,18 @@ def test_the_loaders_build_what_they_built_before_but_the_listed_cells() -> None
         for name, rows in fp.DECIMAL_POINT_TEXT.items()
         for key, paths in rows.items()
         for path in paths
+    }
+    # The misprints of the absorption tables, and the notes on doubtful cells.
+    for key, cells in fp.withheld_absorption().items():
+        listed.add(("PUBLISHED_ABSORPTION", key, "misprinted"))
+        listed |= {
+            ("PUBLISHED_ABSORPTION", key, f"absorption_coefficient_{band}")
+            for band in cells
+        }
+    listed |= {
+        (name, key, "note")
+        for name, notes in fp.DOUBTFUL_CELL_NOTES.items()
+        for key in notes
     }
     assert moved == listed
     assert all(set(before[name]) == set(live[name]) for name in before)

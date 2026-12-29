@@ -3620,3 +3620,42 @@ past Mach 0.3. The guides of the
 [gas valves](../devices/noise-control/control-valve-noise.md) and the
 [liquid valves](../devices/noise-control/valve-cavitation.md) say what to do about
 each.
+
+## After 4.0: misprinted absorption coefficients in 4.2
+
+The books behind `materials.absorbers.PUBLISHED_ABSORPTION` copy rows from one
+another, and 23 cells of 13 rows print a figure that the other copies of the
+row, or the table around it, show to be wrong. Up to 4.1.0 they were served as
+printed. In 4.2 those bands are empty: `absorption_coefficient(band)` and
+`values_at` raise a `ValueError` that quotes what the page prints and what the
+other books do, and `bands()` and `spectrum()` leave the band out. The times
+below are Sabine's for 60 m² of the finish as the only absorption of a 200 m³
+room.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `long-2014-table-7-1/glass_3_32in_ordinary_window` at 125 Hz | 0.55, 0.98 s | withheld; six other books print 0.35, 1.53 s |
+| `long-2014-table-7-1/glass_1_4in_heavy_plate` at 1 kHz | 0.05 | withheld; eight other books print 0.03 |
+| `long-2014-table-7-1/plaster_7_8in_on_lath` at 4 kHz | 0.05 | withheld; four other books print 0.03 |
+| `long-2014-table-7-1/concrete_block_unpainted` at 500 Hz | 0.51, 1.05 s | withheld; eight other books print 0.31, 1.73 s |
+| `long-2014-table-7-1/carpet_heavy_on_concrete` at 1 kHz | 0.57, 0.94 s | withheld; six other books print 0.37, 1.45 s |
+| `bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_concrete_block`, `plaster_gypsum_or_lime_smooth_finish_on_lath` and `concrete_block_painted` at 125 Hz | 0.012, 0.014 and 0.01, a tenth of the absorption | withheld; two, four and eight other books print 0.12, 0.14 and 0.10 |
+| `arau-1999-table-6-1/10_yeso_escayola_fibrosa_5_cm` at 1 kHz | 0.55, 0.98 s | withheld; Barron (2003) prints 0.15, 3.58 s |
+| `arau-1999-table-6-1/18_contrachapado_de_madera_de_10_mm_formando_pequenas_cavidades` at 4 kHz | 0.08, 6.7 s | withheld; five other books print 0.11, 4.9 s |
+| `arau-1999-table-6-1/62_idem_100_mm` at 500 Hz | 0.1, between 0.87 and 0.96 | withheld; no other book was found with the row |
+| `arau-1999-table-6-1/97_grava_suelta_y_humeda_de_20_cm_de_grosor` and `98_suelo_aspero`, all six bands | the figures of rough soil for gravel, and of a polyurethane foam for rough soil | withheld: the rows serve no band |
+
+For the rows of Long and Bies and for the plywood of Arau-Puchades, take the
+coefficient from the row of another table, which
+`materials.absorbers.absorption_named` finds: `"heavy, on concrete"` gives the
+carpets of Bies and of Cox and D'Antonio. No other table of the library holds
+the fibrous plaster, the 100 mm of glass fibre, the gravel or the rough soil.
+The error quotes the figures that other books print for the plaster, the gravel
+and the soil; for the fibre none was found. Eight more rows, six of them
+absorption and two of transmission loss, keep every number and gained a `note`
+that says which one is doubtful. A CSV file holds no misprinted cell, so
+`io.write_catalogue` refuses one of these three tables whole, as it does any
+row it cannot hold: write it as JSON, or keep the rows with
+`not row.misprinted`. The
+[catalogue of absorption coefficients](https://phonometry.dev/reference/catalogues/absorption-coefficients/)
+links the evidence of each cell.

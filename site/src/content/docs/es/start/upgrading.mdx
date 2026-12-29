@@ -3724,3 +3724,42 @@ más estrecha que su salida, pasa de Mach 0,3. Las guías de las
 [válvulas de gas](/es/devices/noise-control/control-valve-noise/) y las
 [válvulas de líquido](/es/devices/noise-control/valve-cavitation/) dicen qué
 hacer con cada uno.
+
+## Después de la 4.0: coeficientes de absorción con erratas en la 4.2
+
+Los libros de los que sale `materials.absorbers.PUBLISHED_ABSORPTION` copian
+filas unos de otros, y 23 celdas de 13 filas imprimen una cifra que las demás
+copias de la fila, o la tabla que la rodea, muestran equivocada. Hasta la 4.1.0
+se servían tal como están impresas. En la 4.2 esas bandas quedan vacías:
+`absorption_coefficient(band)` y `values_at` lanzan un `ValueError` que cita lo
+que imprime la página y lo que imprimen los demás libros, y `bands()` y
+`spectrum()` dejan fuera la banda. Los tiempos de abajo son los de Sabine para
+60 m² del acabado como única absorción de una sala de 200 m³.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `long-2014-table-7-1/glass_3_32in_ordinary_window` a 125 Hz | 0,55, 0,98 s | retenido; otros seis libros imprimen 0,35, 1,53 s |
+| `long-2014-table-7-1/glass_1_4in_heavy_plate` a 1 kHz | 0,05 | retenido; otros ocho libros imprimen 0,03 |
+| `long-2014-table-7-1/plaster_7_8in_on_lath` a 4 kHz | 0,05 | retenido; otros cuatro libros imprimen 0,03 |
+| `long-2014-table-7-1/concrete_block_unpainted` a 500 Hz | 0,51, 1,05 s | retenido; otros ocho libros imprimen 0,31, 1,73 s |
+| `long-2014-table-7-1/carpet_heavy_on_concrete` a 1 kHz | 0,57, 0,94 s | retenido; otros seis libros imprimen 0,37, 1,45 s |
+| `bies-2017-table-6-2/plaster_gypsum_or_lime_smooth_finish_on_concrete_block`, `plaster_gypsum_or_lime_smooth_finish_on_lath` y `concrete_block_painted` a 125 Hz | 0,012, 0,014 y 0,01, la décima parte de la absorción | retenidos; otros dos, cuatro y ocho libros imprimen 0,12, 0,14 y 0,10 |
+| `arau-1999-table-6-1/10_yeso_escayola_fibrosa_5_cm` a 1 kHz | 0,55, 0,98 s | retenido; Barron (2003) imprime 0,15, 3,58 s |
+| `arau-1999-table-6-1/18_contrachapado_de_madera_de_10_mm_formando_pequenas_cavidades` a 4 kHz | 0,08, 6,7 s | retenido; otros cinco libros imprimen 0,11, 4,9 s |
+| `arau-1999-table-6-1/62_idem_100_mm` a 500 Hz | 0,1, entre 0,87 y 0,96 | retenido; no se ha encontrado otro libro con la fila |
+| `arau-1999-table-6-1/97_grava_suelta_y_humeda_de_20_cm_de_grosor` y `98_suelo_aspero`, las seis bandas | las cifras del suelo áspero en la grava, y las de una espuma de poliuretano en el suelo áspero | retenidas: las filas no sirven ninguna banda |
+
+Para las filas de Long y de Bies y para el contrachapado de Arau-Puchades, el
+coeficiente se toma de la fila de otra tabla, que encuentra
+`materials.absorbers.absorption_named`: `"heavy, on concrete"` da las moquetas
+de Bies y de Cox y D'Antonio. Ninguna otra tabla de la biblioteca tiene la
+escayola fibrosa, los 100 mm de fibra de vidrio, la grava ni el suelo áspero.
+El error cita las cifras que otros libros imprimen para la escayola, la grava y
+el suelo; para la fibra no se ha encontrado ninguna. Otras ocho filas, seis de
+absorción y dos de pérdida por transmisión, conservan todos sus números y
+llevan ahora una `note` que dice cuál es el dudoso. Un fichero CSV no guarda
+celdas con erratas, así que `io.write_catalogue` rechaza cualquiera de estas tres tablas entera, como
+toda fila que no puede guardar: escríbela en JSON, o quédate con las filas que
+cumplen `not row.misprinted`. El
+[catálogo de coeficientes de absorción](/es/reference/catalogues/absorption-coefficients/)
+enlaza la evidencia de cada celda.

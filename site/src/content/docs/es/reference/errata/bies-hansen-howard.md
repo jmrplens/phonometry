@@ -1,6 +1,6 @@
 ---
 title: "Erratas de Bies, Hansen & Howard (2017)"
-description: "Erratas de Bies, Hansen & Howard (2017): 4 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de Bies, Hansen & Howard (2017): 5 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "doi-10-1201-9781351228152"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre Bies, Hansen & Howard (2017), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre Bies, Hansen & Howard (2017), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 ## Bies, Hansen & Howard, Engineering Noise Control 5e (2017), Ec. (8.141)
 
@@ -208,3 +208,40 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   `test_a_ratio_of_specific_heats_at_or_below_one_is_refused` de
   [`tests/fluids/test_gas.py`](https://github.com/jmrplens/phonometry/blob/main/tests/fluids/test_gas.py) lo fija.
 - **Estado:** no reportado.
+
+## Bies 5e (2017), Tabla 6.2 (tres coeficientes a 125 Hz impresos diez veces menores de lo debido)
+
+- **Localización:** Tabla 6.2, «Sabine absorption coefficients for some
+  commonly used materials», la columna de 125 Hz, tres filas de la página
+  impresa 339 (PDF 368). Fuente no normativa: un libro de texto.
+- **Lo impreso:** el acabado liso de enlucido de yeso o cal imprime «0.012»
+  «on concrete block» y «0.014» «on lath», y «Concrete block painted» imprime
+  «0.01».
+- **El problema:** las tres son la décima parte de lo que dan todos los demás
+  libros que imprimen la fila, 0,12, 0,14 y 0,10, con las otras cinco bandas
+  iguales cifra por cifra. La propia página apunta en el mismo sentido en los
+  dos enlucidos: los dos caen de 250 Hz a 4 kHz, de 0,09 a 0,04 y de 0,10 a
+  0,03, y los 125 Hz impresos darían la vuelta a esa caída. El enlucido sobre
+  ladrillo de la fila de encima sí imprime tres decimales, 0,013, y los demás
+  libros imprimen también esa cifra.
+- **Evidencia:** el enlucido sobre bloque es 0,12 en Long (2014), Tabla 7.1
+  (pág. 283), y Egan (2007) (pág. 52); el enlucido sobre listones, 0,14 en Cox
+  y D'Antonio (2017), Apéndice A (pág. 478), Arau-Puchades (1999), Tabla 6.1
+  (pág. 190), Harris (1995), Tabla 30.1 (pág. 30.19), y Barron (2003), Apéndice
+  D (pág. 510); y el bloque pintado, 0,10 en Long, Cox y D'Antonio (pág. 477),
+  Everest (2001) (pág. 586), Arau-Puchades (pág. 190), Egan (pág. 52), Harris
+  (pág. 30.18), Rossing (2014), Tabla 11.1 (pág. 407), y Barron (pág. 510).
+  Verificado en la página PDF 368 (página impresa 339) de Bies, Hansen y Howard
+  (2017), *Engineering Noise Control*, quinta edición.
+- **Consecuencia para las tablas del propio libro:** tres celdas. El área de
+  absorción de 60 m² de bloque pintado a 125 Hz es 0,6 m² con la cifra impresa
+  y 6,0 m² con 0,10.
+- **Comportamiento de la biblioteca:** en
+  [`PUBLISHED_ABSORPTION`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/materials/absorbers/measured.py)
+  las tres filas dejan vacía la banda de 125 Hz y guardan la celda como
+  `misprinted`, que cita la cifra impresa y la que imprimen los demás libros;
+  `absorption_coefficient(125)` lanza un error con ese texto.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted`, de
+  [`tests/materials/absorbers/test_measured_absorption.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_measured_absorption.py),
+  fija las tres.
+- **Estado:** sin notificar.

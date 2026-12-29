@@ -218,7 +218,8 @@
       "transmission_loss_1000": 45,
       "transmission_loss_2000": 49,
       "transmission_loss_4000": 56,
-      "sound_transmission_class": 37
+      "sound_transmission_class": 37,
+      "note": "The class of 37 is doubtful beside the six octave bands. The contour of ASTM E413 set over the octaves, a rough estimate and not the method of the standard, which rates third octaves, would reach 42 with them, and every other row of this table is within 3 of its class that way. Egan (2007), p. 204, prints the same six losses and the same 37 for this floor, so it is the figure of the source and not a misprint of this page; nothing found says which of the two is off."
     },
     {
       "key": "8_inch_thick_concrete_slab_floor",

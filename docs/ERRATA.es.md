@@ -10780,6 +10780,150 @@ dos ediciones con las mismas entradas y en el mismo orden.
   fijan las seis.
 - **Estado:** sin notificar.
 
+## Long, Architectural Acoustics 2e (2014), Tabla 7.1 (cinco coeficientes de absorción que todas las demás impresiones de la fila dan de otro modo)
+
+- **Localización:** Tabla 7.1, «Absorption Coefficients of Common Materials»,
+  cuatro celdas de «Walls» en la página impresa 283 (PDF 287), y una de
+  «Floors» en la página impresa 284 (PDF 288). Fuente no normativa: un libro de
+  texto.
+- **Lo impreso:** «Glass, 3/32″, ordinary window» imprime «0.55» a 125 Hz;
+  «Glass, 1/4″, heavy plate», «0.05» a 1 kHz; «Plaster, 7/8″, on lath», «0.05»
+  a 4 kHz; «Concrete block, unpainted», «0.51» a 500 Hz; y «Carpet, heavy on
+  concrete», «0.57» a 1 kHz.
+- **El problema:** cada una de estas filas la imprimen entre cuatro y ocho
+  libros más, cifra por cifra en las otras cinco bandas, y todos ellos imprimen
+  otro número en esta: 0,35, 0,03, 0,03, 0,31 y 0,37, en el mismo orden. Cinco
+  cifras iguales hasta el segundo decimal no son cinco medidas que coinciden,
+  sino una fila copiada, y los libros que la copiaron coinciden entre sí y no
+  con esta página. En las cinco, la cifra equivocada está a un solo dígito de
+  la buena.
+- **Evidencia:** las cinco filas se han comparado con las mismas filas de Bies,
+  Hansen y Howard (2017), Tabla 6.2 (págs. 339 y 340); Cox y D'Antonio (2017),
+  Apéndice A (págs. 475, 477 y 478); Everest (2001), el apéndice (págs. 585 y
+  586); Arau-Puchades (1999), Tabla 6.1 (págs. 190 y 191); Avilés y Perera
+  (2017), Tabla 8.3 (pág. 522); Egan (2007) (pág. 52); Harris (1995), Tabla
+  30.1 (págs. 30.18 y 30.19); Rossing (2014), Tabla 11.1 (pág. 407); Barron
+  (2003), Apéndice D (págs. 510 y 512); y Llinares, Llopis y Sancho (1996)
+  (pág. 184). El vidrio de ventana es 0,35 en seis de ellos, la luna gruesa
+  0,03 en ocho, el enlucido sobre listones 0,03 en cuatro, el bloque sin pintar
+  0,31 en ocho y la moqueta 0,37 en seis. Verificado en la página PDF 287
+  (página impresa 283) y en la página PDF 288 (página impresa 284) de Long
+  (2014), *Architectural Acoustics*, segunda edición.
+- **Consecuencia para las tablas del propio libro:** cinco celdas de cinco
+  filas. Con 60 m² de la moqueta gruesa como única absorción de una sala de
+  200 m³, la fórmula de Sabine da 0,94 s a 1 kHz con el 0,57 impreso y 1,45 s
+  con 0,37.
+- **Comportamiento de la biblioteca:** en
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  las cinco filas dejan vacía esa banda y guardan la celda como `misprinted`:
+  `absorption_coefficient(band)` lanza un error con la cifra que imprime la
+  página y la que imprimen los demás libros, y `spectrum()` da las otras cinco
+  bandas. La cifra corregida no se sirve a nombre de Long; la tienen las filas
+  de las otras tablas. El revestimiento K-13 de 1″ de la página impresa 284 no
+  es una de ellas: Egan, Rossing y Barron imprimen sus otras cinco cifras para
+  una pulgada de celulosa proyectada, y 0,76 a 4 kHz donde esta página imprime
+  0,96, pero la página imprime 0,97 para 1,5″ y 2″ del mismo revestimiento, y
+  Barron 0,91 para 5/8 de pulgada, así que el 0,96 se sirve con una nota.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted`, de
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py),
+  fija las cinco.
+- **Estado:** sin notificar.
+
+## Bies 5e (2017), Tabla 6.2 (tres coeficientes a 125 Hz impresos diez veces menores de lo debido)
+
+- **Localización:** Tabla 6.2, «Sabine absorption coefficients for some
+  commonly used materials», la columna de 125 Hz, tres filas de la página
+  impresa 339 (PDF 368). Fuente no normativa: un libro de texto.
+- **Lo impreso:** el acabado liso de enlucido de yeso o cal imprime «0.012»
+  «on concrete block» y «0.014» «on lath», y «Concrete block painted» imprime
+  «0.01».
+- **El problema:** las tres son la décima parte de lo que dan todos los demás
+  libros que imprimen la fila, 0,12, 0,14 y 0,10, con las otras cinco bandas
+  iguales cifra por cifra. La propia página apunta en el mismo sentido en los
+  dos enlucidos: los dos caen de 250 Hz a 4 kHz, de 0,09 a 0,04 y de 0,10 a
+  0,03, y los 125 Hz impresos darían la vuelta a esa caída. El enlucido sobre
+  ladrillo de la fila de encima sí imprime tres decimales, 0,013, y los demás
+  libros imprimen también esa cifra.
+- **Evidencia:** el enlucido sobre bloque es 0,12 en Long (2014), Tabla 7.1
+  (pág. 283), y Egan (2007) (pág. 52); el enlucido sobre listones, 0,14 en Cox
+  y D'Antonio (2017), Apéndice A (pág. 478), Arau-Puchades (1999), Tabla 6.1
+  (pág. 190), Harris (1995), Tabla 30.1 (pág. 30.19), y Barron (2003), Apéndice
+  D (pág. 510); y el bloque pintado, 0,10 en Long, Cox y D'Antonio (pág. 477),
+  Everest (2001) (pág. 586), Arau-Puchades (pág. 190), Egan (pág. 52), Harris
+  (pág. 30.18), Rossing (2014), Tabla 11.1 (pág. 407), y Barron (pág. 510).
+  Verificado en la página PDF 368 (página impresa 339) de Bies, Hansen y Howard
+  (2017), *Engineering Noise Control*, quinta edición.
+- **Consecuencia para las tablas del propio libro:** tres celdas. El área de
+  absorción de 60 m² de bloque pintado a 125 Hz es 0,6 m² con la cifra impresa
+  y 6,0 m² con 0,10.
+- **Comportamiento de la biblioteca:** en
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  las tres filas dejan vacía la banda de 125 Hz y guardan la celda como
+  `misprinted`, que cita la cifra impresa y la que imprimen los demás libros;
+  `absorption_coefficient(125)` lanza un error con ese texto.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted`, de
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py),
+  fija las tres.
+- **Estado:** sin notificar.
+
+## Arau-Puchades (1999), Tabla 6.1 (tres cifras fuera de su fila, y dos filas con las cifras de otras)
+
+- **Localización:** Tabla 6.1 de *ABC de la acústica arquitectónica*: la
+  fila 10, «Yeso, escayola fibrosa, 5 cm», y la 18, «Contrachapado de madera de
+  10 mm formando pequeñas cavidades máx. 25 mm en dorso», en la página impresa
+  190 (PDF 193); la fila 62, «Ídem 100 mm», en la página impresa 191 (PDF 194);
+  y las filas 97, «Grava suelta y húmeda de 20 cm de grosor», y 98, «Suelo
+  áspero», en la página impresa 192 (PDF 195). Fuente no normativa: un libro de
+  texto.
+- **Lo impreso:** la fila 10 imprime 0,35, 0,30, 0,20, 0,55, 0,10 y 0,04 de
+  125 Hz a 4 kHz; la 18, 0,28, 0,22, 0,17, 0,09, 0,10 y 0,08; la 62, 0,54,
+  0,87, 0,1, 0,96, 0,97 y 0,93; la 97, 0,15, 0,25, 0,40, 0,55, 0,60 y 0,60; y
+  la 98, 0,21, 0,52, 0,64, 0,64, 0,60 y 0,62.
+- **El problema:** el 0,55 de la fila 10 está en una fila que cae de 0,35 a
+  0,04, y otro libro imprime la fila con 0,15 en ese lugar. El 0,08 de la
+  fila 18 es 0,11 en los cinco libros que imprimen sus otras cinco cifras. El
+  0,1 de la fila 62 está entre 0,87 y 0,96, y la misma fibra con 30, 50 y 70 mm
+  da 0,55, 0,77 y 0,88 a 500 Hz en las tres filas de encima, así que con 100 mm
+  no puede dar 0,1. Las seis cifras de la fila 97 son las que otros libros
+  imprimen para el suelo áspero, y no para la grava; y las seis de la 98, que
+  es el suelo áspero, son las seis que esta misma tabla imprime en la fila 79
+  para una espuma de poliuretano con film de plástico.
+- **Evidencia:** Barron (2003), Apéndice D (pág. 510), imprime «Plaster,
+  fibrous» con 0,35, 0,30, 0,20, 0,15, 0,10 y 0,04. El contrachapado de 3/8 de
+  pulgada, o 1 cm, es 0,28, 0,22, 0,17, 0,09, 0,10 y 0,11 en Cox y D'Antonio
+  (2017), Apéndice A (pág. 477), Everest (2001), el apéndice (pág. 586), Egan
+  (2007), n.º 14 (pág. 52), Harris (1995), Tabla 30.1 (pág. 30.19), y Barron
+  (pág. 511); ninguno nombra la cavidad del dorso, que se notaría primero en
+  las bandas graves, y esas son iguales. El suelo áspero es 0,15, 0,25, 0,40,
+  0,55, 0,60 y 0,60 en Egan (2007), n.º 64 (pág. 53), y en Rossing (2014),
+  Tabla 11.1 (pág. 407), y la grava suelta y húmeda es 0,25, 0,60, 0,65, 0,70,
+  0,75 y 0,80 en Egan, n.º 61 (pág. 53), para una capa de cuatro pulgadas, en
+  Barron (pág. 513) y en Llinares, Llopis y Sancho (1996) (pág. 183); los 20 cm
+  de la fila 97 son una capa más gruesa y no absorberían menos. El defecto de
+  la fila 62 se sigue de la página, y no se ha encontrado ningún otro libro que
+  imprima esa fila, así que no se sabe qué cifra debería ser. Verificado en la
+  página PDF 193 (página impresa 190), en la página PDF 194 (página impresa
+  191) y en la página PDF 195 (página impresa 192) de Arau-Puchades (1999),
+  *ABC de la acústica arquitectónica*.
+- **Consecuencia para las tablas del propio libro:** quince celdas de cinco
+  filas.
+- **Comportamiento de la biblioteca:** en
+  [`PUBLISHED_ABSORPTION`](../src/phonometry/materials/absorbers/measured.py)
+  las quince celdas están vacías y se guardan como `misprinted`, así que las
+  filas 97 y 98 no sirven ninguna banda y el `spectrum()` de cada una está
+  vacío. La cifra buena de la fila 18 la tienen las filas de Cox y D'Antonio y
+  de Everest; ninguna otra tabla de la biblioteca tiene la escayola fibrosa, la
+  grava ni el suelo áspero, y sus motivos citan lo que imprimen los libros
+  nombrados arriba.
+  `test_the_100_mm_of_glass_fibre_keep_no_figure_under_the_thinner_ones` y
+  `test_the_gravel_and_the_rough_soil_of_arau_hold_no_figure_of_another_row`,
+  de
+  [`tests/materials/absorbers/test_measured_absorption.py`](../tests/materials/absorbers/test_measured_absorption.py),
+  fijan las filas 62, 97 y 98, y
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` fija
+  la 10 y la 18.
+- **Estado:** sin notificar.
+
 ## Ver & Beranek 2e (2006), TABLA 14.1 (tres módulos con la notación e corrompida en la impresión)
 
 - **Dónde:** TABLA 14.1, «Properties of Some Commercial Damping Materials», en
@@ -13107,3 +13251,19 @@ concordancia con las fuentes publicadas:
   Engineering 2e (2006). La fila de conformidad de la tabla sostiene cada
   total a media unidad de su impreso más esos 0,05 dB, 0,10 dB, y el beneficio
   de 3,7 dB a media unidad de su décima; no hay que «corregir» el 82,4 a 82,5.
+
+- **Rossing (2014), Tabla 11.4, la clase de 37 del forjado de viguetas:** la
+  fila «Wood joist floor/ceiling with 1/2 inch plywood subfloor and 1/2 inch
+  drywall» imprime 23, 32, 36, 45, 49 y 56 dB de 125 Hz a 4 kHz y un STC de 37,
+  y el contorno de ASTM E413-22 puesto sobre esas seis octavas, una estimación
+  aproximada y no el método de la norma, que valora tercios de octava, llega a 42; las
+  otras veintidós filas de la tabla quedan así a 3 o menos de su clase. No se
+  registra como errata de esta página porque la cifra es la de la fuente: Egan
+  (2007), n.º 30 (pág. 204), imprime las mismas seis pérdidas y el mismo 37.
+  Verificado en la página PDF 428 (página impresa 413) de Rossing (2014),
+  *Springer Handbook of Acoustics*, segunda edición.
+  [`PUBLISHED_TRANSMISSION_LOSS`](../src/phonometry/building/catalogue.py)
+  sirve el 37 con una nota que lo dice, y
+  `test_one_class_of_rossing_does_not_follow_from_its_bands_and_says_so`, de
+  [`tests/building/test_wave4_catalogues.py`](../tests/building/test_wave4_catalogues.py),
+  mantiene las otras filas dentro de 3. No se debe «corregir» el 37 a 42.

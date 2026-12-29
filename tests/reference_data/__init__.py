@@ -27,6 +27,8 @@ imported in the ``pr-comment`` CI job, which installs nothing beyond the
 Python it sets up, not even ``pytest``.
 """
 
+from .absorption import ABSORPTION_BANDS_OF_SIX as ABSORPTION_BANDS_OF_SIX
+from .absorption import ABSORPTION_MISPRINTED_CELLS as ABSORPTION_MISPRINTED_CELLS
 from .absorption import ARAU_6_1_ABSORPTION as ARAU_6_1_ABSORPTION
 from .absorption import ARAU_6_1_BANDS_HZ as ARAU_6_1_BANDS_HZ
 from .absorption import AREA as AREA
@@ -38,9 +40,12 @@ from .absorption import COX_A_BANDS_HZ as COX_A_BANDS_HZ
 from .absorption import COX_A_REFERENCES as COX_A_REFERENCES
 from .absorption import EVEREST_ABSORPTION as EVEREST_ABSORPTION
 from .absorption import EVEREST_BANDS_HZ as EVEREST_BANDS_HZ
+from .absorption import GRAVEL_LOOSE_AND_MOIST as GRAVEL_LOOSE_AND_MOIST
 from .absorption import LONG_7_1_ABSORPTION as LONG_7_1_ABSORPTION
 from .absorption import LONG_7_1_BANDS_HZ as LONG_7_1_BANDS_HZ
 from .absorption import RANGE_ACROSS_COLUMNS as RANGE_ACROSS_COLUMNS
+from .absorption import SOIL_ROUGH as SOIL_ROUGH
+from .absorption import SPRAYED_CELLULOSE_1IN as SPRAYED_CELLULOSE_1IN
 from .audiometry import ISO4869_3_B4_EXPANDED_DB as ISO4869_3_B4_EXPANDED_DB
 from .audiometry import ISO4869_3_ISOLATION as ISO4869_3_ISOLATION
 from .audiometry import ISO4869_3_TABLE_1 as ISO4869_3_TABLE_1

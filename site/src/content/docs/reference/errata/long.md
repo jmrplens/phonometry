@@ -1,6 +1,6 @@
 ---
 title: "Errata in Long (2014)"
-description: "Errata in Long (2014): 5 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Long (2014): 6 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1016-c2012-0-03257-5"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 5 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 6 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Long, Architectural Acoustics 2e (2014), Eq. (18.24) (sign of the microphone directivity)
 
@@ -206,3 +206,51 @@ These are the 5 entries of the [errata registry](/reference/errata/) on Long (20
   ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py))
   and the conformance check "Long 2e Eqs. 13.27-13.33".
 - **Status:** unreported (textbook rather than a standard).
+
+## Long, Architectural Acoustics 2e (2014), Table 7.1 (five absorption coefficients that every other print of the row gives otherwise)
+
+- **Location:** Table 7.1, "Absorption Coefficients of Common Materials", four
+  cells under "Walls" on printed page 283 (PDF page 287), and one under
+  "Floors" on printed page 284 (PDF page 288). Non-normative source: a
+  textbook.
+- **The print:** "Glass, 3/32″, ordinary window" prints 0.55 at 125 Hz; "Glass,
+  1/4″, heavy plate" 0.05 at 1 kHz; "Plaster, 7/8″, on lath" 0.05 at 4 kHz;
+  "Concrete block, unpainted" 0.51 at 500 Hz; and "Carpet, heavy on concrete"
+  0.57 at 1 kHz.
+- **The problem:** each of these rows is printed by between four and eight
+  other books, figure for figure in the other five bands, and all of them print
+  another number in this one: 0.35, 0.03, 0.03, 0.31 and 0.37, in the same
+  order. Five figures equal to two decimals are not five measurements that
+  agree but one row copied, and the books that copied it agree with one another
+  and not with this page. The wrong figure is one digit away from the right one
+  in each of the five.
+- **Evidence:** the five rows were compared with the same rows of Bies, Hansen
+  and Howard (2017), Table 6.2 (pp. 339 and 340); Cox and D'Antonio (2017),
+  Appendix A (pp. 475, 477 and 478); Everest (2001), the appendix (pp. 585 and
+  586); Arau-Puchades (1999), Table 6.1 (pp. 190 and 191); Avilés and Perera
+  (2017), Table 8.3 (p. 522); Egan (2007) (p. 52); Harris (1995), Table 30.1
+  (pp. 30.18 and 30.19); Rossing (2014), Table 11.1 (p. 407); Barron (2003),
+  Appendix D (pp. 510 and 512); and Llinares, Llopis and Sancho (1996)
+  (p. 184). The window glass is 0.35 in six of them, the heavy plate 0.03 in
+  eight, the plaster on lath 0.03 in four, the unpainted block 0.31 in eight,
+  the carpet 0.37 in six. Verified on PDF page 287 (printed p. 283) and PDF
+  page 288 (printed p. 284) of Long (2014), *Architectural Acoustics*, second
+  edition.
+- **Consequence for the book's own tables:** five cells of five rows. With
+  60 m² of the heavy carpet as the only absorption of a 200 m³ room, Sabine's
+  formula gives 0.94 s at 1 kHz on the printed 0.57 and 1.45 s on 0.37.
+- **Library behaviour:** in
+  [`PUBLISHED_ABSORPTION`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/materials/absorbers/measured.py)
+  the five rows leave that band empty and hold the cell as `misprinted`:
+  `absorption_coefficient(band)` raises with the figure the page prints and the
+  one the other books do, and `spectrum()` gives the other five bands. The
+  corrected figure is not served under Long's name; the rows of the other
+  tables hold it. The K-13 coating 1″ of printed page 284 is not one of these:
+  Egan, Rossing and Barron print its other five figures for an inch of sprayed
+  cellulose, and 0.76 at 4 kHz where this page prints 0.96, but the page prints
+  0.97 for 1.5″ and 2″ of the same coating and Barron 0.91 for 5/8 in, so the
+  0.96 is served with a note.
+  `test_a_figure_the_other_books_print_otherwise_is_withheld_and_quoted` in
+  [`tests/materials/absorbers/test_measured_absorption.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_measured_absorption.py)
+  pins the five.
+- **Status:** unreported.

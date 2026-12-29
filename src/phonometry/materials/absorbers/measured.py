@@ -52,6 +52,15 @@ for a reverberation estimate and for a sanity check on a measurement, and
 not a specification of any product. Where a page says more than that about
 its numbers, the ``about`` of its data file quotes it.
 
+These tables are compilations, and many of their rows are one measurement
+copied from book to book. Where one page prints a figure that every other copy
+of its row prints otherwise, and nothing else on the page speaks for it, the
+figure is a slip in the copying; and two rows of one table carry the figures
+of other materials. Those bands are left empty,
+:meth:`~phonometry.io.CatalogueRow.why_missing` quotes what the page prints and
+what the others do, and ``docs/ERRATA.md`` holds the evidence. A figure that is
+only doubtful is served with a note.
+
 Long sets his table in inches, pounds and ounces, and his two rows that are
 areas are in sabins, square feet of perfect absorption: the air names its
 sabins, and the musician prints bare figures that are read in the same unit,

@@ -17,27 +17,18 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from phonometry.aircraft import (
-    Aerodrome,
-    AerodynamicCoefficients,
-    DepartureStep,
-    JetEngineCoefficients,
-    PerformanceAircraft,
-    PropellerEngineCoefficients,
-    departure_profile,
-    load_anp_database,
-)
+from phonometry import aircraft
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-_DB = load_anp_database()
+_DB = aircraft.load_anp_database()
 
 #: The two ``General`` rows of Table G-2, folio G-12, as printed.
-_G2_FAN = JetEngineCoefficients(
+_G2_FAN = aircraft.JetEngineCoefficients(
     e=11106.0, f=-10.09, ga=-4.09e-2, gb=0.0, h=0.0, k3=-369.8, k4=4.835
 )
-_G2_PRESSURE = JetEngineCoefficients(
+_G2_PRESSURE = aircraft.JetEngineCoefficients(
     e=-65083.3, f=-7.25, ga=-1.918e-2, gb=2.575e-8, h=0.0, k1=8.78176e4, k2=-1.86931e4
 )
 #: Eq. B-9b at 200 kt, 2 000 ft and a corrected fan speed of 90 %:
@@ -52,7 +43,7 @@ _COEFFICIENTS = ("e", "f", "ga", "gb", "h", "k1", "k2", "k3", "k4")
 
 
 def _at_200_kt(
-    row: JetEngineCoefficients, temperature_c: float, **setting: float
+    row: aircraft.JetEngineCoefficients, temperature_c: float, **setting: float
 ) -> float:
     return row.corrected_net_thrust_lb(
         calibrated_airspeed_kt=200.0,
@@ -84,7 +75,7 @@ def test_pressure_ratio_gives_the_thrust_of_eq_b_9a() -> None:
     ("aircraft_id", "printed"), [("737300", _G2_FAN), ("A320-232", _G2_PRESSURE)]
 )
 def test_the_database_row_is_the_one_table_g_2_prints(
-    aircraft_id: str, printed: JetEngineCoefficients
+    aircraft_id: str, printed: aircraft.JetEngineCoefficients
 ) -> None:
     """The database rounds ``Gb`` of the A320-232 to 2.58E-8, and nothing else."""
     row = _DB.performance_aircraft(aircraft_id).jet_coefficients["General"]
@@ -101,7 +92,9 @@ def _general_ids() -> list[str]:
     ]
 
 
-def _thrust_or_none(row: JetEngineCoefficients, **conditions: float) -> float | None:
+def _thrust_or_none(
+    row: aircraft.JetEngineCoefficients, **conditions: float
+) -> float | None:
     """The thrust of a ``General`` row, or ``None`` where its fit falls."""
     try:
         return row.corrected_net_thrust_lb(**conditions)
@@ -155,14 +148,14 @@ def test_every_general_row_reaches_its_climb_thrust_at_a_setting_engines_have() 
 # --------------------------------------------------------------------------
 # A departure with a step at a non-rated thrust
 # --------------------------------------------------------------------------
-_HOT = Aerodrome(elevation_ft=0.0, temperature_c=40.0)
-_STANDARD = Aerodrome(elevation_ft=0.0, temperature_c=15.0)
+_HOT = aircraft.Aerodrome(elevation_ft=0.0, temperature_c=40.0)
+_STANDARD = aircraft.Aerodrome(elevation_ft=0.0, temperature_c=15.0)
 
 
 def _climb(
     end_altitude_ft: float, rating: str = "General", **setting: Any
-) -> DepartureStep:
-    return DepartureStep(
+) -> aircraft.DepartureStep:
+    return aircraft.DepartureStep(
         step_type="Climb",
         thrust_rating=rating,
         flap_id="1",
@@ -171,29 +164,33 @@ def _climb(
     )
 
 
-def _steps(*climbs: DepartureStep) -> list[DepartureStep]:
-    takeoff = DepartureStep(
+def _steps(*climbs: aircraft.DepartureStep) -> list[aircraft.DepartureStep]:
+    takeoff = aircraft.DepartureStep(
         step_type="Takeoff", thrust_rating="MaxTakeoff", flap_id="5"
     )
     return [takeoff, *climbs]
 
 
-def _reference_jet(general: JetEngineCoefficients | None) -> PerformanceAircraft:
+def _reference_jet(
+    general: aircraft.JetEngineCoefficients | None,
+) -> aircraft.PerformanceAircraft:
     """The JETW of Doc 29 Vol. 3 (sheets C-1 to C-4) with a ``General`` row added."""
     jet = {
-        "MaxTakeoff": JetEngineCoefficients(e=25000.0, f=-25.0, ga=0.3, gb=1e-5, h=0.0)
+        "MaxTakeoff": aircraft.JetEngineCoefficients(
+            e=25000.0, f=-25.0, ga=0.3, gb=1e-5, h=0.0
+        )
     }
     if general is not None:
         jet["General"] = general
-    return PerformanceAircraft(
+    return aircraft.PerformanceAircraft(
         aircraft_id="JETW",
         n_engines=2,
         max_static_thrust_lb=25000.0,
         max_landing_weight_lb=159222.0,
         jet_coefficients=jet,
         aerodynamic_coefficients={
-            ("D", "1"): AerodynamicCoefficients(drag_ratio=0.06),
-            ("D", "5"): AerodynamicCoefficients(
+            ("D", "1"): aircraft.AerodynamicCoefficients(drag_ratio=0.06),
+            ("D", "5"): aircraft.AerodynamicCoefficients(
                 drag_ratio=0.07, ground_roll_coefficient=0.0075, speed_coefficient=0.4
             ),
         },
@@ -201,10 +198,14 @@ def _reference_jet(general: JetEngineCoefficients | None) -> PerformanceAircraft
 
 
 def _fly(
-    aircraft: PerformanceAircraft, steps: list[DepartureStep], at: Aerodrome = _STANDARD
+    airframe: aircraft.PerformanceAircraft,
+    steps: list[aircraft.DepartureStep],
+    at: aircraft.Aerodrome = _STANDARD,
 ) -> list[tuple[float, float, float]]:
     """Height, calibrated airspeed and thrust of each point of a departure."""
-    flown = departure_profile(aircraft, steps, weight_lb=135000.0, aerodrome=at)
+    flown = aircraft.departure_profile(
+        airframe, steps, weight_lb=135000.0, aerodrome=at
+    )
     return [
         (
             point.altitude_ft,
@@ -216,7 +217,7 @@ def _fly(
 
 
 @pytest.mark.parametrize("aerodrome", [_STANDARD, _HOT])
-def test_a_step_flies_its_own_pressure_ratio(aerodrome: Aerodrome) -> None:
+def test_a_step_flies_its_own_pressure_ratio(aerodrome: aircraft.Aerodrome) -> None:
     """The thrust at the end of the step is Eq. B-9a there, on a hot day too.
 
     Eq. B-11 would put an ``E`` of -65 083 lb in the place of a rated thrust on
@@ -265,7 +266,7 @@ def test_a_change_of_setting_gets_the_transition_of_a_change_of_rating() -> None
     ],
 )
 def test_the_smallest_change_of_setting_is_a_change(
-    general: JetEngineCoefficients, name: str, held: float
+    general: aircraft.JetEngineCoefficients, name: str, held: float
 ) -> None:
     """B6.1.6 says "any changes", so no tolerance stands between two settings."""
     after = math.nextafter(held, 0.0)
@@ -295,19 +296,19 @@ def test_a_general_step_without_the_setting_it_needs_is_refused(
     setting: dict[str, float], said: str
 ) -> None:
     """Before, the first was flown at 9 006 lb, a thrust of no setting."""
-    aircraft = _DB.performance_aircraft("737300")
+    airframe = _DB.performance_aircraft("737300")
     steps = _steps(_climb(3000.0, **setting))
     with pytest.raises(
         ValueError, match=rf"^aircraft '737300', thrust rating 'General': .*{said}"
     ):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 @pytest.mark.parametrize(
     "general",
     [
-        JetEngineCoefficients(e=11106.0, f=-10.09, ga=-0.0409, gb=0.0, h=0.0),
-        JetEngineCoefficients(
+        aircraft.JetEngineCoefficients(e=11106.0, f=-10.09, ga=-0.0409, gb=0.0, h=0.0),
+        aircraft.JetEngineCoefficients(
             e=11106.0,
             f=-10.09,
             ga=-0.0409,
@@ -321,18 +322,18 @@ def test_a_general_step_without_the_setting_it_needs_is_refused(
     ],
 )
 def test_a_general_row_without_its_coefficients_is_refused(
-    general: JetEngineCoefficients,
+    general: aircraft.JetEngineCoefficients,
 ) -> None:
-    aircraft, steps = _reference_jet(general), _steps(_climb(3000.0))
+    airframe, steps = _reference_jet(general), _steps(_climb(3000.0))
     with pytest.raises(ValueError, match=r"'General': .*hold none of the four"):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 def test_the_a310_304_has_no_thrust_at_a_pressure_ratio() -> None:
     """Its K1 and K2 are those of a fan speed: thrust falls as the ratio rises."""
-    aircraft = _DB.performance_aircraft("A310-304")
+    airframe = _DB.performance_aircraft("A310-304")
     steps = [
-        DepartureStep(
+        aircraft.DepartureStep(
             step_type="Takeoff",
             thrust_rating="General",
             flap_id="1500",
@@ -340,7 +341,7 @@ def test_the_a310_304_has_no_thrust_at_a_pressure_ratio() -> None:
         )
     ]
     with pytest.raises(ValueError, match=r"'A310-304'.*rises only above 47\.95"):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 @pytest.mark.parametrize("names", [("k1", "k2"), ("k3", "k4")])
@@ -361,7 +362,9 @@ def test_a_setting_where_the_fit_falls_is_refused_and_says_where_it_rises(
     names: tuple[str, str], linear: float, square: float, setting: float, said: str
 ) -> None:
     pair = dict(zip(names, (linear, square), strict=True))
-    row = JetEngineCoefficients(e=10000.0, f=-10.0, ga=0.0, gb=0.0, h=0.0, **pair)
+    row = aircraft.JetEngineCoefficients(
+        e=10000.0, f=-10.0, ga=0.0, gb=0.0, h=0.0, **pair
+    )
     read = "engine_pressure_ratio" if names[0] == "k1" else "fan_speed_percent"
     with pytest.raises(ValueError, match=rf"^'{read}'.* falls .*: the fit {said},"):
         _at_200_kt(row, 15.0, **{read: setting})
@@ -369,16 +372,16 @@ def test_a_setting_where_the_fit_falls_is_refused_and_says_where_it_rises(
 
 def test_a_rated_step_reads_no_setting() -> None:
     steps = [
-        DepartureStep(
+        aircraft.DepartureStep(
             step_type="Takeoff",
             thrust_rating="MaxTakeoff",
             flap_id="5",
             fan_speed_percent=90.0,
         )
     ]
-    aircraft = _reference_jet(None)
+    airframe = _reference_jet(None)
     with pytest.raises(ValueError, match=r"'MaxTakeoff': 'fan_speed_percent' sets a"):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 @pytest.mark.parametrize(
@@ -392,48 +395,50 @@ def test_a_rated_row_with_the_terms_of_a_setting_is_refused(
     setting: dict[str, float], said: str
 ) -> None:
     """It took the setting, and left out the high-temperature thrust of a rating."""
-    aircraft = dataclasses.replace(
+    airframe = dataclasses.replace(
         _reference_jet(None), jet_coefficients={"MaxTakeoff": _G2_FAN}
     )
     steps = [
-        DepartureStep(
+        aircraft.DepartureStep(
             step_type="Takeoff", thrust_rating="MaxTakeoff", flap_id="5", **setting
         )
     ]
     with pytest.raises(
         ValueError, match=rf"^aircraft 'JETW', thrust rating 'MaxTakeoff': .*{said}"
     ):
-        _fly(aircraft, steps, _HOT)
+        _fly(airframe, steps, _HOT)
 
 
 def test_a_high_temperature_row_with_the_terms_of_a_setting_is_named() -> None:
     """The refusal asked for a fan speed, and named no aircraft and no rating."""
-    aircraft = _reference_jet(None)
-    aircraft = dataclasses.replace(
-        aircraft,
-        jet_coefficients={**aircraft.jet_coefficients, "MaxTkoffHiTemp": _G2_FAN},
+    airframe = _reference_jet(None)
+    airframe = dataclasses.replace(
+        airframe,
+        jet_coefficients={**airframe.jet_coefficients, "MaxTkoffHiTemp": _G2_FAN},
     )
     steps = _steps(_climb(2000.0, "MaxTakeoff"))
     with pytest.raises(
         ValueError,
         match=r"^aircraft 'JETW', thrust rating 'MaxTkoffHiTemp': .*K1 to K4",
     ):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 def test_a_propeller_rating_reads_no_setting() -> None:
-    aircraft = PerformanceAircraft(
+    airframe = aircraft.PerformanceAircraft(
         aircraft_id="PROP",
         n_engines=2,
         max_static_thrust_lb=5000.0,
         max_landing_weight_lb=30000.0,
         propeller_coefficients={
-            "MaxTakeoff": PropellerEngineCoefficients(efficiency=0.85, power_hp=1700.0)
+            "MaxTakeoff": aircraft.PropellerEngineCoefficients(
+                efficiency=0.85, power_hp=1700.0
+            )
         },
         aerodynamic_coefficients=_reference_jet(None).aerodynamic_coefficients,
     )
     steps = [
-        DepartureStep(
+        aircraft.DepartureStep(
             step_type="Takeoff",
             thrust_rating="MaxTakeoff",
             flap_id="5",
@@ -441,7 +446,7 @@ def test_a_propeller_rating_reads_no_setting() -> None:
         )
     ]
     with pytest.raises(ValueError, match=r"'PROP'.*'engine_pressure_ratio'.*propeller"):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 @pytest.mark.parametrize("rating", ["AdaptedThrust", "MinimumThrust"])
@@ -450,8 +455,8 @@ def test_a_solved_thrust_reads_no_setting(rating: str) -> None:
         _climb(3000.0, rating, fan_speed_percent=90.0)
 
 
-def _level(rating: str, **setting: float) -> DepartureStep:
-    return DepartureStep(
+def _level(rating: str, **setting: float) -> aircraft.DepartureStep:
+    return aircraft.DepartureStep(
         step_type="Level",
         thrust_rating=rating,
         flap_id="1",
@@ -488,9 +493,9 @@ def test_a_level_step_written_general_flies_as_an_adapted_one(
 ) -> None:
     """The point B6.1.6 inserts before it asked for the setting the step refuses."""
     climb = _climb(2000.0, "General" if before else "MaxTakeoff", **before)
-    aircraft = _reference_jet(_G2_FAN)
-    general = _fly(aircraft, _steps(climb, _level("General")))
-    assert general == _fly(aircraft, _steps(climb, _level("AdaptedThrust")))
+    airframe = _reference_jet(_G2_FAN)
+    general = _fly(airframe, _steps(climb, _level("General")))
+    assert general == _fly(airframe, _steps(climb, _level("AdaptedThrust")))
     level = 0.03 * 135000.0 / _STANDARD.pressure_ratio(2000.0)
     assert [point[2] for point in general[-2:]] == pytest.approx([level, level])
 
@@ -513,7 +518,7 @@ def test_every_other_step_type_flies_the_setting_it_is_given(
     """Less fan speed is less thrust at the end of each of the four."""
     ending = {}
     for fan_speed in (95.0, 88.0):
-        step = DepartureStep(
+        step = aircraft.DepartureStep(
             step_type=step_type,
             thrust_rating="General",
             flap_id="5",
@@ -536,11 +541,11 @@ def test_a_setting_that_is_not_positive_is_refused(name: str) -> None:
 def test_setting_coefficients_come_in_pairs_and_one_pair_at_a_time() -> None:
     rated = {"e": 1.0, "f": 0.0, "ga": 0.0, "gb": 0.0, "h": 0.0}
     with pytest.raises(ValueError, match="'k1' and 'k2' are the two"):
-        JetEngineCoefficients(**rated, k1=1.0)
+        aircraft.JetEngineCoefficients(**rated, k1=1.0)
     with pytest.raises(ValueError, match="'k3' and 'k4' are the two"):
-        JetEngineCoefficients(**rated, k4=1.0)
+        aircraft.JetEngineCoefficients(**rated, k4=1.0)
     with pytest.raises(ValueError, match="an engine is set by one of the two"):
-        JetEngineCoefficients(**rated, k1=1.0, k2=0.0, k3=1.0, k4=0.0)
+        aircraft.JetEngineCoefficients(**rated, k1=1.0, k2=0.0, k3=1.0, k4=0.0)
 
 
 # --------------------------------------------------------------------------
@@ -566,13 +571,13 @@ def test_an_export_without_the_four_columns_flies_its_ratings_only(
     text = "\n".join(
         ";".join(line.split(";")[:7]) for line in _jet_table().splitlines()
     )
-    database = load_anp_database(_export_with_jet_table(tmp_path, text))
+    database = aircraft.load_anp_database(_export_with_jet_table(tmp_path, text))
     flown = database.flight_profile("737300", "D", aerodrome=_STANDARD)
     bundled = _DB.flight_profile("737300", "D", aerodrome=_STANDARD)
     assert flown.points == bundled.points
-    aircraft, steps = database.performance_aircraft("737300"), _steps(_climb(3000.0))
+    airframe, steps = database.performance_aircraft("737300"), _steps(_climb(3000.0))
     with pytest.raises(ValueError, match="hold none of the four"):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 def test_an_export_that_writes_zeros_for_blanks_reads_the_same(tmp_path: Path) -> None:
@@ -580,7 +585,7 @@ def test_an_export_that_writes_zeros_for_blanks_reads_the_same(tmp_path: Path) -
         ";".join(cell or "0" for cell in line.split(";"))
         for line in _jet_table().splitlines()
     )
-    database = load_anp_database(_export_with_jet_table(tmp_path, text))
+    database = aircraft.load_anp_database(_export_with_jet_table(tmp_path, text))
     flown = database.flight_profile("737300", "D", aerodrome=_STANDARD)
     assert flown.points == _DB.flight_profile("737300", "D", aerodrome=_STANDARD).points
     row = database.performance_aircraft("737300").jet_coefficients["General"]
@@ -594,20 +599,20 @@ def test_an_export_that_lost_the_sign_of_k1_is_refused_by_name(
     whole = "747400;General;-49250.0;0;0;0;0;62210;0;;"
     assert whole in _jet_table()
     text = _jet_table().replace(whole, whole.replace(";62210;", ";-62210;"))
-    database = load_anp_database(_export_with_jet_table(tmp_path, text))
+    database = aircraft.load_anp_database(_export_with_jet_table(tmp_path, text))
     steps = [
-        DepartureStep(
+        aircraft.DepartureStep(
             step_type="Takeoff",
             thrust_rating="General",
             flap_id="10",
             engine_pressure_ratio=1.5,
         )
     ]
-    aircraft = database.performance_aircraft("747400")
+    airframe = database.performance_aircraft("747400")
     with pytest.raises(
         ValueError, match=r"^aircraft '747400', thrust rating 'General': .*no setting"
     ):
-        _fly(aircraft, steps)
+        _fly(airframe, steps)
 
 
 def test_an_export_with_half_a_pair_is_refused_with_its_place(tmp_path: Path) -> None:
@@ -621,4 +626,4 @@ def test_an_export_with_half_a_pair_is_refused_with_its_place(tmp_path: Path) ->
         ValueError,
         match=rf"^ANP table 'Jet_engine_coefficients\.csv', line {line}: .*'k3' and 'k4'",
     ):
-        load_anp_database(root)
+        aircraft.load_anp_database(root)

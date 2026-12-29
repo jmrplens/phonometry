@@ -16,25 +16,15 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
-from phonometry.fluids import FluidWarning
-from phonometry.underwater.propagation import propagation_loss
-from phonometry.underwater.sonar_equation import (
-    SonarEquationResult,
-    active_sonar_equation,
-    array_directivity_index,
-    detection_range,
-    detection_range_from_curve,
-    detection_threshold,
-    passive_sonar_equation,
-)
+from phonometry import fluids, underwater
 
 
 def test_passive_signal_excess_and_fom() -> None:
     # SE = SL - PL - (NL - DI) - DT ; hand values.
-    res = passive_sonar_equation(
+    res = underwater.passive_sonar_equation(
         140.0, 80.0, 60.0, directivity_index=10.0, detection_threshold=5.0
     )
-    assert isinstance(res, SonarEquationResult)
+    assert isinstance(res, underwater.SonarEquationResult)
     assert res.mode == "passive"
     # SE = 140 - 80 - (60 - 10) - 5 = 5
     assert res.signal_excess[0] == pytest.approx(5.0)
@@ -46,7 +36,7 @@ def test_passive_signal_excess_and_fom() -> None:
 
 def test_passive_detection_at_fom() -> None:
     # At PL = FOM the signal excess is exactly zero (detection limit).
-    res = passive_sonar_equation(
+    res = underwater.passive_sonar_equation(
         140.0, [85.0], 60.0, directivity_index=10.0, detection_threshold=5.0
     )
     assert res.signal_excess[0] == pytest.approx(0.0, abs=1e-9)
@@ -54,7 +44,7 @@ def test_passive_detection_at_fom() -> None:
 
 def test_active_noise_limited() -> None:
     # SE = SL - 2 PL + TS - (NL - DI) - DT
-    res = active_sonar_equation(
+    res = underwater.active_sonar_equation(
         220.0, 70.0, 15.0, 60.0, directivity_index=20.0, detection_threshold=10.0
     )
     assert res.mode == "active"
@@ -66,7 +56,7 @@ def test_active_noise_limited() -> None:
 
 def test_active_reverberation_limited_ignores_di() -> None:
     # With RL given, masking is RL (DI does not apply to reverberation).
-    res = active_sonar_equation(
+    res = underwater.active_sonar_equation(
         220.0,
         70.0,
         15.0,
@@ -83,7 +73,7 @@ def test_active_reverberation_limited_ignores_di() -> None:
 
 def test_signal_excess_decreases_with_propagation_loss() -> None:
     pl = np.linspace(50.0, 120.0, 8)
-    res = passive_sonar_equation(150.0, pl, 55.0)
+    res = underwater.passive_sonar_equation(150.0, pl, 55.0)
     assert np.all(np.diff(res.signal_excess) < 0.0)
     # Passive SE decreases 1 dB per dB of one-way PL.
     np.testing.assert_allclose(np.diff(res.signal_excess), -np.diff(pl))
@@ -91,17 +81,17 @@ def test_signal_excess_decreases_with_propagation_loss() -> None:
 
 def test_active_two_way_loss() -> None:
     # Active SE loses 2 dB per dB of one-way PL.
-    res = active_sonar_equation(200.0, [60.0, 61.0], 10.0, 50.0)
+    res = underwater.active_sonar_equation(200.0, [60.0, 61.0], 10.0, 50.0)
     assert res.signal_excess[1] - res.signal_excess[0] == pytest.approx(-2.0)
 
 
 def test_rejects_non_finite() -> None:
     with pytest.raises(ValueError, match=r"'source_level'.*finite"):
-        passive_sonar_equation(float("nan"), 80.0, 60.0)
+        underwater.passive_sonar_equation(float("nan"), 80.0, 60.0)
 
 
 def test_plot_smoke() -> None:
-    res = passive_sonar_equation(
+    res = underwater.passive_sonar_equation(
         150.0, np.linspace(40.0, 110.0, 40), 55.0, detection_threshold=8.0
     )
     assert res.plot() is not None
@@ -124,7 +114,7 @@ def test_solution_columns_must_run_over_one_loss_axis() -> None:
     carries one value per loss by every count, which is why the three are held
     to one shape rather than to one length.
     """
-    good = passive_sonar_equation(
+    good = underwater.passive_sonar_equation(
         150.0, np.linspace(60.0, 110.0, 6), 57.0, detection_threshold=8.0
     )
     cases = (
@@ -155,14 +145,14 @@ def test_entry_points_carry_a_grid_of_losses_through() -> None:
     """
     grid = np.array([[60.0, 70.0], [80.0, 90.0], [100.0, 110.0]])
     for result in (
-        passive_sonar_equation(150.0, grid, 57.0),
-        active_sonar_equation(200.0, grid, 10.0, 50.0),
+        underwater.passive_sonar_equation(150.0, grid, 57.0),
+        underwater.active_sonar_equation(200.0, grid, 10.0, 50.0),
     ):
         assert result.propagation_loss.shape == grid.shape
         assert result.signal_excess.shape == grid.shape
         assert result.snr.shape == grid.shape
     # Passive: SNR = SL - PL - (NL - DI), cell by cell.
-    passive = passive_sonar_equation(150.0, grid, 57.0)
+    passive = underwater.passive_sonar_equation(150.0, grid, 57.0)
     np.testing.assert_allclose(passive.snr, 150.0 - grid - 57.0)
 
 
@@ -173,7 +163,7 @@ def test_a_grid_that_disagrees_with_its_solutions_is_refused() -> None:
     ``(3, 4)`` excess passes it while agreeing about nothing. The shape is what
     the elementwise equation actually needs.
     """
-    good = passive_sonar_equation(
+    good = underwater.passive_sonar_equation(
         150.0, np.array([[60.0, 70.0], [80.0, 90.0], [100.0, 110.0]]), 57.0
     )
     with pytest.raises(ValueError, match=rf"'signal_excess'.*{_PER_LOSS}"):
@@ -198,7 +188,7 @@ def test_ainslie_passive_narrowband_fom() -> None:
     # row) -> FOM = 78.0 dB re m2. The bandwidth term folds into the masking
     # noise as NL = NLf + 10 lg(0.25 Hz) = 59.7 - 6.0 dB. Five printed
     # terms, each rounded to 0.1 dB, give a 0.15 dB accumulation allowance.
-    res = passive_sonar_equation(
+    res = underwater.passive_sonar_equation(
         133.9,
         0.0,
         59.7 - 6.0,
@@ -213,7 +203,7 @@ def test_ainslie_passive_broadband_fom() -> None:
     # density form, no bandwidth term): SLf = 100.9 dB re uPa2 m2/Hz,
     # NLf = 53.2 dB re uPa2/Hz, AGm = 12.8 dB, DT = -18.6 dB ->
     # FOM = 79.0 dB re m2 (four printed 0.1 dB terms -> 0.15 dB allowance).
-    res = passive_sonar_equation(
+    res = underwater.passive_sonar_equation(
         100.9,
         0.0,
         53.2,
@@ -228,7 +218,7 @@ def test_ainslie_active_orca_noise_limited_fom() -> None:
     # 198.2 dB re uPa2 m2, TS(salmon, 0.8 m) = -29.0 dB re m2, wind noise
     # NL = 75.0 dB re uPa2, AG = 16.5 dB, DT = 8.7 dB -> noise-limited
     # FOM_NL = (SL + TS - (NL - AG) - DT)/2 = 51.0 dB re m2.
-    res = active_sonar_equation(
+    res = underwater.active_sonar_equation(
         198.2,
         0.0,
         -29.0,
@@ -244,7 +234,7 @@ def test_ainslie_active_orca_hearing_threshold_fom() -> None:
     # HT = 51.2 dB re uPa2 (audiogram Eq. 11.159), the book's
     # FOM_HT = (SL + TS - HT)/2 = 59.0 dB re m2; the threshold acts as the
     # masking level with no array gain and no detection threshold.
-    res = active_sonar_equation(198.2, 0.0, -29.0, 51.2)
+    res = underwater.active_sonar_equation(198.2, 0.0, -29.0, 51.2)
     assert res.figure_of_merit == pytest.approx(59.0, abs=0.05)
 
 
@@ -258,10 +248,12 @@ def test_a_detection_curve_of_two_axes_is_refused_by_name() -> None:
     """
     ranges = np.array([100.0, 200.0, 300.0, 400.0])
     losses = np.array([40.0, 50.0, 60.0, 70.0])
-    assert detection_range_from_curve(55.0, ranges, losses) == pytest.approx(250.0)
+    assert underwater.detection_range_from_curve(55.0, ranges, losses) == pytest.approx(
+        250.0
+    )
     grid_r, grid_pl = ranges.reshape(2, 2), losses.reshape(2, 2)
     with pytest.raises(ValueError, match=r"'range_m' must have one axis"):
-        detection_range_from_curve(55.0, grid_r, grid_pl)
+        underwater.detection_range_from_curve(55.0, grid_r, grid_pl)
 
 
 # ---------------------------------------------------------------------------
@@ -286,7 +278,9 @@ def _di_approximation_db(g0: float) -> float:
 @pytest.mark.parametrize("g0", [1.0, 2.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0])
 def test_directivity_index_tracks_the_books_own_approximation(g0: float) -> None:
     """The integral and Eq. (11.20) agree over the range Figure 11.1 plots."""
-    exact = array_directivity_index(array_length_m=g0 / 2.0, wavelength_m=1.0)
+    exact = underwater.array_directivity_index(
+        array_length_m=g0 / 2.0, wavelength_m=1.0
+    )
     assert exact == pytest.approx(_di_approximation_db(g0), abs=0.5)
 
 
@@ -299,8 +293,10 @@ def test_directivity_index_reaches_its_three_printed_limits() -> None:
     nothing at all.
     """
     length, wavelength = 100.0, 1.0
-    broadside = array_directivity_index(length, wavelength)
-    endfire = array_directivity_index(length, wavelength, steer_angle_rad=math.pi / 2.0)
+    broadside = underwater.array_directivity_index(length, wavelength)
+    endfire = underwater.array_directivity_index(
+        length, wavelength, steer_angle_rad=math.pi / 2.0
+    )
     assert broadside == pytest.approx(
         10.0 * math.log10(2.0 * length / wavelength), abs=0.01
     )
@@ -311,7 +307,9 @@ def test_directivity_index_reaches_its_three_printed_limits() -> None:
     assert endfire - broadside == pytest.approx(10.0 * math.log10(2.0), abs=0.01)
     # The low-frequency limit is approached, not reached at any finite length,
     # so it is checked as the convergence it is.
-    short = [array_directivity_index(length, 1.0) for length in (1e-2, 1e-3, 1e-4)]
+    short = [
+        underwater.array_directivity_index(length, 1.0) for length in (1e-2, 1e-3, 1e-4)
+    ]
     assert short == sorted(short, reverse=True)
     assert 0.0 < short[-1] < 1.0e-7
 
@@ -336,7 +334,7 @@ def test_an_array_too_short_to_measure_returns_its_limit(
     and finite. Cancelling that factor by hand leaves the low-frequency limit,
     which is what an array this short is worth.
     """
-    assert array_directivity_index(length, wavelength) == 0.0
+    assert underwater.array_directivity_index(length, wavelength) == 0.0
 
 
 def test_the_low_frequency_limit_is_not_a_cutoff_at_one_wavelength() -> None:
@@ -347,10 +345,14 @@ def test_the_low_frequency_limit_is_not_a_cutoff_at_one_wavelength() -> None:
     3.45 dB and half a wavelength 1.11 dB, both far from nought, and the
     approach to nought is smooth rather than a step.
     """
-    assert array_directivity_index(1.0, 1.0) == pytest.approx(3.4543, abs=1e-4)
-    assert array_directivity_index(0.5, 1.0) == pytest.approx(1.1143, abs=1e-4)
+    assert underwater.array_directivity_index(1.0, 1.0) == pytest.approx(
+        3.4543, abs=1e-4
+    )
+    assert underwater.array_directivity_index(0.5, 1.0) == pytest.approx(
+        1.1143, abs=1e-4
+    )
     ratios = [1.0, 0.5, 0.2, 0.1, 0.01]
-    values = [array_directivity_index(r, 1.0) for r in ratios]
+    values = [underwater.array_directivity_index(r, 1.0) for r in ratios]
     assert values == sorted(values, reverse=True)
     assert all(value > 0.0 for value in values)
 
@@ -358,8 +360,11 @@ def test_the_low_frequency_limit_is_not_a_cutoff_at_one_wavelength() -> None:
 def test_directivity_index_is_symmetric_about_broadside() -> None:
     """Only the sine of the steer angle enters, so the two sides agree."""
     for psi in (0.2, 0.7, 1.3):
-        assert array_directivity_index(5.0, 1.0, steer_angle_rad=psi) == pytest.approx(
-            array_directivity_index(5.0, 1.0, steer_angle_rad=-psi), rel=1e-12
+        assert underwater.array_directivity_index(
+            5.0, 1.0, steer_angle_rad=psi
+        ) == pytest.approx(
+            underwater.array_directivity_index(5.0, 1.0, steer_angle_rad=-psi),
+            rel=1e-12,
         )
 
 
@@ -379,7 +384,7 @@ def test_directivity_index_refuses_what_is_not_an_array(
     base = {"array_length_m": 5.0, "wavelength_m": 1.0}
     base.update(kwargs)
     with pytest.raises(ValueError, match=match):
-        array_directivity_index(**base)  # type: ignore[arg-type]
+        underwater.array_directivity_index(**base)  # type: ignore[arg-type]
 
 
 def test_detection_threshold_reproduces_equation_11_22() -> None:
@@ -391,15 +396,19 @@ def test_detection_threshold_reproduces_equation_11_22() -> None:
     """
     for p_fa in (1.0e-2, 1.0e-3, 1.0e-4, 1.0e-6):
         expected = 10.0 * math.log10(math.log2(1.0 / (2.0 * p_fa))) - 0.8
-        assert detection_threshold(p_fa) == pytest.approx(expected, rel=1e-12)
+        assert underwater.detection_threshold(p_fa) == pytest.approx(
+            expected, rel=1e-12
+        )
     # And it is not the squared-logarithm reading.
     squared = 10.0 * math.log10(math.log10(1.0 / (2.0e-4)) ** 2) - 0.8
-    assert detection_threshold(1.0e-4) != pytest.approx(squared, abs=0.05)
+    assert underwater.detection_threshold(1.0e-4) != pytest.approx(squared, abs=0.05)
 
 
 def test_detection_threshold_rises_as_false_alarms_get_rarer() -> None:
     """Demanding fewer false alarms costs signal-to-noise ratio."""
-    values = [detection_threshold(p) for p in (1.0e-2, 1.0e-3, 1.0e-4, 1.0e-6)]
+    values = [
+        underwater.detection_threshold(p) for p in (1.0e-2, 1.0e-3, 1.0e-4, 1.0e-6)
+    ]
     assert values == sorted(values)
 
 
@@ -409,7 +418,7 @@ def test_detection_threshold_refuses_an_impossible_false_alarm_rate(
 ) -> None:
     """At one half the inner logarithm is zero and the threshold diverges."""
     with pytest.raises(ValueError, match="'false_alarm_probability' must"):
-        detection_threshold(bad)
+        underwater.detection_threshold(bad)
 
 
 @pytest.mark.parametrize("figure_of_merit", [70.0, 500.0])
@@ -418,8 +427,8 @@ def test_a_detection_range_beyond_the_absorption_model_warns_once(
 ) -> None:
     # The search reads the loss at many ranges and the model once: Thorp holds
     # below 50 kHz (Etter 2003, printed p. 80, beside Eq. (3.8)).
-    with pytest.warns(FluidWarning, match="below 50000 Hz") as caught:
-        result = detection_range(
+    with pytest.warns(fluids.FluidWarning, match="below 50000 Hz") as caught:
+        result = underwater.detection_range(
             figure_of_merit, 2e5, model="thorp", max_range=2000.0, n_points=50
         )
     assert len(caught) == 1
@@ -428,8 +437,8 @@ def test_a_detection_range_beyond_the_absorption_model_warns_once(
 
 def test_the_detection_curve_is_the_propagation_loss_over_its_ranges() -> None:
     water = {"law": "practical", "transition_range": 500.0, "temperature_c": 7.0}
-    result = detection_range(70.0, 1.2e4, max_range=9000.0, **water)
-    direct = propagation_loss(result.range_m, 1.2e4, **water)
+    result = underwater.detection_range(70.0, 1.2e4, max_range=9000.0, **water)
+    direct = underwater.propagation_loss(result.range_m, 1.2e4, **water)
     np.testing.assert_allclose(result.propagation_loss, direct.pl, rtol=1e-14)
-    at = propagation_loss(result.detection_range, 1.2e4, **water)
+    at = underwater.propagation_loss(result.detection_range, 1.2e4, **water)
     assert float(at.pl[0]) == pytest.approx(70.0, abs=1e-6)

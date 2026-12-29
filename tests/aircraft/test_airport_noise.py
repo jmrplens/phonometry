@@ -16,23 +16,8 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
-from phonometry.aircraft.airport_noise import (
-    AirportNoiseWarning,
-    FlightSegmentState,
-    FlyoverResult,
-    NoiseContourResult,
-    NPDLevelResult,
-    _segment_geometry,
-    duration_correction,
-    engine_installation_correction,
-    event_level,
-    lateral_attenuation,
-    noise_contour,
-    noise_fraction,
-    npd_curve,
-    npd_level,
-    start_of_roll_directivity,
-)
+from phonometry import aircraft
+from phonometry.aircraft.airport_noise import _segment_geometry
 
 # Two powers, four log-spaced distances; levels drop 6 dB per doubling.
 _P = [1000.0, 2000.0]
@@ -41,26 +26,26 @@ _L = [[100.0, 94.0, 88.0, 82.0], [110.0, 104.0, 98.0, 92.0]]
 
 
 def test_recovers_tabulated_nodes() -> None:
-    assert npd_level(_P, _D, _L, 1000.0, 200.0) == pytest.approx(100.0)
-    assert npd_level(_P, _D, _L, 2000.0, 1600.0) == pytest.approx(92.0)
-    assert npd_level(_P, _D, _L, 1000.0, 800.0) == pytest.approx(88.0)
+    assert aircraft.npd_level(_P, _D, _L, 1000.0, 200.0) == pytest.approx(100.0)
+    assert aircraft.npd_level(_P, _D, _L, 2000.0, 1600.0) == pytest.approx(92.0)
+    assert aircraft.npd_level(_P, _D, _L, 1000.0, 800.0) == pytest.approx(88.0)
 
 
 def test_log_linear_distance_interpolation() -> None:
     # Midpoint in log distance between 200 and 400 is sqrt(200*400); the level is
     # the arithmetic mean of the two node levels.
     dm = np.sqrt(200.0 * 400.0)
-    assert npd_level(_P, _D, _L, 1000.0, dm) == pytest.approx(97.0)
+    assert aircraft.npd_level(_P, _D, _L, 1000.0, dm) == pytest.approx(97.0)
 
 
 def test_linear_power_interpolation() -> None:
     # Halfway in power (1500) at a tabulated distance is the mean of the rows.
-    assert npd_level(_P, _D, _L, 1500.0, 200.0) == pytest.approx(105.0)
-    assert npd_level(_P, _D, _L, 1500.0, 800.0) == pytest.approx(93.0)
+    assert aircraft.npd_level(_P, _D, _L, 1500.0, 200.0) == pytest.approx(105.0)
+    assert aircraft.npd_level(_P, _D, _L, 1500.0, 800.0) == pytest.approx(93.0)
 
 
 def test_monotonic_decrease_with_distance() -> None:
-    lv = npd_level(_P, _D, _L, 1500.0, np.array([200.0, 400.0, 800.0, 1600.0]))
+    lv = aircraft.npd_level(_P, _D, _L, 1500.0, np.array([200.0, 400.0, 800.0, 1600.0]))
     # At the tabulated nodes the P = 1500 row is the mean of the two power rows.
     assert np.allclose(lv, [105.0, 99.0, 93.0, 87.0])
     assert np.all(np.diff(lv) < 0.0)
@@ -69,25 +54,25 @@ def test_monotonic_decrease_with_distance() -> None:
 def test_distance_extrapolation_uses_terminal_slope() -> None:
     # Below 6 dB/doubling on the last segment (800->1600), one more doubling to
     # 3200 m gives 82 - 6 = 76 dB at P = 1000.
-    assert npd_level(_P, _D, _L, 1000.0, 3200.0) == pytest.approx(76.0)
+    assert aircraft.npd_level(_P, _D, _L, 1000.0, 3200.0) == pytest.approx(76.0)
     # And inward from 200 m: one halving to 100 m gives 100 + 6 = 106 dB.
-    assert npd_level(_P, _D, _L, 1000.0, 100.0) == pytest.approx(106.0)
+    assert aircraft.npd_level(_P, _D, _L, 1000.0, 100.0) == pytest.approx(106.0)
 
 
 def test_power_extrapolation() -> None:
     # Beyond the last power (2000): linear on the terminal power segment. At
     # P = 3000, d = 200: 100 + 2*(110-100) = 120 dB, 10 dB past the table.
-    with pytest.warns(AirportNoiseWarning, match="10.0 dB above"):
-        beyond = npd_level(_P, _D, _L, 3000.0, 200.0)
+    with pytest.warns(aircraft.AirportNoiseWarning, match="10.0 dB above"):
+        beyond = aircraft.npd_level(_P, _D, _L, 3000.0, 200.0)
     assert beyond == pytest.approx(120.0)
     # Below the first power (1000): linear extrapolation downward. At P = 500,
     # d = 200: 100 + (-0.5)*(110-100) = 95 dB.
-    assert npd_level(_P, _D, _L, 500.0, 200.0) == pytest.approx(95.0)
+    assert aircraft.npd_level(_P, _D, _L, 500.0, 200.0) == pytest.approx(95.0)
 
 
 def test_npd_curve_result_and_plot() -> None:
-    res = npd_curve(_P, _D, _L, 1500.0)
-    assert isinstance(res, NPDLevelResult)
+    res = aircraft.npd_curve(_P, _D, _L, 1500.0)
+    assert isinstance(res, aircraft.NPDLevelResult)
     assert res.distances_m.shape == res.levels.shape
     assert res.table_distances_m.shape == res.table_levels.shape
     # tabulated levels at P=1500 are the row means
@@ -103,7 +88,7 @@ def test_npd_curve_levels_are_pinned_to_their_own_distances() -> None:
     have same first dimension" over two bare shapes: which field was short, and
     which of the two axes it belonged to, are left for the reader to work out.
     """
-    res = npd_curve(_P, _D, _L, 1500.0)
+    res = aircraft.npd_curve(_P, _D, _L, 1500.0)
     short_sweep = res.levels[:-1]
     with pytest.raises(ValueError, match=r"'levels'.*one value per query distance"):
         dataclasses.replace(res, levels=short_sweep)
@@ -116,11 +101,11 @@ def test_npd_curve_levels_are_pinned_to_their_own_distances() -> None:
 
 def test_invalid_table_rejected() -> None:
     with pytest.raises(ValueError, match=r"'levels' must have shape"):
-        npd_level(_P, _D, [[100.0, 94.0]], 1000.0, 200.0)  # wrong levels shape
+        aircraft.npd_level(_P, _D, [[100.0, 94.0]], 1000.0, 200.0)  # wrong levels shape
     with pytest.raises(ValueError, match=r"'powers' must be strictly increasing"):
-        npd_level([2000.0, 1000.0], _D, _L[::-1], 1500.0, 200.0)
+        aircraft.npd_level([2000.0, 1000.0], _D, _L[::-1], 1500.0, 200.0)
     with pytest.raises(ValueError, match=r"'distance_m' must be finite and strictly"):
-        npd_level(_P, _D, _L, 1000.0, -100.0)
+        aircraft.npd_level(_P, _D, _L, 1000.0, -100.0)
 
 
 # --- Single-event correction terms (ECAC Doc 29 §4.5) ----------------------
@@ -140,57 +125,65 @@ _VREF = 160.0 * 0.514444
 
 
 def test_lateral_attenuation_limits() -> None:
-    assert lateral_attenuation(60.0, 2000.0) == pytest.approx(0.0)  # β >= 50°
-    assert lateral_attenuation(-5.0, 2000.0) == pytest.approx(10.857)  # β < 0
-    assert lateral_attenuation(0.0, 2000.0) == pytest.approx(10.857)  # ℓ > 914, β = 0
+    assert aircraft.lateral_attenuation(60.0, 2000.0) == pytest.approx(0.0)  # β >= 50°
+    assert aircraft.lateral_attenuation(-5.0, 2000.0) == pytest.approx(10.857)  # β < 0
+    assert aircraft.lateral_attenuation(0.0, 2000.0) == pytest.approx(
+        10.857
+    )  # ℓ > 914, β = 0
     # Γ(914) = 1.089·(1−e^-2.505) ≈ 1.0, so Λ(0°,914) ≈ Λ(0°) = 10.857.
-    assert lateral_attenuation(0.0, 914.0) == pytest.approx(10.857, abs=0.02)
+    assert aircraft.lateral_attenuation(0.0, 914.0) == pytest.approx(10.857, abs=0.02)
 
 
 def test_engine_installation_values() -> None:
-    assert engine_installation_correction(0.0, "propeller") == pytest.approx(0.0)
+    assert aircraft.engine_installation_correction(0.0, "propeller") == pytest.approx(
+        0.0
+    )
     # ΔI(0) = 10·b·log10(a): wing and fuselage.
-    assert engine_installation_correction(0.0, "wing") == pytest.approx(
+    assert aircraft.engine_installation_correction(0.0, "wing") == pytest.approx(
         10.0 * 0.062 * np.log10(0.0039), abs=1e-6
     )
-    assert engine_installation_correction(0.0, "fuselage") == pytest.approx(
+    assert aircraft.engine_installation_correction(0.0, "fuselage") == pytest.approx(
         10.0 * 0.329 * np.log10(0.1225), abs=1e-6
     )
     # For φ < 0 the correction is clamped to ΔI(0).
-    assert engine_installation_correction(-15.0, "wing") == pytest.approx(
-        engine_installation_correction(0.0, "wing")
+    assert aircraft.engine_installation_correction(-15.0, "wing") == pytest.approx(
+        aircraft.engine_installation_correction(0.0, "wing")
     )
 
 
 def test_duration_correction() -> None:
-    assert duration_correction(_VREF, _VREF) == pytest.approx(0.0)
-    assert duration_correction(_VREF, 2.0 * _VREF) == pytest.approx(
+    assert aircraft.duration_correction(_VREF, _VREF) == pytest.approx(0.0)
+    assert aircraft.duration_correction(_VREF, 2.0 * _VREF) == pytest.approx(
         -10.0 * np.log10(2.0)
     )
 
 
 def test_noise_fraction_limits() -> None:
     # A long symmetric segment captures ~all the energy: ΔF -> 0.
-    assert noise_fraction(5000.0, 10000.0, 100.0) == pytest.approx(0.0, abs=1e-3)
+    assert aircraft.noise_fraction(5000.0, 10000.0, 100.0) == pytest.approx(
+        0.0, abs=1e-3
+    )
     # A half-infinite segment (perpendicular foot at the start) -> half energy.
-    assert noise_fraction(0.0, 10000.0, 100.0) == pytest.approx(
+    assert aircraft.noise_fraction(0.0, 10000.0, 100.0) == pytest.approx(
         -10.0 * np.log10(2.0), abs=1e-3
     )
 
 
 def test_impedance_adjustment() -> None:
-    from phonometry.aircraft.airport_noise import impedance_adjustment
 
     # Under the standard atmosphere (15 °C, 101.325 kPa) the adjustment is the
     # ECAC-documented +0.074 dB (Doc 29 Vol 2 §4.2.1).
-    assert impedance_adjustment() == pytest.approx(0.074, abs=5e-4)
-    assert impedance_adjustment(
+    assert aircraft.impedance_adjustment() == pytest.approx(0.074, abs=5e-4)
+    assert aircraft.impedance_adjustment(
         temperature_c=15.0, static_pressure_kpa=101.325
     ) == pytest.approx(0.074, abs=5e-4)
     # Hotter, lower-pressure air is less dense: negative adjustment.
-    assert impedance_adjustment(temperature_c=35.0, static_pressure_kpa=95.0) < 0.0
+    assert (
+        aircraft.impedance_adjustment(temperature_c=35.0, static_pressure_kpa=95.0)
+        < 0.0
+    )
     with pytest.raises(ValueError, match=r"'static_pressure_kpa' must be positive"):
-        impedance_adjustment(temperature_c=15.0, static_pressure_kpa=0.0)
+        aircraft.impedance_adjustment(temperature_c=15.0, static_pressure_kpa=0.0)
 
 
 def test_event_level_long_level_flyover_matches_infinite_path() -> None:
@@ -207,19 +200,18 @@ def test_event_level_long_level_flyover_matches_infinite_path() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = event_level(
+    res = aircraft.event_level(
         path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX, metric="exposure"
     )
-    assert isinstance(res, FlyoverResult)
+    assert isinstance(res, aircraft.FlyoverResult)
     dp = np.hypot(300.0, 300.0)
     lateral, beta = 300.0, np.degrees(np.arccos(300.0 / dp))
-    from phonometry.aircraft.airport_noise import impedance_adjustment
 
     expected = (
-        npd_level(_NP, _ND, _NSEL, 10000.0, dp)
-        + impedance_adjustment()
-        + engine_installation_correction(beta, "wing")
-        - lateral_attenuation(beta, lateral)
+        aircraft.npd_level(_NP, _ND, _NSEL, 10000.0, dp)
+        + aircraft.impedance_adjustment()
+        + aircraft.engine_installation_correction(beta, "wing")
+        - aircraft.lateral_attenuation(beta, lateral)
     )
     assert res.level == pytest.approx(float(expected), abs=1e-3)
 
@@ -235,16 +227,17 @@ def test_event_level_maximum_metric() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX, metric="maximum")
+    res = aircraft.event_level(
+        path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX, metric="maximum"
+    )
     dp = np.hypot(300.0, 300.0)
     lateral, beta = 300.0, np.degrees(np.arccos(300.0 / dp))
-    from phonometry.aircraft.airport_noise import impedance_adjustment
 
     expected = (
-        npd_level(_NP, _ND, _NMAX, 10000.0, dp)
-        + impedance_adjustment()
-        + engine_installation_correction(beta, "wing")
-        - lateral_attenuation(beta, lateral)
+        aircraft.npd_level(_NP, _ND, _NMAX, 10000.0, dp)
+        + aircraft.impedance_adjustment()
+        + aircraft.engine_installation_correction(beta, "wing")
+        - aircraft.lateral_attenuation(beta, lateral)
     )
     assert res.level == pytest.approx(float(expected), abs=1e-3)
 
@@ -259,9 +252,9 @@ def test_event_level_duplicate_waypoint_is_skipped() -> None:
     ]
     dup = [base[0], base[1], base[1], base[2]]  # duplicate the middle point
     obs = [0.0, 300.0, 0.0]
-    r_base = event_level(base, obs, _NP, _ND, _NSEL, _NMAX).level
+    r_base = aircraft.event_level(base, obs, _NP, _ND, _NSEL, _NMAX).level
     with np.errstate(all="raise"):  # any NaN/divide would raise here
-        r_dup = event_level(dup, obs, _NP, _ND, _NSEL, _NMAX).level
+        r_dup = aircraft.event_level(dup, obs, _NP, _ND, _NSEL, _NMAX).level
     assert r_dup == pytest.approx(r_base, abs=1e-9)
 
 
@@ -276,8 +269,8 @@ def test_flyover_plot() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
-    assert isinstance(res, FlyoverResult)
+    res = aircraft.event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
+    assert isinstance(res, aircraft.FlyoverResult)
     assert res.segment_levels.size == 200
     assert res.plot() is not None
 
@@ -300,7 +293,7 @@ def test_flyover_arrays_are_refused_a_second_axis() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
+    res = aircraft.event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
     stacked_levels = np.column_stack([res.segment_levels] * 2)
     with pytest.raises(ValueError, match=r"'segment_levels' must have one axis"):
         dataclasses.replace(res, segment_levels=stacked_levels)
@@ -326,7 +319,7 @@ def test_flyover_metric_outside_the_two_the_type_states_is_refused() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
+    res = aircraft.event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX)
     with pytest.raises(ValueError, match="'metric' must be one of"):
         dataclasses.replace(res, metric="bogus")
 
@@ -342,8 +335,8 @@ def test_event_level_farther_receiver_is_quieter() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    near = event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
-    far = event_level(path, [0.0, 3000.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
+    near = aircraft.event_level(path, [0.0, 300.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
+    far = aircraft.event_level(path, [0.0, 3000.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
     assert far < near
 
 
@@ -407,27 +400,29 @@ def test_reference_workbook_start_of_roll(
     sor_ref: float,
     engine: str,
 ) -> None:
-    assert start_of_roll_directivity(psi, dsor, engine) == pytest.approx(
+    assert aircraft.start_of_roll_directivity(psi, dsor, engine) == pytest.approx(
         sor_ref, abs=0.01
     )
 
 
 def test_start_of_roll_directivity_properties() -> None:
     # Ahead of / abeam the aircraft (ψ < 90°): no rearward directivity.
-    assert start_of_roll_directivity(45.0, 500.0, "jet") == 0.0
-    assert start_of_roll_directivity(89.9, 500.0, "turboprop") == 0.0
+    assert aircraft.start_of_roll_directivity(45.0, 500.0, "jet") == 0.0
+    assert aircraft.start_of_roll_directivity(89.9, 500.0, "turboprop") == 0.0
     # Beyond the 762 m normalising distance the correction scales by dSOR,0/dSOR.
-    near = start_of_roll_directivity(180.0, 762.0, "jet")
-    assert start_of_roll_directivity(180.0, 1524.0, "jet") == pytest.approx(near / 2.0)
+    near = aircraft.start_of_roll_directivity(180.0, 762.0, "jet")
+    assert aircraft.start_of_roll_directivity(180.0, 1524.0, "jet") == pytest.approx(
+        near / 2.0
+    )
     # The engine is named as the Literal spells it: "prop" and "turbofan",
     # aliases of 3.3.0, are refused like any other word.
     for alias in ("prop", "propeller", "turbofan", "Jet"):
         with pytest.raises(ValueError, match=r"'engine' must be one of"):
-            start_of_roll_directivity(120.0, 300.0, alias)  # type: ignore[arg-type]
+            aircraft.start_of_roll_directivity(120.0, 300.0, alias)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match=r"'engine' must be"):
-        start_of_roll_directivity(120.0, 300.0, "rocket")
+        aircraft.start_of_roll_directivity(120.0, 300.0, "rocket")
     with pytest.raises(ValueError, match=r"'distance_m' must be positive"):
-        start_of_roll_directivity(120.0, -1.0, "jet")
+        aircraft.start_of_roll_directivity(120.0, -1.0, "jet")
 
 
 def test_event_level_ground_roll_applies_directivity() -> None:
@@ -436,15 +431,15 @@ def test_event_level_ground_roll_applies_directivity() -> None:
     # the same geometry without the ground-roll flag.
     path = [[0.0, 0.0, 0.0, 12000.0, 40.0], [1500.0, 0.0, 0.0, 12000.0, 60.0]]
     obs = [-400.0, 150.0, 0.0]
-    plain = event_level(path, obs, _NP, _ND, _NSEL, _NMAX).level
-    rolled = event_level(
+    plain = aircraft.event_level(path, obs, _NP, _ND, _NSEL, _NMAX).level
+    rolled = aircraft.event_level(
         path,
         obs,
         _NP,
         _ND,
         _NSEL,
         _NMAX,
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
     # Behind SOR, ψ is obtuse; the two differ by exactly ΔSOR plus the reduced
     # noise-fraction switch, so the ground-roll level is not equal to the plain one.
@@ -453,30 +448,34 @@ def test_event_level_ground_roll_applies_directivity() -> None:
     # the Eq. 4-13b average speed, so the flagged level differs from the plain
     # airborne treatment exactly by the duration-correction delta.
     ahead = [2000.0, 150.0, 0.0]  # q > λ: truly ahead of the segment
-    from phonometry.aircraft.airport_noise import duration_correction as _dc
-
-    plain_ahead = event_level(path, ahead, _NP, _ND, _NSEL, _NMAX).level
-    flagged_ahead = event_level(
+    plain_ahead = aircraft.event_level(path, ahead, _NP, _ND, _NSEL, _NMAX).level
+    flagged_ahead = aircraft.event_level(
         path,
         ahead,
         _NP,
         _ND,
         _NSEL,
         _NMAX,
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
     vref = 160.0 * 0.514444
-    expected_delta = _dc(vref, 0.5 * (40.0 + 60.0)) - _dc(vref, 60.0)
+    expected_delta = aircraft.duration_correction(
+        vref, 0.5 * (40.0 + 60.0)
+    ) - aircraft.duration_correction(vref, 60.0)
     assert flagged_ahead - plain_ahead == pytest.approx(expected_delta, abs=1e-9)
-    mismatched_roll = FlightSegmentState(ground_roll=[True, False])
+    mismatched_roll = aircraft.FlightSegmentState(ground_roll=[True, False])
     with pytest.raises(
         ValueError, match=r"'ground_roll' must have length \d+ \(one per segment\)"
     ):
-        event_level(path, obs, _NP, _ND, _NSEL, _NMAX, segments=mismatched_roll)
+        aircraft.event_level(
+            path, obs, _NP, _ND, _NSEL, _NMAX, segments=mismatched_roll
+        )
     # The directivity is also applied on the maximum metric (Eq. 4-9a) and with
     # a propeller mounting (turboprop ΔSOR curve).
-    max_plain = event_level(path, obs, _NP, _ND, _NSEL, _NMAX, metric="maximum").level
-    max_roll = event_level(
+    max_plain = aircraft.event_level(
+        path, obs, _NP, _ND, _NSEL, _NMAX, metric="maximum"
+    ).level
+    max_roll = aircraft.event_level(
         path,
         obs,
         _NP,
@@ -484,10 +483,10 @@ def test_event_level_ground_roll_applies_directivity() -> None:
         _NSEL,
         _NMAX,
         metric="maximum",
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
     assert max_roll != pytest.approx(max_plain)
-    prop_roll = event_level(
+    prop_roll = aircraft.event_level(
         path,
         obs,
         _NP,
@@ -495,9 +494,9 @@ def test_event_level_ground_roll_applies_directivity() -> None:
         _NSEL,
         _NMAX,
         mounting="propeller",
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
-    jet_roll = event_level(
+    jet_roll = aircraft.event_level(
         path,
         obs,
         _NP,
@@ -505,7 +504,7 @@ def test_event_level_ground_roll_applies_directivity() -> None:
         _NSEL,
         _NMAX,
         mounting="wing",
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
     assert prop_roll != pytest.approx(jet_roll)  # different SOR curves
 
@@ -520,8 +519,8 @@ def test_segment_state_fields_must_cover_the_same_segments() -> None:
     one value per segment is ravelled by the entry points and accepted here.
     """
     with pytest.raises(ValueError, match=r"'bank'.*one value per segment"):
-        FlightSegmentState(ground_roll=[True, False, False], bank=[0.0, 8.0])
-    column = FlightSegmentState(bank=np.array([[0.0], [4.0], [8.0]]))
+        aircraft.FlightSegmentState(ground_roll=[True, False, False], bank=[0.0, 8.0])
+    column = aircraft.FlightSegmentState(bank=np.array([[0.0], [4.0], [8.0]]))
     assert column.bank is not None
     assert np.size(column.bank) == 3
 
@@ -536,7 +535,9 @@ def test_reference_workbook_noise_fraction(
     d0_ft = (2.0 / np.pi) * 270.05 * 1.0  # Vref = 160 kt = 270.05 ft/s, t0 = 1 s
     d_lambda = d0_ft * 10.0 ** (le_minus_lmax / 10.0)
     # abs=0.01: LE∞−Lmax is hardcoded to the workbook's 2-decimal precision.
-    assert noise_fraction(q, length, d_lambda) == pytest.approx(df_ref, abs=1e-2)
+    assert aircraft.noise_fraction(q, length, d_lambda) == pytest.approx(
+        df_ref, abs=1e-2
+    )
 
 
 @pytest.mark.parametrize(
@@ -560,8 +561,10 @@ def test_reference_workbook_segment_terms(
     assert phi == pytest.approx(phi_ref, abs=0.01)
     # The physical corrections reproduce the reference to <0.01 dB. Λ's Γ term
     # needs the lateral displacement in metres.
-    assert lateral_attenuation(beta, lateral * ft) == pytest.approx(lam_ref, abs=0.01)
-    assert engine_installation_correction(phi, "fuselage") == pytest.approx(
+    assert aircraft.lateral_attenuation(beta, lateral * ft) == pytest.approx(
+        lam_ref, abs=0.01
+    )
+    assert aircraft.engine_installation_correction(phi, "fuselage") == pytest.approx(
         di_ref, abs=0.01
     )
 
@@ -577,7 +580,7 @@ def test_noise_contour_shape_and_plot() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = noise_contour(
+    res = aircraft.noise_contour(
         path,
         _NP,
         _ND,
@@ -586,7 +589,7 @@ def test_noise_contour_shape_and_plot() -> None:
         x=np.linspace(-2000.0, 16000.0, 24),
         y=np.linspace(-4000.0, 4000.0, 20),
     )
-    assert isinstance(res, NoiseContourResult)
+    assert isinstance(res, aircraft.NoiseContourResult)
     assert res.levels.shape == (20, 24)
     # Highest level is near the track (y = 0); much lower far to the side.
     iy0 = int(np.argmin(np.abs(res.y)))
@@ -612,7 +615,7 @@ def test_noise_contour_grid_is_pinned_to_both_axes() -> None:
             np.full_like(xs, _VREF),
         ]
     )
-    res = noise_contour(
+    res = aircraft.noise_contour(
         path,
         _NP,
         _ND,
@@ -650,7 +653,7 @@ def test_noise_contour_metric_outside_the_two_the_type_states_is_refused() -> No
             np.full_like(xs, _VREF),
         ]
     )
-    res = noise_contour(
+    res = aircraft.noise_contour(
         path,
         _NP,
         _ND,
@@ -665,14 +668,16 @@ def test_noise_contour_metric_outside_the_two_the_type_states_is_refused() -> No
 
 def test_event_level_invalid_inputs() -> None:
     with pytest.raises(ValueError, match=r"'path' must have shape"):
-        event_level(
+        aircraft.event_level(
             [[0.0, 0.0, 0.0, 1.0, 1.0]], [0.0, 0.0, 0.0], _NP, _ND, _NSEL, _NMAX
         )
     good = [[0.0, 0.0, 300.0, 10000.0, _VREF], [1000.0, 0.0, 300.0, 10000.0, _VREF]]
     with pytest.raises(ValueError, match=r"'metric' must be one of .*got 'Lden'"):
-        event_level(good, [0.0, 100.0, 0.0], _NP, _ND, _NSEL, _NMAX, metric="Lden")
+        aircraft.event_level(
+            good, [0.0, 100.0, 0.0], _NP, _ND, _NSEL, _NMAX, metric="Lden"
+        )
     with pytest.raises(ValueError, match=r"'metric' must be one of .*got 'Exposure'"):
-        event_level(
+        aircraft.event_level(
             good,
             [0.0, 100.0, 0.0],
             _NP,
@@ -682,12 +687,12 @@ def test_event_level_invalid_inputs() -> None:
             metric="Exposure",  # type: ignore[arg-type]
         )
     with pytest.raises(ValueError, match=r"'lateral_m' must be non-negative"):
-        lateral_attenuation(30.0, -1.0)
+        aircraft.lateral_attenuation(30.0, -1.0)
     with pytest.raises(ValueError, match=r"'mounting' must be"):
-        engine_installation_correction(20.0, "tail")
+        aircraft.engine_installation_correction(20.0, "tail")
     # Non-finite path, negative power and zero mean speed are rejected.
     with pytest.raises(ValueError, match=r"'path' must contain only finite"):
-        event_level(
+        aircraft.event_level(
             [[0.0, 0.0, np.inf, 1e4, _VREF], good[1]],
             [0.0, 100.0, 0.0],
             _NP,
@@ -698,7 +703,7 @@ def test_event_level_invalid_inputs() -> None:
     with pytest.raises(
         ValueError, match=r"'path' power settings .*must be non-negative"
     ):
-        event_level(
+        aircraft.event_level(
             [[0.0, 0.0, 300.0, -1.0, _VREF], good[1]],
             [0.0, 100.0, 0.0],
             _NP,
@@ -709,7 +714,7 @@ def test_event_level_invalid_inputs() -> None:
     with pytest.raises(
         ValueError, match=r"zero mean speed \(stationary segment in 'path'\)"
     ):
-        event_level(
+        aircraft.event_level(
             [[0.0, 0.0, 300.0, 1e4, 0.0], good[1]],
             [0.0, 100.0, 0.0],
             _NP,
@@ -737,7 +742,7 @@ def _power_read_below(
     path = [[0.0, 0.0, 300.0, ends[0], _VREF], [1000.0, 0.0, 300.0, ends[1], _VREF]]
     powers, distances, levels = _LINEAR
     x = 1000.0 * fraction
-    level = event_level(
+    level = aircraft.event_level(
         path,
         [x, 0.0, 0.0],
         powers,
@@ -747,7 +752,7 @@ def _power_read_below(
         metric="maximum",
         min_power=min_power,
     ).level
-    grid = noise_contour(
+    grid = aircraft.noise_contour(
         path,
         powers,
         distances,
@@ -817,7 +822,7 @@ def test_a_negative_power_without_its_unit_is_refused() -> None:
         _power_read_below((-1000.0, 5000.0), 0.25, None)
     path = [[0.0, 0.0, 300.0, -1.0, _VREF], [1000.0, 0.0, 300.0, 1e4, _VREF]]
     with pytest.raises(ValueError, match=r"non-negative unless 'min_power'"):
-        noise_contour(path, _NP, _ND, _NSEL, _NMAX, x=[0.0, 1.0], y=[0.0, 1.0])
+        aircraft.noise_contour(path, _NP, _ND, _NSEL, _NMAX, x=[0.0, 1.0], y=[0.0, 1.0])
 
 
 @pytest.mark.parametrize(
@@ -838,10 +843,9 @@ def test_a_min_power_that_is_no_pound_is_refused(min_power: float) -> None:
 
 
 def test_impedance_adjustment_rejects_absolute_zero() -> None:
-    from phonometry.aircraft.airport_noise import impedance_adjustment
 
     with pytest.raises(ValueError, match=r"'temperature_c' must be finite and above"):
-        impedance_adjustment(temperature_c=-300.0, static_pressure_kpa=101.325)
+        aircraft.impedance_adjustment(temperature_c=-300.0, static_pressure_kpa=101.325)
 
 
 # --------------------------------------------------------------------------- #
@@ -875,15 +879,17 @@ def test_workbook_behind_sor_geometry_matches_h1_fix() -> None:
     ft = 0.3048
     z1 = d1_ft * np.sin(np.radians(beta_ref))
     oc1 = np.sqrt(d1_ft**2 - z1**2)
-    assert lateral_attenuation(beta_ref, oc1 * ft) == pytest.approx(8.689, abs=2e-3)
-    assert engine_installation_correction(beta_ref, "fuselage") == pytest.approx(
-        -3.000, abs=2e-3
+    assert aircraft.lateral_attenuation(beta_ref, oc1 * ft) == pytest.approx(
+        8.689, abs=2e-3
     )
+    assert aircraft.engine_installation_correction(
+        beta_ref, "fuselage"
+    ) == pytest.approx(-3.000, abs=2e-3)
     # End-to-end: a centreline receptor behind a takeoff-roll segment now gets
     # a materially attenuated level instead of the unattenuated one.
     path = [[0.0, 0.0, 0.5, 12000.0, 0.0], [1500.0, 0.0, 0.5, 12000.0, 40.0]]
     behind = [-500.0, 0.0, 0.0]
-    lvl = event_level(
+    lvl = aircraft.event_level(
         path,
         behind,
         _NP,
@@ -891,10 +897,10 @@ def test_workbook_behind_sor_geometry_matches_h1_fix() -> None:
         _NSEL,
         _NMAX,
         mounting="fuselage",
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).level
     assert np.isfinite(lvl)
-    seg = event_level(
+    seg = aircraft.event_level(
         path,
         behind,
         _NP,
@@ -902,7 +908,7 @@ def test_workbook_behind_sor_geometry_matches_h1_fix() -> None:
         _NSEL,
         _NMAX,
         mounting="fuselage",
-        segments=FlightSegmentState(ground_roll=[True]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True]),
     ).segment_levels
     assert seg.size == 1
 
@@ -914,15 +920,15 @@ def test_landing_roll_ahead_branch() -> None:
     # turboprop mounting up to the Delta_I difference).
     path = [[0.0, 0.0, 0.5, 8000.0, 70.0], [1200.0, 0.0, 0.5, 8000.0, 30.0]]
     ahead = [3000.0, 400.0, 0.0]
-    plain = event_level(path, ahead, _NP, _ND, _NSEL, _NMAX).level
-    landing = event_level(
+    plain = aircraft.event_level(path, ahead, _NP, _ND, _NSEL, _NMAX).level
+    landing = aircraft.event_level(
         path,
         ahead,
         _NP,
         _ND,
         _NSEL,
         _NMAX,
-        segments=FlightSegmentState(landing_roll=[True]),
+        segments=aircraft.FlightSegmentState(landing_roll=[True]),
     ).level
     assert landing != pytest.approx(plain)
     # Zero-speed start is legitimate on runway segments (Eq. 4-13b mean speed).
@@ -931,14 +937,14 @@ def test_landing_roll_ahead_branch() -> None:
         [800.0, 0.0, 0.5, 12000.0, 30.0],
         [4000.0, 0.0, 250.0, 12000.0, 80.0],
     ]
-    lvl = event_level(
+    lvl = aircraft.event_level(
         v0,
         [2000.0, 600.0, 0.0],
         _NP,
         _ND,
         _NSEL,
         _NMAX,
-        segments=FlightSegmentState(ground_roll=[True, False]),
+        segments=aircraft.FlightSegmentState(ground_roll=[True, False]),
     ).level
     assert np.isfinite(lvl)
 
@@ -947,7 +953,7 @@ def test_npd_floor_observer_on_track() -> None:
     # M4: a receiver exactly under the (ground-level) path no longer crashes;
     # the NPD lookup clamps to the recommended 30 m floor (Doc 29 section 4.2).
     path = [[0.0, 0.0, 0.0, 10000.0, _VREF], [2000.0, 0.0, 0.0, 10000.0, _VREF]]
-    lvl = event_level(path, [1000.0, 0.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
+    lvl = aircraft.event_level(path, [1000.0, 0.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
     assert np.isfinite(lvl)
 
 
@@ -955,22 +961,26 @@ def test_bank_angle_side_asymmetry() -> None:
     # L2: with bank, starboard and port receivers see different Delta_I
     # (phi = beta +/- epsilon per section 4.5.2); without bank they are equal.
     path = [[0.0, 0.0, 300.0, 10000.0, _VREF], [3000.0, 0.0, 400.0, 10000.0, _VREF]]
-    banked = FlightSegmentState(bank=[10.0])
-    port = event_level(
+    banked = aircraft.FlightSegmentState(bank=[10.0])
+    port = aircraft.event_level(
         path, [1500.0, 500.0, 0.0], _NP, _ND, _NSEL, _NMAX, segments=banked
     ).level
-    stbd = event_level(
+    stbd = aircraft.event_level(
         path, [1500.0, -500.0, 0.0], _NP, _ND, _NSEL, _NMAX, segments=banked
     ).level
-    same_p = event_level(path, [1500.0, 500.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
-    same_s = event_level(path, [1500.0, -500.0, 0.0], _NP, _ND, _NSEL, _NMAX).level
+    same_p = aircraft.event_level(
+        path, [1500.0, 500.0, 0.0], _NP, _ND, _NSEL, _NMAX
+    ).level
+    same_s = aircraft.event_level(
+        path, [1500.0, -500.0, 0.0], _NP, _ND, _NSEL, _NMAX
+    ).level
     assert port != pytest.approx(stbd)
     assert same_p == pytest.approx(same_s)
-    mismatched_bank = FlightSegmentState(bank=[1.0, 2.0])
+    mismatched_bank = aircraft.FlightSegmentState(bank=[1.0, 2.0])
     with pytest.raises(
         ValueError, match=r"'bank' must have length \d+ \(one per segment\)"
     ):
-        event_level(
+        aircraft.event_level(
             path, [0.0, 500.0, 0.0], _NP, _ND, _NSEL, _NMAX, segments=mismatched_bank
         )
 
@@ -1004,9 +1014,9 @@ def test_banked_segment_installation_favours_starboard() -> None:
     # contours). Propeller aircraft have no installation effect, so no
     # asymmetry appears.
     path = [[0.0, 0.0, 300.0, 10000.0, _VREF], [3000.0, 0.0, 300.0, 10000.0, _VREF]]
-    banked15 = FlightSegmentState(bank=[15.0])
+    banked15 = aircraft.FlightSegmentState(bank=[15.0])
     for mounting in ("wing", "fuselage"):
-        stbd = event_level(
+        stbd = aircraft.event_level(
             path,
             [1500.0, -500.0, 0.0],
             _NP,
@@ -1016,7 +1026,7 @@ def test_banked_segment_installation_favours_starboard() -> None:
             mounting=mounting,
             segments=banked15,
         ).level
-        port = event_level(
+        port = aircraft.event_level(
             path,
             [1500.0, 500.0, 0.0],
             _NP,
@@ -1027,7 +1037,7 @@ def test_banked_segment_installation_favours_starboard() -> None:
             segments=banked15,
         ).level
         assert stbd > port, mounting
-    stbd = event_level(
+    stbd = aircraft.event_level(
         path,
         [1500.0, -500.0, 0.0],
         _NP,
@@ -1037,7 +1047,7 @@ def test_banked_segment_installation_favours_starboard() -> None:
         mounting="propeller",
         segments=banked15,
     ).level
-    port = event_level(
+    port = aircraft.event_level(
         path,
         [1500.0, 500.0, 0.0],
         _NP,
@@ -1057,7 +1067,7 @@ def test_noise_contour_names_the_reference_speed_it_refuses() -> None:
     path = [[0.0, 0.0, 300.0, 10000.0, _VREF], [3000.0, 0.0, 400.0, 10000.0, _VREF]]
     kw = {"x": [1400.0, 1600.0], "y": [-500.0, 500.0], "reference_speed_m_s": 0.0}
     with pytest.raises(ValueError, match=r"'reference_speed_m_s' must be positive"):
-        noise_contour(path, _NP, _ND, _NSEL, _NMAX, **kw)
+        aircraft.noise_contour(path, _NP, _ND, _NSEL, _NMAX, **kw)
 
 
 def test_noise_contour_accepts_bank() -> None:
@@ -1065,17 +1075,25 @@ def test_noise_contour_accepts_bank() -> None:
     # and produces the same port/starboard asymmetry.
     path = [[0.0, 0.0, 300.0, 10000.0, _VREF], [3000.0, 0.0, 400.0, 10000.0, _VREF]]
     kw = {"x": [1400.0, 1600.0], "y": [-500.0, 500.0]}
-    banked = noise_contour(
-        path, _NP, _ND, _NSEL, _NMAX, segments=FlightSegmentState(bank=[10.0]), **kw
+    banked = aircraft.noise_contour(
+        path,
+        _NP,
+        _ND,
+        _NSEL,
+        _NMAX,
+        segments=aircraft.FlightSegmentState(bank=[10.0]),
+        **kw,
     )
-    level = noise_contour(path, _NP, _ND, _NSEL, _NMAX, **kw)
+    level = aircraft.noise_contour(path, _NP, _ND, _NSEL, _NMAX, **kw)
     assert banked.levels[0, 0] != pytest.approx(banked.levels[1, 0])
     assert level.levels[0, 0] == pytest.approx(level.levels[1, 0])
-    mismatched_bank = FlightSegmentState(bank=[1.0, 2.0])
+    mismatched_bank = aircraft.FlightSegmentState(bank=[1.0, 2.0])
     with pytest.raises(
         ValueError, match=r"'bank' must have length \d+ \(one per segment\)"
     ):
-        noise_contour(path, _NP, _ND, _NSEL, _NMAX, segments=mismatched_bank, **kw)
+        aircraft.noise_contour(
+            path, _NP, _ND, _NSEL, _NMAX, segments=mismatched_bank, **kw
+        )
 
 
 def test_contour_grid_matches_scalar_event_level() -> None:
@@ -1089,7 +1107,7 @@ def test_contour_grid_matches_scalar_event_level() -> None:
         [2500.0, 100.0, 300.0, 10000.0, _VREF],  # climb, slight turn
         [4500.0, 400.0, 700.0, 9000.0, _VREF],
     ]
-    segments = FlightSegmentState(
+    segments = aircraft.FlightSegmentState(
         ground_roll=[True, False, False],
         landing_roll=[False, False, False],
         bank=[0.0, 0.0, 8.0],
@@ -1098,7 +1116,7 @@ def test_contour_grid_matches_scalar_event_level() -> None:
     y = np.linspace(-1500.0, 1500.0, 7)
     for metric in ("exposure", "maximum"):
         for mounting in ("wing", "propeller"):
-            res = noise_contour(
+            res = aircraft.noise_contour(
                 path,
                 _NP,
                 _ND,
@@ -1112,7 +1130,7 @@ def test_contour_grid_matches_scalar_event_level() -> None:
             )
             for iy, yv in enumerate(y):
                 for ix, xv in enumerate(x):
-                    ref = event_level(
+                    ref = aircraft.event_level(
                         path,
                         [xv, yv, 0.0],
                         _NP,
@@ -1135,8 +1153,8 @@ def test_contour_grid_matches_scalar_event_level() -> None:
         [2000.0, 0.0, 0.0, 8000.0, 70.0],
         [3200.0, 0.0, 0.0, 4000.0, 0.0],
     ]
-    lmask = FlightSegmentState(landing_roll=[False, True])
-    res = noise_contour(
+    lmask = aircraft.FlightSegmentState(landing_roll=[False, True])
+    res = aircraft.noise_contour(
         land,
         _NP,
         _ND,
@@ -1148,7 +1166,7 @@ def test_contour_grid_matches_scalar_event_level() -> None:
     )
     for iy, yv in enumerate([-200.0, 200.0]):
         for ix, xv in enumerate([1000.0, 4000.0]):
-            ref = event_level(
+            ref = aircraft.event_level(
                 land, [xv, yv, 0.0], _NP, _ND, _NSEL, _NMAX, segments=lmask
             ).level
             assert res.levels[iy, ix] == pytest.approx(ref, abs=1e-9)
@@ -1156,6 +1174,8 @@ def test_contour_grid_matches_scalar_event_level() -> None:
 
 def test_npd_curve_reads_the_distances_it_is_asked_for() -> None:
     """Given the distances to evaluate, the curve is the levels there."""
-    res = npd_curve(_P, _D, _L, 1500.0, query_distances_m=[200.0, 400.0])
+    res = aircraft.npd_curve(_P, _D, _L, 1500.0, query_distances_m=[200.0, 400.0])
     assert np.array_equal(res.distances_m, [200.0, 400.0])
-    assert np.allclose(res.levels, npd_level(_P, _D, _L, 1500.0, [200.0, 400.0]))
+    assert np.allclose(
+        res.levels, aircraft.npd_level(_P, _D, _L, 1500.0, [200.0, 400.0])
+    )

@@ -30,8 +30,6 @@ from phonometry.noise_control import hvac
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from phonometry.noise_control.hvac import HVACSpectrumResult
-
 _IN = 0.0254
 _FT = 0.3048
 
@@ -45,15 +43,15 @@ def _advisories(call: Callable[[], object]) -> list[str]:
     return [str(item.message) for item in caught]
 
 
-def _rectangular(width: float, height: float, lining: float) -> HVACSpectrumResult:
+def _rectangular(width: float, height: float, lining: float) -> hvac.HVACSpectrumResult:
     return hvac.lined_rectangular_duct_attenuation(None, width, height, 1.5, lining)
 
 
-def _circular(diameter: float, lining: float) -> HVACSpectrumResult:
+def _circular(diameter: float, lining: float) -> hvac.HVACSpectrumResult:
     return hvac.lined_circular_duct_attenuation(None, diameter, 3.0, lining)
 
 
-def _flexible(diameter: float, length: float) -> HVACSpectrumResult:
+def _flexible(diameter: float, length: float) -> hvac.HVACSpectrumResult:
     return hvac.flexible_duct_insertion_loss(None, diameter, length)
 
 
@@ -61,13 +59,13 @@ def _open_end(
     diameter: float,
     bands: tuple[float, ...] = (63.0, 125.0),
     termination: Literal["flush", "free"] = "flush",
-) -> HVACSpectrumResult:
+) -> hvac.HVACSpectrumResult:
     return hvac.end_reflection_loss(
         bands, diameter, termination=termination, method="bies"
     )
 
 
-def _slot(aspect_ratio: float) -> HVACSpectrumResult:
+def _slot(aspect_ratio: float) -> hvac.HVACSpectrumResult:
     return hvac.end_reflection_loss(
         [1000.0], 0.2, method="vdi2081", aspect_ratio=aspect_ratio
     )
@@ -75,13 +73,13 @@ def _slot(aspect_ratio: float) -> HVACSpectrumResult:
 
 def _splitters(
     airways: float | list[float], thickness: float, height: float = 0.6
-) -> HVACSpectrumResult:
+) -> hvac.HVACSpectrumResult:
     return hvac.splitter_silencer_insertion_loss(
         height, 1.5, airways, thickness, frequencies=None
     )
 
 
-def _fan(relative_flow: float) -> HVACSpectrumResult:
+def _fan(relative_flow: float) -> hvac.HVACSpectrumResult:
     return hvac.fan_sound_power(
         4.0,
         model="vdi2081",
@@ -92,7 +90,9 @@ def _fan(relative_flow: float) -> HVACSpectrumResult:
     )
 
 
-def _branch(velocity_ratio: float, rounding_ratio: float = 0.0) -> HVACSpectrumResult:
+def _branch(
+    velocity_ratio: float, rounding_ratio: float = 0.0
+) -> hvac.HVACSpectrumResult:
     return hvac.flow_noise_bend(
         [500.0],
         4.0,
@@ -105,7 +105,7 @@ def _branch(velocity_ratio: float, rounding_ratio: float = 0.0) -> HVACSpectrumR
     )
 
 
-def _straight(diameter: float) -> HVACSpectrumResult:
+def _straight(diameter: float) -> hvac.HVACSpectrumResult:
     return hvac.unlined_circular_duct_attenuation(
         None, 2.0, diameter_m=diameter, model="vdi2081"
     )

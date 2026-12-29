@@ -16,12 +16,7 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
-from phonometry.underwater.sources.ship_traffic_noise import (
-    VESSEL_CLASSES,
-    ShipTrafficNoiseWarning,
-    ShipTrafficSpectrum,
-    ship_source_spectrum,
-)
+from phonometry import underwater
 
 # Excel File S1 cached values: (frequency Hz, source PSD, decidecade band SL)
 # for a Bulker, V = 13.5 kt, l = 211 m.
@@ -40,16 +35,16 @@ _ECHO_ORACLE = [
 ]
 
 
-def _at(spectrum: ShipTrafficSpectrum, freq: float) -> tuple[float, float]:
+def _at(spectrum: underwater.ShipTrafficSpectrum, freq: float) -> tuple[float, float]:
     idx = int(np.argmin(np.abs(spectrum.frequencies - freq)))
     return float(spectrum.source_psd[idx]), float(spectrum.band_level[idx])
 
 
 def test_jomopans_echo_matches_reference_calculator() -> None:
-    s = ship_source_spectrum(
+    s = underwater.ship_source_spectrum(
         13.5, length_m=211.0, vessel_class="bulker", model="jomopans-echo"
     )
-    assert isinstance(s, ShipTrafficSpectrum)
+    assert isinstance(s, underwater.ShipTrafficSpectrum)
     for freq, psd_o, band_o in _ECHO_ORACLE:
         psd, band = _at(s, freq)
         assert psd == pytest.approx(psd_o, abs=1e-2)
@@ -57,8 +52,12 @@ def test_jomopans_echo_matches_reference_calculator() -> None:
 
 
 def test_jomopans_echo_faster_ship_is_louder() -> None:
-    slow = ship_source_spectrum(10.0, length_m=200.0, vessel_class="containership")
-    fast = ship_source_spectrum(20.0, length_m=200.0, vessel_class="containership")
+    slow = underwater.ship_source_spectrum(
+        10.0, length_m=200.0, vessel_class="containership"
+    )
+    fast = underwater.ship_source_spectrum(
+        20.0, length_m=200.0, vessel_class="containership"
+    )
     # 60*log10(V/Vc): +60*log10(2) ~ 18 dB louder at double the speed.
     assert np.all(fast.source_psd > slow.source_psd)
     assert float(np.mean(fast.source_psd - slow.source_psd)) == pytest.approx(
@@ -68,15 +67,17 @@ def test_jomopans_echo_faster_ship_is_louder() -> None:
 
 def test_cargo_low_frequency_hump_present() -> None:
     # Cargo vessels have an extra LF peak below 100 Hz; a tug (non-cargo) does not.
-    bulker = ship_source_spectrum(13.9, length_m=200.0, vessel_class="bulker")
+    bulker = underwater.ship_source_spectrum(
+        13.9, length_m=200.0, vessel_class="bulker"
+    )
     # Peak of the spectrum sits below 100 Hz for the cargo hump.
     peak_f = float(bulker.frequencies[int(np.argmax(bulker.source_psd))])
     assert peak_f < 100.0
 
 
 def test_randi_and_wales_heitmeyer_run() -> None:
-    r = ship_source_spectrum(15.0, length_m=250.0, model="randi")
-    w = ship_source_spectrum(model="wales-heitmeyer")
+    r = underwater.ship_source_spectrum(15.0, length_m=250.0, model="randi")
+    w = underwater.ship_source_spectrum(model="wales-heitmeyer")
     assert r.vessel_class is None
     assert w.speed_kt is None
     assert w.length_m is None
@@ -105,7 +106,7 @@ _WALES_HEITMEYER_EQ = [
 
 def test_wales_heitmeyer_printed_equation_values() -> None:
     freqs = [f for f, _ in _WALES_HEITMEYER_EQ]
-    s = ship_source_spectrum(model="wales-heitmeyer", frequencies=freqs)
+    s = underwater.ship_source_spectrum(model="wales-heitmeyer", frequencies=freqs)
     for (_, psd_ref), psd in zip(_WALES_HEITMEYER_EQ, s.source_psd, strict=True):
         assert float(psd) == pytest.approx(psd_ref, abs=1e-3)
 
@@ -114,19 +115,21 @@ def test_wales_heitmeyer_printed_asymptotes() -> None:
     # The paper states the low-frequency power-law exponent is -3.6, the
     # high-frequency exponent -1.76 (= 3.594 - 2 x 0.917) and the breakpoint
     # between the asymptotes 340 Hz.
-    lo = ship_source_spectrum(model="wales-heitmeyer", frequencies=[30.0, 60.0])
+    lo = underwater.ship_source_spectrum(
+        model="wales-heitmeyer", frequencies=[30.0, 60.0]
+    )
     lo_exp = float(lo.source_psd[1] - lo.source_psd[0]) / (10.0 * np.log10(2.0))
     assert lo_exp == pytest.approx(-3.6, abs=0.05)
     # The high-frequency asymptote lies above the measurements, so it warns.
-    with pytest.warns(ShipTrafficNoiseWarning, match="6800 Hz and 13600 Hz"):
-        hi = ship_source_spectrum(
+    with pytest.warns(underwater.ShipTrafficNoiseWarning, match="6800 Hz and 13600 Hz"):
+        hi = underwater.ship_source_spectrum(
             model="wales-heitmeyer", frequencies=[6800.0, 13600.0]
         )
     hi_exp = float(hi.source_psd[1] - hi.source_psd[0]) / (10.0 * np.log10(2.0))
     assert hi_exp == pytest.approx(-1.76, abs=0.01)
     # At the 340 Hz breakpoint the correction term lifts the pure power law
     # by 10 lg(2^0.917) = 2.7604 dB.
-    at = ship_source_spectrum(model="wales-heitmeyer", frequencies=[340.0])
+    at = underwater.ship_source_spectrum(model="wales-heitmeyer", frequencies=[340.0])
     power_law_only = 230.0 - 10.0 * 3.594 * np.log10(340.0)
     assert float(at.source_psd[0]) - power_law_only == pytest.approx(
         10.0 * np.log10(2.0**0.917), abs=1e-9
@@ -137,7 +140,7 @@ def test_wales_heitmeyer_answers_the_bands_it_was_measured_in() -> None:
     # "for frequencies between 30 Hz and 1200 Hz", from 54 spectra (Wales &
     # Heitmeyer 2002, abstract, printed p. 1211). The decidecade bands of that
     # interval are those of 10^(n/10) Hz for n = 15 to 30.
-    s = ship_source_spectrum(model="wales-heitmeyer")
+    s = underwater.ship_source_spectrum(model="wales-heitmeyer")
     np.testing.assert_allclose(s.frequencies, 10.0 ** (np.arange(15, 31) / 10.0))
     # The printed equation over those sixteen bands, summed with the width of each.
     f = s.frequencies
@@ -152,7 +155,7 @@ def test_wales_heitmeyer_answers_the_bands_it_was_measured_in() -> None:
 
 @pytest.mark.parametrize("model", ["jomopans-echo", "randi"])
 def test_the_other_ship_models_keep_their_bands(model: str) -> None:
-    f = ship_source_spectrum(model=model).frequencies
+    f = underwater.ship_source_spectrum(model=model).frequencies
     np.testing.assert_allclose(f, 10.0 ** (np.arange(10, 46) / 10.0))
 
 
@@ -167,8 +170,8 @@ def test_the_other_ship_models_keep_their_bands(model: str) -> None:
 def test_wales_heitmeyer_outside_its_measurements_warns_once(
     asked: list[float], named: str
 ) -> None:
-    with pytest.warns(ShipTrafficNoiseWarning, match=named) as caught:
-        s = ship_source_spectrum(model="wales-heitmeyer", frequencies=asked)
+    with pytest.warns(underwater.ShipTrafficNoiseWarning, match=named) as caught:
+        s = underwater.ship_source_spectrum(model="wales-heitmeyer", frequencies=asked)
     assert len(caught) == 1
     # The level is still that of the printed equation.
     at = asked[0]
@@ -178,36 +181,40 @@ def test_wales_heitmeyer_outside_its_measurements_warns_once(
 
 def test_wales_heitmeyer_at_the_printed_ends_is_silent() -> None:
     # A warning is an error in this suite, so the call is the check.
-    s = ship_source_spectrum(model="wales-heitmeyer", frequencies=[30.0, 1200.0])
+    s = underwater.ship_source_spectrum(
+        model="wales-heitmeyer", frequencies=[30.0, 1200.0]
+    )
     assert np.all(np.isfinite(s.source_psd))
 
 
 def test_wales_heitmeyer_ignores_speed_and_length() -> None:
-    a = ship_source_spectrum(5.0, length_m=100.0, model="wales-heitmeyer")
-    b = ship_source_spectrum(25.0, length_m=400.0, model="wales-heitmeyer")
+    a = underwater.ship_source_spectrum(5.0, length_m=100.0, model="wales-heitmeyer")
+    b = underwater.ship_source_spectrum(25.0, length_m=400.0, model="wales-heitmeyer")
     assert np.allclose(a.source_psd, b.source_psd)
 
 
 def test_vessel_classes_exposed() -> None:
-    assert "bulker" in VESSEL_CLASSES
-    assert "containership" in VESSEL_CLASSES
-    assert len(VESSEL_CLASSES) == 13
+    assert "bulker" in underwater.VESSEL_CLASSES
+    assert "containership" in underwater.VESSEL_CLASSES
+    assert len(underwater.VESSEL_CLASSES) == 13
 
 
 def test_unknown_class_and_model_rejected() -> None:
     with pytest.raises(ValueError, match=r"'vessel_class' must be one of"):
-        ship_source_spectrum(12.0, length_m=100.0, vessel_class="submarine")
+        underwater.ship_source_spectrum(12.0, length_m=100.0, vessel_class="submarine")
     with pytest.raises(ValueError, match=r"'model' must be one of"):
-        ship_source_spectrum(12.0, length_m=100.0, model="urick")
+        underwater.ship_source_spectrum(12.0, length_m=100.0, model="urick")
 
 
 def test_a_frequency_that_is_not_positive_is_named_by_its_parameter() -> None:
     with pytest.raises(ValueError, match=r"'frequencies' must be"):
-        ship_source_spectrum(12.0, length_m=100.0, frequencies=[100.0, -1.0])
+        underwater.ship_source_spectrum(12.0, length_m=100.0, frequencies=[100.0, -1.0])
 
 
 def test_ship_traffic_plot_smoke() -> None:
-    s = ship_source_spectrum(18.0, length_m=300.0, vessel_class="containership")
+    s = underwater.ship_source_spectrum(
+        18.0, length_m=300.0, vessel_class="containership"
+    )
     assert s.plot() is not None
 
 
@@ -278,7 +285,7 @@ def test_jomopans_echo_tracks_overseas_harriette_at_speed(
     # 4 dB on the six-band mean are the tolerance. This is a cross-check
     # anchor for the speed/length scaling and band conversion, not a digit
     # oracle.
-    res = ship_source_spectrum(
+    res = underwater.ship_source_spectrum(
         speed_kn,
         length_m=173.0,
         vessel_class="bulker",
@@ -295,7 +302,7 @@ def test_jomopans_echo_overseas_harriette_low_speed_mean() -> None:
     # limitation of speed-scaled class averages at low speed), so only the
     # six-band mean deviation is constrained, at 6 dB (about one class
     # standard deviation).
-    res = ship_source_spectrum(
+    res = underwater.ship_source_spectrum(
         8.0,
         length_m=173.0,
         vessel_class="bulker",

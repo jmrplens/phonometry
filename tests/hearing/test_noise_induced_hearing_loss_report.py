@@ -19,13 +19,7 @@ from typing import TYPE_CHECKING
 import pytest
 from report_assertions import assert_one_page
 
-from phonometry import ReportMetadata
-from phonometry.hearing import (
-    HearingThresholdWarning,
-    NoiseInducedHearingLossWarning,
-    htlan,
-    nipts,
-)
+from phonometry import ReportMetadata, hearing
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -49,7 +43,7 @@ def test_nipts_report_renders_annex_d_values(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(90.0, 20.0, 0.9)
+    res = hearing.nipts(90.0, 20.0, 0.9)
     out = tmp_path / "nipts.pdf"
     returned = res.report(str(out))
     assert returned == str(out)
@@ -69,7 +63,7 @@ def test_nipts_verbose_adds_spread_columns(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(95.0, 20.0, 0.9)
+    res = hearing.nipts(95.0, 20.0, 0.9)
     out = tmp_path / "nipts_v.pdf"
     res.report(str(out), verbose=True)
     assert_one_page(str(out))
@@ -83,7 +77,7 @@ def test_nipts_verdict_against_requirement(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(90.0, 20.0, 0.9)  # representative 2/3/4 kHz shift is 13.9 dB
+    res = hearing.nipts(90.0, 20.0, 0.9)  # representative 2/3/4 kHz shift is 13.9 dB
     out_pass = tmp_path / "pass.pdf"
     res.report(str(out_pass), metadata=ReportMetadata(requirement=15.0))
     text = _extract_text(str(out_pass))
@@ -99,7 +93,7 @@ def test_nipts_states_iso_q_and_scope_caveat(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(90.0, 20.0, 0.9)  # the most-susceptible tenth: ISO's Q = 10 %
+    res = hearing.nipts(90.0, 20.0, 0.9)  # the most-susceptible tenth: ISO's Q = 10 %
     out = tmp_path / "q.pdf"
     res.report(str(out))
     text = _extract_text(str(out))
@@ -116,8 +110,8 @@ def test_nipts_outside_domain_prints_extrapolation_caveat(tmp_path: Path) -> Non
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    with pytest.warns(NoiseInducedHearingLossWarning):
-        res = nipts(130.0, 60.0, 0.99)
+    with pytest.warns(hearing.NoiseInducedHearingLossWarning):
+        res = hearing.nipts(130.0, 60.0, 0.99)
     out = tmp_path / "extrapolated.pdf"
     res.report(str(out))
     assert_one_page(str(out))
@@ -126,7 +120,7 @@ def test_nipts_outside_domain_prints_extrapolation_caveat(tmp_path: Path) -> Non
     assert "extrapolation" in text
     # A prediction inside the domain does not carry it.
     inside = tmp_path / "inside.pdf"
-    nipts(90.0, 20.0, 0.9).report(str(inside))
+    hearing.nipts(90.0, 20.0, 0.9).report(str(inside))
     assert "outside the validated domain" not in _extract_text(str(inside))
 
 
@@ -135,7 +129,7 @@ def test_nipts_subset_boxes_peak_shift(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(95.0, 20.0, 0.9, frequencies=[500.0, 6000.0])
+    res = hearing.nipts(95.0, 20.0, 0.9, frequencies=[500.0, 6000.0])
     out = tmp_path / "sub.pdf"
     res.report(str(out))
     assert_one_page(str(out))
@@ -150,7 +144,7 @@ def test_htlan_report_renders_components(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = htlan(60, "male", 95.0, 30.0, 0.5)
+    res = hearing.htlan(60, "male", 95.0, 30.0, 0.5)
     out = tmp_path / "htlan.pdf"
     res.report(str(out))
     assert_one_page(str(out))
@@ -174,7 +168,7 @@ def test_htlan_verbose_adds_compression_term(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = htlan(60, "male", 95.0, 30.0, 0.5)
+    res = hearing.htlan(60, "male", 95.0, 30.0, 0.5)
     out = tmp_path / "htlan_v.pdf"
     res.report(str(out), verbose=True)
     assert_one_page(str(out))
@@ -187,7 +181,7 @@ def test_htlan_metadata_header_renders(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = htlan(60, "male", 95.0, 30.0, 0.5)
+    res = hearing.htlan(60, "male", 95.0, 30.0, 0.5)
     metadata = ReportMetadata(
         client="Example works",
         specimen="Machine operator",
@@ -209,7 +203,7 @@ def test_nipts_spanish_report(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = nipts(90.0, 20.0, 0.9)
+    res = hearing.nipts(90.0, 20.0, 0.9)
     out = tmp_path / "nipts_es.pdf"
     res.report(str(out), language="es")
     assert_one_page(str(out))
@@ -225,7 +219,7 @@ def test_htlan_spanish_report(tmp_path: Path) -> None:
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    res = htlan(60, "male", 95.0, 30.0, 0.5)
+    res = hearing.htlan(60, "male", 95.0, 30.0, 0.5)
     out = tmp_path / "htlan_es.pdf"
     res.report(str(out), language="es")
     assert_one_page(str(out))
@@ -245,7 +239,7 @@ def test_htlan_spanish_report(tmp_path: Path) -> None:
 
 def test_nipts_unknown_engine_rejected(tmp_path: Path) -> None:
     """An unknown rendering engine raises ValueError."""
-    res = nipts(90.0, 20.0, 0.9)
+    res = hearing.nipts(90.0, 20.0, 0.9)
     out = str(tmp_path / "x.pdf")
     with pytest.raises(ValueError, match=r"Unknown report engine 'weasyprint'"):
         res.report(out, engine="weasyprint")
@@ -253,7 +247,7 @@ def test_nipts_unknown_engine_rejected(tmp_path: Path) -> None:
 
 def test_htlan_unknown_language_rejected(tmp_path: Path) -> None:
     """An unknown fiche language raises ValueError."""
-    res = htlan(60, "male", 95.0, 30.0, 0.5)
+    res = hearing.htlan(60, "male", 95.0, 30.0, 0.5)
     out = str(tmp_path / "bad.pdf")
     with pytest.raises(ValueError, match=r"Unknown language 'xx'"):
         res.report(out, language="xx")
@@ -288,8 +282,8 @@ def test_htlan_report_of_an_age_with_no_fractile(
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
-        res = htlan(90, "male", 90.0, 40.0, 0.9)
+    with pytest.warns(hearing.HearingThresholdWarning, match="past the 80 years"):
+        res = hearing.htlan(90, "male", 90.0, 40.0, 0.9)
     out = tmp_path / f"old_{language}.pdf"
     res.report(str(out), metadata=_LIMITED, verbose=True, language=language)
     assert_one_page(str(out))
@@ -310,8 +304,8 @@ def test_htlan_report_keeps_its_verdict_at_the_extrapolated_median(
     pytest.importorskip("reportlab")
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
-    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
-        res = htlan(90, "male", 90.0, 40.0, 0.5)
+    with pytest.warns(hearing.HearingThresholdWarning, match="past the 80 years"):
+        res = hearing.htlan(90, "male", 90.0, 40.0, 0.5)
     out = tmp_path / "old_median.pdf"
     res.report(str(out), metadata=_LIMITED)
     text = _extract_text(str(out))
@@ -327,13 +321,15 @@ def test_htlan_report_says_where_the_age_component_is_informative(
     pytest.importorskip("matplotlib")
     pytest.importorskip("svglib")
     note = "for information only (clause 4.1)"
-    with pytest.warns(HearingThresholdWarning, match="is informative only"):
-        res = htlan(75, "male", 90.0, 40.0, 0.5)
+    with pytest.warns(hearing.HearingThresholdWarning, match="is informative only"):
+        res = hearing.htlan(75, "male", 90.0, 40.0, 0.5)
     out = tmp_path / "informative.pdf"
     res.report(str(out))
     assert note in _extract_text(str(out))
     # Up to 2000 Hz the same age is within the standard.
-    low = htlan(75, "male", 90.0, 40.0, 0.5, frequencies=[500.0, 1000.0, 2000.0])
+    low = hearing.htlan(
+        75, "male", 90.0, 40.0, 0.5, frequencies=[500.0, 1000.0, 2000.0]
+    )
     out = tmp_path / "specified.pdf"
     low.report(str(out))
     assert note not in _extract_text(str(out))

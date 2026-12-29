@@ -45,9 +45,8 @@ import numpy as np
 import pytest
 import reference_data as ref
 
-from phonometry import emission
+from phonometry import emission, environment
 from phonometry.emission import sound_power_plant as spp
-from phonometry.environment import AtmosphericAbsorptionWarning
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "aircraft"))
 from iso3891_tables_data import FREQUENCIES_HZ, TABLE_9, TEMPERATURES_C
@@ -882,7 +881,7 @@ def test_weather_outside_iso_3891_is_advised_by_the_call_that_receives_it() -> N
     contour = _contour()
     levels = _levels(contour.positions_m.shape[0])
     named = r"-10 to 40 degC \(asked for -15 degC\)"
-    with pytest.warns(AtmosphericAbsorptionWarning, match=named) as caught:
+    with pytest.warns(environment.AtmosphericAbsorptionWarning, match=named) as caught:
         res = contour.sound_power(
             levels,
             frequencies=OCTAVES,

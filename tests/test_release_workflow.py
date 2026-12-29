@@ -996,6 +996,7 @@ exit 1
         capture_output=True,
         text=True,
         check=False,
+        timeout=60,
     )
     assert done.returncode == code, done.stdout + done.stderr
     assert (tmp_path / "calls").read_text(encoding="utf-8").count("call") == calls

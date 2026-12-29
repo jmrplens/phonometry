@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from phonometry.aircraft.airport_noise import (
+    AirportNoiseWarning,
     FlightSegmentState,
     FlyoverResult,
     NoiseContourResult,
@@ -75,8 +76,10 @@ def test_distance_extrapolation_uses_terminal_slope() -> None:
 
 def test_power_extrapolation() -> None:
     # Beyond the last power (2000): linear on the terminal power segment. At
-    # P = 3000, d = 200: 100 + 2*(110-100) = 120 dB.
-    assert npd_level(_P, _D, _L, 3000.0, 200.0) == pytest.approx(120.0)
+    # P = 3000, d = 200: 100 + 2*(110-100) = 120 dB, 10 dB past the table.
+    with pytest.warns(AirportNoiseWarning, match="10.0 dB above"):
+        beyond = npd_level(_P, _D, _L, 3000.0, 200.0)
+    assert beyond == pytest.approx(120.0)
     # Below the first power (1000): linear extrapolation downward. At P = 500,
     # d = 200: 100 + (-0.5)*(110-100) = 95 dB.
     assert npd_level(_P, _D, _L, 500.0, 200.0) == pytest.approx(95.0)
@@ -716,9 +719,10 @@ def test_event_level_invalid_inputs() -> None:
         )
 
 
-#: A table whose maximum level is 60 dB at 1000 and 80 dB at 3000 at every
-#: distance, so that the level read back says at which power it was read.
-_LINEAR = ([1000.0, 3000.0], [100.0, 1000.0], [[60.0] * 2, [80.0] * 2])
+#: A table whose maximum level is 60 dB at 1000 and 62 dB at 3000 at every
+#: distance, so that the level read back says at which power it was read. At
+#: 1 dB per 1000 the powers below are within 5 dB of it, and none is told of.
+_LINEAR = ([1000.0, 3000.0], [100.0, 1000.0], [[60.0] * 2, [62.0] * 2])
 #: Eq. 4-6 at the standard atmosphere, dB.
 _STANDARD_IMPEDANCE_DB = 10.0 * np.log10(416.86 / 409.81)
 
@@ -755,7 +759,7 @@ def _power_read_below(
         min_power=min_power,
     ).levels[0, 0]
     event, contour = (
-        1000.0 + 100.0 * (value - _STANDARD_IMPEDANCE_DB - 60.0)
+        1000.0 + 1000.0 * (value - _STANDARD_IMPEDANCE_DB - 60.0)
         for value in (level, float(grid))
     )
     return event, contour

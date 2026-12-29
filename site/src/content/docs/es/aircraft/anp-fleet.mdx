@@ -22,7 +22,7 @@ references:
     title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
     number: "ECAC.CEAC Doc 29, 5.ª ed."
     url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
-    note: "Apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; la sección 4.2 para un empuje negativo; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
+    note: "La sección 4.2 (p. 28), para un empuje negativo y para la cautela ante potencias extrapoladas a más de 5 dB de la envolvente NPD; apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -195,6 +195,9 @@ print(curves.level(19000.0, [304.8, 1000.0, 3000.0]))
 ```
 
 El `power_parameter` del registro nombra esas unidades: nunca supongas newtons.
+Una potencia muy fuera de `powers` se extrapola, y da un `AirportNoiseWarning` en
+cuanto el nivel se aparta más de 5 dB del de la potencia tabulada más cercana (el
+apartado 5 dice por qué).
 
 Las distancias están en metros. La base las tabula en pies, en los diez nodos de
 Doc 29 de 200 ft a 25000 ft, y este puente convierte al leer para que todo lo de
@@ -528,6 +531,76 @@ plt.show()
 Todo lo que devuelven estos dos es el mismo tipo de resultado que usa la guía de
 ruido de aeropuertos, así que el dibujo, la extracción de contornos y el
 desglose por segmentos funcionan igual.
+
+### Cuando la potencia se sale de la tabla
+
+Una tabla NPD cubre las potencias a las que se midió, y muchos vuelos publicados
+las rebasan. Doc 29 extrapola en línea recta hasta cualquier potencia, y pide
+cautela a quien lo usa cuando esa extrapolación se aparta más de 5 dB de la
+envolvente NPD, porque los niveles pueden no ser realistas (5.ª ed., vol. 2,
+sección 4.2, p. 28). `event_level` y `noise_contour` dan el nivel que pide
+Doc 29 y, cuando se aparta más de 5 dB del que sale con todas las potencias
+mantenidas en el extremo más cercano de la tabla, un `AirportNoiseWarning` que
+nombra la aeronave, la potencia, el intervalo de la tabla y los decibelios. Lo que
+se compara es el nivel del evento y no cada lectura de la tabla: un avión que
+vuela al ralentí por debajo de su tabla lejos de tu receptor no cambia nada en
+él, y no se avisa. Un contorno da un solo aviso, con cuántos de sus puntos se
+mueven y cuál es el que más.
+
+```python
+import warnings
+
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+sea_level = aircraft.Aerodrome(elevation_ft=0.0)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    level = db.event_level("DHC8", [300.0, 300.0, 0.0], "A", aerodrome=sea_level)
+print(round(float(level.level), 1), caught[0].category.__name__)
+# 62.0 AirportNoiseWarning
+print(caught[0].message)
+# ... at a power of 17.3786, and the NPD table of 'DHC8', in 'CNT (% of Max Static
+# Thrust)', runs from 35 to 40. The level is extrapolated, and is 13.1 dB below ...
+```
+
+Lo primero que hay que descartar es una potencia en otra unidad. En la base que
+se distribuye las unidades son las correctas, y el aviso dice que la tabla se
+queda corta para ese vuelo. Con los argumentos por defecto, un contorno de SEL
+sobre la pista y 20 km de la trayectoria lo da para estas aeronaves al nivel del
+mar en la atmósfera estándar:
+
+| Vuelo | Aeronaves | Qué se sale de la tabla |
+| --- | --- | --- |
+| Llegada, por debajo de la tabla | `CNA206`, `CNA20T`, `PA28`, `PA31` | El perfil tabulado rueda tras el aterrizaje a 1 000 rpm y las tablas empiezan entre 1 500 y 2 400 rpm: hasta 7 a 34 dB junto al recorrido de aterrizaje. |
+| Llegada, por debajo de la tabla | `DHC7`, `DHC8`, `DHC830` | Las tablas tienen el 35 % y el 40 % del empuje estático, y el descenso y casi todo el recorrido de aterrizaje se vuelan entre el 4 % y el 26 %: hasta 19 a 28 dB, en casi todo el contorno. |
+| Llegada, por debajo de la tabla | `707320`, `720B`, `727QF`, `737N17`, `737N9`, `CIT3`, `CL600`, `CONCRD`, `DC1010`, `DC1030`, `DC1040`, `DC850`, `DC860`, `DC95HW`, `DHC6QP`, `EMB14L`, `HS748A`, `IA1125`, `L1011`, `L10115`, `LEAR25`, `LEAR35`, `MD81`, `MD82`, `MD83`, `MU3001` | El descenso con poco empuje y el final del recorrido de aterrizaje quedan por debajo de la menor potencia de aproximación tabulada: hasta 5 a 12 dB donde esa parte del vuelo es la que se oye. |
+| Llegada, por encima de la tabla | `737400`, `ATR72`, `CNA525C`, `CNA560U`, `CNA560XL`, `CNA680`, `CNA750` | El empuje inverso del recorrido de aterrizaje, del 40 % al 76 % del empuje estático, o, en el `CNA750`, el empuje de la aproximación final supera la mayor potencia tabulada: hasta 5 a 12 dB. |
+| Salida, por encima de la tabla | `767300`, `777200`, `7773ER`, `CNA182`, `CNA208`, `CNA500`, `DC870`, `EMB120`, `GIV`, `IA1125`, `LEAR35`, `PA30`, `PA42` | El empuje de despegue supera la mayor potencia tabulada: hasta 5 a 16 dB en torno a la pista. |
+| Salida, por debajo de la tabla | `DHC8`, `DHC830` | Las tablas empiezan en el 90 % del empuje estático, y el ascenso baja hasta cerca del 65 %: hasta 9 a 10 dB. |
+
+La lista y sus decibelios son los de una malla tan fina como para fijarlos: puntos
+cada 5 m junto a la pista y cada 50 m hasta 3 km de la trayectoria, y más juntos
+en torno a los que se acercan a 5 dB. Cinco de los vuelos, las llegadas del
+`737400`, el `ATR72`, el `CNA525C` y el `CNA680` y la salida del `IA1125`, pasan de
+5 dB solo en un tramo de 25 m a 160 m a lo largo de la pista, que en el `ATR72`
+queda de 1,1 km a 1,6 km a un lado, así que una malla más gruesa puede saltárselo
+y no decir nada.
+
+Las llegadas cuyo empuje baja de cero se leen ahí a una libra por motor, y ninguna
+está en la lista por eso: sobre la pista y esos 20 km, mantener esa parte del vuelo
+en el extremo de la tabla mueve el nivel menos de 3 dB. Una llegada volada no se
+juzga, la del `A350-941`, porque la llamada por defecto no da su contorno: tiene
+dos procedimientos y pide que se elija uno.
+
+La lista cambia con la pregunta. Un aeródromo cálido la acorta y uno elevado la
+alarga, porque ambos cambian el empuje; otra longitud de etapa o `LAmax` añade
+algunas filas y quita otras; y un receptor suelto da el aviso solo donde lo que
+oye es la parte extrapolada del vuelo. El nivel con las potencias mantenidas es
+una vara de medir y no una respuesta mejor: al ralentí se oye de verdad menos que
+a la menor potencia de aproximación de la tabla. Lo que dice el aviso es que ahí
+no se midió nada, así que un resultado que dependa de esos niveles necesita otra
+fuente.
 
 ## Qué cubre esta guía
 

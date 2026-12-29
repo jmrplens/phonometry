@@ -9,11 +9,13 @@ interpolation, which are the main risk in wiring the real fleet data in.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import dataclasses
 import inspect
 import re
 from importlib.resources import files
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 import numpy as np
@@ -37,6 +39,7 @@ import matplotlib.pyplot as plt
 
 from phonometry.aircraft import (
     Aerodrome,
+    AirportNoiseWarning,
     ANPAircraft,
     ANPDatabase,
     ANPNPDCurves,
@@ -46,6 +49,9 @@ from phonometry.aircraft import (
     load_anp_database,
     noise_contour,
 )
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
 
 _FT_M = 0.3048
 _KT_MS = 0.514444
@@ -72,6 +78,13 @@ def _static_thrusts_in_percent_lb() -> dict[str, float]:
 
 
 _PERCENT_THRUST_LB = _static_thrusts_in_percent_lb()
+
+
+def _told_of_far_powers(*, when: bool) -> AbstractContextManager[object]:
+    """The advisory on powers far outside the NPD table, asked for where it is due."""
+    if when:
+        return pytest.warns(AirportNoiseWarning, match="The level is extrapolated")
+    return contextlib.nullcontext()
 
 
 def _npd_oracle() -> list[dict[str, str]]:
@@ -160,16 +173,18 @@ def test_profile_units_and_ground_roll_mask() -> None:
 @pytest.mark.parametrize("aircraft_id", _REPRESENTATIVE)
 @pytest.mark.parametrize("operation", ["departure", "arrival"])
 def test_event_level_finite(aircraft_id: str, operation: str) -> None:
-    fr = _DB.event_level(aircraft_id, [500.0, 600.0, 0.0], operation, metric="exposure")
+    observer = [500.0, 600.0, 0.0]
+    # The PA31 rolls out at 1000 rpm, and its approach table begins at 2380. The
+    # loudest segment here, which LAmax takes alone, is within 5 dB of the table.
+    with _told_of_far_powers(when=(aircraft_id, operation) == ("PA31", "arrival")):
+        fr = _DB.event_level(aircraft_id, observer, operation, metric="exposure")
     assert np.isfinite(fr.level)
     # The aircraft-object accessor matches the database method.
-    assert _DB.aircraft(aircraft_id).event_level(
-        [500.0, 600.0, 0.0], operation, metric="maximum"
-    ).level == pytest.approx(
-        _DB.event_level(
-            aircraft_id, [500.0, 600.0, 0.0], operation, metric="maximum"
-        ).level
+    by_aircraft = _DB.aircraft(aircraft_id).event_level(
+        observer, operation, metric="maximum"
     )
+    by_database = _DB.event_level(aircraft_id, observer, operation, metric="maximum")
+    assert by_aircraft.level == pytest.approx(by_database.level)
 
 
 def test_noise_contour_smoke() -> None:
@@ -1216,19 +1231,23 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
     )
     x = 3000.0 if operation == "D" else -3000.0
 
-    level = _DB.event_level(
-        aircraft_id, (x, 300.0, 4.0), operation, aerodrome=aerodrome
-    ).level
-    by_hand = event_level(
-        path, (x, 300.0, 4.0), *table, mounting="propeller", segments=segments
-    ).level
+    # Their approach tables begin at 35 %, and they descend at 8 % to 21 %.
+    far = operation == "A" and aircraft_id in {"DHC7", "DHC8", "DHC830"}
+    with _told_of_far_powers(when=far):
+        level = _DB.event_level(
+            aircraft_id, (x, 300.0, 4.0), operation, aerodrome=aerodrome
+        ).level
+        by_hand = event_level(
+            path, (x, 300.0, 4.0), *table, mounting="propeller", segments=segments
+        ).level
     assert level == pytest.approx(by_hand, abs=1e-9)
 
     grid = {"x": [x, 1.5 * x], "y": [0.0, 300.0]}
-    contour = _DB.noise_contour(aircraft_id, operation, **grid, aerodrome=aerodrome)
-    swept = noise_contour(
-        path, *table, **grid, mounting="propeller", segments=segments
-    ).levels
+    with _told_of_far_powers(when=far):
+        contour = _DB.noise_contour(aircraft_id, operation, **grid, aerodrome=aerodrome)
+        swept = noise_contour(
+            path, *table, **grid, mounting="propeller", segments=segments
+        ).levels
     np.testing.assert_allclose(contour.levels, swept, rtol=0.0, atol=1e-9)
 
 

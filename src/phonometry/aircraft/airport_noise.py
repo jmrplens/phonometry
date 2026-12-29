@@ -10,7 +10,8 @@ starts by reading a level from this table for an arbitrary power and distance.
 
 * :func:`npd_level`: the interpolated event level ``L(P, d)``, linear in power
   and log-linear in distance (Eqs. 4-3/4-4), with extrapolation beyond the
-  tabulated envelope.
+  tabulated envelope and an :class:`AirportNoiseWarning` where the power takes
+  it more than 5 dB away.
 * :func:`npd_curve`: the level over a distance sweep at one power, returned as
   an :class:`NPDLevelResult` with a ``.plot()``.
 
@@ -26,18 +27,22 @@ ground-roll segments with the ``ground_roll`` mask of its
 evaluates it over a ground grid.
 
 Source (clean-room, implemented from the standard text): ECAC Doc 29, 4th ed.,
-Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for a negative power, which the
-4th does not treat: Eq. 3-2e to 3-2g and the reset of §4.2. Validated per-term
-and end-to-end against the ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
+Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for what the 4th does not treat: a
+negative power (Eq. 3-2e to 3-2g and the reset of §4.2) and the caution of §4.2
+against far power extrapolation. Validated per-term and end-to-end against the
+ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import KW_ONLY, dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, overload
 
 import numpy as np
 
+from .._internal.boundary import settled
 from .._internal.display import RichDisplay
 from .._internal.frozen import OwnsArrays, read_only
 from .._internal.types import as_float_or_array
@@ -51,8 +56,11 @@ from .._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from .._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
 
@@ -66,6 +74,7 @@ _MOUNTINGS: tuple[Mounting, ...] = ("wing", "fuselage", "propeller")
 
 __all__ = [
     "AerodromeAtmosphere",
+    "AirportNoiseWarning",
     "FlightSegmentState",
     "FlyoverResult",
     "NPDLevelResult",
@@ -81,6 +90,21 @@ __all__ = [
     "npd_level",
     "start_of_roll_directivity",
 ]
+
+
+class AirportNoiseWarning(PhonometryWarning):
+    """A level that rests on powers far outside its noise-power-distance table.
+
+    ECAC Doc 29 (5th ed., Vol. 2, section 4.2, folio 28) extrapolates the NPD
+    table to any power outside it, and tells users to be "cautious of excessive
+    power extrapolation leading to more than 5 dB difference from the NPD
+    envelope that may result in unrealistic noise levels". Emitted by
+    :func:`npd_level`, :func:`npd_curve`, :func:`event_level` and
+    :func:`noise_contour`, and by the methods of the ANP database that call
+    them, when the level they return is more than 5 dB from the one read with
+    every power held at the nearest end of the table. The level is returned as
+    Doc 29 computes it.
+    """
 
 
 #: Engine-installation coefficients (a, b, c) by mounting (Eq. 4-15).
@@ -502,9 +526,10 @@ def npd_level(
         increasing, positive).
     :param levels: Tabulated event levels, shape ``(len(powers), len(distances))``,
         in dB.
-    :param power: Query engine power setting ``P``, read as given. Doc 29 Vol. 2
-        (5th ed.) §4.2 resets a negative thrust to one pound per engine before
-        this lookup; :func:`event_level` does it with its ``min_power``.
+    :param power: Query engine power setting ``P``, in the unit of ``powers``, read
+        as given. Doc 29 Vol. 2 (5th ed.) §4.2 resets a negative thrust to one pound
+        per engine before this lookup; :func:`event_level` does it with its
+        ``min_power``.
     :param distance_m: Query slant distance(s) ``d``, in metres.
     :return: The interpolated event level per query distance, in dB. A ``float`` for a
         number, an array for a sequence or an array, a zero-dimensional one included.
@@ -512,8 +537,20 @@ def npd_level(
     :raises TypeError: if ``power`` is not a single number, or ``distance_m``,
         ``distances_m``, ``levels`` or ``powers`` holds a text or a value that is not a
         real number.
+    :warns AirportNoiseWarning: if ``power`` lies outside ``powers`` and a level is
+        more than 5 dB from the one at the nearest tabulated power (section 4.2).
     """
     p, d, lv = _clean_table(powers, distances_m, levels)
+    pq, dq = _checked_query(power, distance_m)
+    result = _npd_lookup(p, d, lv, pq, dq)
+    _advise_on_lookup(p, d, lv, pq, dq, result)
+    return as_float_or_array(result, like=(distance_m,))
+
+
+def _checked_query(
+    power: float, distance_m: NumericArrayLike
+) -> tuple[float, NDArray[np.float64]]:
+    """The power and the distances an NPD table is asked for, read and in range."""
     dq = np.atleast_1d(real_array(distance_m, "distance_m"))
     if dq.size == 0 or not np.all(np.isfinite(dq)) or np.any(dq <= 0.0):
         msg = "'distance_m' must be finite and strictly positive."
@@ -523,16 +560,167 @@ def npd_level(
     if not np.isfinite(pq):
         msg = "'power' must be finite."
         raise ValueError(msg)
+    return pq, dq
 
+
+def _npd_lookup(
+    p: NDArray[np.float64],
+    d: NDArray[np.float64],
+    lv: NDArray[np.float64],
+    pq: float,
+    dq: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """The level ``L(P, d)`` of Eqs. 4-3/4-4 from a table and a query already read."""
+    return _npd_between(p, _npd_rows(d, lv, dq), pq)
+
+
+def _npd_rows(
+    d: NDArray[np.float64], lv: NDArray[np.float64], dq: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Every tabulated power row, log-linear in the distance (Eq. 4-4)."""
     logd_tab = np.log10(d)
     logdq = np.log10(dq)
-    # Log-linear interpolation over distance for every tabulated power row.
-    rows = np.array([_interp_distance(logd_tab, lv[i], logdq) for i in range(p.size)])
-    # Linear interpolation/extrapolation over power between the bracketing rows.
+    return np.array([_interp_distance(logd_tab, row, logdq) for row in lv])
+
+
+def _npd_between(
+    p: NDArray[np.float64], rows: NDArray[np.float64], pq: float
+) -> NDArray[np.float64]:
+    """Interpolate, or extrapolate, between the two rows about a power (Eq. 4-3)."""
     j = int(np.clip(np.searchsorted(p, pq) - 1, 0, p.size - 2))
     frac = (pq - p[j]) / (p[j + 1] - p[j])
-    return as_float_or_array(
-        rows[j] + (rows[j + 1] - rows[j]) * frac, like=(distance_m,)
+    return np.asarray(rows[j] + (rows[j + 1] - rows[j]) * frac, dtype=np.float64)
+
+
+#: Difference from the level at the end of the NPD table past which Doc 29 tells
+#: users to be cautious of the power extrapolation, in dB (5th ed., Vol. 2,
+#: section 4.2, folio 28).
+_NPD_CAUTION_DB = 5.0
+
+#: How the advisories name the NPD table that is being read: the ANP database
+#: puts the aircraft and its power parameter here for the length of a call.
+_NPD_TABLE_NAME: ContextVar[str] = ContextVar(
+    "phonometry_npd_table_name", default="the NPD table"
+)
+
+
+@contextmanager
+def _npd_table_named(name: str) -> Iterator[None]:
+    """Name the NPD table in the advisories of the block, for a caller that knows it."""
+    token = _NPD_TABLE_NAME.set(name)
+    try:
+        yield
+    finally:
+        _NPD_TABLE_NAME.reset(token)
+
+
+def _held(power: float, p: NDArray[np.float64]) -> float:
+    """The power held at the nearest end of the table, itself where it lies within."""
+    return min(max(power, float(p[0])), float(p[-1]))
+
+
+def _reaches_outside(powers: NDArray[np.float64], p: NDArray[np.float64]) -> bool:
+    """Whether any of the powers lies outside the tabulated ones."""
+    return bool(powers.min() < p[0] or powers.max() > p[-1])
+
+
+def _past_the_caution(shift: NDArray[np.float64]) -> NDArray[np.bool_]:
+    """Whether each difference from the envelope is more than the 5 dB of section 4.2."""
+    return settled(np.abs(shift)) > _NPD_CAUTION_DB
+
+
+def _may_pass_the_caution(
+    pts: NDArray[np.float64],
+    obs: NDArray[np.float64],
+    tables: _NpdTables,
+    *,
+    maximum: bool,
+) -> bool:
+    r"""Whether holding the powers at the table can move an event by over 5 dB.
+
+    A bound read at a dozen distances, so that no segment of the flights it
+    clears is read at two powers. An event moves by no more than the segment that
+    moves most. With the exposure and maximum levels of the table shifted by
+    :math:`\Delta_E` and :math:`\Delta_m`, a segment moves by
+    :math:`\Delta_E + k(\Delta_E - \Delta_m)`, where :math:`k` is the slope of
+    the noise fraction (Eq. 4-20) against the scaled distance, both in
+    decibels, and :math:`-1 \le k \le 3`: the fraction is the integral of
+    :math:`2/(1+\alpha^2)^2` between the ends of the segment, whose slope is
+    :math:`4\alpha^2/(1+\alpha^2) - 1` times itself. The two shifts are linear
+    in the power past the end of the table and piecewise linear in the logarithm
+    of the distance, so the extreme powers of the path, at the tabulated
+    distances and at the furthest one a lookup can reach, hold their extremes.
+    A power below the least one of ``tables`` is read there, and is bounded there.
+    """
+    p, d, le, lm, floor = tables
+    read = pts[:, 3] if floor is None else np.maximum(pts[:, 3], floor)
+    span = np.maximum(
+        obs.max(axis=0) - pts[:, :3].min(axis=0),
+        pts[:, :3].max(axis=0) - obs.min(axis=0),
+    )
+    reach = np.array([_NPD_FLOOR_M, max(float(np.linalg.norm(span)), _NPD_FLOOR_M)])
+    at = np.concatenate((d, reach))
+    for power in (float(read.min()), float(read.max())):
+        end = _held(power, p)
+        of_max = _npd_lookup(p, d, lm, power, at) - _npd_lookup(p, d, lm, end, at)
+        bound = np.abs(of_max)
+        if not maximum:
+            of_sel = _npd_lookup(p, d, le, power, at) - _npd_lookup(p, d, le, end, at)
+            bound = np.maximum(bound, np.abs(4.0 * of_sel - 3.0 * of_max))
+        if _past_the_caution(bound).any():
+            return True
+    return False
+
+
+def _shift_from_envelope(
+    level: NDArray[np.float64], held: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """How far each level is from the one with the power held at the table, in dB.
+
+    Two levels that are both without sound, or both past the largest number,
+    say nothing of the power and count as no shift.
+    """
+    with np.errstate(invalid="ignore"):
+        shift = level - held
+    return np.where(np.isnan(shift), 0.0, shift)
+
+
+def _warn_extrapolated(
+    what: str, power: float, p: NDArray[np.float64], shift: float
+) -> None:
+    """Say how far a level is from the envelope, at which power and past which table.
+
+    :param what: The level the advisory is about, up to "read at a power of".
+    """
+    side = "above" if settled(shift) > 0.0 else "below"
+    msg = (
+        f"{what} read at a power of {power:.6g}, and {_NPD_TABLE_NAME.get()} runs "
+        f"from {p[0]:.6g} to {p[-1]:.6g}. The level is extrapolated, and is "
+        f"{abs(shift):.1f} dB {side} the one with every power held at the end of the "
+        "table; past 5 dB it may be unrealistic (ECAC Doc 29 Vol. 2 section 4.2). "
+        "Check that the power is in the unit of the table."
+    )
+    warn_caller(msg, AirportNoiseWarning)
+
+
+def _advise_on_lookup(
+    p: NDArray[np.float64],
+    d: NDArray[np.float64],
+    lv: NDArray[np.float64],
+    pq: float,
+    dq: NDArray[np.float64],
+    level: NDArray[np.float64],
+) -> None:
+    """Warn of an NPD level more than 5 dB from the end of its table (section 4.2)."""
+    if p[0] <= pq <= p[-1]:
+        return
+    held = _npd_lookup(p, d, lv, _held(pq, p), dq)
+    shift = _shift_from_envelope(level, held).ravel()
+    worst = int(np.argmax(np.abs(shift)))
+    if not _past_the_caution(shift).any():
+        return
+    _warn_extrapolated(
+        f"the NPD level at {dq.ravel()[worst]:.6g} m is", pq, p, float(shift[worst])
     )
 
 
@@ -554,23 +742,30 @@ def npd_curve(
         sweep across the tabulated envelope.
     :return: An :class:`NPDLevelResult`.
     :raises ValueError: If the inputs are invalid.
-    :raises TypeError: if ``distances_m``, ``levels``, ``powers`` or
-        ``query_distances_m`` holds a text or a value that is not a real number.
+    :raises TypeError: if ``power`` is not a single number, or ``distances_m``,
+        ``levels``, ``powers`` or ``query_distances_m`` holds a text or a value that is
+        not a real number.
+    :warns AirportNoiseWarning: as :func:`npd_level` does, once for the whole curve.
     """
     p, d, lv = _clean_table(powers, distances_m, levels)
     if query_distances_m is None:
         dq = np.logspace(np.log10(d[0]), np.log10(d[-1]), 200)
     else:
         dq = np.atleast_1d(real_array(query_distances_m, "query_distances_m"))
-    level = npd_level(p, d, lv, power, dq)
-    row = npd_level(p, d, lv, power, d)  # tabulated levels at the queried power
-    return NPDLevelResult(
+    pq, dq = _checked_query(power, dq)
+    level = _npd_lookup(p, d, lv, pq, dq)
+    row = _npd_lookup(p, d, lv, pq, d)  # tabulated levels at the queried power
+    curve = NPDLevelResult(
         distances_m=dq,
         levels=level,
-        power=float(power),
+        power=pq,
         table_distances_m=d,
         table_levels=row,
     )
+    _advise_on_lookup(
+        p, d, lv, pq, np.concatenate((dq, d)), np.concatenate((level, row))
+    )
+    return curve
 
 
 # ===========================================================================
@@ -994,9 +1189,12 @@ def _start_of_roll_correction(
     return start_of_roll_directivity(azimuth_deg, max(ds, 1e-9), engine)
 
 
-def _npd_slant_distance(ds: float, dp: float, *, on_roll: bool) -> float:
-    """NPD lookup distance: nearest segment point on a roll, else perpendicular."""
-    return max(ds if on_roll else dp, _NPD_FLOOR_M)
+def _npd_slant_distance(ds: float, dp: float, *, nearest: bool) -> float:
+    """NPD lookup distance: to the ``nearest`` segment point, else perpendicular.
+
+    The nearest point is that of a maximum level (Eq. 4-8) and of a runway roll.
+    """
+    return max(ds if nearest else dp, _NPD_FLOOR_M)
 
 
 def _segment_speed(v1: float, v2: float, frac: float, *, on_roll: bool) -> float:
@@ -1044,14 +1242,20 @@ def _segment_power(
     )
 
 
-class _EventTables(NamedTuple):
-    """The cleaned NPD tables of a movement and the least power they are read at."""
+def _segment_powers(
+    p1: float, p2: float, frac: float, tables: _NpdTables, *, compare: bool
+) -> list[float]:
+    """Power of a segment beside the observer, and with ``compare`` that one held.
 
-    p: NDArray[np.float64]
-    d: NDArray[np.float64]
-    le: NDArray[np.float64]
-    lm: NDArray[np.float64]
-    floor: float | None
+    The second is given only where it differs: a power within the table is
+    already the one held at its ends.
+    """
+    p = tables.powers
+    power = float(_segment_power(p1, p2, frac, tables.floor))
+    powers = [power]
+    if compare and not p[0] <= power <= p[-1]:
+        powers.append(_held(power, p))
+    return powers
 
 
 def _combine_segment_levels(seg_arr: NDArray[np.float64], key: str) -> float:
@@ -1063,10 +1267,86 @@ def _combine_segment_levels(seg_arr: NDArray[np.float64], key: str) -> float:
     return float(10.0 * np.log10(np.sum(10.0 ** (seg_arr / 10.0))))
 
 
+class _EventLevels(NamedTuple):
+    """An event level, and what each segment that made it was read at.
+
+    ``held`` is the level of each segment with its power held at the nearest end
+    of the NPD table, the same as in ``segments`` where that was not asked for.
+    """
+
+    total: float
+    segments: NDArray[np.float64]
+    held: NDArray[np.float64]
+    powers: list[float]
+
+
+class _NpdTables(NamedTuple):
+    """The SEL and LAmax tables of an event, over the powers and distances they share.
+
+    ``floor`` is the least power they are read at (Doc 29 §4.2), where there is one.
+    """
+
+    powers: NDArray[np.float64]
+    distances: NDArray[np.float64]
+    sel: NDArray[np.float64]
+    lmax: NDArray[np.float64]
+    floor: float | None
+
+
+class _EventSegment(NamedTuple):
+    """What one segment adds to its NPD level at the observer, whatever its power."""
+
+    q: float
+    length: float
+    dist: float
+    roll_behind: bool
+    roll_ahead: bool
+    imp: float
+    dv: float
+    di: float
+    lam_att: float
+    sor: float
+
+
+def _levels_at_powers(
+    tables: _NpdTables, seg: _EventSegment, powers: list[float], *, maximum: bool
+) -> list[float]:
+    """Level of one segment (Eq. 4-8/4-9) at each of the powers given.
+
+    The table is looked up at the distance once and read at every power.
+    """
+    p, d, le, lm, _ = tables
+    dist = np.array([seg.dist])
+    max_rows = _npd_rows(d, lm, dist)
+    if maximum:
+        return [
+            float(_npd_between(p, max_rows, power)[0])
+            + seg.imp
+            + seg.di
+            - seg.lam_att
+            + seg.sor
+            for power in powers
+        ]
+    sel_rows = _npd_rows(d, le, dist)
+    levels = []
+    for power in powers:
+        le_d = float(_npd_between(p, sel_rows, power)[0])
+        lm_d = float(_npd_between(p, max_rows, power)[0])
+        df = _segment_noise_fraction(
+            q=seg.q,
+            length=seg.length,
+            d_lambda=_D0_M * 10.0 ** ((le_d - lm_d) / 10.0),
+            roll_behind=seg.roll_behind,
+            roll_ahead=seg.roll_ahead,
+        )
+        levels.append(le_d + seg.imp + seg.dv + seg.di - seg.lam_att + df + seg.sor)
+    return levels
+
+
 def _event_level_core(
     pts: NDArray[np.float64],
     obs: NDArray[np.float64],
-    tables: _EventTables,
+    tables: _NpdTables,
     vref: float,
     imp: float,
     mounting: Mounting,
@@ -1074,12 +1354,15 @@ def _event_level_core(
     ground_roll: NDArray[np.bool_] | None = None,
     landing_roll: NDArray[np.bool_] | None = None,
     bank: NDArray[np.float64] | None = None,
-) -> tuple[float, NDArray[np.float64]]:
-    """Segment loop and summation shared by :func:`event_level`/:func:`noise_contour`.
+    *,
+    compare: bool,
+) -> _EventLevels:
+    """Segment loop and summation of :func:`event_level`.
 
-    ``pts`` must be pre-validated and ``tables`` pre-cleaned; this hot path
-    is called once per grid point by :func:`noise_contour`, so all input coercion
-    is hoisted out to the callers. ``ground_roll`` marks takeoff ground-roll
+    ``pts`` must be pre-validated and ``tables`` pre-cleaned. With
+    ``compare`` a segment whose power lies outside the table is read at the
+    nearest tabulated power too, which is the envelope section 4.2 compares an
+    extrapolated level with. ``ground_roll`` marks takeoff ground-roll
     segments (start-of-roll directivity and reduced noise fraction behind the
     aircraft, Eq. 4-21a/4-22..4-25) and ``landing_roll`` marks landing rollout
     segments (reduced fraction Eq. 4-21b ahead, semi-circular directivity, no
@@ -1087,7 +1370,7 @@ def _event_level_core(
     average segment speed. NPD lookups clamp to the recommended 30 m floor
     and to the least power of ``tables``, where there is one (Doc 29 §4.2).
     """
-    p, d, le, lm, floor = tables
+    maximum = key == "maximum"
     engine: Literal["jet", "turboprop"] = (
         "turboprop" if mounting == "propeller" else "jet"
     )
@@ -1096,6 +1379,8 @@ def _event_level_core(
     # loop (one pass per contour grid point) free of the None test.
     bank_deg = np.zeros(n_segments) if bank is None else bank
     seg_levels = []
+    seg_held = []
+    seg_powers = []
     for i in range(n_segments):
         s1, s2 = pts[i, :3], pts[i + 1, :3]
         p1, p2 = pts[i, 3], pts[i + 1, 3]
@@ -1124,58 +1409,106 @@ def _event_level_core(
             roll_ahead=roll_ahead,
         )
         frac = np.clip(q / length, 0.0, 1.0)
-        p_seg = float(_segment_power(p1, p2, frac, floor))
-        lam_att = lateral_attenuation(beta_att, ell_att)
-        di = engine_installation_correction(phi_att, mounting)
-        sor = _start_of_roll_correction(
-            q=q, ds=ds, engine=engine, roll_behind=roll_behind
+        at_observer = _EventSegment(
+            q=q,
+            length=length,
+            dist=_npd_slant_distance(
+                ds=ds, dp=dp, nearest=maximum or roll_behind or roll_ahead
+            ),
+            roll_behind=roll_behind,
+            roll_ahead=roll_ahead,
+            imp=imp,
+            dv=0.0
+            if maximum
+            else duration_correction(
+                vref, _segment_speed(v1, v2, frac, on_roll=is_takeoff or is_landing)
+            ),
+            di=engine_installation_correction(phi_att, mounting),
+            lam_att=lateral_attenuation(beta_att, ell_att),
+            sor=_start_of_roll_correction(
+                q=q, ds=ds, engine=engine, roll_behind=roll_behind
+            ),
         )
-        if key == "maximum":
-            base = npd_level(p, d, lm, p_seg, max(ds, _NPD_FLOOR_M))
-            seg_levels.append(base + imp + di - lam_att + sor)
-        else:
-            dist = _npd_slant_distance(ds=ds, dp=dp, on_roll=roll_behind or roll_ahead)
-            le_d = npd_level(p, d, le, p_seg, dist)
-            lm_d = npd_level(p, d, lm, p_seg, dist)
-            v_seg = _segment_speed(
-                v1=v1, v2=v2, frac=frac, on_roll=is_takeoff or is_landing
-            )
-            dv = duration_correction(vref, v_seg)
-            d_lambda = _D0_M * 10.0 ** ((le_d - lm_d) / 10.0)
-            df = _segment_noise_fraction(
-                q=q,
-                length=length,
-                d_lambda=d_lambda,
-                roll_behind=roll_behind,
-                roll_ahead=roll_ahead,
-            )
-            seg_levels.append(le_d + imp + dv + di - lam_att + df + sor)
+        powers = _segment_powers(p1, p2, frac, tables, compare=compare)
+        levels = _levels_at_powers(tables, at_observer, powers, maximum=maximum)
+        seg_levels.append(levels[0])
+        seg_held.append(levels[-1])
+        seg_powers.append(powers[0])
 
     seg_arr = np.asarray(seg_levels, dtype=np.float64)
-    return _combine_segment_levels(seg_arr, key), seg_arr
+    return _EventLevels(
+        total=_combine_segment_levels(seg_arr, key),
+        segments=seg_arr,
+        held=np.asarray(seg_held, dtype=np.float64),
+        powers=seg_powers,
+    )
 
 
-def _npd_level_grid(
+def _weightiest_power(event: _EventLevels) -> float:
+    """The power of the segment that moves an event the most when it is held.
+
+    Compared by energy, against the loudest segment of the two so that no level
+    is too high for the exponential.
+    """
+    loudest = max(float(event.segments.max()), float(event.held.max()))
+    moved = 10.0 ** ((event.segments - loudest) / 10.0) - 10.0 ** (
+        (event.held - loudest) / 10.0
+    )
+    return event.powers[int(np.argmax(np.abs(moved)))]
+
+
+def _advise_on_event(event: _EventLevels, key: str, p: NDArray[np.float64]) -> None:
+    """Warn of an event more than 5 dB from the one with every power held (section 4.2)."""
+    held = _combine_segment_levels(event.held, key)
+    shift = _shift_from_envelope(np.array(event.total), np.array(held))
+    if not _past_the_caution(shift).any():
+        return
+    _warn_extrapolated(
+        "the event level at this receiver rests on a segment",
+        _weightiest_power(event),
+        p,
+        float(shift),
+    )
+
+
+def _advise_on_contour(
+    obs: NDArray[np.float64],
+    shift: NDArray[np.float64],
+    power: float,
     p: NDArray[np.float64],
+) -> None:
+    """Warn once of the grid points more than 5 dB from the power held (section 4.2)."""
+    worst = int(np.argmax(np.abs(shift)))
+    x, y = obs[worst, :2]
+    moved = int(np.count_nonzero(_past_the_caution(shift)))
+    _warn_extrapolated(
+        f"{moved} of the {shift.size} grid points move by more than 5 dB where the "
+        f"power is extrapolated; the furthest, x = {x:z.0f} m and y = {y:z.0f} m, "
+        "rests on a segment",
+        power,
+        p,
+        float(shift[worst]),
+    )
+
+
+def _npd_rows_grid(
     lv: NDArray[np.float64],
     logd_tab: NDArray[np.float64],
-    pq: NDArray[np.float64],
+    j: NDArray[np.intp],
     dq: NDArray[np.float64],
-) -> NDArray[np.float64]:
-    """Vectorised NPD lookup ``L(P, d)`` for per-observer power and distance.
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """The tabulated rows ``j`` and ``j + 1`` at each observer's distance (Eq. 4-4).
 
-    Same arithmetic as :func:`npd_level` (Eq. 4-3/4-4), expression for
-    expression, so the scalar and grid paths agree to machine precision;
-    ``pq`` and ``dq`` are 1-D arrays of equal length.
+    Same arithmetic as :func:`npd_level`, expression for expression, so the
+    scalar and grid paths agree to machine precision; ``j`` and ``dq`` are 1-D
+    arrays of equal length.
     """
     logdq = np.log10(dq)
     k = np.clip(np.searchsorted(logd_tab, logdq) - 1, 0, logd_tab.size - 2)
     x0, x1 = logd_tab[k], logd_tab[k + 1]
-    j = np.clip(np.searchsorted(p, pq) - 1, 0, p.size - 2)
     row_j = lv[j, k] + (lv[j, k + 1] - lv[j, k]) / (x1 - x0) * (logdq - x0)
     row_j1 = lv[j + 1, k] + (lv[j + 1, k + 1] - lv[j + 1, k]) / (x1 - x0) * (logdq - x0)
-    frac = (pq - p[j]) / (p[j + 1] - p[j])
-    return np.asarray(row_j + (row_j1 - row_j) * frac, dtype=np.float64)
+    return row_j, row_j1
 
 
 def _grid_segment_frame(
@@ -1405,6 +1738,71 @@ class _GridContext(NamedTuple):
     floor: float | None
 
 
+class _GridSegment(NamedTuple):
+    """What one segment adds to its NPD level at each observer, whatever its power."""
+
+    q: NDArray[np.float64]
+    length: float
+    dist: NDArray[np.float64]
+    roll_behind: NDArray[np.bool_]
+    roll_ahead: NDArray[np.bool_]
+    dv: NDArray[np.float64] | float
+    di: NDArray[np.float64]
+    lam_att: NDArray[np.float64]
+    sor: NDArray[np.float64] | float
+
+
+def _grid_levels_at_powers(
+    ctx: _GridContext, seg: _GridSegment, powers: tuple[NDArray[np.float64], ...]
+) -> list[NDArray[np.float64]]:
+    """Per-observer level of one segment (Eq. 4-8/4-9) at each of the powers given.
+
+    The first is the power the segment has beside each observer and any other is
+    that one held at the table, which Eq. 4-3 reads between the same two rows, so
+    the distances are looked up once.
+    """
+    j = np.clip(np.searchsorted(ctx.p, powers[0]) - 1, 0, ctx.p.size - 2)
+    p0, p1 = ctx.p[j], ctx.p[j + 1]
+    max_rows = _npd_rows_grid(ctx.lm, ctx.logd_tab, j, seg.dist)
+    sel_rows = (
+        max_rows if ctx.maximum else _npd_rows_grid(ctx.le, ctx.logd_tab, j, seg.dist)
+    )
+    levels = []
+    for power in powers:
+        frac = (power - p0) / (p1 - p0)
+        lm_d = max_rows[0] + (max_rows[1] - max_rows[0]) * frac
+        if ctx.maximum:
+            levels.append(lm_d + ctx.imp + seg.di - seg.lam_att + seg.sor)
+            continue
+        le_d = sel_rows[0] + (sel_rows[1] - sel_rows[0]) * frac
+        d_lambda = _D0_M * 10.0 ** ((le_d - lm_d) / 10.0)
+        df = _grid_noise_fraction(
+            seg.q, seg.length, d_lambda, seg.roll_behind, seg.roll_ahead
+        )
+        levels.append(le_d + ctx.imp + seg.dv + seg.di - seg.lam_att + df + seg.sor)
+    return levels
+
+
+def _grid_duration(
+    ctx: _GridContext,
+    v1: float,
+    v2: float,
+    frac: NDArray[np.float64],
+    *,
+    on_roll: bool,
+) -> NDArray[np.float64]:
+    """``ΔV`` (Eq. 4-13b/4-14), the array form of :func:`duration_correction`."""
+    if on_roll:
+        # Eq. 4-13b: runway segments use the arithmetic mean speed.
+        v_seg = np.full(frac.shape, 0.5 * (v1 + v2))
+    else:
+        v_seg = np.sqrt(np.maximum(v1**2 + frac * (v2**2 - v1**2), 0.0))
+    if np.any(v_seg <= 0.0):
+        msg = "segment with zero mean speed (stationary segment in 'path')."
+        raise ValueError(msg)
+    return np.asarray(10.0 * np.log10(ctx.vref / v_seg), dtype=np.float64)
+
+
 def _grid_segment_level(
     ctx: _GridContext,
     seg_pts: NDArray[np.float64],
@@ -1412,12 +1810,15 @@ def _grid_segment_level(
     *,
     is_takeoff: bool,
     is_landing: bool,
-) -> NDArray[np.float64]:
+    compare: bool,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Per-observer event level of one non-degenerate segment (Eq. 4-8/4-9).
 
     Assembles the NPD baseline and every correction through the ``_grid_*``
     helpers, mirroring one iteration of the scalar :func:`_event_level_core`
-    loop expression for expression.
+    loop expression for expression. Returns that level and, with ``compare``,
+    the one with the power held at the nearest end of the NPD table; it is the
+    same array without, or where the segment never leaves the table.
     """
     s1, s2 = seg_pts[0, :3], seg_pts[1, :3]
     seg = s2 - s1
@@ -1438,43 +1839,55 @@ def _grid_segment_level(
     beta_att, ell_att, phi_att = _grid_attenuation_geometry(
         s1, s2, obs, beta, phi, lateral, ahead, use_end
     )
-    lam_att = _grid_lateral_attenuation(beta_att, ell_att)
-    di = _grid_installation(phi_att, ctx.mount_key)
     frac = np.clip(q / length, 0.0, 1.0)
     p1, p2 = seg_pts[0, 3], seg_pts[1, 3]
     p_seg = _segment_power(p1, p2, frac, ctx.floor)
-    sor = (
-        _grid_sor(q=q, ds=ds, roll_behind=roll_behind, engine_jet=ctx.engine_jet)
+    at_observers = _GridSegment(
+        q=q,
+        length=length,
+        dist=np.maximum(np.where(use_end, ds, dp_), _NPD_FLOOR_M),
+        roll_behind=roll_behind,
+        roll_ahead=roll_ahead,
+        dv=0.0
+        if ctx.maximum
+        else _grid_duration(
+            ctx, seg_pts[0, 4], seg_pts[1, 4], frac, on_roll=is_takeoff or is_landing
+        ),
+        di=_grid_installation(phi_att, ctx.mount_key),
+        lam_att=_grid_lateral_attenuation(beta_att, ell_att),
+        sor=_grid_sor(q=q, ds=ds, roll_behind=roll_behind, engine_jet=ctx.engine_jet)
         if is_takeoff
-        else 0.0
+        else 0.0,
     )
-    if ctx.maximum:
-        base = _npd_level_grid(
-            ctx.p, ctx.lm, ctx.logd_tab, p_seg, np.maximum(ds, _NPD_FLOOR_M)
-        )
-        return np.asarray(base + ctx.imp + di - lam_att + sor, dtype=np.float64)
-    dist = np.maximum(np.where(use_end, ds, dp_), _NPD_FLOOR_M)
-    le_d = _npd_level_grid(ctx.p, ctx.le, ctx.logd_tab, p_seg, dist)
-    lm_d = _npd_level_grid(ctx.p, ctx.lm, ctx.logd_tab, p_seg, dist)
-    v1, v2 = seg_pts[0, 4], seg_pts[1, 4]
-    if is_takeoff or is_landing:
-        # Eq. 4-13b: runway segments use the arithmetic mean speed.
-        v_seg = np.full(obs.shape[0], 0.5 * (v1 + v2))
-    else:
-        v_seg = np.sqrt(np.maximum(v1**2 + frac * (v2**2 - v1**2), 0.0))
-    if np.any(v_seg <= 0.0):
-        msg = "segment with zero mean speed (stationary segment in 'path')."
-        raise ValueError(msg)
-    dv = 10.0 * np.log10(ctx.vref / v_seg)
-    d_lambda = _D0_M * 10.0 ** ((le_d - lm_d) / 10.0)
-    df = _grid_noise_fraction(q, length, d_lambda, roll_behind, roll_ahead)
-    return np.asarray(le_d + ctx.imp + dv + di - lam_att + df + sor, dtype=np.float64)
+    if not compare or not _reaches_outside(seg_pts[:, 3], ctx.p):
+        (level,) = _grid_levels_at_powers(ctx, at_observers, (p_seg,))
+        return level, level
+    powers = (p_seg, np.clip(p_seg, ctx.p[0], ctx.p[-1]))
+    level, held = _grid_levels_at_powers(ctx, at_observers, powers)
+    return level, held
+
+
+def _grid_add(
+    total: NDArray[np.float64], level: NDArray[np.float64], *, maximum: bool
+) -> NDArray[np.float64]:
+    """One more segment in the running maximum, or in the running energy."""
+    if maximum:
+        return np.maximum(total, level)
+    return np.asarray(total + 10.0 ** (level / 10.0), dtype=np.float64)
+
+
+def _grid_total(total: NDArray[np.float64], *, maximum: bool) -> NDArray[np.float64]:
+    """The event level the segments of :func:`_grid_add` came to."""
+    if maximum:
+        return total
+    with np.errstate(divide="ignore"):
+        return np.asarray(10.0 * np.log10(total), dtype=np.float64)
 
 
 def _grid_event_levels(
     pts: NDArray[np.float64],
     obs: NDArray[np.float64],
-    tables: _EventTables,
+    tables: _NpdTables,
     vref: float,
     imp: float,
     mounting: Mounting,
@@ -1482,12 +1895,14 @@ def _grid_event_levels(
     ground_roll: NDArray[np.bool_] | None = None,
     landing_roll: NDArray[np.bool_] | None = None,
     bank: NDArray[np.float64] | None = None,
-) -> NDArray[np.float64]:
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Vectorised counterpart of :func:`_event_level_core` over many observers.
 
     ``obs`` has shape ``(G, 3)``; returns the event level per observer, shape
-    ``(G,)``. One pass per segment with every quantity broadcast over the
-    observers through :func:`_grid_segment_level` and the ``_grid_*`` helpers,
+    ``(G,)``, and the level with every power held at the ends of the NPD table,
+    which is the same array where the two cannot be 5 dB apart. One pass per segment
+    with every quantity broadcast over the observers through
+    :func:`_grid_segment_level` and the ``_grid_*`` helpers,
     each of which mirrors its scalar counterpart expression for expression, so
     both paths agree to machine precision; the golden baseline and the
     scalar-equivalence test guard that.
@@ -1497,45 +1912,43 @@ def _grid_event_levels(
     if not (np.isfinite(vref) and vref > 0.0):
         msg = "'reference_speed_m_s' must be positive."
         raise ValueError(msg)
+    maximum = key == "maximum"
     ctx = _GridContext(
         obs,
-        tables.p,
-        tables.le,
-        tables.lm,
-        np.log10(tables.d),
+        tables.powers,
+        tables.sel,
+        tables.lmax,
+        np.log10(tables.distances),
         vref,
         imp,
         mount_key,
         mount_key not in ("propeller", "prop"),
-        key == "maximum",
+        maximum,
         tables.floor,
     )
-    n_obs = obs.shape[0]
-    total = np.full(n_obs, -np.inf)
-    energy = np.zeros(n_obs)
-    any_segment = False
+    compare = _may_pass_the_caution(pts, obs, tables, maximum=maximum)
+    # No segment at all leaves the level at minus infinity either way.
+    total = np.full(obs.shape[0], -np.inf if maximum else 0.0)
+    held_total = total
     for i in range(pts.shape[0] - 1):
         if float(np.linalg.norm(pts[i + 1, :3] - pts[i, :3])) <= 0.0:
             continue  # degenerate (duplicate waypoints): skip
-        any_segment = True
         eps = real_number(bank[i], "bank") if bank is not None else 0.0
-        seg_level = _grid_segment_level(
+        level, held = _grid_segment_level(
             ctx=ctx,
             seg_pts=pts[i : i + 2],
             eps=eps,
             is_takeoff=ground_roll is not None and bool(ground_roll[i]),
             is_landing=landing_roll is not None and bool(landing_roll[i]),
+            compare=compare,
         )
-        if ctx.maximum:
-            total = np.maximum(total, seg_level)
-        else:
-            energy += 10.0 ** (seg_level / 10.0)
-    if not any_segment:
-        return np.full(n_obs, -np.inf)
-    if ctx.maximum:
-        return total
-    with np.errstate(divide="ignore"):
-        return np.asarray(10.0 * np.log10(energy), dtype=np.float64)
+        total = _grid_add(total, level, maximum=maximum)
+        if compare:
+            held_total = _grid_add(held_total, held, maximum=maximum)
+    levels = _grid_total(total, maximum=maximum)
+    if not compare:
+        return levels, levels
+    return levels, _grid_total(held_total, maximum=maximum)
 
 
 def event_level(
@@ -1598,6 +2011,10 @@ def event_level(
         a text or a value that is not a real number.
         ``reference_speed_m_s`` and ``min_power`` are refused the same way
         when they are not one real number.
+    :warns AirportNoiseWarning: if powers outside ``powers`` put the level more than
+        5 dB from the one with every power held at the nearest end of the table
+        (section 4.2), a power below ``min_power`` read at it in both. A segment read
+        far outside the table that adds little to the event is not told of.
     """
     floor = _checked_min_power(min_power)
     pts = _validate_path(path, floor)
@@ -1616,19 +2033,29 @@ def event_level(
         temperature_c=atmosphere.temperature_c,
         static_pressure_kpa=atmosphere.static_pressure_kpa,
     )
-    total, seg_arr = _event_level_core(
+
+    vref = real_number(reference_speed_m_s, "reference_speed_m_s")
+    tables = _NpdTables(p, d, le, lm, floor)
+    compare = _may_pass_the_caution(pts, obs[None, :], tables, maximum=key == "maximum")
+    event = _event_level_core(
         pts,
         obs,
-        _EventTables(p, d, le, lm, floor),
-        real_number(reference_speed_m_s, "reference_speed_m_s"),
+        tables,
+        vref,
         imp,
         mounting,
         key,
         gr,
         lr,
         bk,
+        compare=compare,
     )
-    return FlyoverResult(level=total, metric=key, segment_levels=seg_arr, observer=obs)
+    result = FlyoverResult(
+        level=event.total, metric=key, segment_levels=event.segments, observer=obs
+    )
+    if compare:
+        _advise_on_event(event, key, p)
+    return result
 
 
 @dataclass(frozen=True)
@@ -1733,6 +2160,8 @@ def noise_contour(
         a text or a value that is not a real number.
         ``reference_speed_m_s`` and ``min_power`` are refused the same way
         when they are not one real number.
+    :warns AirportNoiseWarning: as :func:`event_level` does, once for the whole grid,
+        with how many of its points are more than 5 dB away and the furthest.
     """
     gx = real_array(x, "x").ravel()
     gy = real_array(y, "y").ravel()
@@ -1761,11 +2190,31 @@ def noise_contour(
     obs = np.zeros((xx.size, 3))
     obs[:, 0] = xx.ravel()
     obs[:, 1] = yy.ravel()
-    tables = _EventTables(p, d, le, lm, floor)
-    levels = _grid_event_levels(pts, obs, tables, vref, imp, mounting, key, gr, lr, bk)
-    return NoiseContourResult(
+    tables = _NpdTables(p, d, le, lm, floor)
+    levels, held = _grid_event_levels(
+        pts, obs, tables, vref, imp, mounting, key, gr, lr, bk
+    )
+    contour = NoiseContourResult(
         x=gx,
         y=gy,
         levels=levels.reshape(gy.size, gx.size),
         metric=key,
     )
+    shift = _shift_from_envelope(levels, held)
+    worst = int(np.argmax(np.abs(shift)))
+    if _past_the_caution(shift).any():
+        furthest = _event_level_core(
+            pts,
+            obs[worst],
+            tables,
+            vref,
+            imp,
+            mounting,
+            key,
+            gr,
+            lr,
+            bk,
+            compare=True,
+        )
+        _advise_on_contour(obs, shift, _weightiest_power(furthest), p)
+    return contour

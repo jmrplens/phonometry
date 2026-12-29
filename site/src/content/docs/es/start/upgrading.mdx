@@ -3588,3 +3588,20 @@ el `EMB170` a 2 000 ft y 30 °C.
 
 Este cambio no mueve ningún nivel que ya se diera para la base incluida, y
 `flight_profile` sigue dando el empuje negativo.
+
+## Después de la 4.0: potencias muy fuera de una tabla NPD en la 4.2
+
+ECAC Doc 29 extrapola una tabla nivel-potencia-distancia hasta cualquier
+potencia, y pide cautela a más de 5 dB de la tabla (5.ª ed., vol. 2, sección
+4.2, p. 28). No se mueve ningún nivel; lo nuevo es que se dice.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.npd_level`, `aircraft.npd_curve` y `ANPNPDCurves.level` a una potencia fuera de la tabla, donde el nivel se aparta más de 5 dB del de la potencia tabulada más cercana | no se decía nada | un `aircraft.AirportNoiseWarning` por llamada, con la potencia, el intervalo de la tabla y los decibelios |
+| `event_level` y `noise_contour`, de `aircraft` y de la base ANP, donde las potencias fuera de la tabla apartan el nivel del evento más de 5 dB del que sale con todas las potencias mantenidas en el extremo de la tabla | no se decía nada | un `aircraft.AirportNoiseWarning` por llamada, que en los métodos de la base ANP nombra también la aeronave y la unidad de su tabla, y en un contorno cuántos puntos de la malla se mueven y cuál es el que más |
+
+Comprueba primero la unidad de la potencia. Si es la correcta, la tabla se queda
+corta para ese vuelo, como les pasa a algunos tipos de la base que se distribuye:
+[la guía de la base ANP](/es/aircraft/anp-fleet/#cuando-la-potencia-se-sale-de-la-tabla)
+los enumera. El código que convierte los avisos en errores puede dejar pasar este
+con `warnings.simplefilter("default", aircraft.AirportNoiseWarning)`.

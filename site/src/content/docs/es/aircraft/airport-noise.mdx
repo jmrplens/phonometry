@@ -15,7 +15,7 @@ references:
     title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
     number: "ECAC.CEAC Doc 29, 5.ª ed."
     url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
-    note: "Las ecuaciones 3-2e a 3-2g y la sección 4.2 para una potencia negativa, que la 4.ª edición no trata. Los volúmenes están catalogados en la página de documentos de ECAC."
+    note: "Las ecuaciones 3-2e a 3-2g y la sección 4.2 (p. 28) para lo que la 4.ª edición no trata: una potencia negativa, y la cautela ante potencias extrapoladas a más de 5 dB de la envolvente NPD. Los volúmenes están catalogados en la página de documentos de ECAC."
   - type: report
     organization: "European Civil Aviation Conference"
     year: 2026
@@ -148,7 +148,15 @@ linealmente frente al logaritmo de la distancia y se empina a gran distancia a
 medida que se acumula la absorción; los marcadores son las únicas distancias
 sobre las que la tabla afirma algo, todo lo que queda entre ellos es la
 interpolación de la Ec. 4-4, y todo lo que queda más allá del último nodo es una
-extrapolación en línea recta de la pendiente final. No consultes por debajo de la
+extrapolación en línea recta de la pendiente final. Una potencia fuera de las
+tabuladas también se extrapola, linealmente desde las dos últimas o las dos
+primeras (ecuación 4-3), y ahí Doc 29 (5.ª ed., vol. 2, sección 4.2, p. 28)
+pide cautela: a más de 5 dB del extremo de la tabla el nivel puede no ser
+realista. Las funciones de esta página extrapolan como dice Doc 29 y dan un
+`AirportNoiseWarning` cuando el nivel que devuelven se aparta más de 5 dB del que
+sale con todas las potencias mantenidas en el extremo de la tabla. La causa
+habitual es una potencia en otra unidad: unos newtons leídos en una tabla en
+libras son 4,45 veces demasiado grandes. No consultes por debajo de la
 cota inferior recomendada de 30 m, donde un avión entero deja de comportarse como
 una fuente puntual. Hay una restricción que corre por debajo de todo esto: la
 atenuación lateral de SAE AIR 5662, y con ella la cadena de evento único que la

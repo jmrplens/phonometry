@@ -298,6 +298,26 @@ upgrading guide lists every one with its size.
 
 ### Changed
 
+- **A level read at powers far outside its NPD table says so.** ECAC Doc 29
+  extrapolates a noise-power-distance table to any power, and its 5th edition
+  asks users to be cautious where that takes the level more than 5 dB from the
+  table (Vol. 2, section 4.2, p. 28). `npd_level`, `npd_curve`,
+  `ANPNPDCurves.level`, and the `event_level` and `noise_contour` of `aircraft`
+  and of the ANP database, extrapolated without a word: a table in percent of
+  thrust read in pounds gave an event level of 1 396 dB. They now give an
+  `aircraft.AirportNoiseWarning`, once per call, when the level returned is more
+  than 5 dB from the one with every power held at the nearest end of the table.
+  It names the aircraft and the unit of its table where they are known, the
+  power, the range of the table and the decibels, and for a contour how many grid
+  points moved and the furthest. A segment far outside its table that adds little
+  to the event is not told of. No value moves. In the bundled database an SEL
+  contour with the default arguments gives it for 55 aircraft and operations on a
+  grid fine enough to settle the list, the arrivals of the piston types with a
+  rollout at 1 000 rpm (up to 34 dB below) and of the DHC-8 (up to 28 dB below)
+  before any other; the guide of the ANP database lists them. None is there for a
+  thrust read at one pound per engine. An SEL contour or an `event_level` takes up
+  to about a fifth longer for a flight wholly outside its table, and as long as
+  before for one that stays near it.
 - **A band read without its tail has a warning of its own.** Under 15 dB of
   decay C, D and Ts are read with no tail added, and that was said only where the
   lowest band under 30 dB was such a band. `room_parameters` now gives it beside

@@ -108,7 +108,14 @@ linearly against the logarithm of distance and steepens at long range as
 absorption accumulates; the markers are the only distances at which the table
 asserts anything, everything between them is the Eq. 4-4 interpolation, and
 everything beyond the last node is a straight-line extrapolation of the terminal
-slope. Do not query below the recommended 30 m floor, where a whole aeroplane
+slope. A power outside the tabulated ones is extrapolated too, linearly from
+the last or first two (Eq. 4-3), and there Doc 29 (5th ed., Vol. 2, section
+4.2, p. 28) asks for caution: past 5 dB from the end of the table the level may
+be unrealistic. The functions of this page extrapolate as Doc 29 says and give
+an `AirportNoiseWarning` when the level they return is more than 5 dB from the
+one with every power held at the end of the table. The usual cause is a power in
+another unit: newtons read in a table in pounds are 4.45 times too large. Do not
+query below the recommended 30 m floor, where a whole aeroplane
 stops behaving like a point source. One restriction runs under all of it: the
 SAE AIR 5662 lateral attenuation, and therefore the single-event chain that uses
 it, is derived for acoustically soft, grassy ground, so a contour drawn over
@@ -530,7 +537,7 @@ reference workbook are reproduced end-to-end in the test suite.
 - **European Civil Aviation Conference. (2016).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf) (ECAC.CEAC Doc 29, 4th ed.).
   The NPD event-level interpolation (section 4.2) and the single-event segment calculation (impedance adjustment, duration, engine installation, lateral attenuation, noise fraction, start-of-roll directivity, summation) of this guide, up to the ground-grid noise contours. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements) (ECAC.CEAC Doc 29, 5th ed.).
-  Equations 3-2e to 3-2g and section 4.2 for a negative power, which the 4th edition does not treat. The volumes are catalogued on the ECAC documents page.
+  Equations 3-2e to 3-2g and section 4.2 (p. 28) for what the 4th edition does not treat: a negative power, and the caution on powers extrapolated more than 5 dB from the NPD envelope. The volumes are catalogued on the ECAC documents page.
 - **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 3: Reference cases and verification framework*](https://www.ecac-ceac.org/images/documents/ECAC-CEAC-DOC_29_5th_Edition-REPORT_ON_STANDARD_METHOD_OF_COMPUTING_NOISE_CONTOURS_AROUND_CIVIL_AIRPORTS-Volume_3-REFERENCE_CASES_AND_VERIFICATION_FRAMEWORK.pdf) (ECAC.CEAC Doc 29, 5th ed.).
   The Part 1 reference workbook the single-event chain is validated against. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **SAE International. (2006).** [*Method for predicting lateral attenuation of airplane noise*](https://www.sae.org/standards/air5662-method-predicting-lateral-attenuation-airplane-noise/) (SAE AIR 5662).

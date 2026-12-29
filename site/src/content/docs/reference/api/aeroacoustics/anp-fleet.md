@@ -114,6 +114,12 @@ Single-event level at a receiver (see [`ANPDatabase.event_level`](/reference/api
 | ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written). |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`ANPDatabase.event_level`](/reference/api/aeroacoustics/anp-fleet/#anpdatabaseevent_level) does. |
+
 ### ANPAircraft.noise_contour()
 
 ```python
@@ -148,6 +154,12 @@ Single-event ground contour (see [`ANPDatabase.noise_contour`](/reference/api/ae
 | :--- | :--- |
 | ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written). |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`ANPDatabase.noise_contour`](/reference/api/aeroacoustics/anp-fleet/#anpdatabasenoise_contour) does. |
 
 ### ANPAircraft.npd_curves()
 
@@ -345,6 +357,12 @@ Vol. 2, 5th ed., section 4.2), in the unit they are indexed on.
 | ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), for a fixed-point profile with a negative power where the `Power Parameter` of the aircraft does not say what one pound of thrust is, and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does, with the aircraft and its power parameter named. |
+
 ### ANPDatabase.flight_profile()
 
 ```python
@@ -435,6 +453,12 @@ thrust is read as in [`event_level`](/reference/api/aeroacoustics/anp-fleet/#anp
 | ValueError | for an `operation`, `metric` or `absorption` other than those listed (the spelling as written, `"departure"` and not `"DEPARTURE"` or `"takeoff"`), for a fixed-point profile with a negative power where the `Power Parameter` of the aircraft does not say what one pound of thrust is, and with an *aerodrome* as `procedural_profile` does. |
 | TypeError | if `operation`, `metric` or `absorption` is not a text. `relative_humidity_percent` is refused the same way when it is not one real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) does, with the aircraft and its power parameter named. |
+
 ### ANPDatabase.npd_curves()
 
 ```python
@@ -522,7 +546,7 @@ pounds where its `Power Parameter` is `CNT (lb)`, percent of the
 maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
 is `CNT (% of Max Static Thrust)`. Capitals and spaces aside, no
 other spelling is read, since a power in the wrong unit would be
-extrapolated to without a word.
+extrapolated to with no more than a warning.
 
 The power keeps the sign the performance model gives it, which can be
 negative at idle, or where a step slows the aircraft faster than it
@@ -756,10 +780,16 @@ Interpolated NPD level `L(P, d)` (Doc 29 Eq. 4-3/4-4).
 
 | Name | Description |
 | :--- | :--- |
-| `power` | Query engine power setting. |
+| `power` | Query engine power setting, in the unit `power_parameter` names. |
 | `distance_m` | Query slant distance(s), in metres. |
 
 **Returns:** The interpolated level per query distance, in dB. A `float` for a number, an array for a sequence or an array, a zero-dimensional one included.
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`npd_level`](/reference/api/aeroacoustics/airport-noise/#npd_level) does, with the aircraft and its power parameter named. |
 
 ### ANPNPDCurves.plot()
 

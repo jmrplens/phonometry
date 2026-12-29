@@ -3484,3 +3484,20 @@ with no thrust. Other weather adds a few, such as the `EMB170` at 2 000 ft and
 
 This change moves no level that was given before for the bundled database, and
 `flight_profile` still reports the negative thrust.
+
+## After 4.0: powers far outside an NPD table in 4.2
+
+ECAC Doc 29 extrapolates a noise-power-distance table to any power, and asks for
+caution past 5 dB from the table (5th ed., Vol. 2, section 4.2, p. 28). No level
+moves; what is new is that it is said.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.npd_level`, `aircraft.npd_curve` and `ANPNPDCurves.level` at a power outside the table, where the level is more than 5 dB from the one at the nearest tabulated power | nothing said | one `aircraft.AirportNoiseWarning` per call, with the power, the range of the table and the decibels |
+| `event_level` and `noise_contour`, of `aircraft` and of the ANP database, where powers outside the table put the level of the event more than 5 dB from the one with every power held at the end of the table | nothing said | one `aircraft.AirportNoiseWarning` per call, which also names the aircraft and the unit of its table in the ANP methods, and for a contour how many grid points moved and the furthest |
+
+Check the unit of the power first. If it is right the table is short for that
+flight, as it is for some types of the shipped database: [the ANP
+guide](/aircraft/anp-fleet/#when-the-power-leaves-the-table) lists them. Code that
+runs with warnings as errors can let this one through with
+`warnings.simplefilter("default", aircraft.AirportNoiseWarning)`.

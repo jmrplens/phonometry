@@ -55,8 +55,9 @@ database, and its `event_level` and `noise_contour` are those same functions
 with the NPD tables and the default profile already filled in. Keeping the two
 apart matters if you concatenate snippets from both pages.
 
-An `ANPAircraft` describes itself with the engine type and count and the ICAO
-wake weight class, and carries two fields you will use directly.
+An `ANPAircraft` describes itself with the engine type and count and the weight
+class of the ANP table, which is `Small`, `Large` or `Heavy` and not an ICAO wake
+turbulence category, and carries two fields you will use directly.
 
 The **power parameter** names the quantity the NPD table is indexed by. It
 matters because it is not a force in newtons but whatever the manufacturer
@@ -71,8 +72,13 @@ engine-installation correction that the
 [airport-noise guide](airport-noise.md) applies by hand.
 The choice is not cosmetic: at small depression angles wing and fuselage
 mountings differ by more than a decibel, propellers take none of that
-correction, and the shipped fleet splits 70 / 55 / 30 across the three. An
-identifier the database does not recognise falls back to `"wing"`.
+correction, and the shipped fleet splits 70 / 55 / 30 across the three. In an
+export of your own the identifier has to be one that Doc 29 gives, `Wing`,
+`Fuselage` or `Prop`, or `Wing-mounted` or `Fuselage-mounted` in full, whatever
+the capitals. `load_anp_database` refuses a blank or any other label and names
+the cell. A table without the column is read, and `aircraft` then refuses each
+aircraft: the table that EASA publishes as version 9 heads that column `Wing`, so
+write `Lateral Directivity Identifier` over it.
 
 ### Finding your aircraft
 
@@ -412,6 +418,66 @@ Doc 29 impedance adjustment as well as the performance model, so a profile flown
 on a 35 °C day is not corrected for 15 °C by omission. `temperature_c` and
 `static_pressure_kpa` still override it where the two genuinely differ.
 
+### A thrust that is not a rating
+
+A published step names a rating, such as `MaxTakeoff` or `MaxClimb`, and the
+rating implies the engine setting. For 75 of the jets and turboprops the database
+also holds a `General` row, which gives the thrust as a function of the setting
+the crew chooses (ECAC Doc 29, 5th ed., Vol. 2, B4.1, footnote 34, p. B-11):
+$K_1\,\mathrm{EPR} + K_2\,\mathrm{EPR}^2$ is added to the thrust equation for an
+engine set by its pressure ratio (Eq. B-9a, 49 rows), and
+$K_3\,(N_1/\sqrt{\theta}) + K_4\,(N_1/\sqrt{\theta})^2$ for one set by its fan speed
+(Eq. B-9b, 26 rows), where $\theta$ is the temperature ratio at the aeroplane. No
+published procedure uses them. A step of your own does, with
+`engine_pressure_ratio` or with `fan_speed_percent`, which is $N_1$ in per cent as
+the cockpit shows it:
+
+```python
+from phonometry import aircraft
+
+airframe = aircraft.load_anp_database().performance_aircraft("737300")
+steps = [
+    aircraft.DepartureStep(
+        step_type="Takeoff", thrust_rating="MaxTakeoff", flap_id="5"
+    ),
+    aircraft.DepartureStep(
+        step_type="Climb",
+        thrust_rating="MaxTakeoff",
+        flap_id="5",
+        end_altitude_ft=1000.0,
+    ),
+    aircraft.DepartureStep(
+        step_type="Climb",
+        thrust_rating="General",
+        flap_id="5",
+        end_altitude_ft=3000.0,
+        fan_speed_percent=85.0,
+    ),
+]
+flown = aircraft.departure_profile(
+    airframe,
+    steps,
+    weight_lb=108_800.0,    # published for stage length 1
+    aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+)
+print(round(flown.corrected_net_thrust_lb[-1]))    # 13301 lb, for 15142 at MaxClimb
+```
+
+Without its setting, or with the other one, the step is refused, because the rest
+of the row gives no thrust an engine has: this 737-300 would hold 9 395 lb at
+3 000 ft whatever its fan speed. The database does not print the range each fit was made
+for. A setting on the side of the parabola where more of it gives less thrust is
+refused too: above the turn in a pressure ratio fit, and below it in most fan
+speed fits, which for this 737-300 is under a corrected 38 %. The fit of the
+`A310-304` rises only above 48, so the aircraft has no `General` thrust at any
+pressure ratio an engine has. The two coefficients in its pressure ratio columns
+are those of a fan speed, since they give its rated climb thrust at 97. Only a
+`General` step takes a setting: a step at any other rating is refused with one, and
+so is a `Level` step, whose thrust is solved to hold the height and the speed, so
+write it without a setting whatever its rating. No high-temperature thrust is
+computed for a `General` step, whose setting is yours and not a rating that the air
+temperature limits.
+
 ## 5. Straight to an event level or a contour
 
 With both halves in the record, the aircraft can run the Doc 29 chain itself.
@@ -627,6 +693,6 @@ Pages elsewhere on the site that this section leans on:
 - **European Civil Aviation Conference. (2016).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf) (ECAC.CEAC Doc 29, 4th ed.).
   The NPD and profile conventions the database follows, and the single-event chain the aircraft records feed. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements) (ECAC.CEAC Doc 29, 5th ed.).
-  Section 4.2 (p. 28), for a negative thrust and for the caution on powers extrapolated more than 5 dB from the NPD envelope; Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page.
+  Section 4.2 (p. 28), for a negative thrust and for the caution on powers extrapolated more than 5 dB from the NPD envelope; Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage and Eq. B-9a and B-9b for one that is not a rating; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page.
 - **European Union Aviation Safety Agency. (2020).** [*Aircraft Noise and Performance (ANP) database, version 2.3*](https://www.easa.europa.eu/en/domains/environment/policy-support-and-research/aircraft-noise-and-performance-anp-data). EASA.
   The NPD tables, aircraft metadata and default fixed-point profiles this guide reads. The database is published by EASA and EUROCONTROL and shipped with phonometry; its provenance is recorded in aircraft/data/anp/PROVENANCE.md.

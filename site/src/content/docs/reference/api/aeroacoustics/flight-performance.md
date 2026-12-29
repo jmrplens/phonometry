@@ -302,8 +302,9 @@ Fly a departure procedure's steps into a flight profile (Doc 29 B6).
 The profile is built forward from brake release, "the starting parameters
 for each segment being equal to those at the end of the preceding segment"
 (B1). Every step contributes one point, except the Take-off step, which
-contributes two, and any step that changes thrust rating, which is preceded
-by an inserted transition point (B6.1.6).
+contributes two, and any step that changes thrust rating or, at the
+`General` rating, engine setting, which is preceded by an inserted
+transition point (B6.1.6).
 
 **Parameters**
 
@@ -344,6 +345,8 @@ DepartureStep(
     energy_share_percent: float | None = None,
     distance_ft: float | None = None,
     bank_angle_deg: float = 0.0,
+    engine_pressure_ratio: float | None = None,
+    fan_speed_percent: float | None = None,
 )
 ```
 
@@ -354,7 +357,7 @@ One row of an ANP departure procedural-step table (B6.1).
 | Name | Description |
 | :--- | :--- |
 | `step_type` | `"Takeoff"`, `"Climb"`, `"Accelerate"`, `"Level"` or `"Level-Accelerate"`, in whatever case and hyphenation the table spells it; `kind` is the folded form the model works in. |
-| `thrust_rating` | Thrust rating the step is flown at, as the table spells it. `"AdaptedThrust"` marks a Level step, whose thrust is solved rather than looked up, and `"MinimumThrust"` the engine-out floor of Eq. B-13. |
+| `thrust_rating` | Thrust rating the step is flown at, as the table spells it. `"AdaptedThrust"` marks a Level step, whose thrust is solved rather than looked up, `"MinimumThrust"` the engine-out floor of Eq. B-13, and `"General"` a non-rated thrust, which needs one of the two settings below on every step type but a Level one, which takes neither. |
 | `flap_id` | Flap identifier, as the table spells it. |
 | `end_altitude_ft` | End-point height above the aerodrome of a Climb step, ft; an em dash for every other step type, which is why it is optional. |
 | `rate_of_climb_ft_per_min` | Rate of climb of an Accelerate step, ft/min. |
@@ -362,6 +365,8 @@ One row of an ANP departure procedural-step table (B6.1).
 | `energy_share_percent` | Acceleration percentage (energy share factor) of an Accelerate or Level-Accelerate step, per cent. |
 | `distance_ft` | Track distance of a Level step, ft. |
 | `bank_angle_deg` | Bank angle `eps` over the step, degrees. |
+| `engine_pressure_ratio` | Engine pressure ratio `EPR` held over the step, for an aeroplane whose `General` coefficients are `K1` and `K2` (Eq. B-9a). |
+| `fan_speed_percent` | Fan speed `N1` held over the step, per cent as the cockpit shows it, for one whose `General` coefficients are `K3` and `K4` (Eq. B-9b). |
 
 Four of these are quantities the step type simply does not define, and the
 ANP table leaves each blank; they are `None` here and rendered as an em
@@ -486,13 +491,32 @@ Neither is repaired, because the tabulated numbers are the manufacturer's.
 ## JetEngineCoefficients
 
 ```python
-JetEngineCoefficients(*, e: float, f: float, ga: float, gb: float, h: float)
+JetEngineCoefficients(
+    *,
+    e: float,
+    f: float,
+    ga: float,
+    gb: float,
+    h: float,
+    k1: float | None = None,
+    k2: float | None = None,
+    k3: float | None = None,
+    k4: float | None = None,
+)
 ```
 
 One ANP `Jet_Engine_Coefficients` row: the Eq. B-9 thrust polynomial.
 
 `CNT = E + F Vc + Ga h + Gb h^2 + H T` gives the corrected net thrust per
 engine in lb, for one aeroplane and one thrust rating.
+
+The `General` row of an aeroplane gives a non-rated thrust instead, as a
+function of the setting the crew chooses (folio B-11, footnote 34):
+`K1 EPR + K2 EPR^2` is added for an engine set by its pressure ratio
+(Eq. B-9a), and `K3 (N1/sqrt(theta)) + K4 (N1/sqrt(theta))^2` for one set
+by its fan speed (Eq. B-9b), `theta` being the temperature ratio at the
+aeroplane. The other five coefficients of such a row are not those of a
+rating: without the setting they give no thrust an engine has.
 
 **Attributes**
 
@@ -503,9 +527,15 @@ engine in lb, for one aeroplane and one thrust rating.
 | `ga` | Pressure-altitude coefficient `Ga`, lb/ft. |
 | `gb` | Squared pressure-altitude coefficient `Gb`, lb/ft2. |
 | `h` | Temperature coefficient `H`, lb/degC. |
+| `k1` | Engine-pressure-ratio coefficient `K1`, lb. |
+| `k2` | Squared engine-pressure-ratio coefficient `K2`, lb. |
+| `k3` | Corrected-fan-speed coefficient `K3`, lb per per cent. |
+| `k4` | Squared corrected-fan-speed coefficient `K4`, lb per per cent squared. |
 
-The units are the 5th edition's symbol list (folio B-2) and the Volume 3
-column headers; the 4th edition printed four units for these five symbols.
+The four are `None`, or a pair of zeros, for a rated thrust. The units are
+the 5th edition's symbol list (folio B-2), its Table G-2 (folio G-12) for
+`K1` to `K4` and the Volume 3 column headers; the 4th edition printed
+four units for the five symbols of Eq. B-9.
 
 ### JetEngineCoefficients.corrected_net_thrust_lb()
 
@@ -515,10 +545,12 @@ JetEngineCoefficients.corrected_net_thrust_lb(
     calibrated_airspeed_kt: float,
     pressure_altitude_ft: float,
     temperature_c: float,
+    engine_pressure_ratio: float | None = None,
+    fan_speed_percent: float | None = None,
 ) -> float
 ```
 
-Corrected net thrust per engine, lb (Eq. B-9, and Eq. B-10 in kind).
+Corrected net thrust per engine, lb (Eq. B-9, B-9a, B-9b, and B-10 in kind).
 
 **Parameters**
 
@@ -527,6 +559,15 @@ Corrected net thrust per engine, lb (Eq. B-9, and Eq. B-10 in kind).
 | `calibrated_airspeed_kt` | Calibrated airspeed `Vc`, kt. |
 | `pressure_altitude_ft` | Pressure altitude `h` of Eq. B-6, ft. |
 | `temperature_c` | Air temperature at the aeroplane `T`, degC. |
+| `engine_pressure_ratio` | Engine pressure ratio `EPR`, for the coefficients that hold `k1` and `k2` and for no others. |
+| `fan_speed_percent` | Fan (low-pressure rotor) speed `N1` as the cockpit shows it, per cent, for the coefficients that hold `k3` and `k4` and for no others. It is divided here by the square root of the temperature ratio at the aeroplane. |
+
+**Raises**
+
+| Exception | When |
+| :--- | :--- |
+| ValueError | if the setting the coefficients read is missing, if one they do not read is given, or if a setting is not positive or lies where the thrust of the fit falls as the setting rises. |
+| TypeError | if `engine_pressure_ratio` or `fan_speed_percent` is not a single number. |
 
 ## PerformanceAircraft
 

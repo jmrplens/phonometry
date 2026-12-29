@@ -881,6 +881,42 @@ upgrading guide lists every one with its size.
   its approach is checked against the maximum landing weight alone. No number
   changes.
 
+- **The ANP thrust rating `General` is computed with the engine setting it is a
+  function of.** ECAC Doc 29, 5th ed., Vol. 2, B4.1, footnote 34 (p. B-11) adds
+  `K1 EPR + K2 EPR^2` (Eq. B-9a) or `K3 (N1/sqrt(theta)) + K4 (N1/sqrt(theta))^2`
+  (Eq. B-9b) to the thrust of a `General` row, and the four coefficients were
+  dropped when the table was read. The 737-300 gave 9 006 lb at 200 kt and
+  2 000 ft at any fan speed, where it gives 14 888 lb at a corrected 90 %. No
+  published procedure uses the rating, so nothing of the bundled database moves.
+  `DepartureStep` and `JetEngineCoefficients.corrected_net_thrust_lb` take
+  `engine_pressure_ratio` or `fan_speed_percent`, and `JetEngineCoefficients`
+  holds `k1` to `k4`. A `General` step without the setting its row reads, a
+  setting given to any other rating or to a `Level` step, whose thrust is solved
+  and which needs none, and a setting at which more of it would give less thrust
+  are refused by name.
+  The last leaves the A310-304 without a `General` thrust, since the database has
+  the coefficients of its fan speed in the columns of the pressure ratio.
+
+- **An engine mounting the ANP reader does not know is refused, not read as
+  `"wing"`.** In a database you load yourself, a blank or misspelt
+  `Lateral Directivity Identifier`, and also `Fuselage-mounted`, which is how
+  Doc 29 Vol. 2, G2 (p. G-3) writes it, took the installation term of an engine on
+  the wing, up to 1.9 dB from that of one on the fuselage. `Wing-mounted` and
+  `Fuselage-mounted` are now read beside `Wing`, `Fuselage` and `Prop`;
+  `load_anp_database` refuses any other label with its line and column, and
+  `ANPDatabase.aircraft`, `event_level` and `noise_contour` refuse a table without
+  the column, whose NPD curves and profiles are still read. The 155 bundled
+  aircraft are read as they were. The documentation no longer calls the weight
+  class of the table, `Small`, `Large` or `Heavy`, the one of ICAO.
+
+- **The records of the ANP performance model refuse a list or an array where one
+  number goes.** `Aerodrome`, `JetEngineCoefficients`,
+  `PropellerEngineCoefficients`, `AerodynamicCoefficients`,
+  `PerformanceAircraft`, `DepartureStep`, `ApproachStep` and `ProfilePoint` took
+  one in most of their fields, and it came out later as an error that named no
+  field, or as a thrust in an array. It is a `TypeError` that names the field
+  now, and so is `None` in a field that needs a number.
+
 - **The ASHRAE fan model scales the static pressure by 20 log, as the fan
   laws do.** `fan_sound_power(model="ashrae")` used 10 log, so doubling the
   pressure at the same flow added 3 dB in place of 6 dB, and a fan run at twice

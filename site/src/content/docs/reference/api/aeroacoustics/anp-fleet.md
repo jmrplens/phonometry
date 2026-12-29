@@ -72,7 +72,7 @@ One ANP aircraft type: metadata plus NPD/profile access and Doc 29 wiring.
 | `description` | Human-readable aircraft/engine description. |
 | `engine_type` | `"Jet"`, `"Turboprop"` or `"Piston"`. |
 | `n_engines` | Number of engines. |
-| `weight_class` | ICAO wake weight class. |
+| `weight_class` | Weight class as the ANP table writes it: Small, Large or Heavy (ECAC Doc 29 Vol. 2, G2, folio G-3). They are not the ICAO wake turbulence categories Light, Medium and Heavy, and no calculation here reads the field. |
 | `mounting` | Doc 29 engine mounting (`"wing"`/`"fuselage"`/`"propeller"`). |
 | `npd_id` | ANP noise identifier. |
 | `power_parameter` | Name/unit of the NPD power parameter. |
@@ -300,6 +300,7 @@ The [`ANPAircraft`](/reference/api/aeroacoustics/anp-fleet/#anpaircraft) for an 
 | Exception | When |
 | :--- | :--- |
 | KeyError | If the identifier is not in the database. |
+| ValueError | If its row names no engine mounting: the `Lateral Directivity Identifier` is blank, unknown or a column the table does not have. |
 
 ### ANPDatabase.aircraft_ids
 
@@ -898,7 +899,7 @@ Load an EASA ANP database (aircraft, NPD curves and default profiles).
 | :--- | :--- |
 | FileNotFoundError | If a required table is missing, or the file of a table the export carries is gone when it is read (a link to nothing). |
 | NotADirectoryError | If *path* is not a directory. |
-| ValueError | If two files match one table, a table is a named pipe, a device, a socket or a directory rather than a regular file (refused before it is opened), holds more than 32 MiB or is not UTF-8 text, a cell that holds a number is not a finite one (`nan`, `inf`, `1e999`) or no number at all, or a count (a stage length, a point or step number, a number of engines) is not a whole one, naming the table, the line and the column. |
+| ValueError | If two files match one table, a table is a named pipe, a device, a socket or a directory rather than a regular file (refused before it is opened), holds more than 32 MiB or is not UTF-8 text, a cell that holds a number is not a finite one (`nan`, `inf`, `1e999`) or no number at all, or a count (a stage length, a point or step number, a number of engines) is not a whole one, or an engine mounting (`Lateral Directivity Identifier`) is blank or not one of `Wing`, `Wing-mounted`, `Fuselage`, `Fuselage-mounted` and `Prop`, whatever the capitals, naming the table, the line and the column. |
 
 ## SpectralClass
 

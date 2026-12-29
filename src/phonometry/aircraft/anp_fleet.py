@@ -130,10 +130,15 @@ _STANDARD_PRESSURE_KPA = 101.325
 #: provide: the NPD level lookup (Doc 29 Eq. 4-3/4-4) interpolates over the
 #: distance grid, which needs at least two tabulated distances.
 _MIN_NPD_DISTANCES = 2
-#: Lateral-directivity identifier -> Doc 29 engine mounting.
+#: Lateral-directivity identifier -> Doc 29 engine mounting, matched after
+#: folding case and padding. ECAC Doc 29 Vol. 2 lists the identifiers in words
+#: (G2, folio G-3: "Fuselage-mounted, Wing-mounted or Prop") and its Table G-1
+#: and the database files write the short forms, so an export may hold either.
 _MOUNTING: dict[str, Mounting] = {
     "wing": "wing",
+    "wing-mounted": "wing",
     "fuselage": "fuselage",
+    "fuselage-mounted": "fuselage",
     "prop": "propeller",
 }
 #: ANP operation code for departure (on-ground segments are a ground roll).
@@ -173,6 +178,8 @@ _COL_ENGINES = "Number Of Engines"
 _COL_MAX_THRUST = "Max Sea Level Static Thrust (lb)"
 _COL_MAX_TAKEOFF = "Max Gross Takeoff Weight (lb)"
 _COL_POWER_PARAMETER = "Power Parameter"
+_COL_MOUNTING = "Lateral Directivity Identifier"
+_COL_THRUST_POLYNOMIAL = ("E", "F", "Ga", "Gb", "H")
 #: The aircraft table's numbers, read when an aircraft is asked for and
 #: checked when the table is read, so that a cell no number can be read from is
 #: refused at the load with its place, not at the first question about it.
@@ -535,6 +542,33 @@ def _optional(
     return _number(row, column) if text.strip() else None
 
 
+def _mounting(row: Mapping[str, str]) -> Mounting:
+    """The engine mounting an aircraft row names, which Eq. 4-15 reads.
+
+    :raises ValueError: for a blank, a label that is none of
+        :data:`_MOUNTING` or a table without the column. The installation term
+        of the three mountings differs by up to 3 dB, so none of them can stand
+        in for the one the row does not say.
+    """
+    text = row.get(_COL_MOUNTING)
+    label = (text or "").strip()
+    if label.lower() in _MOUNTING:
+        return _MOUNTING[label.lower()]
+    said = "the table has no such column" if text is None else f"'{escaped(label)}'"
+    msg = (
+        f"{_cell_place(row, _COL_MOUNTING)}: {said}, and the engine mounting must "
+        "be given as 'Wing', 'Fuselage' or 'Prop' ('Wing-mounted' and "
+        "'Fuselage-mounted' are read too)."
+    )
+    raise ValueError(msg)
+
+
+def _spectral_class_id(row: Mapping[str, str], op: OperationCode) -> str:
+    """The spectral class an aircraft row gives an operation, blank for none."""
+    flown = "Departure" if op == _DEPARTURE else "Approach"
+    return row.get(f"{flown} Spectral Class ID", "")
+
+
 def _distances_m(table: _Table, header: Iterable[str]) -> NDArray[np.float64]:
     """Slant distances (metres) parsed from the ``L_<ft>ft`` NPD column headers."""
     dist_ft: list[float] = []
@@ -822,7 +856,10 @@ class ANPAircraft(RichDisplay):
     :ivar description: Human-readable aircraft/engine description.
     :ivar engine_type: ``"Jet"``, ``"Turboprop"`` or ``"Piston"``.
     :ivar n_engines: Number of engines.
-    :ivar weight_class: ICAO wake weight class.
+    :ivar weight_class: Weight class as the ANP table writes it: Small, Large or
+        Heavy (ECAC Doc 29 Vol. 2, G2, folio G-3). They are not the ICAO wake
+        turbulence categories Light, Medium and Heavy, and no calculation here
+        reads the field.
     :ivar mounting: Doc 29 engine mounting (``"wing"``/``"fuselage"``/``"propeller"``).
     :ivar npd_id: ANP noise identifier.
     :ivar power_parameter: Name/unit of the NPD power parameter.
@@ -1095,6 +1132,9 @@ class ANPDatabase:
         """The :class:`ANPAircraft` for an identifier.
 
         :raises KeyError: If the identifier is not in the database.
+        :raises ValueError: If its row names no engine mounting: the
+            ``Lateral Directivity Identifier`` is blank, unknown or a column
+            the table does not have.
         """
         if aircraft_id not in self._aircraft:
             msg = (
@@ -1103,18 +1143,17 @@ class ANPDatabase:
             )
             raise KeyError(msg)
         m = self._aircraft[aircraft_id]
-        lat = m.get("Lateral Directivity Identifier", "").strip().lower()
         return ANPAircraft(
             aircraft_id=aircraft_id,
             description=m.get("Description", ""),
             engine_type=m.get("Engine Type", ""),
             n_engines=int(float(m.get(_COL_ENGINES, "0") or 0)),
             weight_class=m.get("Weight Class", ""),
-            mounting=_MOUNTING.get(lat, "wing"),
+            mounting=_mounting(m),
             npd_id=m.get("NPD_ID", ""),
             power_parameter=m.get(_COL_POWER_PARAMETER, ""),
-            approach_spectral_class_id=m.get("Approach Spectral Class ID", ""),
-            departure_spectral_class_id=m.get("Departure Spectral Class ID", ""),
+            approach_spectral_class_id=_spectral_class_id(m, _ARRIVAL),
+            departure_spectral_class_id=_spectral_class_id(m, _DEPARTURE),
             database=self,
         )
 
@@ -1182,7 +1221,13 @@ class ANPDatabase:
         curves = self.npd_curves(aircraft_id, operation, metric)
         return revise_npd_curves(
             curves,
-            self.aircraft(aircraft_id).spectral_class(operation),
+            # From the row and not from the ANPAircraft, which needs an engine
+            # mounting that Appendix D does not read.
+            self.spectral_class(
+                _spectral_class_id(
+                    self._aircraft[aircraft_id], _operation_code(operation)
+                )
+            ),
             temperature_c=temperature_c,
             relative_humidity_percent=relative_humidity_percent,
             static_pressure_kpa=static_pressure_kpa,
@@ -2072,7 +2117,9 @@ def _parse_aircraft(table: _Table) -> dict[str, _Row]:
     cell that is no finite number, or a number of engines that is left blank
     or is no whole one, is refused at the load with its place. A blank number
     of engines came out of the aircraft as no engine at all; a table without
-    the column, which some exports leave out, is still read.
+    the column, which some exports leave out, is still read. The engine mounting
+    is checked the same way, and a table without its column is refused by the
+    aircraft that is asked for, since its NPD curves need no mounting.
     """
     rows = _rows(table)
     for row in rows:
@@ -2081,6 +2128,8 @@ def _parse_aircraft(table: _Table) -> dict[str, _Row]:
                 _whole_cell(row, column)
             else:
                 _optional(row, column, absent_is_blank=True)
+        if _COL_MOUNTING in row:
+            _mounting(row)
     return {row["ACFT_ID"]: row for row in rows}
 
 
@@ -2200,20 +2249,26 @@ def _parse_jet_engine_table(rows: list[_Row], out: _PerformanceTables) -> None:
     """Collect the Eq. B-9 thrust polynomial, by aircraft and thrust rating.
 
     One row per aeroplane and rating, carrying the ``E``, ``F``, ``Ga``, ``Gb``
-    and ``H`` that ``CNT = E + F Vc + Ga h + Gb h^2 + H T`` is summed from. A
+    and ``H`` that ``CNT = E + F Vc + Ga h + Gb h^2 + H T`` is summed from, and
+    in a ``General`` row the ``K1`` and ``K2`` of Eq. B-9a or the ``K3`` and
+    ``K4`` of Eq. B-9b. An export may leave the four columns out. A
     turboprop appears here or in the propeller table, never in both, which is
     what lets the thrust lookup choose between B4.1 and B4.2 by presence alone.
     """
     for row in rows:
-        out.jet.setdefault(row["ACFT_ID"], {})[row[_COL_THRUST_RATING]] = (
-            JetEngineCoefficients(
-                e=_number(row, "E"),
-                f=_number(row, "F"),
-                ga=_number(row, "Ga"),
-                gb=_number(row, "Gb"),
-                h=_number(row, "H"),
-            )
+        k1, k2, k3, k4 = (
+            _optional(row, column, absent_is_blank=True)
+            for column in ("K1", "K2", "K3", "K4")
         )
+        e, f, ga, gb, h = (_number(row, column) for column in _COL_THRUST_POLYNOMIAL)
+        try:
+            coefficients = JetEngineCoefficients(
+                e=e, f=f, ga=ga, gb=gb, h=h, k1=k1, k2=k2, k3=k3, k4=k4
+            )
+        except ValueError as error:
+            msg = f"ANP table '{escaped(row.table)}', line {row.line}: {error}"
+            raise ValueError(msg) from error
+        out.jet.setdefault(row["ACFT_ID"], {})[row[_COL_THRUST_RATING]] = coefficients
 
 
 def _parse_propeller_engine_table(rows: list[_Row], out: _PerformanceTables) -> None:
@@ -2418,8 +2473,11 @@ def load_anp_database(path: str | os.PathLike[str] | None = None) -> ANPDatabase
         (refused before it is opened), holds more than 32 MiB or is not UTF-8
         text, a cell that holds a number is not a finite one (``nan``,
         ``inf``, ``1e999``) or no number at all, or a count (a stage length,
-        a point or step number, a number of engines) is not a whole one,
-        naming the table, the line and the column.
+        a point or step number, a number of engines) is not a whole one, or an
+        engine mounting (``Lateral Directivity Identifier``) is blank or not one
+        of ``Wing``, ``Wing-mounted``, ``Fuselage``, ``Fuselage-mounted`` and
+        ``Prop``, whatever the capitals, naming the table, the line and the
+        column.
     """
     tables = _read_tables(path)
     aircraft = _parse_aircraft(_pick("aircraft", tables))

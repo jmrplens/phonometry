@@ -27,7 +27,7 @@ aircraft/airport_noise.py	_event_level_core	length <= 0.0	numerical algorithm or
 aircraft/airport_noise.py	_event_level_core	q < 0.0	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
 aircraft/airport_noise.py	_grid_lateral_attenuation	beta_att <= _BETA_CUTOFF_DEG	ECAC Doc 29 Eq. 4-18/4-19: the pieces meet at 914 m and at 0 and 50 degrees to the printed digits, so no value jumps there; the angle carries an arctangent
 aircraft/airport_noise.py	_grid_lateral_attenuation	ell_att <= _ELL_SAT_M	ECAC Doc 29 Eq. 4-18/4-19: the pieces meet at 914 m and at 0 and 50 degrees to the printed digits, so no value jumps there; the angle carries an arctangent
-aircraft/airport_noise.py	_grid_segment_level	v_seg <= 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
+aircraft/airport_noise.py	_grid_duration	v_seg <= 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
 aircraft/airport_noise.py	_grid_sor	dsor > _DSOR0_M	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
 aircraft/airport_noise.py	_segment_angles	0.0 <= q <= length	ECAC Doc 29 segment geometry: either side of a segment end the angle formulas agree, the perpendicular foot being the end there; the sign picks the side of an observer level with the path
 aircraft/airport_noise.py	_segment_angles	z_foot >= 0.0	ECAC Doc 29 segment geometry: either side of a segment end the angle formulas agree, the perpendicular foot being the end there; the sign picks the side of an observer level with the path

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from .airport_noise import (
     AerodromeAtmosphere,
+    AirportNoiseWarning,
     FlightSegmentState,
     FlyoverResult,
     NoiseContourResult,
@@ -105,6 +106,7 @@ __all__ = [
     "AerodynamicCoefficients",
     "AircraftBandAttenuation",
     "AircraftSystemComplianceResult",
+    "AirportNoiseWarning",
     "ANPAircraft",
     "ANPDatabase",
     "ANPNPDCurves",

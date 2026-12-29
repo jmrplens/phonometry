@@ -1159,9 +1159,10 @@ def _chk_anp_power_units() -> Outcome:
     # atmosphere. Read in pounds, the 17 types indexed on a percentage of thrust
     # are extrapolated far past their tables, most of them to hundreds of
     # decibels and a few to a level that looks plausible (the arrival of the
-    # SD330 read 1.3 dB low at 3 km), and nothing else says so. A pair counts
-    # when all its procedures do. An arrival whose thrust is negative counts
-    # by its highest power; what its levels are read at there is the row above.
+    # SD330 read 1.3 dB low at 3 km), which the 5 dB of the advisory on the
+    # lookup lets through. A pair counts when all its procedures do. An arrival
+    # whose thrust is negative counts by its highest power; what its levels are
+    # read at there is the row above.
     database = ph.aircraft.load_anp_database()
     aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
     pairs: dict[tuple[str, str], bool] = {}

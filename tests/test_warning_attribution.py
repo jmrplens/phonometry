@@ -490,6 +490,10 @@ def _atmospheric_absorption_through_emission() -> None:
     )
 
 
+def _npd_table_through_the_database() -> None:
+    aircraft.load_anp_database().event_level("PA31", [100.0, 100.0, 0.0], "A")
+
+
 def _cabin_insulation() -> None:
     noise_control.cabin_insulation(
         [88.0, 88.0], [70.0, 68.0], frequencies=[500.0, 1000.0]
@@ -647,6 +651,10 @@ _CASES: dict[str, tuple[type[Warning], Callable[..., None]]] = {
     "atmospheric-absorption-through-emission": (
         environment.AtmosphericAbsorptionWarning,
         _atmospheric_absorption_through_emission,
+    ),
+    "npd-table-through-the-database": (
+        aircraft.AirportNoiseWarning,
+        _npd_table_through_the_database,
     ),
     "cabin-insulation": (noise_control.CabinInsulationWarning, _cabin_insulation),
     "statistical-pass-by": (

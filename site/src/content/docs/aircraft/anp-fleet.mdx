@@ -22,7 +22,7 @@ references:
     title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
     number: "ECAC.CEAC Doc 29, 5th ed."
     url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
-    note: "Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; section 4.2 for a negative thrust; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page."
+    note: "Section 4.2 (p. 28), for a negative thrust and for the caution on powers extrapolated more than 5 dB from the NPD envelope; Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page."
 ---
 
 import Scope from '../../../components/Scope.astro';
@@ -192,7 +192,10 @@ print(curves.powers)                       # [10000. 14000. 19000. 23000.] lb
 print(curves.level(19000.0, [304.8, 1000.0, 3000.0]))
 ```
 
-The record's `power_parameter` names those units: never assume newtons.
+The record's `power_parameter` names those units: never assume newtons. A power
+far outside `powers` is extrapolated, and gives an `AirportNoiseWarning` once the
+level is more than 5 dB from the one at the nearest tabulated power (section 5
+says why).
 
 The distances are metres. The database tabulates them in feet, at the ten Doc 29
 nodes from 200 ft to 25000 ft, and this bridge converts on read so everything
@@ -511,6 +514,74 @@ plt.show()
 Everything these two return is the same result type the airport-noise guide
 uses, so the plotting, the contour extraction and the per-segment breakdown all
 work unchanged.
+
+### When the power leaves the table
+
+An NPD table covers the powers it was measured at, and many published flights go
+past them. Doc 29 extrapolates in a straight line to any power, and tells users
+to be "cautious of excessive power extrapolation leading to more than 5 dB
+difference from the NPD envelope that may result in unrealistic noise levels"
+(5th ed., Vol. 2, section 4.2, p. 28). `event_level` and `noise_contour` give the
+level Doc 29 asks for and, when it is more than 5 dB from the one with every
+power held at the nearest end of the table, an `AirportNoiseWarning` that names
+the aircraft, the power, the range of the table and the decibels. It is the
+level of the event that is compared, not each reading of the table: an aeroplane
+that idles below its table far from your receiver changes nothing there, and is
+not told of. A contour gives one warning, with how many of its points moved and
+the furthest.
+
+```python
+import warnings
+
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+sea_level = aircraft.Aerodrome(elevation_ft=0.0)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    level = db.event_level("DHC8", [300.0, 300.0, 0.0], "A", aerodrome=sea_level)
+print(round(float(level.level), 1), caught[0].category.__name__)
+# 62.0 AirportNoiseWarning
+print(caught[0].message)
+# ... at a power of 17.3786, and the NPD table of 'DHC8', in 'CNT (% of Max Static
+# Thrust)', runs from 35 to 40. The level is extrapolated, and is 13.1 dB below ...
+```
+
+A power in the wrong unit is the first thing to rule out. In the shipped
+database the units are right, and the warning says that the table is short for
+that flight. With the default arguments, an SEL contour over the runway and
+20 km of the path gives it for these aircraft at sea level in the standard
+atmosphere:
+
+| Flight | Aircraft | What leaves the table |
+| --- | --- | --- |
+| Arrival, below the table | `CNA206`, `CNA20T`, `PA28`, `PA31` | The tabulated profile rolls out at 1 000 rpm and the tables begin at 1 500 to 2 400 rpm: up to 7 to 34 dB beside the landing roll. |
+| Arrival, below the table | `DHC7`, `DHC8`, `DHC830` | The tables hold 35 % and 40 % of the static thrust, and the descent and most of the landing roll are flown at 4 % to 26 %: up to 19 to 28 dB, over nearly the whole contour. |
+| Arrival, below the table | `707320`, `720B`, `727QF`, `737N17`, `737N9`, `CIT3`, `CL600`, `CONCRD`, `DC1010`, `DC1030`, `DC1040`, `DC850`, `DC860`, `DC95HW`, `DHC6QP`, `EMB14L`, `HS748A`, `IA1125`, `L1011`, `L10115`, `LEAR25`, `LEAR35`, `MD81`, `MD82`, `MD83`, `MU3001` | The descent at low thrust and the end of the landing roll are under the lowest approach power tabulated: up to 5 to 12 dB where that part of the flight is what is heard. |
+| Arrival, above the table | `737400`, `ATR72`, `CNA525C`, `CNA560U`, `CNA560XL`, `CNA680`, `CNA750` | The reverse thrust of the landing roll, 40 % to 76 % of the static thrust, or, for the `CNA750`, the thrust on final approach is over the highest power tabulated: up to 5 to 12 dB. |
+| Departure, above the table | `767300`, `777200`, `7773ER`, `CNA182`, `CNA208`, `CNA500`, `DC870`, `EMB120`, `GIV`, `IA1125`, `LEAR35`, `PA30`, `PA42` | The take-off thrust is over the highest power tabulated: up to 5 to 16 dB around the runway. |
+| Departure, below the table | `DHC8`, `DHC830` | The tables begin at 90 % of the static thrust, and the climb falls to about 65 %: up to 9 to 10 dB. |
+
+The list and its decibels are those of a grid fine enough to settle them: points
+every 5 m beside the runway and every 50 m out to 3 km from the path, and closer
+around the ones that come near 5 dB. Five of the flights, the arrivals of the
+`737400`, `ATR72`, `CNA525C` and `CNA680` and the departure of the `IA1125`, pass
+5 dB only on a patch of 25 m to 160 m along the runway, which for the `ATR72` lies
+1.1 km to 1.6 km to the side, so a coarser grid may step over it and say nothing.
+
+The arrivals whose thrust falls below zero are read there at one pound per engine,
+and none of them is in the list for it: over the runway and those 20 km, holding
+that part of the flight at the end of the table moves the level by less than 3 dB.
+One flown arrival is not judged, that of the `A350-941`, because the default call
+has no contour of it: it has two procedures and asks for one.
+
+The list moves with the question. A hot aerodrome shortens it and a high one
+lengthens it, because both change the thrust; another stage length or `LAmax`
+adds a few rows and drops others; and a single receiver gives the warning only where the
+extrapolated part of the flight is what it hears. The level with the powers held
+is a yardstick and not a better answer: idle really is quieter than the lowest
+approach power in the table. What the warning says is that nothing was measured
+there, so a result that turns on those levels needs another source.
 
 ## What this guide covers
 

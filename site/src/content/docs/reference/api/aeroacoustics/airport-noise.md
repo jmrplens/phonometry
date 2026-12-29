@@ -16,7 +16,8 @@ starts by reading a level from this table for an arbitrary power and distance.
 
 * [`npd_level`](/reference/api/aeroacoustics/airport-noise/#npd_level): the interpolated event level `L(P, d)`, linear in power
   and log-linear in distance (Eqs. 4-3/4-4), with extrapolation beyond the
-  tabulated envelope.
+  tabulated envelope and an [`AirportNoiseWarning`](/reference/api/aeroacoustics/airport-noise/#airportnoisewarning) where the power takes
+  it more than 5 dB away.
 * [`npd_curve`](/reference/api/aeroacoustics/airport-noise/#npd_curve): the level over a distance sweep at one power, returned as
   an [`NPDLevelResult`](/reference/api/aeroacoustics/airport-noise/#npdlevelresult) with a `.plot()`.
 
@@ -32,9 +33,10 @@ ground-roll segments with the `ground_roll` mask of its
 evaluates it over a ground grid.
 
 Source (clean-room, implemented from the standard text): ECAC Doc 29, 4th ed.,
-Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for a negative power, which the
-4th does not treat: Eq. 3-2e to 3-2g and the reset of §4.2. Validated per-term
-and end-to-end against the ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
+Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for what the 4th does not treat: a
+negative power (Eq. 3-2e to 3-2g and the reset of §4.2) and the caution of §4.2
+against far power extrapolation. Validated per-term and end-to-end against the
+ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -66,6 +68,20 @@ the ICAO 25 °C/70 % of the hemisphere database, not the 15 °C of Eq. 4-7.
 | :--- | :--- |
 | `temperature_c` | Aerodrome air temperature `T`, in °C (default 15). |
 | `static_pressure_kpa` | Aerodrome air pressure `p`, in kPa (default 101.325). |
+
+## AirportNoiseWarning
+
+A level that rests on powers far outside its noise-power-distance table.
+
+ECAC Doc 29 (5th ed., Vol. 2, section 4.2, folio 28) extrapolates the NPD
+table to any power outside it, and tells users to be "cautious of excessive
+power extrapolation leading to more than 5 dB difference from the NPD
+envelope that may result in unrealistic noise levels". Emitted by
+[`npd_level`](/reference/api/aeroacoustics/airport-noise/#npd_level), [`npd_curve`](/reference/api/aeroacoustics/airport-noise/#npd_curve), [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) and
+[`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour), and by the methods of the ANP database that call
+them, when the level they return is more than 5 dB from the one read with
+every power held at the nearest end of the table. The level is returned as
+Doc 29 computes it.
 
 ## duration_correction
 
@@ -176,6 +192,12 @@ ground-roll segments, and combines them into the exposure level `SEL`
 | :--- | :--- |
 | ValueError | If the inputs are invalid, a negative power without a `min_power` included. |
 | TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `observer`, `path` or `powers` holds a text or a value that is not a real number. `reference_speed_m_s` and `min_power` are refused the same way when they are not one real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | if powers outside `powers` put the level more than 5 dB from the one with every power held at the nearest end of the table (section 4.2), a power below `min_power` read at it in both. A segment read far outside the table that adds little to the event is not told of. |
 
 ## FlightSegmentState
 
@@ -354,6 +376,12 @@ Evaluates [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_leve
 | ValueError | If the inputs are invalid, a negative power without a `min_power` included. |
 | TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `path`, `powers`, `x` or `y` holds a text or a value that is not a real number. `reference_speed_m_s` and `min_power` are refused the same way when they are not one real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does, once for the whole grid, with how many of its points are more than 5 dB away and the furthest. |
+
 ## noise_fraction
 
 ```python
@@ -456,7 +484,13 @@ NPD event level over a distance sweep at one power setting.
 | Exception | When |
 | :--- | :--- |
 | ValueError | If the inputs are invalid. |
-| TypeError | if `distances_m`, `levels`, `powers` or `query_distances_m` holds a text or a value that is not a real number. |
+| TypeError | if `power` is not a single number, or `distances_m`, `levels`, `powers` or `query_distances_m` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | as [`npd_level`](/reference/api/aeroacoustics/airport-noise/#npd_level) does, once for the whole curve. |
 
 ## npd_level
 
@@ -499,7 +533,7 @@ tabulated envelope are extrapolated from the terminal segments.
 | `powers` | Tabulated engine power settings (1-D, strictly increasing). |
 | `distances_m` | Tabulated slant distances, in metres (1-D, strictly increasing, positive). |
 | `levels` | Tabulated event levels, shape `(len(powers), len(distances))`, in dB. |
-| `power` | Query engine power setting `P`, read as given. Doc 29 Vol. 2 (5th ed.) §4.2 resets a negative thrust to one pound per engine before this lookup; [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does it with its `min_power`. |
+| `power` | Query engine power setting `P`, in the unit of `powers`, read as given. Doc 29 Vol. 2 (5th ed.) §4.2 resets a negative thrust to one pound per engine before this lookup; [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does it with its `min_power`. |
 | `distance_m` | Query slant distance(s) `d`, in metres. |
 
 **Returns:** The interpolated event level per query distance, in dB. A `float` for a number, an array for a sequence or an array, a zero-dimensional one included.
@@ -510,6 +544,12 @@ tabulated envelope are extrapolated from the terminal segments.
 | :--- | :--- |
 | ValueError | If the table or inputs are invalid. |
 | TypeError | if `power` is not a single number, or `distance_m`, `distances_m`, `levels` or `powers` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AirportNoiseWarning | if `power` lies outside `powers` and a level is more than 5 dB from the one at the nearest tabulated power (section 4.2). |
 
 ## NPDLevelResult
 

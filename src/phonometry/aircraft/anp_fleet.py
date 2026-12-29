@@ -71,6 +71,7 @@ from .airport_noise import (
     FlyoverResult,
     Mounting,
     NoiseContourResult,
+    _npd_table_named,
     event_level,
     noise_contour,
 )
@@ -248,6 +249,13 @@ def _rows(table: _Table) -> list[_Row]:
 def _spelling(text: str) -> str:
     """A table's text without what its spelling may vary in, capitals and spaces."""
     return "".join(text.split()).casefold()
+
+
+def _table_name(aircraft_id: str, power_parameter: str) -> str:
+    """The NPD table of an aircraft and the unit of its powers, as an advisory names it."""
+    name = f"the NPD table of {escaped(aircraft_id)!r}"
+    unit = " ".join(power_parameter.split())
+    return f"{name}, in {escaped(unit)!r}," if unit else name
 
 
 def _cell_place(row: Mapping[str, str], column: str) -> str:
@@ -633,15 +641,22 @@ class ANPNPDCurves(OwnsArrays):
     ) -> float | NDArray[np.float64]:
         """Interpolated NPD level ``L(P, d)`` (Doc 29 Eq. 4-3/4-4).
 
-        :param power: Query engine power setting.
+        :param power: Query engine power setting, in the unit ``power_parameter``
+            names.
         :param distance_m: Query slant distance(s), in metres.
         :return: The interpolated level per query distance, in dB. A ``float``
             for a number, an array for a sequence or an array, a
             zero-dimensional one included.
+        :warns AirportNoiseWarning: as
+            :func:`~phonometry.aircraft.airport_noise.npd_level` does, with the
+            aircraft and its power parameter named.
         """
         from .airport_noise import npd_level
 
-        return npd_level(self.powers, self.distances_m, self.levels, power, distance_m)
+        with _npd_table_named(_table_name(self.aircraft_id, self.power_parameter)):
+            return npd_level(
+                self.powers, self.distances_m, self.levels, power, distance_m
+            )
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
@@ -923,6 +938,7 @@ class ANPAircraft(RichDisplay):
             other than those listed (the spelling as written).
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
+        :warns AirportNoiseWarning: as :meth:`ANPDatabase.event_level` does.
         """
         return self.database.event_level(
             self.aircraft_id,
@@ -960,6 +976,7 @@ class ANPAircraft(RichDisplay):
             other than those listed (the spelling as written).
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
+        :warns AirportNoiseWarning: as :meth:`ANPDatabase.noise_contour` does.
         """
         return self.database.noise_contour(
             self.aircraft_id,
@@ -1559,9 +1576,9 @@ class ANPDatabase:
         folio G-3). Pounds are the thrust as the performance model gives it; a
         percentage of the maximum sea-level static thrust is Eq. B-79 (folio
         B-47) solved for it. Anything else is refused, a blank cell included,
-        because a power read in the wrong unit lies far outside the table and
-        the lookup extrapolates to it without a word. Capitals and spaces do
-        not count.
+        because a power read in the wrong unit lies far outside the table, and
+        the lookup extrapolates to it with no more than a warning. Capitals and
+        spaces do not count.
 
         :raises ValueError: for any other power parameter.
         """
@@ -1603,7 +1620,7 @@ class ANPDatabase:
         maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
         is ``CNT (% of Max Static Thrust)``. Capitals and spaces aside, no
         other spelling is read, since a power in the wrong unit would be
-        extrapolated to without a word.
+        extrapolated to with no more than a warning.
 
         The power keeps the sign the performance model gives it, which can be
         negative at idle, or where a step slows the aircraft faster than it
@@ -1789,6 +1806,9 @@ class ANPDatabase:
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.
+        :warns AirportNoiseWarning: as
+            :func:`~phonometry.aircraft.airport_noise.event_level` does, with the
+            aircraft and its power parameter named.
         """
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
@@ -1800,21 +1820,22 @@ class ANPDatabase:
             aerodrome,
             _npd_air(atmosphere, relative_humidity_percent, absorption),
         )
-        return event_level(
-            prof.path,
-            observer,
-            p,
-            d,
-            sel,
-            lmax,
-            mounting=acft.mounting,
-            metric=metric,
-            atmosphere=atmosphere,
-            segments=FlightSegmentState(
-                ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
-            ),
-            min_power=pound,
-        )
+        with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
+            return event_level(
+                prof.path,
+                observer,
+                p,
+                d,
+                sel,
+                lmax,
+                mounting=acft.mounting,
+                metric=metric,
+                atmosphere=atmosphere,
+                segments=FlightSegmentState(
+                    ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
+                ),
+                min_power=pound,
+            )
 
     def noise_contour(
         self,
@@ -1869,6 +1890,9 @@ class ANPDatabase:
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.
+        :warns AirportNoiseWarning: as
+            :func:`~phonometry.aircraft.airport_noise.noise_contour` does, with the
+            aircraft and its power parameter named.
         """
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
@@ -1880,22 +1904,23 @@ class ANPDatabase:
             aerodrome,
             _npd_air(atmosphere, relative_humidity_percent, absorption),
         )
-        return noise_contour(
-            prof.path,
-            p,
-            d,
-            sel,
-            lmax,
-            x=x,
-            y=y,
-            mounting=acft.mounting,
-            metric=metric,
-            atmosphere=atmosphere,
-            segments=FlightSegmentState(
-                ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
-            ),
-            min_power=pound,
-        )
+        with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
+            return noise_contour(
+                prof.path,
+                p,
+                d,
+                sel,
+                lmax,
+                x=x,
+                y=y,
+                mounting=acft.mounting,
+                metric=metric,
+                atmosphere=atmosphere,
+                segments=FlightSegmentState(
+                    ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
+                ),
+                min_power=pound,
+            )
 
 
 def _impedance_atmosphere(

@@ -48,6 +48,8 @@ from __future__ import annotations
 import pathlib
 import re
 import shlex
+import subprocess
+import sys
 import tomllib
 from typing import Any
 
@@ -938,3 +940,66 @@ def test_every_pull_request_runs_the_release_verifier_on_the_newest_release() ->
     assert repository
     assert f"--repository {repository[1]}" in run
     assert '"pypi:phonometry-$PUBLISHED-py3-none-any.whl"' in run
+
+
+_NOT_SERVED = "Could not find the artifact 'phonometry-9.9.9-py3-none-any.whl' on PyPI"
+_NO_PROVENANCE = 'Provenance for file "phonometry-9.9.9-py3-none-any.whl" was not found'
+
+
+@pytest.mark.parametrize(
+    ("answers", "calls", "code", "said"),
+    [
+        (["ok"], 1, 0, None),
+        ([_NOT_SERVED, _NO_PROVENANCE, "ok"], 3, 0, None),
+        (["Verification failed for phonometry"], 1, 1, "does not verify"),
+        ([_NOT_SERVED, "Verification failed for phonometry"], 2, 1, "does not verify"),
+        ([_NOT_SERVED] * 10, 10, 1, "after ten attempts"),
+    ],
+)
+@pytest.mark.skipif(sys.platform != "linux", reason="the step runs in bash on Linux")
+def test_the_attestation_check_waits_for_pypi_and_for_nothing_else(
+    tmp_path: pathlib.Path, answers: list[str], calls: int, code: int, said: str | None
+) -> None:
+    """The step asks again while PyPI does not serve the file, and only then.
+
+    The check of 4.2.0 ran 31 s after the upload, before the index listed the
+    wheel, and turned a good release red.
+    """
+    (step,) = [
+        step
+        for step in _load("release.yml")["jobs"]["confirm"]["steps"]
+        if "pypi_attestations verify pypi" in step.get("run", "")
+    ]
+    fakes = tmp_path / "bin"
+    fakes.mkdir()
+    (tmp_path / "answers").write_text("\n".join(answers) + "\n", encoding="utf-8")
+    (tmp_path / "calls").write_text("", encoding="utf-8")
+    python = f"""#!/bin/bash
+[ "$2" = pip ] && exit 0
+echo call >> "{tmp_path}/calls"
+answer=$(sed -n "$(wc -l < "{tmp_path}/calls")p" "{tmp_path}/answers")
+[ "$answer" = ok ] && exit 0
+echo "$answer" >&2
+exit 1
+"""
+    for name, text in (("python", python), ("sleep", "#!/bin/bash\n")):
+        (fakes / name).write_text(text, encoding="utf-8")
+        (fakes / name).chmod(0o755)
+    done = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step["run"]],
+        env={
+            **step["env"],
+            "PATH": f"{fakes}:/usr/bin:/bin",
+            "VERSION": "9.9.9",
+            "RUNNER_TEMP": str(tmp_path),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == code, done.stdout + done.stderr
+    assert (tmp_path / "calls").read_text(encoding="utf-8").count("call") == calls
+    errors = [line for line in done.stdout.splitlines() if line.startswith("::error::")]
+    assert len(errors) == (said is not None)
+    if said is not None:
+        assert said in errors[0]

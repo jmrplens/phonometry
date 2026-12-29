@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, NamedTuple, Self
 import numpy as np
 
 from .._internal.boundary import settled
+from .._internal.frozen import OwnsArrays
 from ._shared import NOISE_TAIL_FRACTION
 
 if TYPE_CHECKING:
@@ -55,14 +56,15 @@ MAX_CUT_SHARE = 0.5
 
 
 @dataclass(frozen=True)
-class WindowCuts:
+class WindowCuts(OwnsArrays):
     """What the cut at each sample of a response delivers by itself into a band.
 
     Raw, with no noise taken off and no tail added, so that it is the same
     whatever technique the band is filtered with for its decay times. The
     entries count samples from the start of the integrals to where the record
     is read to end. A window that closes reads the samples of its record past that
-    end as well, and what its cuts deliver is asked of them (:meth:`beside`).
+    end as well, and what its cuts deliver is asked of them (:meth:`beside`). Both
+    arrays are read-only copies, whoever hands them over.
 
     :ivar start: Sample of the record the integrals start at.
     :ivar held: What the band filter delivers fed the response from each sample

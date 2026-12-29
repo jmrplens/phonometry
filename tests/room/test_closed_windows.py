@@ -647,7 +647,12 @@ def test_cuts_are_held_against_another_reading_of_the_band() -> None:
         held=np.array([6.0, 5.0, 4.0, 3.0, 2.0, 1.0]),
         leak=np.array([0.5, 0.0, 0.5, 0.0, 1.5, 3.0]),
     )
-    beside = cuts.beside(np.array([2.0, 1.0, 0.25]))
+    held = np.array([2.0, 1.0, 0.25])
+    beside = cuts.beside(held)
+    # Its arrays are its own: nothing done to the one handed over reaches it.
+    held[0] = 7.0
+    assert not beside.held.flags.writeable
+    assert not beside.leak.flags.writeable
     assert beside.whole == pytest.approx(2.0)
     assert [beside.share(sample) for sample in (10, 12, 14, 15, 16)] == [
         pytest.approx(share) for share in (0.25, 0.25, 0.75, 1.5, 0.0)
@@ -770,48 +775,45 @@ def test_a_correlation_is_held_against_the_window_closed_at_the_first_sound() ->
     assert named(texts, HELD, "1 s") == "125 Hz"
 
 
-def test_a_correlation_whose_level_no_later_sound_moves_is_not_told() -> None:
+def test_a_sound_that_moves_the_coefficient_and_not_the_level_is_told() -> None:
     """A background 30 dB down, and a later sound at 0.6 s in both ears.
 
-    The 250 Hz octave of the left ear is read as the record cut before it. That sound
-    moves the level of the window from the direct sound by less than 1 dB in that ear,
-    so nothing is said of the octave, though its coefficient, 0.592, is more than
-    0.075 away from that of the window closed there.
+    In the 250 Hz octave that sound moves the level of the window from the direct
+    sound by less than 1 dB in each ear, and the coefficient by 0.099: 0.592, for the
+    0.691 of the two decays over that background. What the two ears do not share
+    counts in the correlation before it shows in a level, so the octave is named.
     """
-    ears = [
+    pairs = [
         low_sound_to_the_end(
             seed, low=0.1, wide_db=-20.0, t60=0.3, background_db=-30.0, last=2.6
-        )[1]
+        )
         for seed in (0, 1)
     ]
-    read, texts = recorded(
-        room.interaural_cross_correlation,
-        *ears,
-        FS,
-        window=(0.0, 1.0),
-        limits=LOW_OCTAVES,
-    )
+    options: dict[str, Any] = {"window": (0.0, 1.0), "limits": LOW_OCTAVES}
+    measure = room.interaural_cross_correlation
+    alone, _ = recorded(measure, *(ear for ear, _ in pairs), FS, **options)
+    read, texts = recorded(measure, *(ear for _, ear in pairs), FS, **options)
+    assert alone.coefficient[1] == pytest.approx(0.691, abs=0.001)
     assert read.coefficient[1] == pytest.approx(0.592, abs=0.001)
-    assert named(texts, HELD, "1 s") == "125 Hz"
-    response, bank, band = analysed(ears[0], LOW_OCTAVES, 1)
-    assert band.later is not None
-    left, right = (auditorium._response(ear, FS) for ear in ears)
-    closed = auditorium._correlation_curve(
-        left.centred,
-        right.centred,
-        (response.onset.start, band.later.cut),
-        np.arange(-16, 17),
-        bank,
-        1,
-    )
-    assert abs(read.coefficient[1] - np.abs(closed).max()) > 0.075
+    assert named(texts, HELD, "1 s") == "125 Hz, 250 Hz"
+    held = []
+    for _, ear in pairs:
+        response, bank, band = analysed(ear, LOW_OCTAVES, 1)
+        window = response.onset.start, response.sample(1.0, FS)
+        sound = auditorium._OtherSound.of(response, FS, bank, 1, band, window[1])
+        if sound is not None:
+            held.append(sound.moves(*window))
+    assert held == [False]
 
 
-def test_a_correlation_that_holds_nothing_before_a_later_sound_is_told() -> None:
+def test_a_correlation_that_holds_nothing_before_a_later_sound_is_told(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Ears that hold digital silence from 0.5 s to the sound, and a window in it.
 
     Before the sound there is nothing to correlate, so nothing says how far it moves
-    the coefficient: it is all the window holds.
+    the coefficient: it is all the window holds, and is told where it moves the level
+    of the window in an ear.
     """
     ears = [later_sound("sus10", 0.4, seed)[1] for seed in (0, 1)]
     responses, bands = [], []
@@ -829,6 +831,8 @@ def test_a_correlation_that_holds_nothing_before_a_later_sound_is_told() -> None
     asked = (left, right), (bands[0], bands[1]), bank, 0, FS, (first, closes), curve
     assert auditorium._correlates_another_sound(*asked, closed=True)
     assert not auditorium._correlates_another_sound(*asked, closed=False)
+    monkeypatch.setattr(auditorium._OtherSound, "moves", lambda *_: False)
+    assert not auditorium._correlates_another_sound(*asked, closed=True)
 
 
 # --- the first 80 ms ---------------------------------------------------------

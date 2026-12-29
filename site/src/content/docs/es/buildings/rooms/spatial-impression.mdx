@@ -367,18 +367,20 @@ orden del tiempo de reverberación, que es la de por defecto; la temprana,
 `IACC_LATE_START_S`. Sitúa el rango en las bandas de octava de 125 Hz a
 4 kHz y supone una diferencia apenas perceptible de 0,075.
 
-Una ventana sin tiempo de cierre se detiene donde la banda alcanza su fondo, en el
-oído que lo alcanza primero. En una banda en la que se demuestra que hay un sonido
-posterior del registro, en uno u otro oído, se detiene donde lo hace el registro
-cortado antes de ese sonido, y un `AuditoriumWarning` lo dice: dos oídos que no
-comparten tras el sonido directo más que uno posterior dan 0,73 desde los 80 ms en la
-octava de 125 Hz con ese sonido en la ventana, y 0,23 sin él. Una ventana con
-tiempo de cierre se correla entera, con el sonido posterior que contenga, y un
-`AuditoriumWarning` nombra las bandas cuyo coeficiente mueve ese sonido más de 0,075.
-Dos oídos de $T$ = 0,4 s, cada uno con un sonido propio por debajo de 400 Hz desde
+Una ventana sin tiempo de cierre se detiene donde la banda alcanza su fondo, en el oído
+que lo alcanza primero. En una banda en la que se demuestra que hay un sonido posterior
+del registro, en uno u otro oído, se detiene donde lo hace el registro cortado antes de
+ese sonido, y un `AuditoriumWarning` lo dice: dos oídos que no comparten tras el sonido
+directo más que uno posterior dan 0,73 desde los 80 ms en la octava de 125 Hz con ese
+sonido en la ventana, y 0,23 sin él. Una ventana con tiempo de cierre se correla
+entera, con el sonido posterior que contenga, y un `AuditoriumWarning` nombra las
+bandas cuyo coeficiente mueve ese sonido más de 0,075, por poco que sume al nivel de un
+oído. Una ventana que se abre después de que entre el sonido no contiene nada con lo
+que comparar: sus bandas se nombran cuando el sonido mueve su nivel en un oído más de 1
+dB. Dos oídos de $T$ = 0,4 s, cada uno con un sonido propio por debajo de 400 Hz desde
 los 0,8 s, dan 0,57 hasta 1 s en la octava de 250 Hz, frente al 0,76 de los dos
-decaimientos. No se avisa de un sonido tras el que el registro vuelve a su fondo, de uno
-dentro de los primeros 80 ms, ni de uno tan fuerte que la banda no muestra ningún
+decaimientos. No se avisa de un sonido tras el que el registro vuelve a su fondo, de
+uno dentro de los primeros 80 ms, ni de uno tan fuerte que la banda no muestra ningún
 decaimiento a su lado: con esos sonidos 6 dB por encima de los primeros 50 ms del
 decaimiento, la octava de 125 Hz da 0,13 hasta 1 s, frente a 0,73.
 

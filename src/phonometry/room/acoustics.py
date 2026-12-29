@@ -1698,8 +1698,8 @@ class _Record:
             warn_caller(text, RoomAcousticsWarning)
 
     def cut_away(
-        self, index: int, cuts: _ReadingCuts, values: Mapping[_CutReading, float]
-    ) -> set[_CutReading]:
+        self, index: int, cuts: _ReadingCuts, values: Mapping[CutReading, float]
+    ) -> set[CutReading]:
         """The values of one band that are more of the cuts of the window than of it.
 
         Those that could be evaluated are noted for the warning
@@ -2989,7 +2989,7 @@ _CUT_TIMES_S = (0.0, *_EARLY_LIMITS_S, OVER_THE_EARLY_DECAY)
 _MAX_END_SHARE_OF_TS = 0.1
 
 #: A value read from the windowed response, as a warning names it.
-_CutReading = Literal["EDT", "C50", "C80", "D50", "Ts", "the decay time"]
+CutReading = Literal["EDT", "C50", "C80", "D50", "Ts", "the decay time"]
 
 
 class _ReadingCuts(NamedTuple):
@@ -3044,7 +3044,7 @@ class _ReadingCuts(NamedTuple):
         start, first, second, span = map(Cut, _CUT_TIMES_S, shares)
         return cls(start, first, second, span, end=end, lined=lined)
 
-    def of(self, reading: _CutReading) -> list[Cut]:
+    def of(self, reading: CutReading) -> list[Cut]:
         """The cuts one value rests on, whose shares are added.
 
         The early part of C50 is bounded by the cut at the start and the one at
@@ -4081,10 +4081,12 @@ def decay_time(
         from the line of the first slope at the direct sound, and the
         integration stops where the later of the two lines falls to it; a
         limit the band reaches only under its noise leaves the truncation to
-        the noise. ``None`` (default) truncates at the noise and
-        compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends
-        in separate arrivals is integrated whole with or without it, as
-        :func:`room_parameters` says: there is no decay line to stop under.
+        the noise. What the band met, a noise or its own decay, is told with no
+        limit, and the limit then stops that reading of it. ``None`` (default)
+        truncates at the noise and compensates the tail (ISO 3382-1:2009,
+        5.3.3). A response that ends in separate arrivals is integrated whole
+        with or without it, as :func:`room_parameters` says: there is no decay
+        line to stop under.
     :param decay_filtering: How each band is filtered: ``"time_reversed"``
         (default), one pass of the filter over the response reversed in time
         (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or

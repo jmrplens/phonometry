@@ -51,8 +51,8 @@ if TYPE_CHECKING:
 
     from phonometry.room import DecayFiltering
 
-_Analysis = Literal["octave", "third", "broadband"]
-_Quantity = Literal["edt", "t20", "t30"]
+Analysis = Literal["octave", "third", "broadband"]
+Quantity = Literal["edt", "t20", "t30"]
 
 
 class _Turned(TypedDict):
@@ -60,9 +60,9 @@ class _Turned(TypedDict):
 
     folder: str
     source: str
-    analysis: _Analysis
+    analysis: Analysis
     decay_filtering: DecayFiltering
-    quantity: _Quantity
+    quantity: Quantity
     lost: list[int]
     gained: list[int]
 
@@ -72,9 +72,9 @@ class _Published(TypedDict):
 
     folder: str
     source: str
-    analysis: _Analysis
+    analysis: Analysis
     decay_filtering: DecayFiltering
-    quantity: _Quantity
+    quantity: Quantity
     band: int
     published: float
     valid: bool
@@ -87,7 +87,7 @@ _CELLS = json.loads(
 _TURNED: list[_Turned] = _CELLS["turned"]
 _PUBLISHED: list[_Published] = _CELLS["published"]
 
-_ANALYSES: dict[_Analysis, tuple[tuple[float, float] | None, Literal[1, 3]]] = {
+_ANALYSES: dict[Analysis, tuple[tuple[float, float] | None, Literal[1, 3]]] = {
     "octave": ((63.0, 8000.0), 1),
     "third": ((50.0, 10000.0), 3),
     "broadband": (None, 1),
@@ -123,7 +123,7 @@ def _first_channel(folder: str, source: str) -> tuple[NDArray[np.float64], float
 
 @functools.lru_cache(maxsize=8)
 def _analysed(
-    folder: str, source: str, analysis: _Analysis, decay_filtering: DecayFiltering
+    folder: str, source: str, analysis: Analysis, decay_filtering: DecayFiltering
 ) -> room.RoomAcousticsResult:
     """One analysis of a record; its advisories are tested elsewhere."""
     samples, fs = _first_channel(folder, source)
@@ -148,7 +148,7 @@ def _bands(result: room.RoomAcousticsResult, nominal: list[int]) -> list[int]:
     return [int(np.argmin(np.abs(result.frequencies / f - 1.0))) for f in nominal]
 
 
-def _ranges(result: room.RoomAcousticsResult, name: _Quantity) -> NDArray[np.float64]:
+def _ranges(result: room.RoomAcousticsResult, name: Quantity) -> NDArray[np.float64]:
     """The decay range the flag of ``name`` reads."""
     ranges = result.early_decay_range if name == "edt" else result.decay_range
     assert ranges is not None

@@ -1422,7 +1422,7 @@ def _closed_integral(
 #: was read whole, its end a sound of its own (``"own"``) or a level its record
 #: does not show to be its background (``"unsettled"``, or ``"unsettled cut"`` for
 #: a band read of the record cut before a later sound).
-_OpenNote = Literal[
+OpenNote = Literal[
     "left out",
     "ends",
     "unmet",
@@ -1454,22 +1454,22 @@ def _moves_the_level(part: float, whole: float) -> bool:
     return bool(settled(-10.0 * math.log10(1.0 - part / whole)) > jnd)
 
 
-def _held_note(later: _decay.LaterSound) -> _OpenNote:
+def _held_note(later: _decay.LaterSound) -> OpenNote:
     """What a warning says of a later sound a band is shown to hold."""
     if later.met or later.witness == "rises":
         return later.witness
     return "unmet"
 
 
-def _end_notes(integral: _OpenIntegral, seconds: float, kept: float) -> list[_OpenNote]:
+def _end_notes(integral: _OpenIntegral, seconds: float, kept: float) -> list[OpenNote]:
     """What there is to say of the level a band ends at, where it was not taken off.
 
     :param integral: The open integral of the band.
     :param seconds: How long it runs from the sample its level is read from.
     :param kept: The energy it holds from there on.
     """
-    unsettled: _OpenNote = "unsettled" if integral.left_out is None else _UNSETTLED_CUT
-    levels: dict[_OpenNote, float] = {
+    unsettled: OpenNote = "unsettled" if integral.left_out is None else _UNSETTLED_CUT
+    levels: dict[OpenNote, float] = {
         "own": integral.own_power,
         unsettled: integral.unsettled,
     }
@@ -1482,7 +1482,7 @@ def _end_notes(integral: _OpenIntegral, seconds: float, kept: float) -> list[_Op
 
 def _open_notes(
     response: _Response, integral: _OpenIntegral, fs: float, first: int
-) -> list[_OpenNote]:
+) -> list[OpenNote]:
     """What there is to say of the level a band has from a sample on.
 
     :param response: The record.
@@ -1497,7 +1497,7 @@ def _open_notes(
     if first >= integral.stop:
         return []
     kept = float(integral.energy[first - integral.start])
-    notes: list[_OpenNote] = []
+    notes: list[OpenNote] = []
     if integral.left_out is not None:
         if _moves_the_level(integral.left_out, kept + integral.left_out):
             later = integral.later
@@ -1520,7 +1520,7 @@ def _warn_open(
     response: _Response,
     name: str,
     bank: BandBank | None,
-    lowest: Mapping[_OpenNote, int],
+    lowest: Mapping[OpenNote, int],
 ) -> None:
     """Warn of the bands whose level rests on what the record ends in.
 
@@ -1586,7 +1586,7 @@ def _warn_open(
 
 
 def _warn_unsettled(
-    name: str, bank: BandBank | None, lowest: Mapping[_OpenNote, int]
+    name: str, bank: BandBank | None, lowest: Mapping[OpenNote, int]
 ) -> None:
     """Warn of the bands that end at a level not shown to be their background.
 
@@ -1600,7 +1600,7 @@ def _warn_unsettled(
     :param lowest: The lowest band of each note (:func:`_open_notes`).
     """
     jnd = TABLE_A1["G"].just_noticeable_difference
-    read: dict[_OpenNote, str] = {
+    read: dict[OpenNote, str] = {
         "unsettled": "the record",
         _UNSETTLED_CUT: "the record it is read of, cut where it sounds again,",
     }
@@ -1625,7 +1625,7 @@ def _warn_held_later_sound(
     response: _Response,
     name: str,
     bank: BandBank | None,
-    lowest: Mapping[_OpenNote, int],
+    lowest: Mapping[OpenNote, int],
     done: str,
 ) -> None:
     """Warn of the bands read as the record cut before a later sound they hold.
@@ -1661,7 +1661,7 @@ def _warn_held_later_sound(
         "as ISO 3382-1:2009, 5.3.3 reads a band up to where its decay meets its "
         "background"
     )
-    shown: dict[_OpenNote, tuple[str, str]] = {
+    shown: dict[OpenNote, tuple[str, str]] = {
         "ends": (
             f"the level it ends at stands over all that the record cut {seconds}, "
             "where it first sounds again, holds after its decay",
@@ -2001,7 +2001,7 @@ def _band_exposure_levels(
     bank = _bands(fs, limits, fraction)
     levels = np.empty(_n_bands(bank), dtype=np.float64)
     thin: list[int] = []
-    lowest: dict[_OpenNote, int] = {}
+    lowest: dict[OpenNote, int] = {}
     cut: list[_CutBand] = []
     for index in range(levels.size):
         integral = _open_integral(response, fs, bank, index)
@@ -2998,10 +2998,10 @@ def _noise_moves_product(
 #: taken out of both windows, told in one record only and left in both, left
 #: in a sum of products that nothing can be taken from, or not told from sound
 #: and left in.
-_LateralNoise = Literal["taken", "one", "product", "untold"]
+LateralNoise = Literal["taken", "one", "product", "untold"]
 
 #: How the warning of a known noise that moves the fraction ends.
-_LATERAL_NOISE_ENDINGS: Mapping[_LateralNoise, str] = MappingProxyType(
+_LATERAL_NOISE_ENDINGS: Mapping[LateralNoise, str] = MappingProxyType(
     {
         "taken": (
             "Its power was taken from both windows and the fraction rests on "
@@ -3022,7 +3022,7 @@ def _lateral_noise(
     lengths: tuple[int, int],
     fs: float,
     product: _LateralProduct | None,
-) -> _LateralNoise | None:
+) -> LateralNoise | None:
     """What becomes of the noise of a band that moves the lateral fraction.
 
     :param energies: The energy of the omnidirectional and of the lateral
@@ -3066,7 +3066,7 @@ def _fraction_of_band(
     lengths: tuple[int, int],
     fs: float,
     weighting: LateralWeighting,
-) -> tuple[float, _LateralNoise | None]:
+) -> tuple[float, LateralNoise | None]:
     """The early lateral energy fraction of one band, less its noise.
 
     :param filtered: The windows of :func:`_lateral_windows`, filtered; the
@@ -3126,7 +3126,7 @@ def _lateral_cuts(
 
 
 def _warn_lateral_noise(
-    bank: BandBank | None, lowest: Mapping[_LateralNoise, int]
+    bank: BandBank | None, lowest: Mapping[LateralNoise, int]
 ) -> None:
     """Warn of the noise that moves the early lateral fraction, case by case.
 
@@ -3408,7 +3408,7 @@ def early_lateral_energy_fraction(
 
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         unread = []
-        noisy: dict[_LateralNoise, int] = {}
+        noisy: dict[LateralNoise, int] = {}
         silence = BandsBeforeSilence()
         cut: list[_CutBand] = []
         lengths = (closes - opens, last - first)
@@ -3693,7 +3693,7 @@ def late_lateral_sound_level(
 
         lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
-        lowest: dict[_OpenNote, int] = {}
+        lowest: dict[OpenNote, int] = {}
         silence = BandsBeforeSilence()
         cut: list[_CutBand] = []
         unread = []
@@ -3903,14 +3903,17 @@ def interaural_cross_correlation(
     Where a band holds such a sound inside the window, as
     :func:`phonometry.room.stage_support` finds it, and the coefficient is more than
     0.075 away from that of the window closed before it, the just noticeable
-    difference B.4 assumes, a warning names the band. The coefficient is given, since
-    most of what such a window holds can still be the response: two ears of
-    T = 0.4 s, each with a sound of its own under 400 Hz from 0.8 s on, read 0.57 up
-    to 1 s in the 250 Hz octave, for the 0.76 of the two decays. A later sound of a
-    record that goes back to its background after it is not told, nor is one inside
-    the 80 ms of the early window, nor one so loud that the band shows no decay to
-    fit beside it: 6 dB over the first 50 ms of the decay, such sounds leave 0.13 in
-    the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
+    difference B.4 assumes, a warning names the band, however little the sound adds to
+    the level of an ear. A window that opens after the sound comes in holds nothing to
+    compare with, and its band is named where the sound moves its level in an ear by
+    more than 1 dB. The coefficient is given, since most of what such a window holds
+    can still be the response: two ears of T = 0.4 s, each with a sound of its own
+    under 400 Hz from 0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the
+    0.76 of the two decays. A later sound of a record that goes back to its
+    background after it is not told, nor is one inside the 80 ms of the early window,
+    nor one so loud that the band shows no decay to fit beside it: 6 dB over the
+    first 50 ms of the decay, such sounds leave 0.13 in the 125 Hz octave up to 1 s,
+    for the 0.73 of the two decays.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -3959,7 +3962,8 @@ def interaural_cross_correlation(
         end opens past it, which leaves that band unread (NaN)
         (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a
         sound that is not the decay of the response and moves the coefficient of a
-        band by more than 0.075, said once, of every such band; and when the
+        band by more than 0.075, or the level of a window that opens after it by
+        more than 1 dB, said once, of every such band; and when the
         coefficient of a band is withheld (NaN) because the cuts of the window
         deliver more than half of what the band holds of an ear (A.3.4), said
         of the lowest such band.
@@ -3985,7 +3989,7 @@ def interaural_cross_correlation(
 
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
-    held: dict[str, dict[_OpenNote, int]] = {"left": {}, "right": {}}
+    held: dict[str, dict[OpenNote, int]] = {"left": {}, "right": {}}
     silence = BandsBeforeSilence()
     cut: list[_CutBand] = []
     other: list[int] = []
@@ -4097,7 +4101,7 @@ def _warn_ear_ends(
     ear: _Response,
     name: str,
     bank: BandBank | None,
-    lowest: Mapping[_OpenNote, int],
+    lowest: Mapping[OpenNote, int],
 ) -> None:
     """Warn of what an open correlation window leaves out at the end of an ear.
 
@@ -4338,8 +4342,9 @@ _EITHER_EAR: Final = "'left' or 'right'"
 #: How the warning of a correlation that holds another sound ends.
 _CORRELATED_WHOLE: Final = (
     f"moves the coefficient by more than {IACC_JND:g}, the just noticeable difference B.4 of "
-    "ISO 3382-1:2009 assumes. The window is correlated whole, that sound in it: the "
-    "record cannot tell whether it belongs to the response (4.2.2.3)."
+    "ISO 3382-1:2009 assumes, or is all the window holds. The window is correlated "
+    "whole, that sound in it: the record cannot tell whether it belongs to the "
+    "response (4.2.2.3)."
 )
 
 
@@ -4357,8 +4362,11 @@ def _correlates_another_sound(
     """Whether a sound that is not the decay moves the coefficient of a window.
 
     By more than :data:`IACC_JND`, against the window closed where the first of the
-    two ears starts to hold it. Asked where it moves the level of the window in that
-    ear (:meth:`_OtherSound.moves`).
+    two ears starts to hold it, whatever it adds to the level of the window: a sound
+    the two ears do not share moves the coefficient by 0.075 at levels that move an
+    ear by 0.3 dB. A window that holds nothing before that point has no coefficient
+    to hold it against, and is asked whether the sound moves its level in either ear
+    (:meth:`_OtherSound.moves`).
 
     :param ears: The left-ear and right-ear responses.
     :param analyses: The analysis of the band in each (:func:`_analysed`).
@@ -4374,19 +4382,17 @@ def _correlates_another_sound(
     if not closed:
         return False
     first, closes = window
-    sounds = (
+    asked = (
         _OtherSound.of(ear, fs, bank, index, analysis, closes)
         for ear, analysis in zip(ears, analyses, strict=True)
     )
-    starts = [
-        sound.start for sound in sounds if sound is not None and sound.moves(*window)
-    ]
-    if not starts:
+    sounds = [sound for sound in asked if sound is not None]
+    if not sounds:
         return False
-    before = min(starts)
+    before = min(sound.start for sound in sounds)
     left, right = (ear.centred for ear in ears)
     if not (np.any(left[first:before]) and np.any(right[first:before])):
-        return True
+        return any(sound.moves(*window) for sound in sounds)
     lags = np.arange(curve.size) - curve.size // 2
     alone = _correlation_curve(left, right, (first, before), lags, bank, index)
     moved = abs(float(np.max(np.abs(curve))) - float(np.max(np.abs(alone))))
@@ -4494,7 +4500,7 @@ _SUPPORT_NOT_READ: Final = (
 #: recording holds of the band (``"unread"``), or it holds a sound beside the decay
 #: of the band (``"other"``), and is not read; or it holds a level the record does not
 #: show to be a background (``"unsettled"``), and is.
-_SupportNote = Literal["unread", "other", "unsettled"]
+SupportNote = Literal["unread", "other", "unsettled"]
 
 
 @dataclass(frozen=True)
@@ -4513,7 +4519,7 @@ class _Support:
 
     window: tuple[float, float]
     values: NDArray[np.float64]
-    noted: dict[_SupportNote, list[int]]
+    noted: dict[SupportNote, list[int]]
     to_its_end: bool
 
     @classmethod
@@ -4521,7 +4527,7 @@ class _Support:
         cls, window: tuple[float, float], bands: int, *, to_its_end: bool = False
     ) -> Self:
         """A support of so many bands, none of them read."""
-        noted: dict[_SupportNote, list[int]] = {
+        noted: dict[SupportNote, list[int]] = {
             "unread": [],
             "other": [],
             "unsettled": [],

@@ -633,14 +633,17 @@ the record cannot tell whether that sound belongs to the response (4.2.2.3).
 Where a band holds such a sound inside the window, as
 [`phonometry.room.stage_support`](/reference/api/rooms/auditorium/#stage_support) finds it, and the coefficient is more than
 0.075 away from that of the window closed before it, the just noticeable
-difference B.4 assumes, a warning names the band. The coefficient is given, since
-most of what such a window holds can still be the response: two ears of
-T = 0.4 s, each with a sound of its own under 400 Hz from 0.8 s on, read 0.57 up
-to 1 s in the 250 Hz octave, for the 0.76 of the two decays. A later sound of a
-record that goes back to its background after it is not told, nor is one inside
-the 80 ms of the early window, nor one so loud that the band shows no decay to
-fit beside it: 6 dB over the first 50 ms of the decay, such sounds leave 0.13 in
-the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
+difference B.4 assumes, a warning names the band, however little the sound adds to
+the level of an ear. A window that opens after the sound comes in holds nothing to
+compare with, and its band is named where the sound moves its level in an ear by
+more than 1 dB. The coefficient is given, since most of what such a window holds
+can still be the response: two ears of T = 0.4 s, each with a sound of its own
+under 400 Hz from 0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the
+0.76 of the two decays. A later sound of a record that goes back to its
+background after it is not told, nor is one inside the 80 ms of the early window,
+nor one so loud that the band shows no decay to fit beside it: 6 dB over the
+first 50 ms of the decay, such sounds leave 0.13 in the 125 Hz octave up to 1 s,
+for the 0.73 of the two decays.
 
 **Parameters**
 
@@ -667,7 +670,7 @@ the 125 Hz octave up to 1 s, for the 0.73 of the two decays.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a sound that is not the decay of the response and moves the coefficient of a band by more than 0.075, said once, of every such band; and when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a sound that is not the decay of the response and moves the coefficient of a band by more than 0.075, or the level of a window that opens after it by more than 1 dB, said once, of every such band; and when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band. |
 
 ## InterauralCorrelationResult
 

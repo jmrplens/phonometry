@@ -359,20 +359,21 @@ the order of the reverberation time, which is the default; the early one,
 `IACC_LATE_START_S` onwards. It puts the range at the 125 Hz to 4 kHz
 octave bands and assumes a just-noticeable difference of 0.075.
 
-A window with no closing time stops where the band meets its background, in the
-ear that meets it first. In a band shown to hold a later sound of the record, in
-either ear, it stops where the record cut before that sound does, and an
-`AuditoriumWarning` says so: two ears that share nothing after the direct sound
-but a later one read 0.73 from 80 ms on in the 125 Hz octave with that sound in
-the window, and 0.23 without it. A window with a closing
-time is correlated whole, a later sound inside it included, and an
-`AuditoriumWarning` names the bands whose coefficient that sound moves by more than
-0.075. Two ears of $T$ = 0.4 s, each with a sound of its own under 400 Hz from
-0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the 0.76 of the two decays.
-Nothing is said of a sound the record goes back to its background after, of one inside
-the first 80 ms, or of one so loud that the band shows no decay beside it: with those
-sounds 6 dB over the first 50 ms of the decay, the 125 Hz octave reads 0.13 up to 1 s,
-for 0.73.
+A window with no closing time stops where the band meets its background, in the ear
+that meets it first. In a band shown to hold a later sound of the record, in either
+ear, it stops where the record cut before that sound does, and an `AuditoriumWarning`
+says so: two ears that share nothing after the direct sound but a later one read 0.73
+from 80 ms on in the 125 Hz octave with that sound in the window, and 0.23 without it.
+A window with a closing time is correlated whole, a later sound inside it included, and
+an `AuditoriumWarning` names the bands whose coefficient that sound moves by more than
+0.075, however little it adds to the level of an ear. A window that opens after the
+sound comes in holds nothing to compare with: its bands are named where the sound moves
+its level in an ear by more than 1 dB. Two ears of $T$ = 0.4 s, each with a sound of
+its own under 400 Hz from 0.8 s on, read 0.57 up to 1 s in the 250 Hz octave, for the
+0.76 of the two decays. Nothing is said of a sound the record goes back to its
+background after, of one inside the first 80 ms, or of one so loud that the band shows
+no decay beside it: with those sounds 6 dB over the first 50 ms of the decay, the 125
+Hz octave reads 0.13 up to 1 s, for 0.73.
 
 A broadband correlation is a spike and says very little. Measure in bands,
 which is what the default does and what the right-hand panel above draws.

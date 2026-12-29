@@ -1702,6 +1702,10 @@ upgrading guide lists every one with its size.
   over the noise. `decay_time`, `decay_curve`, `sound_pressure_exposure_level`,
   `sound_strength`, `late_lateral_sound_level`, `early_lateral_energy_fraction`,
   `stage_support` and `interaural_cross_correlation` read the bands the same way.
+  What a band met is told with no `integration_limit`, and the limit of
+  `decay_time` then stops that reading of it: asked from where the limit stops the
+  integral, a band still decays, and a noise louder than the one before the direct
+  sound would be read as its decay.
 
   Any other band says that the record does not show the level: `room_parameters`
   names the lowest one with no decay line where that level would move C80 by
@@ -1808,10 +1812,13 @@ upgrading guide lists every one with its size.
 
   `interaural_cross_correlation` with a window that closes still correlates it
   whole, and warns where such a sound moves the coefficient by more than 0.075,
-  the difference B.4 assumes: in 1728 synthetic readings of windows that close
-  at 0.5 s and 1 s, 336 lie further than that from the two decays alone, 164 of
-  them are told, and none of the rest is. Withholding them by the rule of the
-  supports would lose 47 coefficients that lie within it.
+  the difference B.4 assumes, whatever it adds to the level of an ear, or, in a
+  window that opens after that sound and has nothing to compare with, where it
+  moves that level by more than 1 dB. In 1728 synthetic readings of windows that
+  close at 0.5 s and 1 s, 336 lie further than 0.075 from the two decays alone,
+  183 of them are told, and none of the rest is: 19 of the 183 move the level of
+  either ear by less than 1 dB. Withholding them by the rule of the supports
+  would lose 47 coefficients that lie within it.
 
   Declared: not every sound inside a window is told. It is read with nothing
   said in a record that goes back to its background after it; in one whose

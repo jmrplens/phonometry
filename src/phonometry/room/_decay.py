@@ -663,6 +663,14 @@ class Integration:
         """
         return replace(self, silenced=level)
 
+    def met_as(self, unlimited: Integration) -> Self:
+        """The same integral, its line said to have met what it did with no limit.
+
+        :param unlimited: The integral of the same reading of the band with no
+            integration limit, whose :attr:`unmet` and :attr:`silenced` it takes.
+        """
+        return replace(self, unmet=unlimited.unmet, silenced=unlimited.silenced)
+
     @property
     def met_a_background(self) -> bool:
         """Whether the band is shown to meet one before digital silence.
@@ -2643,7 +2651,7 @@ def _stops_as_a_level(
 #: (:attr:`Verdict.kind`): one decay; a steady sound that stops; separate
 #: arrivals with no decay between them; a sound that starts again after the
 #: decay; a decay that stops above its background.
-_VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
+VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
 
 #: A stretch of the broadband response holds separate arrivals only when it
 #: stands this many decibels over the noise: the 5 dB under its maximum a
@@ -2788,7 +2796,7 @@ class Verdict:
     still_decays: bool = False
 
     @property
-    def kind(self) -> _VerdictKind:
+    def kind(self) -> VerdictKind:
         """What the record holds, read in this order.
 
         - ``"steady"``: the start of its curve is a steady sound that stops;
@@ -7375,7 +7383,8 @@ def analyse_band(
     hold the later sound is read on the whole record, as is one whose record
     holds less at its end than before that sound. Whether the band holds it is
     asked with no integration limit, so that a caller who gives one reads the
-    same bands on the cut record, up to that limit. Nor do the zeros put after
+    same bands on the cut record, up to that limit, and so is what a band met
+    (:class:`_IntegralOfBand`). Nor do the zeros put after
     a record change the answer, but where the cut record does not end in the
     background of the band either (:func:`_meets_its_background`), as one
     computed with no background does not: every sample then counts.
@@ -8402,7 +8411,9 @@ def _integrated_band(
     :param time_reversed: Filter with the time-reversal technique.
     :param early: Whether the early curve is asked for as well.
     :param arrivals: Whether the record ends in separate arrivals.
-    :param integration_limit: Passed to :func:`integrate`.
+    :param integration_limit: Passed to :func:`integrate` once what the band met
+        is known: all of the above is asked with no limit
+        (:class:`_IntegralOfBand`). A band integrated whole has none.
     :param silence: Whether digital silence follows the record, or the one it was
         cut from: the level the line of a band met is then left as it is and
         noted (:attr:`Integration.silenced`).
@@ -8437,48 +8448,38 @@ def _integrated_band(
     if span is not recorded:
         setup = replace(setup, ends=span.stop - setup.lead)
     last_arrival = record.last_arrival() if arrivals else 0.0
-    integration = integrate(
-        q,
-        fs,
-        span,
-        integration_limit=integration_limit,
-        whole=arrivals,
-        last_arrival=last_arrival,
-        verdict=reading,
-        background=ends_in_its_background(x, fs, onset),
-        stopped_short=record.source is not None,
+    read = _IntegralOfBand.taken(
+        _HowIntegrated(
+            q,
+            fs,
+            span,
+            reading,
+            whole=arrivals,
+            last_arrival=last_arrival,
+            background=ends_in_its_background(x, fs, onset),
+            stopped_short=record.source is not None,
+        )
     )
     if setup.ends is None and not arrivals:
-        integration = _past_its_own_level(
-            record, integration, reading, q, span, integration_limit, silence=silence
-        )
-    if not integration.seen:
-        return setup, integration
-    if reading.kind == "stopped" and not _meets_its_background(record, integration):
+        read = _past_its_own_level(record, read, reading, q, span, silence=silence)
+    if not read.integration.seen:
+        return setup, read.up_to(integration_limit)
+    without_noise_off = _HowIntegrated(q, fs, span, reading)
+    if reading.kind == "stopped" and not _meets_its_background(
+        record, read.integration
+    ):
         # The record ends in its background and this band does not: what its
         # last tenth holds is its own sound, not noise to take off.
-        integration = integrate(
-            q, fs, span, integration_limit=integration_limit, verdict=reading
-        )
-    if _holds_its_own_sound(record, integration, reading):
+        read = _IntegralOfBand.taken(without_noise_off)
+    if _holds_its_own_sound(record, read.integration, reading):
         # The record ends in its background and this band in a sound of
         # its own: nothing is taken off its integral. What its decay times
-        # keep clear of is still read with that sound taken off.
-        own = integrate(
-            q, fs, span, integration_limit=integration_limit, verdict=reading
-        )
-        return setup, own.with_floor_of(integration)
-    if reading.kind not in {"decay", "arrivals"}:
-        return setup, integration
-    # A line drawn again through a slower part of the decay says nothing of
-    # arrivals: the question is asked where the first line meets the noise.
-    met = (
-        integration.stop
-        if integration.first_crossing is None
-        else integration.first_crossing
-    )
-    if not digital_silence(x, x[max(met - setup.lead, onset.start) :]):
-        return setup, integration
+        # keep clear of is still read with that sound taken off. It has no line
+        # for an integration limit to be reached on.
+        own = without_noise_off.up_to(None)
+        return setup, own.with_floor_of(read.integration)
+    if not _ends_in_digital_silence(record, read.integration, reading, setup):
+        return setup, read.up_to(integration_limit)
     if not time_reversed and not arrivals:
         q = record.rung_out(q)
     integration = integrate(
@@ -8487,16 +8488,106 @@ def _integrated_band(
     return whole, integration
 
 
+class _HowIntegrated(NamedTuple):
+    """What :func:`integrate` is asked of a band, but for an integration limit.
+
+    Every field is a parameter of it.
+    """
+
+    q: NDArray[np.float64]
+    fs: float
+    span: BandSpan
+    verdict: Verdict
+    whole: bool = False
+    last_arrival: float = 0.0
+    background: bool = False
+    stopped_short: bool = False
+    unmet: bool = False
+
+    def up_to(self, integration_limit: float | None) -> Integration:
+        """The integral, stopped at a limit where one is given."""
+        return integrate(
+            self.q,
+            self.fs,
+            self.span,
+            integration_limit=integration_limit,
+            whole=self.whole,
+            last_arrival=self.last_arrival,
+            verdict=self.verdict,
+            background=self.background,
+            stopped_short=self.stopped_short,
+            unmet=self.unmet,
+        )
+
+
+class _IntegralOfBand(NamedTuple):
+    """The integral of a band up to what it met, and how it is taken again.
+
+    What a band met is asked of its integral with no integration limit: with one
+    the integral stops where the caller says, and what the band holds from there
+    on is still its decay. The limit is applied to the reading chosen
+    (:meth:`up_to`).
+
+    :ivar integration: The integral, with no integration limit.
+    :ivar how: What it was taken with.
+    """
+
+    integration: Integration
+    how: _HowIntegrated
+
+    @classmethod
+    def taken(cls, how: _HowIntegrated) -> Self:
+        """The integral of a band with no limit."""
+        return cls(how.up_to(None), how)
+
+    def up_to(self, integration_limit: float | None) -> Integration:
+        """The same reading of the band, stopped at the limit of the caller.
+
+        :param integration_limit: Passed to :func:`integrate`; ``None`` for the
+            integral as it is.
+        """
+        if integration_limit is None:
+            return self.integration
+        return self.how.up_to(integration_limit).met_as(self.integration)
+
+
+def _ends_in_digital_silence(
+    record: _BandRecord, integration: Integration, reading: Verdict, setup: _BandSetup
+) -> bool:
+    """Whether what follows the point a band met its noise at is digital silence.
+
+    Mostly (:func:`digital_silence`), in a record that holds one decay or
+    separate arrivals: no noise floor is that.
+
+    :param record: The record and the band.
+    :param integration: Its integral, truncated at that point, with no
+        integration limit.
+    :param reading: What the broadband response says of the record.
+    :param setup: Where the integral starts.
+    """
+    if reading.kind not in {"decay", "arrivals"}:
+        return False
+    # A line drawn again through a slower part of the decay says nothing of
+    # arrivals: the question is asked where the first line meets the noise.
+    met = (
+        integration.stop
+        if integration.first_crossing is None
+        else integration.first_crossing
+    )
+    return digital_silence(
+        record.x, record.x[max(met - setup.lead, record.onset.start) :]
+    )
+
+
 def _past_its_own_level(
     record: _BandRecord,
-    integration: Integration,
+    read: _IntegralOfBand,
     reading: Verdict,
     q: NDArray[np.float64],
     span: BandSpan,
-    integration_limit: float | None,
     *,
     silence: bool,
-) -> Integration:
+) -> _IntegralOfBand:
     """The integral of a band whose line met its own decay and not a noise.
 
     Integrated again to its last sample with nothing taken off, and the line
@@ -8508,17 +8599,17 @@ def _past_its_own_level(
     noted instead (:func:`_level_before_silence`).
 
     :param record: The record and the band.
-    :param integration: Its integral, truncated at the noise of its last tenth.
+    :param read: Its integral, truncated at the noise of its last tenth.
     :param reading: What the broadband response says of the record.
     :param q: The squared band signal.
     :param span: Where it was recorded and where the integration starts.
-    :param integration_limit: Passed to :func:`integrate`.
     :param silence: As for :func:`_integrated_band`.
-    :return: That integral, or ``integration`` where the band met its noise,
+    :return: That integral, or ``read`` where the band met its noise,
         offers no line down to its last sample, or is of a record that digital
         silence follows, with what its line met noted.
     """
     own: OwnLevel = ""
+    integration = read.integration
     if record.source is not None:
         unmet = (
             reading.kind == "decay"
@@ -8527,22 +8618,19 @@ def _past_its_own_level(
         )
     elif silence:
         met = _level_before_silence(record, integration, reading, q, span)
-        return integration.before_silence(met)
+        return read._replace(integration=integration.before_silence(met))
     else:
         if _can_be_its_own(record, integration, reading):
             own = _own_level(record, integration, reading, q, span.stop)
         unmet = own != ""
     if not unmet:
-        return integration
-    drawn = integrate(
-        q,
-        record.fs,
-        span,
-        integration_limit=integration_limit,
-        verdict=reading,
-        unmet=True,
+        return read
+    drawn = _IntegralOfBand.taken(
+        _HowIntegrated(q, record.fs, span, reading, unmet=True)
     )
-    return integration if drawn.seen else replace(drawn, unmet=own)
+    if drawn.integration.seen:
+        return read
+    return drawn._replace(integration=replace(drawn.integration, unmet=own))
 
 
 @dataclass(frozen=True)

@@ -17,8 +17,10 @@ number and the range it must sit in rather than a margin alone.
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import reference_data as ref
@@ -33,6 +35,9 @@ from phonometry.filters.compliance import (
     verify_filter_class,
 )
 from phonometry.filters.weighting import _runtime_frequency_response
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 _FILTER_ARCHS: list[Literal["butter", "cheby1", "cheby2", "ellip", "bessel"]] = [
     "butter",
@@ -242,3 +247,25 @@ def _weighting_deviation(
         bind_upper=float(upper[bind_idx]),
         min_headroom=float(headroom[bind_idx]),
     )
+
+
+#: The most threads the rows on recordings analyse at once.
+_MAX_THREADS = 8
+
+
+def in_threads[T, R](call: Callable[[T], R], items: Sequence[T]) -> list[R]:
+    """``call`` of each item, several at once, in the order of the items.
+
+    For the rows that analyse tens of recordings of several seconds: each
+    analysis spends its time in transforms and array arithmetic that release
+    the interpreter lock, and one does not depend on another, so the results
+    are those of a loop. The warning filters of the caller hold in the
+    threads, which share them.
+
+    :param call: A function of one item.
+    :param items: The items.
+    :return: The results.
+    """
+    workers = max(1, min(len(items), os.cpu_count() or 1, _MAX_THREADS))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(call, items))

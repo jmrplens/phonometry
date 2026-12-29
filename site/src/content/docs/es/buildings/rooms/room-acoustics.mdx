@@ -2663,7 +2663,15 @@ JND. Que dos implementaciones independientes coincidan en todos
 los cocientes de energía y en todos los tiempos de reverberación de
 decaimientos tan largos, y discrepen en el tiempo central y en el decaimiento
 temprano en lo que son sus filtros de banda, es lo más que permiten afirmar
-las definiciones de los parámetros.
+las definiciones de los parámetros. El
+[informe de conformidad](/es/reference/conformance/) recoge estas comparaciones
+en «Measured room impulse responses», para la capilla, BRAS, el corpus ACE y el
+escenario de Detmold: cuántas celdas compara cada una, cuántas quedan a menos de
+una JND y cuáles no. Las tres posiciones de la galería de la capilla, cuyo sonido
+directo tapa la balaustrada, se comparan desde el inicio que tomó IRIS, hasta
+19 ms después del que encuentra `room_parameters`: pasado como `onset_time_s`, da
+el $C_{80}$ a menos de una JND en las 126 celdas de las siete posiciones, y desde
+su propio inicio la biblioteca lo da en 106.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="Parámetros ISO 3382 por banda de la capilla de San Nicolás en tercios de octava de 100 Hz a 5 kHz: barras de EDT, T20 y T30 que bajan de unos 4,7 s a 1,5 s, cada una con un marcador hueco en el valor que publica el depósito, sobre un segundo panel en el que las curvas calculadas de C50 y C80 siguen a los valores publicados a menos de un decibelio en todas las bandas" width="92%" />
 

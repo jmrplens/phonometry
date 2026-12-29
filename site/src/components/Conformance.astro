@@ -275,7 +275,9 @@ function deviationText(check: (typeof checks)[number]) {
  * scripts/conformance/render.py, whose words the artefact carries.
  */
 function rangeText(check: (typeof checks)[number]) {
-	if (check.range !== undefined && check.share) return t.shareRange;
+	if (check.range !== undefined && check.share) {
+		return check.basis.name === 'clause' ? t.clauseShareRange : t.shareRange;
+	}
 	return check.range?.text ?? sideText(check.expected, check, expectedPlaces(check));
 }
 
@@ -638,6 +640,7 @@ const t =
 				within: 'en',
 				to: 'a',
 				shareRange: '<= 1 del medio dígito de cada celda',
+				clauseShareRange: '<= 1 del límite de cada celda',
 				atLeast: 'al menos',
 				atMost: 'como máximo',
 				closest: 'Las diez comprobaciones más cerca de su límite publicado',
@@ -738,6 +741,7 @@ const t =
 				within: 'in',
 				to: 'to',
 				shareRange: "<= 1 of each cell's half unit",
+				clauseShareRange: "<= 1 of each cell's limit",
 				atLeast: 'at least',
 				atMost: 'at most',
 				closest: 'The ten checks closest to their published limit',

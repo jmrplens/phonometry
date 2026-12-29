@@ -68,21 +68,17 @@ a later level moves (``test_a_later_level_reads_as_a_long_valid_t30``).
 from __future__ import annotations
 
 import functools
-import json
 import math
 
 import numpy as np
 import oracle_data
 import pytest
 import reference_chains
+import rir_published
 import rir_records
 
 #: The tests share one measurement of the responses on one worker (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-bras")
-
-_EXPECTED = json.loads(
-    (rir_records.RIR / "bras" / "expected.json").read_text(encoding="utf-8")
-)
 
 #: The scenes, as ``expected.json`` keys the two that are committed.
 _SCENES = ("CR2", "CR3", "CR4")
@@ -96,22 +92,15 @@ _LOCAL_TABLE = (
     "additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR3_{}.txt"
 )
 #: Source and receiver of the ten responses of a scene, in order.
-_POSITIONS = tuple((source, mp) for source in (1, 2) for mp in range(1, 6))
-
-#: The deposit prints D50 in percent.
-_D50_PERCENT = 100.0
+_POSITIONS = rir_published.BRAS_POSITIONS
 
 #: The cells beyond one JND (module docstring), and the outer bound, by scene.
-_BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
-    "CR2": {"edt": (100,)},
-    "CR3": {"c80": (100, 125), "d50": (100, 125)},
-    "CR4": {"c80": (100, 125), "d50": (100, 125, 400, 500, 630, 1000)},
-}
+_BEYOND_ONE_JND = rir_published.BRAS_BEYOND
 _OUTER_JNDS = {"CR2": 3.0, "CR3": 3.0, "CR4": 4.0}
 
 #: The cells the library gives of fewer than the ten responses, and of how many
 #: (module docstring).
-_HELD_OF_TEN = {("CR2", "d50", 100): 9}
+_HELD_OF_TEN = rir_published.BRAS_HELD_OF_TEN
 
 #: What the analysis of one response warns of: the C50 and D50 it does not give at
 #: 100 Hz.
@@ -132,9 +121,7 @@ def _response(scene: str, source: int, receiver: int) -> tuple[np.ndarray, float
         return rir_records.read_local(
             oracle_data.RIR_BRAS, _LOCAL_RESPONSE.format(source, receiver)
         )
-    return rir_records.read(
-        f"bras/{scene}_RIR_LS{source}_MP{receiver}_Dodecahedron.wav"
-    )
+    return rir_published.bras_response(scene, source, receiver)
 
 
 @functools.cache
@@ -172,7 +159,7 @@ def _means(scene: str) -> dict[str, np.ndarray]:
 def _table(scene: str, parameter: str) -> tuple[np.ndarray, np.ndarray]:
     """The bands and the values of an evaluation file, as the deposit prints them."""
     if scene != _LOCAL_SCENE:
-        cells = _EXPECTED[scene][parameter]
+        cells = rir_published.expected("bras")[scene][parameter]
         centres = np.array([float(band) for band in cells])
         return centres, np.array([cell["value"] for cell in cells.values()])
     _response(scene, 1, 1)
@@ -188,11 +175,13 @@ def _published(scene: str, parameter: str) -> np.ndarray:
 
     In the library's units: the deposit prints D50 in percent.
     """
+    if scene != _LOCAL_SCENE:
+        return rir_published.bras_published(scene, parameter)
     centres, values = _table(scene, parameter)
     found = np.array(
         [values[int(np.argmin(np.abs(centres - band)))] for band in rir_records.BANDS]
     )
-    return found / _D50_PERCENT if parameter == "D50" else found
+    return rir_published.bras_in_library_units(parameter, found)
 
 
 @pytest.mark.parametrize("parameter", ["EDT", "T20", "C80", "D50"])

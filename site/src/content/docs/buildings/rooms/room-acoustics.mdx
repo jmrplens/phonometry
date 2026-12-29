@@ -2501,7 +2501,15 @@ names the cause of each value of the seven positions that lies beyond one
 JND. Two independent implementations agreeing on every energy
 ratio and every reverberation time of decays this long, and differing in the
 centre time and the early decay by what their band filters are, is as strong
-a statement as the parameters' definitions allow.
+a statement as the parameters' definitions allow. The
+[conformance report](/reference/conformance/) holds these comparisons under
+"Measured room impulse responses", for the chapel, BRAS, the ACE corpus and
+the Detmold stage: how many cells each compares, how many lie within one JND,
+and which do not. The three positions of the gallery of the chapel, whose direct
+sound the balustrade screens, are compared from the start IRIS took, up to 19 ms
+after the one `room_parameters` finds: passed as `onset_time_s`, it gives $C_{80}$
+within one JND in the 126 cells of the seven positions, and from its own start
+the library gives it in 106.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="ISO 3382 per-band parameters of the St. Nicholas Chapel in one-third octaves from 100 Hz to 5 kHz: EDT, T20 and T30 bars falling from about 4.7 s to 1.5 s, each topped by an open marker at the value the deposit publishes, over a second panel where the computed C50 and C80 curves follow the published values within a decibel in every band" width="92%" />
 

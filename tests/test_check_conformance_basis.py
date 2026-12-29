@@ -618,6 +618,16 @@ def test_a_share_of_the_allowance_has_the_window_zero_to_one() -> None:
     assert window["text"] == "<= 1 of each cell's half unit"
 
 
+def test_a_share_of_a_limit_a_clause_gives_is_not_of_half_a_unit() -> None:
+    """A just noticeable difference is a limit, not the rounding of a print."""
+    row = _scalar(0.0, 1.0, {"name": "clause"}, cells=118, share=True)
+    row["deviation"]["value"] = 0.964
+    window = metrics.accepted_range(row)
+    assert window is not None
+    assert (window["lower"], window["upper"], window["value"]) == (0.0, 1.0, 0.964)
+    assert window["text"] == "<= 1 of each cell's limit"
+
+
 def test_a_one_sided_mask_shows_its_single_bound() -> None:
     row = {
         "kind": "mask",

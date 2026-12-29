@@ -139,8 +139,9 @@ class Reach:
 
 #: The jobs that can skip, keyed as python-app.yml keys them; ``tests-legs``
 #: stands for the cells of the test matrix beside :data:`DOCS_LEG`.
-#: The measured room impulse responses of tests/data/rir: the suite reads
-#: them, and no figure, fiche or page does (tests/test_ci_scope.py holds that).
+#: The measured room impulse responses of tests/data/rir: the suite and the
+#: conformance report, which runs on every pull request, read them, and no
+#: figure, fiche or page does (tests/test_ci_scope.py holds that).
 RIR_DATA = "tests/data/rir/"
 
 JOBS: dict[str, Reach] = {

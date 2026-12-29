@@ -34,12 +34,24 @@ suite holds the library to within one just-noticeable difference (ISO
 3382-1:2009 Table A.1 for EDT, G, C80, D50, Ts, JLF and JLFC; C50 borrows
 the 1 dB of C80; T20 and T30 by ISO 3382-2:2008, 4.3.4: 5 % in
 one-third-octave bands, 2.5 % in octave bands and for a single number that
-stands for an octave; 0.03 for the STI); a **consistency** check holds the library to itself on
+stands for an octave; 0.02 for the STI and 0.03 for STIPA by IEC
+60268-16:2011, 5.4); a **consistency** check holds the library to itself on
 real data (two methods, two ears, two slopes); a **regression** record has
 no published value and the suite freezes what the library measures on it
 (`snapshots.json`). A **local-only** collection may not be committed: its
 folder holds a README, a `fetch.py` and at most published values
 transcribed as facts, and its tests read the full set or skip.
+
+The values of the four committed true oracles are also rows of the
+conformance report, `docs/CONFORMANCE.md`: one per collection and quantity,
+each saying how many cells it compares, how many lie within one
+just-noticeable difference, 5 % of a reverberation time or 0.02 STI, and which
+do not (`scripts/conformance/domains/measured_rooms.py`, and the STI in
+`speech.py`). The gallery positions of the chapel are counted there from the
+start IRIS took, as in the tests, and the rows give the count from the start
+the library finds too. The rows and the tests read the values and the cells named as
+lying beyond from one module, `tests/rir_published.py`. A local-only
+collection has no row, since CI could not run it.
 
 Beside the folders:
 
@@ -133,6 +145,11 @@ removed promptly, together with:
 - the tests its README names; where a test module serves two collections,
   as `tests/room/test_rir_pori_oracle.py` serves both Pori folders, only the
   cases of the removed one go;
+- its rows of the conformance report, the checks of
+  `scripts/conformance/domains/measured_rooms.py` that name it (and the STI of
+  the chapel in `speech.py`), its part of `tests/rir_published.py` and its
+  quantities in `tests/test_conformance_measured_rooms.py`, with a rerun of
+  `make conformance`;
 - its rows in `FORMATS` of `tests/room/test_rir_hazards.py`, which lists
   every committed WAV;
 - its dataset in `tests/oracle_data.py`, the `RIR_<FOLDER>` assignment and

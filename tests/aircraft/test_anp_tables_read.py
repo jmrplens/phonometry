@@ -218,6 +218,31 @@ def test_an_aircraft_number_is_checked_when_the_table_is_read(tmp_path: Path) ->
         load_anp_database(root)
 
 
+def test_a_maximum_takeoff_weight_is_refused_or_left_out(tmp_path: Path) -> None:
+    """A cell that is no number is refused at the load, and a blank one gives none.
+
+    The 1900D has default weights of 15 500 lb and 16 950 lb and the second is
+    its maximum, so the blank leaves the two defaults.
+    """
+    first_row = ";Large;Commercial;16950;"
+    unread = _first_row_with("Aircraft.csv", first_row, ";Large;Commercial;n/a;")
+    root = _export(tmp_path, Aircraft_csv=unread)
+    with pytest.raises(
+        ValueError,
+        match=r"line 2, column 'Max Gross Takeoff Weight \(lb\)': 'n/a' is not a",
+    ):
+        load_anp_database(root)
+    blank = _first_row_with("Aircraft.csv", first_row, ";Large;Commercial;;")
+    root = _export(
+        tmp_path,
+        "Aerodynamic_coefficients.csv",
+        "Default_weights.csv",
+        Aircraft_csv=blank,
+    )
+    flown = load_anp_database(root).performance_aircraft("1900D")
+    assert flown.takeoff_weights_lb == (15500.0, 16950.0)
+
+
 def test_the_bundled_database_reads_as_it_did(tmp_path: Path) -> None:
     """The same tables from a caller's directory give the same database."""
     from_package = load_anp_database()
@@ -344,12 +369,16 @@ def test_a_count_left_blank_is_refused_with_its_place(
         load_anp_database(root)
 
 
-def _flown(root: Path, aircraft_csv: str) -> anp_fleet.ANPProfile:
+def _flown(
+    root: Path, aircraft_csv: str, temperature_c: float = 15.0
+) -> anp_fleet.ANPProfile:
     """The 1900D, whose row is line 2, flown from an export with that aircraft table."""
     _export(root, *_OPTIONAL, Aircraft_csv=aircraft_csv)
     database = load_anp_database(root)
     return database.procedural_profile(
-        "1900D", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+        "1900D",
+        "departure",
+        aerodrome=Aerodrome(elevation_ft=0.0, temperature_c=temperature_c),
     )
 
 
@@ -377,6 +406,17 @@ def test_a_power_parameter_that_says_no_known_unit_is_refused_when_flown(
     assert f"'{parameter}'" in str(refused.value) or not parameter
     curves = load_anp_database(tmp_path).npd_curves("1900D", "departure")
     assert curves.power_parameter == parameter
+
+
+def test_a_refused_power_parameter_gives_no_advisory_before_it(tmp_path: Path) -> None:
+    """The profile stands before its power is refused, and nothing is said of it.
+
+    The field is over the 43 degC of ECAC Doc 29 Vol. 2 B1 (folio B-4), and
+    every warning is an error here, so an advisory would hide the refusal.
+    """
+    table = _first_row_with("Aircraft.csv", ";CNT (lb);", ";CNT (N);")
+    with pytest.raises(ValueError, match="column 'Power Parameter'"):
+        _flown(tmp_path, table, temperature_c=44.0)
 
 
 def test_an_aircraft_table_without_the_power_parameter_flies_no_procedure(

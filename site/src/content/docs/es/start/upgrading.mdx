@@ -3605,3 +3605,19 @@ corta para ese vuelo, como les pasa a algunos tipos de la base que se distribuye
 [la guía de la base ANP](/es/aircraft/anp-fleet/#cuando-la-potencia-se-sale-de-la-tabla)
 los enumera. El código que convierte los avisos en errores puede dejar pasar este
 con `warnings.simplefilter("default", aircraft.AirportNoiseWarning)`.
+
+## Después de la 4.0: pesos y aeródromos que ECAC Doc 29 no respalda en la 4.2
+
+No cambia ningún número. Un procedimiento ANP volado dice ahora cuándo su peso o
+su aeródromo quedan fuera de aquello para lo que Doc 29 da sus coeficientes por
+adecuados (5.ª ed., Vol. 2, B1, p. B-4).
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `weight_lb` de `ANPDatabase.flight_profile` y `procedural_profile`, fuera de los pesos que las tablas dan a la aeronave (un peso en kilogramos, entre otros) | se volaba en silencio: la salida del A320-232 daba 9,2 dB de menos a 6,5 km a lo largo de la traza | el mismo perfil, y un `FlightProfileWarning` que nombra el intervalo y, si la cifra es uno de sus pesos en kilogramos, el peso en libras |
+| un `Aerodrome` por encima de 43 °C o 6 000 ft, en esos dos, en `event_level` y `noise_contour`, y en `departure_profile` y `approach_profile` | no se decía nada | un `FlightProfileWarning` que nombra la condición |
+| `PerformanceAircraft` | no llevaba ningún peso de despegue | un campo nuevo y opcional, `takeoff_weights_lb`; `departure_profile` y `approach_profile` contrastan su peso con él; una aeronave que construyas sin él despega a cualquier peso, y aterriza con el aviso solo por encima de su peso máximo de aterrizaje |
+| una celda `Max Gross Takeoff Weight (lb)` que no es un número, en una base que cargues tú | no se leía | se rechaza al cargar e indica su sitio, como la del peso máximo de aterrizaje |
+
+Un script que convierte los avisos en errores se detiene en estos. Pasa el peso
+en libras, o deja pasar el aviso por su clase donde el vuelo sea el que quieres.

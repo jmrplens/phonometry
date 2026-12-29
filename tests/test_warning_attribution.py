@@ -14,10 +14,9 @@ reverberation room measured at too few positions.
 
 The cases hold the routes of those warnings that a short public call reaches
 from here, and one public call for most published classes. The routes that
-need a flight procedure, a broadcast meter's tone bursts, a metadiffuser, a
-power plant contour, a resilient layer, a transfer-stiffness fiche or a
-barrier measurement have no case here yet, nor the classes only such a set-up
-reaches.
+need a broadcast meter's tone bursts, a metadiffuser, a power plant contour, a
+resilient layer, a transfer-stiffness fiche or a barrier measurement have no
+case here yet, nor the classes only such a set-up reaches.
 """
 
 from __future__ import annotations
@@ -480,6 +479,15 @@ def _atmospheric_absorption_through_rotorcraft() -> None:
     aircraft.atmospheric_adjustment([12500.0], 1060.0)
 
 
+def _flight_profile_through_event_level() -> None:
+    aircraft.load_anp_database().event_level(
+        "A320-211",
+        [3000.0, 500.0, 0.0],
+        "D",
+        aerodrome=aircraft.Aerodrome(elevation_ft=7000.0),
+    )
+
+
 def _atmospheric_absorption_through_emission() -> None:
     emission.room_constant_from_air_absorption(
         [12500.0],
@@ -655,6 +663,10 @@ _CASES: dict[str, tuple[type[Warning], Callable[..., None]]] = {
     "npd-table-through-the-database": (
         aircraft.AirportNoiseWarning,
         _npd_table_through_the_database,
+    ),
+    "flight-profile-through-event-level": (
+        aircraft.FlightProfileWarning,
+        _flight_profile_through_event_level,
     ),
     "cabin-insulation": (noise_control.CabinInsulationWarning, _cabin_insulation),
     "statistical-pass-by": (

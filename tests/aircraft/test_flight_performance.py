@@ -13,6 +13,7 @@ the identifier it names.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
 from typing import TYPE_CHECKING
@@ -53,7 +54,7 @@ _JET_FIELDS = ("e", "f", "ga", "gb", "h")
 _PROPELLER_FIELDS = ("efficiency", "power_hp")
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
 # --------------------------------------------------------------------------
 # Comparison tolerances
@@ -168,6 +169,19 @@ def _aircraft(aircraft_id: str) -> PerformanceAircraft:
     )
 
 
+def _weighed(aircraft_id: str) -> PerformanceAircraft:
+    """The reference aeroplane with the take-off weights sheets C-1 and C-5 print."""
+    maximum = AIRCRAFT[aircraft_id][2]
+    defaults = [
+        weight
+        for (acft, operation, _stage), weight in DEFAULT_WEIGHTS.items()
+        if acft == aircraft_id and operation == "D"
+    ]
+    return dataclasses.replace(
+        _aircraft(aircraft_id), takeoff_weights_lb=(*defaults, maximum)
+    )
+
+
 def _departure_steps(aircraft_id: str, procedure: str) -> list[DepartureStep]:
     """Sheet C-6.1's rows for one procedure, as departure steps."""
     return [
@@ -264,7 +278,7 @@ def test_departure_case_reproduces_every_profile_point(case: int) -> None:
         DEPARTURE_CASES[case]
     )
     profile = departure_profile(
-        _aircraft(aircraft_id),
+        _weighed(aircraft_id),
         _departure_steps(aircraft_id, procedure),
         weight_lb=DEFAULT_WEIGHTS[(aircraft_id, "D", "1")],
         aerodrome=Aerodrome(
@@ -285,7 +299,7 @@ def test_arrival_case_reproduces_every_profile_point(case: str) -> None:
         ARRIVAL_CASES[case]
     )
     profile = approach_profile(
-        _aircraft(aircraft_id),
+        _weighed(aircraft_id),
         _approach_steps(aircraft_id, procedure),
         aerodrome=Aerodrome(
             elevation_ft=elevation,
@@ -580,6 +594,16 @@ def test_performance_aircraft_refuses_a_landing_weight_of_zero() -> None:
             max_static_thrust_lb=25000.0,
             max_landing_weight_lb=0.0,
         )
+
+
+def test_performance_aircraft_refuses_a_takeoff_weight_that_is_no_weight() -> None:
+    aircraft = _aircraft("JETW")
+    with pytest.raises(ValueError, match=r"'takeoff_weights_lb' must be positive"):
+        dataclasses.replace(aircraft, takeoff_weights_lb=(133300.0, 0.0))
+    with pytest.raises(TypeError, match=r"'takeoff_weights_lb' must be a sequence"):
+        dataclasses.replace(aircraft, takeoff_weights_lb=133300.0)
+    listed = dataclasses.replace(aircraft, takeoff_weights_lb=[133300, 174200.0])
+    assert listed.takeoff_weights_lb == (133300.0, 174200.0)
 
 
 def test_approach_weight_is_ninety_per_cent_of_the_landing_weight() -> None:
@@ -1155,3 +1179,121 @@ def test_an_aeroplane_in_both_engine_tables_is_refused() -> None:
     )
     with pytest.raises(ValueError, match=r"both jet and propeller coefficients"):
         departure_profile(both, [_TAKEOFF], weight_lb=165347.0, aerodrome=_SEA_LEVEL)
+
+
+def _advisories(call: Callable[[], object]) -> list[str]:
+    """The text of each flight-profile advisory *call* gives, in order."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        call()
+    assert all(w.category is FlightProfileWarning for w in caught)
+    return [str(w.message) for w in caught]
+
+
+def _depart(
+    weight_lb: float,
+    aerodrome: Aerodrome = _SEA_LEVEL,
+    aircraft: PerformanceAircraft | None = None,
+) -> list[str]:
+    """The advisories of one departure of the reference jet."""
+    return _advisories(
+        lambda: departure_profile(
+            _weighed("JETW") if aircraft is None else aircraft,
+            _departure_steps("JETW", "ICAO_A"),
+            weight_lb=weight_lb,
+            aerodrome=aerodrome,
+        )
+    )
+
+
+def _arrive(
+    weight_lb: float | None,
+    aerodrome: Aerodrome = _SEA_LEVEL,
+    aircraft: PerformanceAircraft | None = None,
+) -> list[str]:
+    """The advisories of one arrival of the reference jet."""
+    return _advisories(
+        lambda: approach_profile(
+            _weighed("JETW") if aircraft is None else aircraft,
+            _approach_steps("JETW", "Descend"),
+            weight_lb=weight_lb,
+            aerodrome=aerodrome,
+        )
+    )
+
+
+def test_the_range_of_weights_ends_at_the_weights_the_sheets_print() -> None:
+    """B1 (folio B-4): adequate "across the range of weights specified" there.
+
+    Volume 3 prints the reference jet with a maximum landing weight of
+    159 222 lb, so an approach weight of 143 299.8 lb, and the lightest of that
+    and of its take-off weights is the foot of the range.
+    """
+    maximum = AIRCRAFT["JETW"][2]
+    foot = min(DEFAULT_WEIGHTS[("JETW", "D", "1")], 0.9 * 159222.0)
+    assert _depart(foot) == _depart(maximum) == []
+    assert _arrive(foot) == _arrive(None) == _arrive(159222.0) == []
+    for given in (_depart(0.99 * foot), _arrive(0.99 * foot)):
+        assert len(given) == 1
+        assert "Flown too light" in given[0]
+    for given in (_depart(1.01 * maximum), _arrive(1.01 * 159222.0)):
+        assert len(given) == 1
+        assert "Flown too heavy" in given[0]
+        assert "kilograms" not in given[0]
+
+
+def test_a_weight_rounded_to_three_figures_is_the_weight_of_the_table() -> None:
+    """143 299.8 lb is written 143 000 lb, and an aeroplane is weighed no closer."""
+    assert _arrive(143000.0) == _arrive(159000.0) == []
+
+
+def test_an_aeroplane_without_takeoff_weights_departs_at_any() -> None:
+    assert _depart(60000.0, aircraft=_aircraft("JETW")) == []
+
+
+def test_an_aeroplane_without_takeoff_weights_lands_at_any_it_may_land_at() -> None:
+    """Its lightest weight is unknown, and may be under 90 % of the landing one.
+
+    The 767300 has a default take-off weight at 0.83 of its maximum landing
+    weight. The maximum, 159 222 lb here, is given and still checked.
+    """
+    bare = _aircraft("JETW")
+    assert _arrive(0.85 * 159222.0, aircraft=bare) == []
+    (heavy,) = _arrive(165000.0, aircraft=bare)
+    assert "for an arrival, up to 159222 lb, across which" in heavy
+    assert "Flown too heavy" in heavy
+
+
+@pytest.mark.parametrize("fly", [_depart, _arrive])
+def test_a_field_above_what_doc29_vouches_for_warns_once(
+    fly: Callable[[float, Aerodrome], list[str]],
+) -> None:
+    """43 degC and 6 000 ft (B1, folio B-4) are the last conditions vouched for.
+
+    109.4 degF and 1828.8 m are the same two limits, converted.
+    """
+    weight = 150000.0
+    assert fly(weight, Aerodrome(elevation_ft=6000.0, temperature_c=43.0)) == []
+    converted = Aerodrome(
+        elevation_ft=1828.8 * 3.28084, temperature_c=(109.4 - 32.0) / 1.8
+    )
+    assert fly(weight, converted) == []
+    (high,) = fly(weight, Aerodrome(elevation_ft=6100.0))
+    assert "elevation_ft 6100 ft, up to 6000 ft" in high
+    assert "temperature_c" not in high
+    (hot,) = fly(weight, Aerodrome(elevation_ft=0.0, temperature_c=44.0))
+    assert "temperature_c 44 degC, up to 43 degC" in hot
+    assert "elevation_ft" not in hot
+    (both,) = fly(weight, Aerodrome(elevation_ft=6100.0, temperature_c=44.0))
+    assert "44 degC" in both
+    assert "6100 ft" in both
+
+
+def test_a_procedure_that_cannot_be_flown_is_refused_before_it_is_advised_on() -> None:
+    """A weight no thrust lifts is refused, with every warning an error."""
+    aircraft = _weighed("JETW")
+    steps = _departure_steps("JETW", "ICAO_A")
+    weight = 2.5 * AIRCRAFT["JETW"][2]
+    hot_and_high = Aerodrome(elevation_ft=8000.0, temperature_c=50.0)
+    with pytest.raises(ValueError, match="thrust available"):
+        departure_profile(aircraft, steps, weight_lb=weight, aerodrome=hot_and_high)

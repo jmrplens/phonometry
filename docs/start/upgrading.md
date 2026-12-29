@@ -3502,3 +3502,19 @@ flight, as it is for some types of the shipped database: [the ANP
 guide](../aircraft/anp-fleet.md#when-the-power-leaves-the-table) lists them. Code that
 runs with warnings as errors can let this one through with
 `warnings.simplefilter("default", aircraft.AirportNoiseWarning)`.
+
+## After 4.0: weights and aerodromes ECAC Doc 29 does not vouch for in 4.2
+
+No number changes. A flown ANP procedure now says when its weight or its
+aerodrome is outside what Doc 29 calls its coefficients adequate for (5th ed.,
+Vol. 2, B1, p. B-4).
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `weight_lb` of `ANPDatabase.flight_profile` and `procedural_profile`, outside the weights the tables give the aircraft (a weight in kilograms, among others) | flown in silence: the departure of the A320-232 read 9.2 dB low 6.5 km along the track | the same profile, and a `FlightProfileWarning` that names the range and, where the figure is one of its weights in kilograms, the weight in pounds |
+| an `Aerodrome` above 43 °C or 6 000 ft, in those two, in `event_level` and `noise_contour`, and in `departure_profile` and `approach_profile` | nothing said | a `FlightProfileWarning` that names the condition |
+| `PerformanceAircraft` | carried no take-off weight | a new optional field, `takeoff_weights_lb`; `departure_profile` and `approach_profile` check their weight against it; an aircraft you build without it departs at any weight, and lands with the warning only over its maximum landing weight |
+| a `Max Gross Takeoff Weight (lb)` cell of a database you load yourself that is not a number | not read | refused at the load with its place, as the maximum landing weight is |
+
+A script that turns warnings into errors stops at these. Pass the weight in
+pounds, or let the warning through by its class where the flight is meant.

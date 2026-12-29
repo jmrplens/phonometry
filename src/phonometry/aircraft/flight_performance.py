@@ -50,10 +50,13 @@ import numpy as np
 from .._internal.display import RichDisplay
 from .._internal.frozen import reduce_with_plain_rows
 from .._internal.validation import (
+    floats_of,
+    is_positive,
     real_number,
     require_choice,
     require_count,
     require_finite_fields,
+    require_positive,
     require_scalar,
 )
 from .._internal.warnings import PhonometryWarning, warn_caller
@@ -65,6 +68,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from .._i18n import Language
+    from .._internal.types import NumericArrayLike
 
 Operation = Literal["D", "A"]
 
@@ -85,9 +89,17 @@ __all__ = [
 
 
 class FlightProfileWarning(PhonometryWarning):
-    """A procedure whose steps disagree with the notes of Doc 29 B7.1.4.
+    """A procedure flown outside what Doc 29 vouches for, or at odds with its notes.
 
-    Emitted by :func:`approach_profile` for a Level-Idle step whose start
+    Emitted by :func:`departure_profile` and :func:`approach_profile` for a
+    weight outside those the ANP tables give the aeroplane, and for an
+    aerodrome above 43 degC or 6 000 ft: the coefficients "have been shown to
+    be adequate for air temperatures up to 43 degrees C, aerodrome altitudes up
+    to 6,000 ft and across the range of weights specified in the ANP database"
+    (B1, folio B-4). The profile is flown all the same.
+
+    Also emitted by :func:`approach_profile` for steps that disagree with the
+    notes of B7.1.4: a Level-Idle step whose start
     altitude differs from that of the step after it, when that step is a
     Level-Idle step (Case 1) or neither a Level-Idle nor a Descend-Idle step
     (Case 2): the inconsistency B7.1.4 says "the system should warn the user"
@@ -125,6 +137,22 @@ _PRESSURE_EXPONENT = 5.256
 #: take-off distance is defined *into* this wind, and Eq. B-17, B-22, B-28 and
 #: B-33 correct away from it, which is why 8 appears as a bare number in each.
 _DEFAULT_HEADWIND_KT = 8.0
+
+#: Highest aerodrome temperature, degC, and elevation above mean sea level, ft,
+#: the coefficients "have been shown to be adequate for" (B1, folio B-4). B4.4
+#: (folio B-14) and G3.1 (folio G-4) repeat both.
+_MAX_ADEQUATE_TEMPERATURE_C = 43.0
+_MAX_ADEQUATE_ELEVATION_FT = 6000.0
+#: Relative difference a limit converted from another unit may carry:
+#: 1828.8 m times 3.28084 is 6000.0002 ft.
+_CONVERSION_ROUNDING = 1e-6
+#: Relative difference within which a weight is one of the table's: the most
+#: that rounding it to three significant figures moves it. The tables are
+#: rounded themselves: the A330-343 has a default weight of 513 700 lb over a
+#: maximum take-off weight of 513 677 lb.
+_WEIGHT_ROUNDING = 0.005
+#: Pounds in a kilogram, to say which weight a figure in kilograms stands for.
+_LB_PER_KG = 1.0 / 0.45359237
 
 #: Approach weight as a fraction of the maximum landing weight (folio B-31,
 #: repeated at B-39, B-46 and B-47): "W is the aircraft approach weight (lb),
@@ -317,11 +345,12 @@ class Aerodrome(RichDisplay):
     :ivar runway_gradient_ratio: Runway gradient ``GR``, positive uphill,
         dimensionless: the rise over the run between the two runway ends.
 
-    The validity envelope Doc 29 claims for the coefficients is "air
-    temperatures up to 43 degrees C, aerodrome altitudes up to 6 000 ft and
-    across the range of weights specified in the ANP database" (B1). Nothing
-    here enforces it: outside it the equations still evaluate, and the
-    coefficients, not the arithmetic, are what stop being adequate.
+    Doc 29 vouches for its coefficients at "air temperatures up to 43 degrees
+    C, aerodrome altitudes up to 6,000 ft and across the range of weights
+    specified in the ANP database" (B1, folio B-4). A field beyond that is
+    still a field, so it is not refused here: the equations still evaluate,
+    and the coefficients, not the arithmetic, are what stop being adequate. A
+    profile flown from it warns with :class:`FlightProfileWarning`.
     """
 
     elevation_ft: float
@@ -650,6 +679,14 @@ class PerformanceAircraft(RichDisplay):
         thrust is a percentage of it.
     :ivar max_landing_weight_lb: Maximum gross landing weight, lb. The approach
         weight is 90 % of it (Eq. B-75, Eq. B-76).
+    :ivar takeoff_weights_lb: Take-off weights the ANP tables give the
+        aeroplane, lb: the default weight of each stage length and the maximum
+        gross take-off weight. No equation reads them. With the landing weight
+        they are the range the coefficients are adequate across (B1, folio
+        B-4), and a weight outside it is flown with a
+        :class:`FlightProfileWarning`. Empty (default) leaves that range with
+        the maximum landing weight alone: a departure weight is not checked,
+        and an approach weight only against that maximum.
     :ivar jet_coefficients: Eq. B-9 coefficients per thrust rating.
     :ivar propeller_coefficients: Eq. B-12 coefficients per thrust rating.
     :ivar aerodynamic_coefficients: Flap configurations per
@@ -676,6 +713,7 @@ class PerformanceAircraft(RichDisplay):
     aerodynamic_coefficients: Mapping[tuple[str, str], AerodynamicCoefficients] = (
         MappingProxyType({})
     )
+    takeoff_weights_lb: tuple[float, ...] = ()
 
     if TYPE_CHECKING:
 
@@ -695,6 +733,7 @@ class PerformanceAircraft(RichDisplay):
             aerodynamic_coefficients: Mapping[
                 tuple[str, str], AerodynamicCoefficients
             ] = MappingProxyType({}),
+            takeoff_weights_lb: NumericArrayLike = (),
         ) -> None: ...
 
     def __post_init__(self) -> None:
@@ -720,7 +759,7 @@ class PerformanceAircraft(RichDisplay):
         :raises ValueError: if the engine count is not a whole number from one,
             or a weight or thrust is not finite and positive.
         :raises TypeError: if ``n_engines`` is a flag, a text or an array where
-            a count goes.
+            a count goes, or ``takeoff_weights_lb`` is no sequence of numbers.
         """
         # Held as the int require_count returns, a NumPy integer included.
         object.__setattr__(
@@ -741,6 +780,14 @@ class PerformanceAircraft(RichDisplay):
                     f"{getattr(self, name)!r}."
                 )
                 raise ValueError(msg)
+        weights = floats_of(
+            self.takeoff_weights_lb,
+            "takeoff_weights_lb",
+            "a sequence of take-off weights",
+        )
+        for weight in weights:
+            require_positive(weight, "takeoff_weights_lb")
+        object.__setattr__(self, "takeoff_weights_lb", weights)
 
     def __reduce__(self) -> tuple[Any, tuple[type, dict[str, Any]]]:
         """Rebuild from plain dictionaries when pickled or deep-copied.
@@ -760,6 +807,30 @@ class PerformanceAircraft(RichDisplay):
         weight and the fraction explicitly, three times.
         """
         return _APPROACH_WEIGHT_FRACTION * self.max_landing_weight_lb
+
+    def _adequate_weights_lb(self, operation: str) -> tuple[float, float]:
+        """Lightest and heaviest weight the coefficients are adequate at, lb.
+
+        "Across the range of weights specified in the ANP database" (B1, folio
+        B-4), which gives an aeroplane its take-off weights by stage length and
+        the largest it takes off at (G2, G3.5), the largest it lands at, and
+        the approach weight, 90 % of that last one (section 2.5, folio 10). The
+        lightest of them all is the foot of the range for both operations: B1
+        states one range for the set of coefficients, and for 28 of the 155
+        bundled aircraft the only take-off weight is the largest one, which
+        alone is a point and not a range. The head is the heaviest take-off
+        weight on a departure and the maximum landing weight on an arrival.
+
+        An aeroplane built without take-off weights has no known foot, since
+        43 of the 155 have a take-off weight under their approach weight, and
+        no head on a departure: the range is open there, at zero and at
+        infinity.
+        """
+        takeoff = self.takeoff_weights_lb
+        lightest = min((self.approach_weight_lb, *takeoff)) if takeoff else 0.0
+        if operation == _ARRIVAL:
+            return lightest, self.max_landing_weight_lb
+        return lightest, max(takeoff, default=math.inf)
 
     def flap(self, operation: Operation, flap_id: str) -> AerodynamicCoefficients:
         """Aerodynamic coefficients for one flap configuration.
@@ -1725,11 +1796,18 @@ def _climb_point(
         - drag_ratio / math.cos(bank_rad)
     )
     if not 0.0 < sin_gamma < 1.0:
+        where = (
+            f"step {step.step_type!r} at {step.thrust_rating!r} to "
+            f"{end_height_ft} ft gives sin(gamma) = {sin_gamma!r}"
+        )
         msg = (
-            "the thrust available over a Climb step must exceed its drag "
-            f"(Eq. B-21); step {step.step_type!r} at {step.thrust_rating!r} to "
-            f"{end_height_ft} ft gives sin(gamma) = {sin_gamma!r}, which is "
-            "not a climb."
+            f"'weight_lb' {flight.weight_lb:.0f} lb is too light to fly: over a "
+            "Climb step the thrust exceeds the drag by the whole weight "
+            f"(Eq. B-21); {where}, steeper than the vertical. The weight is in "
+            "pounds."
+            if is_positive(sin_gamma)
+            else "the thrust available over a Climb step must exceed its drag "
+            f"(Eq. B-21); {where}, which is not a climb."
         )
         raise ValueError(msg)
     gamma_rad = math.asin(sin_gamma)
@@ -2034,6 +2112,9 @@ def departure_profile(
     :raises ValueError: if the procedure does not start with a Take-off step,
         or a step cannot be flown as specified.
     :raises TypeError: if ``weight_lb`` is not a single number.
+    :warns FlightProfileWarning: if the weight is outside the take-off weights
+        the aeroplane carries, or the aerodrome is above 43 degC or 6 000 ft
+        (B1, folio B-4).
     """
     if not steps or steps[0].kind != "takeoff":
         first = steps[0].step_type if steps else None
@@ -2078,12 +2159,96 @@ def departure_profile(
         points.append(end)
         current = end
         rating = step.thrust_rating
-    return FlightProfile(
+    profile = FlightProfile(
         aircraft_id=aircraft.aircraft_id,
         operation=_DEPARTURE,
         procedure_id=procedure_id,
         points=tuple(points),
     )
+    _warn_outside_adequacy(flight)
+    return profile
+
+
+# --------------------------------------------------------------------------
+# What Doc 29 vouches for (B1)
+# --------------------------------------------------------------------------
+def _warn_outside_adequacy(flight: _Flight) -> None:
+    """Advise of a weight or an aerodrome the coefficients were not shown for.
+
+    Called once the profile stands, so a procedure the aeroplane cannot fly is
+    refused with its own reason. One warning for the weight and one for the
+    aerodrome, whichever of its two conditions are out.
+    """
+    _warn_weight(flight)
+    aerodrome = flight.aerodrome
+    beyond = [
+        f"{name} {value:g} {unit}, up to {limit:g} {unit}"
+        for name, value, limit, unit in (
+            (
+                "temperature_c",
+                aerodrome.temperature_c,
+                _MAX_ADEQUATE_TEMPERATURE_C,
+                "degC",
+            ),
+            (
+                "elevation_ft",
+                aerodrome.elevation_ft,
+                _MAX_ADEQUATE_ELEVATION_FT,
+                "ft",
+            ),
+        )
+        if value > limit * (1.0 + _CONVERSION_ROUNDING)
+    ]
+    if beyond:
+        msg = (
+            "the aerodrome is outside the conditions ECAC Doc 29 Vol. 2 (B1, "
+            "p. B-4) has shown the performance coefficients adequate for ("
+            f"{'; '.join(beyond)}). The thrust and the height of the profile "
+            "are extrapolated, and every level read from them."
+        )
+        warn_caller(msg, FlightProfileWarning)
+
+
+def _warn_weight(flight: _Flight) -> None:
+    """Advise of a weight outside the range the ANP tables give the aeroplane."""
+    aircraft = flight.aircraft
+    lightest, heaviest = aircraft._adequate_weights_lb(flight.operation)
+    lowest = lightest * (1.0 - _WEIGHT_ROUNDING)
+    highest = heaviest * (1.0 + _WEIGHT_ROUNDING)
+    weight = flight.weight_lb
+    if lowest <= weight <= highest:
+        return
+    arrival = flight.operation == _ARRIVAL
+    if weight < lowest:
+        effect = (
+            "Flown too light, an approach takes less thrust than the aeroplane "
+            "needs, and its levels move with it."
+            if arrival
+            else "Flown too light, a departure climbs too steeply, and its "
+            "levels read low under the climb."
+        )
+    else:
+        effect = (
+            "Flown too heavy, an approach takes more thrust than the aeroplane "
+            "needs, and its levels move with it."
+            if arrival
+            else "Flown too heavy, a departure climbs too shallowly, and its "
+            "levels read high under the climb."
+        )
+    foot = f"{lightest:.0f} lb" if aircraft.takeoff_weights_lb else "up"
+    msg = (
+        f"'weight_lb' {weight:.0f} lb is outside the weights the ANP tables give "
+        f"{aircraft.aircraft_id!r} for {'an arrival' if arrival else 'a departure'}, "
+        f"{foot} to {heaviest:.0f} lb, across which ECAC Doc 29 Vol. 2 "
+        f"(B1, p. B-4) has shown its coefficients adequate. {effect}"
+    )
+    in_pounds = weight * _LB_PER_KG
+    if lowest <= in_pounds <= highest:
+        msg += (
+            f" If it is a weight in kilograms, it is {in_pounds:.0f} lb, which "
+            "lies in that range."
+        )
+    warn_caller(msg, FlightProfileWarning)
 
 
 # --------------------------------------------------------------------------
@@ -2867,7 +3032,11 @@ def approach_profile(
         a step cannot be flown as specified.
     :raises TypeError: if ``weight_lb`` is not one real number.
     :warns FlightProfileWarning: if consecutive Level-Idle steps are flown at
-        different altitudes, or one's calibrated airspeed rises along it.
+        different altitudes, or one's calibrated airspeed rises along it; if
+        the weight is over the maximum landing weight or, for an aeroplane with
+        ``takeoff_weights_lb``, under the lightest of those and of its approach
+        weight; or if the aerodrome is above 43 degC or 6 000 ft (B1, folio
+        B-4).
     """
     kinds = [step.kind for step in steps]
     if kinds.count("land") != 1:
@@ -2939,9 +3108,11 @@ def approach_profile(
             / 100.0,
         )
         points.append(current)
-    return FlightProfile(
+    profile = FlightProfile(
         aircraft_id=aircraft.aircraft_id,
         operation=_ARRIVAL,
         procedure_id=procedure_id,
         points=tuple(points),
     )
+    _warn_outside_adequacy(flight)
+    return profile

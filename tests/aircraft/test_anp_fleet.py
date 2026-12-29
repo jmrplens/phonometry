@@ -14,8 +14,9 @@ import csv
 import dataclasses
 import inspect
 import re
+import warnings
 from importlib.resources import files
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import matplotlib as mpl
 import numpy as np
@@ -37,18 +38,7 @@ from doc29_negative_thrust_data import (
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 
-from phonometry.aircraft import (
-    Aerodrome,
-    AirportNoiseWarning,
-    ANPAircraft,
-    ANPDatabase,
-    ANPNPDCurves,
-    ANPProfile,
-    FlightSegmentState,
-    event_level,
-    load_anp_database,
-    noise_contour,
-)
+from phonometry import aircraft
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -58,7 +48,7 @@ _KT_MS = 0.514444
 #: Representative aircraft with both NPD data and a fixed-point profile: a heavy
 #: jet (wing), a narrowbody (fuselage) and a propeller aircraft.
 _REPRESENTATIVE = ("747100", "727200", "PA31")
-_DB = load_anp_database()
+_DB = aircraft.load_anp_database()
 
 
 def _static_thrusts_in_percent_lb() -> dict[str, float]:
@@ -83,7 +73,9 @@ _PERCENT_THRUST_LB = _static_thrusts_in_percent_lb()
 def _told_of_far_powers(*, when: bool) -> AbstractContextManager[object]:
     """The advisory on powers far outside the NPD table, asked for where it is due."""
     if when:
-        return pytest.warns(AirportNoiseWarning, match="The level is extrapolated")
+        return pytest.warns(
+            aircraft.AirportNoiseWarning, match="The level is extrapolated"
+        )
     return contextlib.nullcontext()
 
 
@@ -154,7 +146,7 @@ def test_modern_aircraft_has_npd_but_no_fixed_point_profile() -> None:
 
 def test_profile_units_and_ground_roll_mask() -> None:
     dep = _DB.profile("747100", "departure")
-    assert isinstance(dep, ANPProfile)
+    assert isinstance(dep, aircraft.ANPProfile)
     assert dep.path.shape[1] == 5
     # First departure point of 747100: distance 0 ft, altitude 0 ft, TAS 35 kt.
     assert dep.path[0, 0] == pytest.approx(0.0)
@@ -203,26 +195,25 @@ def test_an_aerodrome_runs_the_chain_for_an_aircraft_with_no_fixed_point_profile
     None
 ):
     """The A320-211 has no tabulated departure, so only the flown profile reaches it."""
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     observer = [3000.0, 500.0, 0.0]
     with pytest.raises(KeyError, match=r"no fixed-point profile for aircraft"):
         _DB.event_level("A320-211", observer, "departure")
     flown = _DB.event_level(
-        "A320-211", observer, "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+        "A320-211",
+        observer,
+        "departure",
+        aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
     )
     assert np.isfinite(flown.level)
     # It is the flown trajectory that was fed in, not some fallback: driving the
     # bare Doc 29 function with that path and the aircraft's own NPD curves
     # reaches the same level.
-    from phonometry.aircraft.airport_noise import FlightSegmentState, event_level
-
     sel = _DB.npd_curves("A320-211", "departure", "SEL")
     lmax = _DB.npd_curves("A320-211", "departure", "LAmax")
     profile = _DB.procedural_profile(
-        "A320-211", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+        "A320-211", "departure", aerodrome=aircraft.Aerodrome(elevation_ft=0.0)
     )
-    by_hand = event_level(
+    by_hand = aircraft.event_level(
         profile.path,
         observer,
         sel.powers,
@@ -230,7 +221,7 @@ def test_an_aerodrome_runs_the_chain_for_an_aircraft_with_no_fixed_point_profile
         sel.levels,
         lmax.levels,
         mounting=_DB.aircraft("A320-211").mounting,
-        segments=FlightSegmentState(
+        segments=aircraft.FlightSegmentState(
             ground_roll=profile.ground_roll, landing_roll=profile.landing_roll
         ),
     )
@@ -239,9 +230,7 @@ def test_an_aerodrome_runs_the_chain_for_an_aircraft_with_no_fixed_point_profile
 
 def test_the_aerodrome_also_answers_for_the_impedance_adjustment() -> None:
     """One field, one atmosphere: Appendix B and the section 4 adjustment share it."""
-    from phonometry.aircraft.flight_performance import Aerodrome
-
-    hot = Aerodrome(elevation_ft=5000.0, temperature_c=35.0)
+    hot = aircraft.Aerodrome(elevation_ft=5000.0, temperature_c=35.0)
     observer = [3000.0, 500.0, 0.0]
     followed = _DB.event_level("A320-211", observer, "departure", aerodrome=hot)
     # Stating the field's own conditions by hand cannot change the answer: they
@@ -293,7 +282,7 @@ def test_external_directory_load(tmp_path: object) -> None:
     src = files("phonometry.aircraft.data.anp")
     for name in ("Aircraft.csv", "NPD_data.csv", "Default_fixed_point_profiles.csv"):
         (root / f"ANP2.3_{name}").write_text(src.joinpath(name).read_text())
-    db = load_anp_database(root)
+    db = aircraft.load_anp_database(root)
     assert db.npd_curves("727200", "arrival", "SEL").levels.shape[1] == 10
 
 
@@ -436,7 +425,7 @@ def test_pick_ambiguous_table_raises(tmp_path: object) -> None:
         src.joinpath("Default_fixed_point_profiles.csv").read_text()
     )
     with pytest.raises(ValueError, match=r"ambiguous ANP table for 'aircraft'"):
-        load_anp_database(root)
+        aircraft.load_anp_database(root)
 
 
 def test_utf8_bom_export_is_tolerated(tmp_path: object) -> None:
@@ -447,7 +436,7 @@ def test_utf8_bom_export_is_tolerated(tmp_path: object) -> None:
     src = files("phonometry.aircraft.data.anp")
     for name in ("Aircraft.csv", "NPD_data.csv", "Default_fixed_point_profiles.csv"):
         (root / name).write_text("﻿" + src.joinpath(name).read_text(), encoding="utf-8")
-    db = load_anp_database(root)
+    db = aircraft.load_anp_database(root)
     assert "747100" in db.aircraft_ids  # first column not mangled by the BOM
 
 
@@ -462,7 +451,7 @@ def test_mismatched_sel_lamax_powers_raise() -> None:
         np.array([8000.0, 14000.0]),  # different top power on purpose
         np.array([[90.0, 85.0, 80.0], [96.0, 91.0, 86.0]]),
     )
-    aircraft = {
+    types = {
         "X": {
             "ACFT_ID": "X",
             "NPD_ID": "NX",
@@ -474,8 +463,8 @@ def test_mismatched_sel_lamax_powers_raise() -> None:
     npd = {("NX", "SEL", "D"): sel, ("NX", "LAmax", "D"): lmax}
     path = np.array([[0.0, 0.0, 0.0, 8000.0, 20.0], [1000.0, 0.0, 300.0, 8000.0, 80.0]])
     profiles = {("X", "D", "DEFAULT", 1): path}
-    db = ANPDatabase(
-        aircraft=aircraft, npd=npd, distances_m=distances, profiles=profiles
+    db = aircraft.ANPDatabase(
+        aircraft=types, npd=npd, distances_m=distances, profiles=profiles
     )
     with pytest.raises(ValueError, match="power settings differ"):
         db.event_level("X", [100.0, 100.0, 0.0], "departure")
@@ -483,7 +472,7 @@ def test_mismatched_sel_lamax_powers_raise() -> None:
 
 def test_plot_smoke_en_es() -> None:
     npd = _DB.npd_curves("747100", "departure", "SEL")
-    assert isinstance(npd, ANPNPDCurves)
+    assert isinstance(npd, aircraft.ANPNPDCurves)
     ax = npd.plot()
     assert "747100" in ax.get_title()
     npd.plot(language="es")
@@ -496,7 +485,7 @@ def test_plot_smoke_en_es() -> None:
 
 
 def test_aircraft_object_type() -> None:
-    assert isinstance(_DB.aircraft("PA31"), ANPAircraft)
+    assert isinstance(_DB.aircraft("PA31"), aircraft.ANPAircraft)
 
 
 # ---------------------------------------------------------------------------
@@ -521,7 +510,7 @@ def _profiles_oracle() -> list[dict[str, str]]:
     return list(csv.DictReader(text.splitlines(), delimiter=";"))
 
 
-def _synthetic_db(tmp_path: object, profile_rows: list[str]) -> ANPDatabase:
+def _synthetic_db(tmp_path: object, profile_rows: list[str]) -> aircraft.ANPDatabase:
     """Bundled aircraft/NPD tables plus a synthetic fixed-point profile CSV."""
     import pathlib
 
@@ -532,7 +521,7 @@ def _synthetic_db(tmp_path: object, profile_rows: list[str]) -> ANPDatabase:
     (root / "Default_fixed_point_profiles.csv").write_text(
         "\n".join([_PROFILE_HEADER, *profile_rows]) + "\n"
     )
-    return load_anp_database(root)
+    return aircraft.load_anp_database(root)
 
 
 def test_colliding_profiles_stay_separate() -> None:
@@ -651,11 +640,9 @@ def test_procedural_profile_reaches_an_aircraft_with_no_fixed_point_trajectory()
     profile the Doc 29 chain reads without knowing which of the two it came
     from.
     """
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     with pytest.raises(KeyError, match=r"flight_profile\(\)"):
         _DB.profile("A320-211", "departure", 1)
-    aerodrome = Aerodrome(elevation_ft=0.0, temperature_c=15.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0, temperature_c=15.0)
     flown = _DB.flight_profile("A320-211", "departure", aerodrome=aerodrome)
     assert flown.operation == "D"
     assert flown.points[0].distance_ft == 0.0
@@ -678,15 +665,12 @@ def test_procedural_profile_reaches_an_aircraft_with_no_fixed_point_trajectory()
 
 def test_procedural_profile_feeds_the_doc29_chain() -> None:
     """A synthesised profile is an ANPProfile, so the noise functions take it."""
-    from phonometry.aircraft.airport_noise import FlightSegmentState, event_level
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     prof = _DB.procedural_profile(
-        "A320-211", "departure", aerodrome=Aerodrome(elevation_ft=0.0)
+        "A320-211", "departure", aerodrome=aircraft.Aerodrome(elevation_ft=0.0)
     )
     sel = _DB.npd_curves("A320-211", "departure", "SEL")
     lmax = _DB.npd_curves("A320-211", "departure", "LAmax")
-    result = event_level(
+    result = aircraft.event_level(
         prof.path,
         [4000.0, 500.0, 0.0],
         sel.powers,
@@ -694,7 +678,7 @@ def test_procedural_profile_feeds_the_doc29_chain() -> None:
         sel.levels,
         lmax.levels,
         mounting=_DB.aircraft("A320-211").mounting,
-        segments=FlightSegmentState(
+        segments=aircraft.FlightSegmentState(
             ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
         ),
     )
@@ -753,19 +737,17 @@ def test_a_level_approach_step_holds_the_speed_of_the_step_below_it() -> None:
 
     Eq. B-61 reads a start calibrated airspeed the A380's own approach does not
     give: its third step is a Level step with the speed column empty, flown at
-    flap A_1+F for 11 893 ft at 3000 ft. A Level step changes neither height
+    flap A_1+F for 11 893 ft at 3000 ft. A Level step changes neither height
     nor speed, so the speed is the one the step below it is entered at, and
     Eq. B-62 fixes the thrust at ``(W/delta)/N (R/cos eps)`` (folio B-39) with
     W the approach weight and delta the pressure ratio of the step's own level.
     Both are read here off a bundled fleet entry rather than a written fixture,
     because it is real ANP entries that leave the column empty.
     """
-    from phonometry.aircraft.flight_performance import Aerodrome, ApproachStep
-
     steps = _DB.procedural_steps("A380-841", "arrival")
     level, below = steps[2], steps[3]
-    assert isinstance(level, ApproachStep)
-    assert isinstance(below, ApproachStep)
+    assert isinstance(level, aircraft.ApproachStep)
+    assert isinstance(below, aircraft.ApproachStep)
     assert level.kind == "level"
     assert level.start_calibrated_airspeed_kt is None
     # The tabulated pair the flown profile has to reproduce: the step's own
@@ -775,7 +757,7 @@ def test_a_level_approach_step_holds_the_speed_of_the_step_below_it() -> None:
     assert below.start_calibrated_airspeed_kt == below_cas_kt
     # At sea level a step's own level is its altitude, and sea-level ISA is
     # where the idle step below it holds its tabulated start speed (B7.1.4).
-    aerodrome = Aerodrome(elevation_ft=0.0, temperature_c=15.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0, temperature_c=15.0)
     acft = _DB.performance_aircraft("A380-841")
     thrust_lb = (
         acft.approach_weight_lb
@@ -808,12 +790,10 @@ def test_ambiguous_procedural_profile_lists_the_identifiers() -> None:
 
 def test_a_named_procedure_is_the_one_flown_and_the_one_reported() -> None:
     """An explicit request wins over the DEFAULT, and an unpublished name is refused."""
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     flown = _DB.flight_profile(
         "A320-211",
         "departure",
-        aerodrome=Aerodrome(elevation_ft=0.0),
+        aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
         profile_id="ICAO_B",
     )
     assert flown.procedure_id == "ICAO_B"
@@ -839,8 +819,6 @@ def test_a_lone_procedure_is_labelled_with_the_identifier_it_was_found_under(
     """
     import pathlib
 
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     root = pathlib.Path(str(tmp_path))
     src = files("phonometry.aircraft.data.anp")
     for name in (
@@ -861,8 +839,8 @@ def test_a_lone_procedure_is_labelled_with_the_identifier_it_was_found_under(
         if not line.startswith("A320-211;") or line.startswith("A320-211;ICAO_A;")
     ]
     (root / "Default_departure_procedural_steps.csv").write_text("\n".join(kept) + "\n")
-    db = load_anp_database(root)
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    db = aircraft.load_anp_database(root)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     flown = db.flight_profile("A320-211", "departure", aerodrome=aerodrome)
     assert flown.procedure_id == "ICAO_A"
     synthesised = db.procedural_profile("A320-211", "departure", aerodrome=aerodrome)
@@ -893,8 +871,6 @@ def test_an_export_that_spells_the_operation_in_lower_case_flies_the_same(
     """
     import pathlib
 
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     def lower_operation(text: str, column: int) -> str:
         head, *rows = text.splitlines()
         out = [head]
@@ -921,8 +897,8 @@ def test_an_export_that_spells_the_operation_in_lower_case_flies_the_same(
             lower_operation(src.joinpath(name).read_text(), column=1)
         )
 
-    db = load_anp_database(root)
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    db = aircraft.load_anp_database(root)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     shouted = _DB.flight_profile("A320-211", "departure", aerodrome=aerodrome)
     whispered = db.flight_profile("A320-211", "departure", aerodrome=aerodrome)
     assert whispered.distance_ft == pytest.approx(shouted.distance_ft)
@@ -935,10 +911,11 @@ def test_an_export_that_spells_the_operation_in_lower_case_flies_the_same(
 
 def test_maximum_weight_stage_length_survives_the_lookup() -> None:
     """The stage-length column is a label, not a number: 'M' is one of its values."""
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     flown = _DB.flight_profile(
-        "7378MAX", "departure", aerodrome=Aerodrome(elevation_ft=0.0), stage_length="M"
+        "7378MAX",
+        "departure",
+        aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+        stage_length="M",
     )
     assert flown.points[-1].altitude_ft > 0.0
     # And it reaches the whole Doc 29 chain, not only the profile: the label has
@@ -947,7 +924,7 @@ def test_maximum_weight_stage_length_survives_the_lookup() -> None:
         "7378MAX",
         [3000.0, 500.0, 0.0],
         "departure",
-        aerodrome=Aerodrome(elevation_ft=0.0),
+        aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
         stage_length="M",
     )
     assert np.isfinite(level.level)
@@ -975,8 +952,6 @@ def test_flight_profile_names_the_stage_length_it_has_no_weight_for(
     """A weight the export does not carry is refused, not guessed at."""
     import pathlib
 
-    from phonometry.aircraft.flight_performance import Aerodrome
-
     root = pathlib.Path(str(tmp_path))
     src = files("phonometry.aircraft.data.anp")
     for name in (
@@ -995,8 +970,8 @@ def test_flight_profile_names_the_stage_length_it_has_no_weight_for(
         if not line.startswith("A320-211;1;")
     ]
     (root / "Default_weights.csv").write_text("\n".join(kept) + "\n")
-    db = load_anp_database(root)
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    db = aircraft.load_anp_database(root)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     with pytest.raises(
         KeyError, match=r"no default departure weight for aircraft 'A320-211'"
     ):
@@ -1009,9 +984,7 @@ def test_flight_profile_names_the_stage_length_it_has_no_weight_for(
 
 
 def test_unknown_stage_length_is_reported_against_the_step_table() -> None:
-    from phonometry.aircraft.flight_performance import Aerodrome
-
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     with pytest.raises(
         KeyError,
         match=r"no procedural-step profile for aircraft 'A320-211'.*stage length 99",
@@ -1036,7 +1009,7 @@ def test_a_database_built_by_hand_keeps_arrays_of_its_own() -> None:
     powers = np.array([8000.0, 12000.0])
     levels = np.array([[95.0, 90.0, 85.0], [99.0, 94.0, 89.0]])
     path = np.array([[0.0, 0.0, 0.0, 8000.0, 20.0], [1000.0, 0.0, 300.0, 8000.0, 80.0]])
-    db = ANPDatabase(
+    db = aircraft.ANPDatabase(
         aircraft={"X": {"ACFT_ID": "X", "NPD_ID": "NX", "Power Parameter": "CNT"}},
         npd={("NX", "SEL", "D"): (powers, levels)},
         distances_m=distances,
@@ -1056,9 +1029,9 @@ def test_a_database_built_by_hand_keeps_arrays_of_its_own() -> None:
         assert not kept.flags.writeable
 
 
-def _hand_built_database() -> ANPDatabase:
+def _hand_built_database() -> aircraft.ANPDatabase:
     path = np.array([[0.0, 0.0, 0.0, 8000.0, 20.0], [1000.0, 0.0, 300.0, 8000.0, 80.0]])
-    return ANPDatabase(
+    return aircraft.ANPDatabase(
         aircraft={"X": {"ACFT_ID": "X", "NPD_ID": "NX", "Power Parameter": "CNT"}},
         npd={
             ("NX", "SEL", "D"): (
@@ -1073,17 +1046,17 @@ def _hand_built_database() -> ANPDatabase:
 
 def test_an_aircraft_names_the_database_it_was_read_from() -> None:
     """``database`` is a public field, out of the repr and out of comparisons."""
-    aircraft = _DB.aircraft("747100")
-    assert aircraft.database is _DB
-    assert "database" not in repr(aircraft)
-    other = dataclasses.replace(aircraft, database=_hand_built_database())
-    assert other == aircraft
-    assert other.database is not aircraft.database
+    bundled = _DB.aircraft("747100")
+    assert bundled.database is _DB
+    assert "database" not in repr(bundled)
+    other = dataclasses.replace(bundled, database=_hand_built_database())
+    assert other == bundled
+    assert other.database is not bundled.database
 
 
 def test_a_database_built_by_hand_takes_no_performance_tables() -> None:
     """The tables are the parser's record; only an export carries them."""
-    parameters = inspect.signature(ANPDatabase).parameters
+    parameters = inspect.signature(aircraft.ANPDatabase).parameters
     assert list(parameters) == [
         "aircraft",
         "npd",
@@ -1109,8 +1082,8 @@ def test_flown_power_is_in_the_unit_of_the_npd_tables(tmp_path: object) -> None:
     numbers back. Departures are held near the powers of their NPD table, which
     a number of pounds overshoots by more than an order of magnitude.
     """
-    db = load_anp_database()
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    db = aircraft.load_anp_database()
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     percent = [
         a
         for a in db.aircraft_ids
@@ -1159,18 +1132,26 @@ def test_an_unsupported_power_parameter_is_refused(
                         )
                 text = "\n".join(lines)
             (root / f"ANP2.3_{entry.name}").write_text(text, encoding="utf-8")
-    db = load_anp_database(root)
+    db = aircraft.load_anp_database(root)
     assert db.aircraft("DHC8").power_parameter == parameter
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     refusal = re.escape(f"'DHC8': its NPD tables are indexed on {parameter!r}")
     with pytest.raises(ValueError, match=refusal):
         db.procedural_profile("DHC8", "D", aerodrome=aerodrome)
+    # Nor does an advisory of the flight come first: this field is over 6 000 ft.
+    high = aircraft.Aerodrome(elevation_ft=7000.0)
+    with pytest.warns(aircraft.FlightProfileWarning, match="elevation_ft 7000 ft"):
+        db.flight_profile("DHC8", "D", aerodrome=high)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(ValueError, match=refusal):
+            db.procedural_profile("DHC8", "D", aerodrome=high)
 
 
 def test_the_sf340_carries_the_rows_doc29_prints() -> None:
     """ECAC Doc 29 Vol. 2 Tables G-1 (folio G-11) and G-3 (folio G-12)."""
-    aircraft = _DB.aircraft("SF340")
-    assert aircraft.power_parameter == SF340_POWER_PARAMETER
+    bundled = _DB.aircraft("SF340")
+    assert bundled.power_parameter == SF340_POWER_PARAMETER
     engine = _DB.performance_aircraft("SF340")
     assert engine.max_static_thrust_lb == SF340_MAX_STATIC_THRUST_LB
     assert {
@@ -1189,7 +1170,7 @@ def test_the_sf340_flies_at_the_percentage_its_printed_rows_give(
     the power of Table G-3, over the 4067 lb of Table G-1, evaluated in
     ``doc29_appendix_g_data`` at the airspeed and the altitude of the point.
     """
-    aerodrome = Aerodrome(elevation_ft=elevation_ft)
+    aerodrome = aircraft.Aerodrome(elevation_ft=elevation_ft)
     points = _DB.flight_profile("SF340", "D", aerodrome=aerodrome).points
     path = _DB.procedural_profile("SF340", "D", aerodrome=aerodrome).path
     expected = sf340_departure_percent(
@@ -1216,7 +1197,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
     thrust of the CSV (ECAC Doc 29 Vol. 2 Eq. B-79, folio B-47, solved for the
     percentage), and the chain is driven without the database.
     """
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     flown = _DB.procedural_profile(aircraft_id, operation, aerodrome=aerodrome)
     thrust_lb = _DB.flight_profile(
         aircraft_id, operation, aerodrome=aerodrome
@@ -1226,7 +1207,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
     sel = _DB.npd_curves(aircraft_id, operation, "SEL")
     lmax = _DB.npd_curves(aircraft_id, operation, "LAmax")
     table = (sel.powers, sel.distances_m, sel.levels, lmax.levels)
-    segments = FlightSegmentState(
+    segments = aircraft.FlightSegmentState(
         ground_roll=flown.ground_roll, landing_roll=flown.landing_roll
     )
     x = 3000.0 if operation == "D" else -3000.0
@@ -1238,7 +1219,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
             aircraft_id, (x, 300.0, 4.0), operation, aerodrome=aerodrome
         ).level
     with _told_of_far_powers(when=far):
-        by_hand = event_level(
+        by_hand = aircraft.event_level(
             path, (x, 300.0, 4.0), *table, mounting="propeller", segments=segments
         ).level
     assert level == pytest.approx(by_hand, abs=1e-9)
@@ -1247,7 +1228,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
     with _told_of_far_powers(when=far):
         contour = _DB.noise_contour(aircraft_id, operation, **grid, aerodrome=aerodrome)
     with _told_of_far_powers(when=far):
-        swept = noise_contour(
+        swept = aircraft.noise_contour(
             path, *table, **grid, mounting="propeller", segments=segments
         ).levels
     np.testing.assert_allclose(contour.levels, swept, rtol=0.0, atol=1e-9)
@@ -1259,7 +1240,7 @@ def test_the_arrivals_with_a_negative_thrust_are_the_fourteen_of_the_table() -> 
     The A350-941 publishes two arrivals and neither is the default one; both
     idle at a negative thrust too, and have to be asked for by name.
     """
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     published = rows("Default_approach_procedural_steps.csv")
     default = {
         row["ACFT_ID"] for row in published if row["Profile_ID"].strip() == "DEFAULT"
@@ -1289,7 +1270,7 @@ def test_a_negative_thrust_reads_the_table_at_one_pound(aircraft_id: str) -> Non
     the ANP tables: ECAC Doc 29 Vol. 2 5th ed. section 4.2 (folio 28) resets
     the power to one pound before Eq. 4-3. All 14 were refused in 4.1.0.
     """
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     thrust_lb = node_thrust_lb(aircraft_id)
     assert thrust_lb < 0.0
     point = _DB.flight_profile(aircraft_id, "A", aerodrome=aerodrome).points[
@@ -1326,14 +1307,14 @@ def test_the_other_reset_the_text_prints_gives_the_same_exposure(
     beside the approach is the same to 0.04 dB: the two differ only inside a
     segment that crosses zero.
     """
-    aerodrome = Aerodrome(elevation_ft=0.0)
+    aerodrome = aircraft.Aerodrome(elevation_ft=0.0)
     flown = _DB.procedural_profile(aircraft_id, "A", aerodrome=aerodrome)
     path = flown.path.copy()
     path[:, 3] = np.maximum(path[:, 3], 1.0)
     sel = _DB.npd_curves(aircraft_id, "A", "SEL")
     lmax = _DB.npd_curves(aircraft_id, "A", "LAmax")
     grid = {"x": np.linspace(-45000.0, 2000.0, 48), "y": [-2000.0, 0.0, 500.0]}
-    ends_reset = noise_contour(
+    ends_reset = aircraft.noise_contour(
         path,
         sel.powers,
         sel.distances_m,
@@ -1341,7 +1322,187 @@ def test_the_other_reset_the_text_prints_gives_the_same_exposure(
         lmax.levels,
         **grid,
         mounting=_DB.aircraft(aircraft_id).mounting,
-        segments=FlightSegmentState(landing_roll=flown.landing_roll),
+        segments=aircraft.FlightSegmentState(landing_roll=flown.landing_roll),
     ).levels
     contour = _DB.noise_contour(aircraft_id, "A", **grid, aerodrome=aerodrome).levels
     np.testing.assert_allclose(contour, ends_reset, rtol=0.0, atol=0.04)
+
+
+def _bundled_rows(table: str) -> list[dict[str, str]]:
+    """One bundled table, parsed apart from the library."""
+    text = files("phonometry.aircraft.data.anp").joinpath(table)
+    lines = text.read_text(encoding="utf-8-sig").splitlines()
+    return list(csv.DictReader(lines, delimiter=";"))
+
+
+def _published_weights_lb() -> tuple[
+    dict[str, list[tuple[str, float]]], dict[str, float]
+]:
+    """The default take-off weights by stage length, and the landing weights."""
+    takeoff: dict[str, list[tuple[str, float]]] = {}
+    for row in _bundled_rows("Default_weights.csv"):
+        takeoff.setdefault(row["ACFT_ID"], []).append(
+            (row["Stage Length"], float(row["Weight (lb)"]))
+        )
+    landing = {
+        row["ACFT_ID"]: float(row["Max Gross Landing Weight (lb)"])
+        for row in _bundled_rows("Aircraft.csv")
+    }
+    return takeoff, landing
+
+
+def _flown_procedures(operation: str) -> list[tuple[str, str, str]]:
+    """One published procedure of each aircraft and stage length: id, stage, profile."""
+    table = (
+        "Default_departure_procedural_steps.csv"
+        if operation == "D"
+        else "Default_approach_procedural_steps.csv"
+    )
+    profiles: dict[tuple[str, str], str] = {}
+    for row in _bundled_rows(table):
+        key = (row["ACFT_ID"], row.get("Stage Length", "1"))
+        name = row["Profile_ID"].strip()
+        if profiles.setdefault(key, name) != "DEFAULT" and name == "DEFAULT":
+            profiles[key] = name
+    return [(acft, stage, name) for (acft, stage), name in profiles.items()]
+
+
+def _advised(aircraft_id: str, operation: str, **kwargs: Any) -> list[str]:
+    """The advisories of one flown procedure at a standard sea-level field."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _DB.flight_profile(
+            aircraft_id,
+            operation,
+            aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+            **kwargs,
+        )
+    assert all(w.category is aircraft.FlightProfileWarning for w in caught)
+    return [str(w.message) for w in caught]
+
+
+def test_no_published_weight_is_advised_on() -> None:
+    """Every default departure, and every arrival at its two landing weights.
+
+    The database "specifies" these weights (ECAC Doc 29 Vol. 2 B1, folio B-4),
+    the only take-off weight 41 of the aircraft have among them.
+    """
+    takeoff, landing = _published_weights_lb()
+    assert sum(len(weights) == 1 for weights in takeoff.values()) == 41
+    departures = _flown_procedures("D")
+    arrivals = _flown_procedures("A")
+    assert len(departures) == 577
+    assert len(arrivals) == 135
+    for aircraft_id, stage, name in departures:
+        weight = dict(takeoff[aircraft_id])[stage]
+        assert not _advised(
+            aircraft_id, "D", stage_length=stage, profile_id=name, weight_lb=weight
+        )
+    for aircraft_id, _stage, name in arrivals:
+        for weight in (0.9 * landing[aircraft_id], landing[aircraft_id]):
+            assert not _advised(aircraft_id, "A", profile_id=name, weight_lb=weight)
+
+
+def test_the_takeoff_weights_are_the_default_ones_and_the_maximum() -> None:
+    """The maximum gross take-off weight is one the database specifies (G2, G-3).
+
+    The 720B has no default weight over 210 000 lb, and its maximum is
+    234 000 lb, 11 % above that.
+    """
+    takeoff, _landing = _published_weights_lb()
+    for row in _bundled_rows("Aircraft.csv"):
+        aircraft_id = row["ACFT_ID"]
+        weights = {weight for _stage, weight in takeoff.get(aircraft_id, [])}
+        weights.add(float(row["Max Gross Takeoff Weight (lb)"]))
+        given = _DB.performance_aircraft(aircraft_id).takeoff_weights_lb
+        assert given == tuple(sorted(weights))
+    assert not _advised("720B", "D", weight_lb=234000.0)
+    (heavier,) = _advised("720B", "D", weight_lb=236000.0)
+    assert "to 234000 lb" in heavier
+
+
+def test_a_weight_in_kilograms_never_flies_in_silence() -> None:
+    """The published weights in kilograms, passed as pounds, all over the fleet.
+
+    Three turboprops are refused instead at stage length 1: the thrust of a
+    Climb step exceeds the drag by the whole of that weight, so that no angle of
+    climb balances it (Eq. B-21).
+    """
+    kg_per_lb = 0.45359237
+    takeoff, landing = _published_weights_lb()
+    refused = {("CVR580", "1"), ("L188", "1"), ("SF340", "1")}
+    for aircraft_id, stage, name in _flown_procedures("D"):
+        pounds = dict(takeoff[aircraft_id])[stage]
+        flight = {
+            "stage_length": stage,
+            "profile_id": name,
+            "weight_lb": pounds * kg_per_lb,
+        }
+        if (aircraft_id, stage) in refused:
+            with pytest.raises(ValueError, match="too light to fly"):
+                _advised(aircraft_id, "D", **flight)
+            continue
+        (message,) = _advised(aircraft_id, "D", **flight)
+        assert f"If it is a weight in kilograms, it is {pounds:.0f} lb" in message
+    for aircraft_id, _stage, name in _flown_procedures("A"):
+        weight = landing[aircraft_id] * kg_per_lb
+        (message,) = _advised(aircraft_id, "A", profile_id=name, weight_lb=weight)
+        assert "If it is a weight in kilograms" in message
+
+
+def test_the_advisory_names_the_range_the_tables_print() -> None:
+    """The A320-232: 0.9 of 145 505 lb is under its lightest take-off, 132 900 lb.
+
+    Its heaviest default take-off weight, 172 000 lb, is over the maximum of the
+    aircraft table, 169 756 lb, and the arrival stops at the landing weight.
+    """
+    (departure,) = _advised("A320-232", "D", weight_lb=60282.0)
+    assert "'weight_lb' 60282 lb" in departure
+    assert "for a departure, 130954 lb to 172000 lb" in departure
+    assert "it is 132899 lb" in departure
+    (arrival,) = _advised("A320-232", "A", weight_lb=150000.0)
+    assert "for an arrival, 130954 lb to 145505 lb" in arrival
+
+
+def test_the_noise_chain_advises_once_of_the_field_it_flies_from() -> None:
+    high = aircraft.Aerodrome(elevation_ft=7000.0)
+    axis = np.linspace(1000.0, 5000.0, 3)
+    for call in (
+        lambda: _DB.procedural_profile("A320-211", "D", aerodrome=high),
+        lambda: _DB.event_level("A320-211", [3000.0, 500.0, 0.0], "D", aerodrome=high),
+        lambda: _DB.noise_contour("A320-211", "D", x=axis, y=axis, aerodrome=high),
+    ):
+        with pytest.warns(
+            aircraft.FlightProfileWarning, match="elevation_ft 7000 ft"
+        ) as given:
+            call()
+        assert len(given) == 1
+
+
+def test_a_far_power_flown_from_a_high_field_is_told_of_with_the_field() -> None:
+    """The DHC8 descends at 8 % to 17 % of a table that begins at 35 %.
+
+    From 7000 ft each of the two advisories is about a cause of its own, so a
+    call gives both, once each.
+    """
+    high = aircraft.Aerodrome(elevation_ft=7000.0)
+    beside, grid = [300.0, 300.0, 0.0], {"x": [0.0, 300.0], "y": [300.0, 600.0]}
+    for call in (
+        lambda: _DB.event_level("DHC8", beside, "A", aerodrome=high),
+        lambda: _DB.noise_contour("DHC8", "A", **grid, aerodrome=high),
+    ):
+        with warnings.catch_warnings(record=True) as given:
+            warnings.simplefilter("always")
+            call()
+        assert [w.category for w in given] == [
+            aircraft.FlightProfileWarning,
+            aircraft.AirportNoiseWarning,
+        ]
+        assert "NPD table of 'DHC8'" in str(given[1].message)
+
+
+def test_a_refused_level_gives_no_advisory_before_it() -> None:
+    """An observer that is no point is refused, with every warning an error."""
+    high = aircraft.Aerodrome(elevation_ft=7000.0)
+    with pytest.raises(ValueError, match="observer"):
+        _DB.event_level("A320-211", [3000.0, 500.0], "D", aerodrome=high)

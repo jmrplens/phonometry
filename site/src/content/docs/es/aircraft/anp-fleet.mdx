@@ -399,6 +399,42 @@ below = db.event_level(
 print(round(float(below.level), 1))    # 72.6 dB
 ```
 
+`flight_profile` y `procedural_profile` vuelan el peso por defecto de la
+longitud de etapa en una salida y el 90 % del peso máximo de aterrizaje en una
+llegada, o el `weight_lb` que les des. Va en libras, y una cifra en kilogramos de
+una hoja de carga, tomada como libras, es menos de la mitad del peso real: el
+A320-232 a 60 282 lb en vez de 132 900 lb sube tan empinado que su salida da
+70,8 dB de SEL a 6,5 km a lo largo de la traza, no 80,0 dB. Doc 29 da sus
+coeficientes por adecuados para temperaturas del aire de hasta 43 °C, altitudes
+de aeródromo de hasta 6 000 ft y en todo el intervalo de pesos especificado en
+la base ANP (5.ª ed., Vol. 2, B1, p. B-4), así que un perfil volado fuera de ahí
+se entrega igual, con un `FlightProfileWarning`. Los pesos que la base
+especifica para una aeronave son sus pesos de despegue por defecto, sus pesos
+máximos de despegue y de aterrizaje y ese 90 %; el intervalo va del más ligero
+de todos ellos al peso de despegue mayor en una salida y al peso máximo de
+aterrizaje en una llegada, con un 0,5 % de redondeo en cada
+extremo. Un aterrizaje a menos del 90 % del peso máximo es corriente, y en la
+mayoría de las aeronaves recibe el aviso, pero mueve poco un nivel: 0,6 dB en la
+aeronave mediana a 6,5 km del umbral para un peso un 20 % menor, porque la
+trayectoria de aproximación se mantiene, y lo que cambia es el empuje y, cerca
+del umbral, la velocidad. `event_level` y `noise_contour` no aceptan un peso, y
+avisan solo del aeródromo.
+
+```python
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+print(db.performance_aircraft("A320-232").takeoff_weights_lb[0])    # 132900.0
+
+LB_PER_KG = 1 / 0.45359237
+loaded = db.flight_profile(
+    "A320-232",
+    "departure",
+    aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+    weight_lb=62_000 * LB_PER_KG,    # 62 t son 136 687 lb, dentro del intervalo
+)
+```
+
 ```python
 from phonometry import aircraft
 

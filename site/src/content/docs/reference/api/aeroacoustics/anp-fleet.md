@@ -362,6 +362,7 @@ Vol. 2, 5th ed., section 4.2), in the unit they are indexed on.
 | Warning | When |
 | :--- | :--- |
 | AirportNoiseWarning | as [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does, with the aircraft and its power parameter named. |
+| FlightProfileWarning | with an *aerodrome* above 43 °C or 6 000 ft, as `flight_profile` does. |
 
 ### ANPDatabase.flight_profile()
 
@@ -392,7 +393,7 @@ which is why one has to be given and why the answer is not a table entry.
 | `aerodrome` | The [`Aerodrome`](/reference/api/aeroacoustics/flight-performance/#aerodrome) to fly from, carrying its elevation, temperature, pressure and headwind. |
 | `stage_length` | ANP stage length (default 1), which selects the take-off weight of a departure. |
 | `profile_id` | Optional ANP profile identifier. |
-| `weight_lb` | Weight to fly at, lb. `None` (default) takes the ANP default weight for the stage length on a departure, and 90 % of the maximum landing weight on an arrival, as Doc 29 defines it. |
+| `weight_lb` | Weight to fly at, lb. `None` (default) takes the ANP default weight for the stage length on a departure, and 90 % of the maximum landing weight on an arrival, as Doc 29 defines it. In pounds: a weight in kilograms flies the aircraft at less than half its weight, and is warned about. |
 
 **Returns:** A [`FlightProfile`](/reference/api/aeroacoustics/flight-performance/#flightprofile).
 
@@ -402,6 +403,12 @@ which is why one has to be given and why the answer is not a table entry.
 | :--- | :--- |
 | KeyError | If the aircraft has no procedural-step profile or no default weight for the request. |
 | TypeError | if `operation` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FlightProfileWarning | if the weight is outside those the tables give the aircraft, from the lightest of its default take-off weights and its approach weight to its heaviest take-off weight on a departure or its maximum landing weight on an arrival, or the aerodrome is above 43 °C or 6 000 ft (ECAC Doc 29 Vol. 2 B1, folio B-4). |
 
 ### ANPDatabase.noise_contour()
 
@@ -458,6 +465,7 @@ thrust is read as in [`event_level`](/reference/api/aeroacoustics/anp-fleet/#anp
 | Warning | When |
 | :--- | :--- |
 | AirportNoiseWarning | as [`noise_contour`](/reference/api/aeroacoustics/airport-noise/#noise_contour) does, with the aircraft and its power parameter named. |
+| FlightProfileWarning | with an *aerodrome* above 43 °C or 6 000 ft, as `flight_profile` does. |
 
 ### ANPDatabase.npd_curves()
 
@@ -502,6 +510,8 @@ Gathers the engine, aerodynamic and weight tables into the
 performance model takes. The engine count, the maximum sea-level static
 thrust and the maximum landing weight come from the aircraft table; the
 approach weight follows from the last of those as Doc 29 defines it.
+The take-off weights are the default ones of every stage length and the
+maximum take-off weight.
 
 **Parameters**
 
@@ -570,6 +580,12 @@ Takes the same arguments as `flight_profile`.
 | :--- | :--- |
 | ValueError | for an `operation` other than the four listed (the spelling as written), for an aircraft whose `Power Parameter` is blank or neither of those two, and as `flight_profile` does. |
 | TypeError | if `operation` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FlightProfileWarning | as `flight_profile` does. |
 
 ### ANPDatabase.procedural_steps()
 

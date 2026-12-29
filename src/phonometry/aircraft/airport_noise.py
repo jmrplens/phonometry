@@ -1859,7 +1859,7 @@ def _grid_segment_level(
         if is_takeoff
         else 0.0,
     )
-    if not compare or not _reaches_outside(seg_pts[:, 3], ctx.p):
+    if not compare or not _reaches_outside(p_seg, ctx.p):
         (level,) = _grid_levels_at_powers(ctx, at_observers, (p_seg,))
         return level, level
     powers = (p_seg, np.clip(p_seg, ctx.p[0], ctx.p[-1]))

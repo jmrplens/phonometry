@@ -1237,6 +1237,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
         level = _DB.event_level(
             aircraft_id, (x, 300.0, 4.0), operation, aerodrome=aerodrome
         ).level
+    with _told_of_far_powers(when=far):
         by_hand = event_level(
             path, (x, 300.0, 4.0), *table, mounting="propeller", segments=segments
         ).level
@@ -1245,6 +1246,7 @@ def test_a_level_flown_in_percent_reads_the_table_at_the_percentage(
     grid = {"x": [x, 1.5 * x], "y": [0.0, 300.0]}
     with _told_of_far_powers(when=far):
         contour = _DB.noise_contour(aircraft_id, operation, **grid, aerodrome=aerodrome)
+    with _told_of_far_powers(when=far):
         swept = noise_contour(
             path, *table, **grid, mounting="propeller", segments=segments
         ).levels

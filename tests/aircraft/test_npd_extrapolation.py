@@ -24,7 +24,6 @@ import numpy as np
 import pytest
 
 from phonometry import aircraft
-from phonometry.aircraft import AirportNoiseWarning, FlightSegmentState
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -55,7 +54,7 @@ def _advisories(call: Callable[[], object]) -> list[str]:
     """The text of every advisory on the NPD table that a call gives."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("error")
-        warnings.simplefilter("always", AirportNoiseWarning)
+        warnings.simplefilter("always", aircraft.AirportNoiseWarning)
         call()
     return [str(warning.message) for warning in caught]
 
@@ -126,7 +125,7 @@ def test_five_decibels_in_decimal_are_not_more_than_five() -> None:
 
 def test_the_reading_is_the_one_doc29_extrapolates() -> None:
     """The advisory leaves Eq. 4-3 alone: 102 dB at 12 000 and 1 dB per 1000 on."""
-    with pytest.warns(AirportNoiseWarning, match=r"at 60 m is read"):
+    with pytest.warns(aircraft.AirportNoiseWarning, match=r"at 60 m is read"):
         level = aircraft.npd_level(*_TABLE[:3], 20000.0, 60.0)
     assert level == pytest.approx(110.0)
 
@@ -340,7 +339,7 @@ def test_the_advisory_is_given_where_the_powers_held_move_the_event(
         sel = np.array([_SEL[0], _SEL[0] + rise[1]])
         table = (_POWERS, _DISTANCES, sel, lmax)
         powers = rng.uniform(1.0, 26000.0, 6)
-        roll = FlightSegmentState(landing_roll=[False] * 10 + [True])
+        roll = aircraft.FlightSegmentState(landing_roll=[False] * 10 + [True])
         observer = [*rng.uniform([-3000.0, 50.0], [15000.0, 2000.0]), 0.0]
         levels = []
         for flown in (powers, np.clip(powers, *_POWERS)):
@@ -348,7 +347,9 @@ def test_the_advisory_is_given_where_the_powers_held_move_the_event(
             path[-2:, 2] = 0.0
             with warnings.catch_warnings():
                 warnings.filterwarnings(
-                    "ignore", "the event level at this receiver", AirportNoiseWarning
+                    "ignore",
+                    "the event level at this receiver",
+                    aircraft.AirportNoiseWarning,
                 )
                 levels.append(
                     aircraft.event_level(
@@ -388,7 +389,7 @@ def test_a_contour_gives_one_advisory_with_the_points_it_moves(metric: str) -> N
     held = aircraft.noise_contour(
         _in_steps(np.clip(powers, *_POWERS)), *_TABLE, x=x, y=y, metric=metric
     ).levels
-    with pytest.warns(AirportNoiseWarning, match="grid points"):
+    with pytest.warns(aircraft.AirportNoiseWarning, match="grid points"):
         flown = aircraft.noise_contour(path, *_TABLE, x=x, y=y, metric=metric).levels
     moved = np.abs(flown - held)
     assert len(said) == 1
@@ -496,14 +497,16 @@ def test_the_anp_methods_name_the_aircraft_and_the_unit() -> None:
     named = r"NPD table of 'DHC8', in 'CNT \(% of Max Static Thrust\)', runs from 35 to"
     ac = _DB.aircraft("DHC8")
     curves = ac.npd_curves("A")
-    with pytest.warns(AirportNoiseWarning, match=named):
+    with pytest.warns(aircraft.AirportNoiseWarning, match=named):
         curves.level(4750.0, 1000.0)
-    with pytest.warns(AirportNoiseWarning, match=named):
+    with pytest.warns(aircraft.AirportNoiseWarning, match=named):
         ac.event_level([300.0, 300.0, 0.0], "A", aerodrome=_SEA_LEVEL)
-    with pytest.warns(AirportNoiseWarning, match=named):
+    with pytest.warns(aircraft.AirportNoiseWarning, match=named):
         ac.noise_contour("A", x=[-3000.0, 300.0], y=[0.0, 300.0], aerodrome=_SEA_LEVEL)
     # The name is of that call alone: a table given by hand has none.
-    with pytest.warns(AirportNoiseWarning, match="and the NPD table runs from"):
+    with pytest.warns(
+        aircraft.AirportNoiseWarning, match="and the NPD table runs from"
+    ):
         aircraft.npd_level(*_TABLE[:3], 30000.0, 500.0)
 
 
@@ -518,7 +521,9 @@ def test_a_table_with_no_power_parameter_is_named_by_its_aircraft() -> None:
         distances_m=_DISTANCES,
         levels=_SEL,
     )
-    with pytest.warns(AirportNoiseWarning, match="NPD table of 'MINE' runs from"):
+    with pytest.warns(
+        aircraft.AirportNoiseWarning, match="NPD table of 'MINE' runs from"
+    ):
         curves.level(30000.0, 500.0)
 
 
@@ -548,6 +553,10 @@ class _Bundled(NamedTuple):
 
     told: dict[tuple[str, str, str], float]
     refused: dict[str, str]
+
+
+#: One worker computes the contours of ``bundled``, for every test that reads them.
+_ONE_SWEEP = pytest.mark.xdist_group("npd-bundled-contours")
 
 
 @pytest.fixture(scope="module")
@@ -594,6 +603,7 @@ _ENGLISH = {"Arrival": "A", "Departure": "D", "above": "above", "below": "below"
 _SPANISH = {"Llegada": "A", "Salida": "D", "encima": "above", "debajo": "below"}
 
 
+@_ONE_SWEEP
 @pytest.mark.parametrize(
     ("page", "words"),
     [("aircraft/anp-fleet.mdx", _ENGLISH), ("es/aircraft/anp-fleet.mdx", _SPANISH)],
@@ -623,6 +633,7 @@ def test_the_guide_lists_the_bundled_flights_that_give_the_advisory(
     assert len(listed) == 55
 
 
+@_ONE_SWEEP
 def test_the_bundled_arrivals_that_cannot_be_judged_are_these(
     bundled: _Bundled,
 ) -> None:
@@ -631,3 +642,40 @@ def test_the_bundled_arrivals_that_cannot_be_judged_are_these(
     for page in ("aircraft/anp-fleet.mdx", "es/aircraft/anp-fleet.mdx"):
         text = (_ROOT / "site/src/content/docs" / page).read_text(encoding="utf-8")
         assert [name for name in _REFUSED if f"`{name}`" not in text] == []
+
+
+@pytest.mark.parametrize(("min_power", "count"), [(1.0, 1), (0.01, 0)])
+@pytest.mark.parametrize("metric", ["exposure", "maximum"])
+def test_a_power_reset_past_the_table_is_told_of(
+    metric: str, min_power: float, count: int
+) -> None:
+    """The power that is read decides, not the one of the path.
+
+    Both ends of the segment lie inside a table that rises by 10 dB per unit of
+    power up to 0.2; the reset to 1 reads it 8 dB past its end.
+    """
+    table = ([0.1, 0.2], [100.0, 1000.0], [[60.0, 60.0], [61.0, 61.0]])
+    path = [[0.0, 0.0, 300.0, 0.15, 80.0], [1000.0, 0.0, 300.0, 0.15, 80.0]]
+    event = _advisories(
+        lambda: aircraft.event_level(
+            path,
+            (500.0, 100.0, 0.0),
+            *table,
+            table[2],
+            metric=metric,
+            min_power=min_power,
+        )
+    )
+    contour = _advisories(
+        lambda: aircraft.noise_contour(
+            path,
+            *table,
+            table[2],
+            x=[500.0, 600.0],
+            y=[100.0, 200.0],
+            metric=metric,
+            min_power=min_power,
+        )
+    )
+    assert [len(event), len(contour)] == [count, count]
+    assert all("is 8.0 dB above" in text for text in event)

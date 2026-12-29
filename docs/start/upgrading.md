@@ -3336,7 +3336,7 @@ says what the method rests on.
 
 | What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |
-| `psychoacoustics.loudness_ecma` | the 1 kHz tone at 40 dB SPL, the calibration tone of the standard, read 0.9845 sone_HMS, 1.55 % short of the 1 its tabulated c_N is defined to give and outside the 0.25 % its footnote 9 allows | 1.0000 sone_HMS. A 1 kHz tone reads more at every level, most at low levels: 4.9 % more at 20 dB, 2.4 % at 30 dB, 1.6 % at 40 dB, 1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 % at 80 dB |
+| `psychoacoustics.loudness_ecma` | the 1 kHz tone at 40 dB SPL, the calibration tone of the standard, read 0.9845 sone_HMS, 1.55 % short of the 1 its tabulated c_N is defined to give and outside the 0.25 % its footnote 9 allows | 1.0000 sone_HMS. A 1 kHz tone reads more up to 85 dB, most at low levels: 4.9 % more at 20 dB, 2.4 % at 30 dB, 1.6 % at 40 dB, 1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 % at 80 dB. From 90 dB up it reads less, by under 0.02 % |
 | `psychoacoustics.tonality_ecma` | shares the split of each band into tonal and noise parts | moves by less than 0.01 % on the same tone and on a 1 kHz tone in noise at 50 dB |
 
 ## After 4.0: the rotorcraft atmosphere of 4.2

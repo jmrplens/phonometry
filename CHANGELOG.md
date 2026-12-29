@@ -1166,8 +1166,8 @@ no result changes with it.
   block energies, where the formula adds it to the root, so the flanks of a tone
   lost their tonal loudness in quiet bands. The 1 kHz tone at 40 dB SPL read
   0.9845 sone_HMS, outside the 0.25 % footnote 9 allows, and now reads 1.0000. A
-  1 kHz tone reads more at every level: 4.9 % at 20 dB, 1.5 % at 60 dB and 0.2 %
-  at 80 dB. `tonality_ecma` moves by less than 0.01 % on the same tone.
+  1 kHz tone reads more by 4.9 % at 20 dB, 1.5 % at 60 dB and 0.2 % at 80 dB, and
+  less by under 0.02 % from 90 dB up. `tonality_ecma` moves by less than 0.01 % on the same tone.
 
 - **`loudness_moore_glasberg_time` passes through the rows of Table 1 below
   100 Hz.** The filter of ISO 532-3, clause 7.2.1, missed the row of 20 Hz by
@@ -1514,7 +1514,7 @@ label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
   of the table the two differ in reading: the library reads the table linearly,
   as ISO 532-2 does, and the program with a cubic spline over the logarithm of
   frequency. A tone between rows reads, library minus program, up to
-  +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in a free field, +0.91 phon
+  +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in a free field, +0.91 phon
   at the eardrum and +0.55 phon in a diffuse field, both at 7.1 kHz, and a band
   of noise from 6.3 kHz to 8 kHz +0.45 phon. Lines 80 dB below the strongest
   one were dropped as well, audible or not; only those below the threshold of

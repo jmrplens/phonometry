@@ -1160,6 +1160,11 @@ _ADVISED_THEN_REFUSED_ELSEWHERE: dict[
         ValueError,
         "must carry at least one audiometric frequency",
     ),
+    "htlan-age-duration": (
+        lambda: hearing.htlan(90.0, "male", 95.0, -1.0, 0.5),
+        ValueError,
+        "'exposure_duration_years' must be positive",
+    ),
     "full-day-spread-instrument": (
         lambda: hearing.full_day_exposure(
             [80.0, 85.0, 90.0],

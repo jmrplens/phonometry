@@ -190,6 +190,8 @@ y los coeficientes $u$, $v$ de la Tabla 1 son mínimos donde el oído es más
 vulnerable, de modo que el mismo $L_\mathrm{EX,8h}$ compra mucho más desplazamiento a
 4 kHz que a 500 Hz.
 
+<span id="donde-vale-el-modelo"></span>
+
 ### Dónde vale el modelo
 
 La Fórmula (2) es una cuadrática sin cota superior, así que sigue devolviendo
@@ -390,6 +392,17 @@ plt.show()
 
 </details>
 
+**La edad tiene sus propios límites.** La componente de ruido avisa fuera de los
+rangos enumerados en [Dónde vale el modelo](#donde-vale-el-modelo), y la de edad
+fuera de los de ISO 7029:2017, con un `HearingThresholdWarning`: por encima de
+70 años sus valores a partir de 3000 Hz son solo informativos, y por encima de
+80 años todo valor es una extrapolación (la propia ISO 1999 tabula la base de
+datos A de 30 a 70 años, Tabla A.3). Más allá de los 80 años, un fractil que la
+distribución extrapolada no puede situar es NaN, en `htla` y en `threshold`:
+para un hombre de 90 años en el décimo que peor oye, a partir de 3000 Hz. La
+[guía de umbral de audición](/es/perception/hearing/hearing-threshold/) dice
+desde qué edad.
+
 ### Comparar con un audiograma medido
 
 El HTLAN solo es comparable con un audiograma obtenido igual que se obtuvieron
@@ -471,7 +484,11 @@ del oyente y de la exposición (edad y sexo, $L_\mathrm{EX,8h}$ durante los año
 exposición y el porcentaje poblacional $Q$). Sus notas añaden la que importa
 aquí: la componente de edad es la base de datos A evaluada a partir de
 ISO 7029:2017, cuyos valores difieren de la selección ilustrativa de la Tabla
-A.3 de la ISO 1999, que procede de una edición anterior. `verbose=True` añade
+A.3 de la ISO 1999, que procede de una edición anterior. También dicen
+cuándo la edad del oyente supera lo que especifica la ISO 7029, y una frecuencia
+sin componente de edad imprime una raya; donde el promedio de 2/3/4 kHz descansa
+en una de ellas, el recuadro dice que no hay valor representativo y no se
+imprime veredicto. `verbose=True` añade
 el término de compresión $HN/120$ en una columna propia, y un `requirement` en
 los metadatos se interpreta como el HTLAN representativo máximo admisible.
 

@@ -378,6 +378,17 @@ plt.show()
 
 </details>
 
+**The age has its own limits.** The noise component warns outside the ranges
+listed in [Where the model applies](#where-the-model-applies), and the age
+component outside those of ISO 7029:2017, with a `HearingThresholdWarning`:
+above 70 years its values from 3000 Hz up are informative only, and above 80
+years every value is an extrapolation (ISO 1999 itself tabulates database A from
+30 to 70 years, Table A.3). Past 80 years a fractile the extrapolated
+distribution cannot place is NaN, in `htla` and in `threshold`: for a man of 90
+years at the worst-hearing tenth, from 3000 Hz up. The
+[hearing-threshold guide](/perception/hearing/hearing-threshold/) says from
+which age.
+
 ### Comparing with a measured audiogram
 
 HTLAN is comparable only with an audiogram taken the way the underlying
@@ -454,7 +465,10 @@ conditions (age and sex, $L_\mathrm{EX,8h}$ over the exposure years, and the
 population percentage $Q$). Its notes add the one that matters here: the age
 component is database A evaluated from ISO 7029:2017, whose values differ from
 the illustrative Table A.3 selection of ISO 1999, which derives from an earlier
-edition. `verbose=True` adds the compression term $HN/120$ as its own column,
+edition. They also say when the listener's age is past what ISO 7029 specifies,
+and a frequency with no age component prints a dash; where the 2/3/4 kHz mean
+rests on one, the box says there is no representative value and no verdict is
+printed. `verbose=True` adds the compression term $HN/120$ as its own column,
 and a `requirement` in the metadata is read as the maximum acceptable
 representative HTLAN.
 

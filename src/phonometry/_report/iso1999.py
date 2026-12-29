@@ -35,6 +35,7 @@ reportlab, matplotlib and svglib are soft dependencies imported lazily
 from __future__ import annotations
 
 import html
+import math
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -60,6 +61,7 @@ from ._layout import (
 
 if TYPE_CHECKING:
     import os
+    from collections.abc import Sequence
 
     from numpy.typing import NDArray
     from reportlab.platypus import Table
@@ -95,10 +97,16 @@ _POPULATION_DISCLAIMER = (
 
 
 def _fmt_db(value: float, language: Language = "en") -> str:
-    """A threshold shift or level rounded to one decimal place."""
-    return format_number(
-        display_round(real_number(value, "value")), language, decimals=1
-    )
+    """A threshold shift or level rounded to one decimal place.
+
+    The age component of an HTLAN is NaN where the spread of ISO 7029:2017,
+    extrapolated past 80 years, has fallen to zero, and the combined threshold
+    with it: those cells hold the empty-cell em dash of the sibling fiches.
+    """
+    number = real_number(value, "value")
+    if not math.isfinite(number):
+        return "—"
+    return format_number(display_round(number), language, decimals=1)
 
 
 def _fmt_freq(value: float, language: Language = "en") -> str:
@@ -131,7 +139,9 @@ def _representative(
     When all three hearing-handicap frequencies are present the representative
     value is their arithmetic mean and the flag is ``True``; otherwise it falls
     back to the peak value across the available frequencies (flag ``False``),
-    reported together with its frequency.
+    reported together with its frequency. A NaN among the values it rests on
+    leaves the representative NaN: a mean of the other two frequencies is not
+    the 2/3/4 kHz mean, and the peak may be the value that is missing.
     """
     vals = real_array(values, "values")
     idx = _handicap_indices(frequencies)
@@ -413,7 +423,13 @@ def _htlan_statement(
 ) -> tuple[str, list[str]]:
     """The boxed representative HTLAN statement and the listener/exposure terms."""
     is_handicap, value, freq = _representative(result.frequencies, result.threshold)
-    if is_handicap:
+    if not math.isfinite(value):
+        statement = t(
+            "Predicted hearing threshold level (age and noise): "
+            "<b>no representative value</b>",
+            language,
+        )
+    elif is_handicap:
         statement = t(
             "Predicted hearing threshold level (age and noise) averaged over "
             "2/3/4 kHz = <b>{value} dB HL</b>",
@@ -443,9 +459,15 @@ def _htlan_statement(
 
 def _htlan_verdict(
     result: HTLANResult, requirement: float, language: Language = "en"
-) -> tuple[str, bool]:
-    """Verdict text and PASS flag: the representative HTLAN at or below a maximum."""
+) -> tuple[str, bool] | None:
+    """Verdict text and PASS flag: the representative HTLAN at or below a maximum.
+
+    ``None`` when the representative threshold is NaN: there is no value to
+    hold against the maximum, and a FAIL would state one.
+    """
     _, value, _ = _representative(result.frequencies, result.threshold)
+    if not math.isfinite(value):
+        return None
     passed = display_round(value) <= requirement + 1e-9
     text = t(
         "representative HTLAN = {value} dB HL, maximum {req} dB HL",
@@ -523,25 +545,70 @@ def render_htlan_report(
     statement, extended = _htlan_statement(result, language)
     flow.append(result_box(statement, styles, accent, extended))
     if metadata is not None and metadata.requirement is not None:
-        text, passed = _htlan_verdict(result, metadata.requirement, language)
-        flow.extend(
-            verdict_flow(text=text, passed=passed, styles=styles, language=language)
-        )
+        verdict = _htlan_verdict(result, metadata.requirement, language)
+        if verdict is not None:
+            text, passed = verdict
+            flow.extend(
+                verdict_flow(text=text, passed=passed, styles=styles, language=language)
+            )
 
-    is_handicap, _, _ = _representative(result.frequencies, result.threshold)
+    is_handicap, value, _ = _representative(result.frequencies, result.threshold)
     flow.extend(
         _prediction_notes(
             language,
             l_ex=float(result.l_ex),
             years=float(result.exposure_duration_years),
             fractile=float(result.fractile),
-            handicap_mean=is_handicap,
-            with_age_component=True,
+            handicap_mean=is_handicap and math.isfinite(value),
+            age_component=_age_component_notes(result),
         )
     )
     flow.extend(footer_flow(metadata, language, disclaimer=_POPULATION_DISCLAIMER))
 
     return build_document(path, flow, title)
+
+
+def _age_component_notes(result: HTLANResult) -> list[str]:
+    """What the fiche says of the age component ``H``, as English keys.
+
+    The edition it is evaluated from, and what clause 4.1 of ISO 7029:2017 says
+    of the listener's age: informative only above 70 years from 3000 Hz up, and
+    past 80 years not covered. As in :func:`_outside_validated_domain`, the ages
+    live with the calculation, which warns at call time.
+    """
+    from ..hearing.threshold import (
+        _INFORMATIVE_FROM_HZ,
+        _MAX_AGE,
+        _MAX_SPECIFIED_AGE,
+    )
+
+    notes = [
+        "The age component H (database A) is evaluated from "
+        "ISO 7029:2017, the edition ISO 1999:2013 references "
+        "undated (6.2.2); its values differ from the illustrative "
+        "Table A.3 selection, which derives from an earlier "
+        "ISO 7029 edition."
+    ]
+    if result.age > _MAX_AGE:
+        notes.append(
+            "The stated age is past the 80 years ISO 7029:2017 covers "
+            "(clause 4.1); the age component H is an extrapolation of its "
+            "formulae."
+        )
+    elif result.age > _MAX_SPECIFIED_AGE and np.any(
+        result.frequencies >= _INFORMATIVE_FROM_HZ
+    ):
+        notes.append(
+            "Above 70 years ISO 7029:2017 gives its values from 3000 Hz to "
+            "8000 Hz for information only (clause 4.1); the age component H "
+            "carries a high uncertainty there."
+        )
+    if np.any(np.isnan(result.htla)):
+        notes.append(
+            "A dash stands where the extrapolated age distribution gives no "
+            "value: its spread has fallen to zero at that age and frequency."
+        )
+    return notes
 
 
 def _outside_validated_domain(l_ex: float, years: float, fractile: float) -> bool:
@@ -572,16 +639,16 @@ def _prediction_notes(
     years: float,
     fractile: float,
     handicap_mean: bool,
-    with_age_component: bool = False,
+    age_component: Sequence[str] = (),
 ) -> list[Any]:
     """The shared statistical-prediction notes of the ISO 1999 fiches.
 
     Always states the population-statistics character and ISO 1999's own
     reading of the percentage ``Q`` (6.3.2, Formulae (4)/(5): the fraction with
     worse hearing). ``handicap_mean`` adds the Scope NOTE 1 caveat that the
-    2/3/4 kHz combination is the user's choice, ``with_age_component`` adds the
-    source of the age-related threshold ``H`` (ISO 7029:2017), and exposure
-    conditions outside the standard's validated domain add an explicit
+    2/3/4 kHz combination is the user's choice, ``age_component`` adds what
+    :func:`_age_component_notes` says of the age-related threshold ``H``, and
+    exposure conditions outside the standard's validated domain add an explicit
     extrapolation caveat.
     """
     from reportlab.lib import colors
@@ -618,20 +685,9 @@ def _prediction_notes(
             note_style,
         ),
     ]
-    if with_age_component:
-        notes.append(
-            fiche_paragraph(
-                t(
-                    "The age component H (database A) is evaluated from "
-                    "ISO 7029:2017, the edition ISO 1999:2013 references "
-                    "undated (6.2.2); its values differ from the illustrative "
-                    "Table A.3 selection, which derives from an earlier "
-                    "ISO 7029 edition.",
-                    language,
-                ),
-                note_style,
-            )
-        )
+    notes.extend(
+        fiche_paragraph(t(note, language), note_style) for note in age_component
+    )
     if handicap_mean:
         notes.append(
             fiche_paragraph(

@@ -89,12 +89,40 @@ of many of the oldest subjects could not be measured at all (it ran off the
 audiometer's scale), so the fitted spread there rests on a truncated sample.
 The power law is anchored at 18 years, where the median deviation is zero by
 construction, and an age below that is refused outright, since the quantity is
-defined *as* a deviation from 18. Nothing stops it at the top, though:
-`age_threshold(90, "male")` returns 106.7 dB at 8 kHz, silently, and that is an
-extrapolation the standard does not support. Quote such a value as an
-extrapolation or stop at the limit. The fractile inherits the same weakness:
-it describes a screened population of finite size, so the far tails are least
-supported exactly where the far ages are.
+defined *as* a deviation from 18. At the top the library computes and says so,
+with a `HearingThresholdWarning`: above 70 years for the values from 3000 Hz up,
+which the standard gives for information only, and above 80 years for every
+value, which is then an extrapolation. The median of a 90-year-old man at 8 kHz
+is one, 106.7 dB. Quote it as an extrapolation or stop at the limit.
+
+The spreads do not survive the extrapolation. Their fifth-degree polynomials
+are fitted between 18 and 80 years, and past that some of them fall through
+zero: for men the upper spread at 8000 Hz at 80.6 years, at 6000 Hz at 81.9, at
+4000 Hz at 85.5 and at 3000 Hz at 88.0; for women the lower spread at 8000 Hz
+at 90.0 years and at 6000 Hz and 3000 Hz at 95. A negative spread would put the
+fractiles in the wrong order, with the worst-hearing tenth of 90-year-old men
+at 73.4 dB at 8 kHz, 33 dB better than their median. The standard gives nothing
+there and neither does the library, by its own reading: from the age a spread
+reaches zero on, that spread and every fractile on its side of the median are
+NaN, and the warning names the frequencies. The median and the other half of
+the distribution stand.
+
+The fractile has a limit of its own, at any age. The distribution describes a
+screened population of finite size, and clause 4.4 calls its tails reliable only
+for $0.05 \le Q \le 0.95$, because of the uncertainty of the experimental data.
+`age_threshold` computes a fractile beyond that range without a warning, and the
+far tails are least supported exactly where the far ages are.
+
+```python
+import warnings
+
+with warnings.catch_warnings(record=True) as raised:
+    warnings.simplefilter("always")
+    old = hearing.age_threshold(90, "male", fractile=0.9, frequencies=[1000, 2000, 8000])
+print(old.median.round(1))     # [ 30.1  45.5 106.7]
+print(old.threshold.round(1))  # [53.3 61.2  nan]
+print(raised[0].category.__name__)  # HearingThresholdWarning
+```
 
 **Who counts as "otologically normal".** The ISO 7029 population is not the
 general population: it is people screened to be in a normal state of health,
@@ -144,6 +172,7 @@ import numpy as np
 ages = np.arange(18.0, 81.0)
 i = 8   # 4000 Hz, the ninth audiometric frequency
 
+# From 71 years on each call warns: at 4 kHz the values are informative only.
 fig, (ax_sex, ax_spread) = plt.subplots(1, 2, figsize=(12.5, 5.4))
 for sex, style in (("male", "-"), ("female", "--")):
     med = [hearing.age_threshold(a, sex, 0.5).median[i] for a in ages]
@@ -320,7 +349,7 @@ plt.show()
 
 # By hand, both panels:
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-for age in (20, 40, 60, 80):
+for age in (20, 40, 60, 80):   # 80 warns: informative only from 3 kHz up
     r = hearing.age_threshold(age, "male", 0.5)
     ax1.plot(f, r.median, "o-", label=f"{age} yr")
 ax1.set_xscale("log"); ax1.invert_yaxis(); ax1.legend()
@@ -335,7 +364,8 @@ plt.show()
 
 The `AgeThresholdResult` carries the `median`, the `spread_upper` and
 `spread_lower`, and the `threshold` at the requested fractile, and its
-`.plot()` draws the median with the 10–90 % band. The noise-induced permanent
+`.plot()` draws the median with the 10–90 % band, left open where a spread is
+NaN. The noise-induced permanent
 threshold shift of ISO 1999, which adds a noise component on top of this age
 component, is the subject of the
 [noise-induced hearing loss](/perception/hearing/noise-induced-hearing-loss/) guide.

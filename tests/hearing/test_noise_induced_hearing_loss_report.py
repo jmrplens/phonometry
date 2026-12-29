@@ -20,10 +20,17 @@ import pytest
 from report_assertions import assert_one_page
 
 from phonometry import ReportMetadata
-from phonometry.hearing import NoiseInducedHearingLossWarning, htlan, nipts
+from phonometry.hearing import (
+    HearingThresholdWarning,
+    NoiseInducedHearingLossWarning,
+    htlan,
+    nipts,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from phonometry._i18n import Language
 
 
 def _extract_text(path: str) -> str:
@@ -250,3 +257,83 @@ def test_htlan_unknown_language_rejected(tmp_path: Path) -> None:
     out = str(tmp_path / "bad.pdf")
     with pytest.raises(ValueError, match=r"Unknown language 'xx'"):
         res.report(out, language="xx")
+
+
+# --- the listener's age past the ages of ISO 7029 --------------------------------
+
+_LIMITED = ReportMetadata(
+    client="Example fabrication works",
+    specimen="Machine operator",
+    test_room="Hall 2",
+    test_date="2026-12-01",
+    requirement=30.0,
+)
+
+
+@pytest.mark.parametrize(
+    ("language", "box", "caveat", "dash"),
+    [
+        ("en", "no representative value", "is an extrapolation of", "A dash stands"),
+        ("es", "sin valor representativo", "es una extrapolación de", "Una raya ocupa"),
+    ],
+)
+def test_htlan_report_of_an_age_with_no_fractile(
+    tmp_path: Path, language: Language, box: str, caveat: str, dash: str
+) -> None:
+    """A band with no age component prints a dash, and the box states no number.
+
+    The 2/3/4 kHz mean rests on two of the bands ISO 7029 gives nothing for,
+    so there is nothing to hold against the maximum: a FAIL would state a value.
+    """
+    pytest.importorskip("reportlab")
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("svglib")
+    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+        res = htlan(90, "male", 90.0, 40.0, 0.9)
+    out = tmp_path / f"old_{language}.pdf"
+    res.report(str(out), metadata=_LIMITED, verbose=True, language=language)
+    assert_one_page(str(out))
+    text = _extract_text(str(out))
+    for expected in (box, caveat, dash, "ISO 7029:2017"):
+        assert expected in text
+    assert "nan" not in text.lower().split()
+    assert text.count("—") == 9  # H, H*N/120 and H' at 3, 4 and 6 kHz
+    for absent in ("PASS", "FAIL", "CUMPLE"):
+        assert absent not in text
+    # The fence note speaks of an average shown, and there is none.
+    assert "2/3/4 kHz" not in text
+
+
+def test_htlan_report_keeps_its_verdict_at_the_extrapolated_median(
+    tmp_path: Path,
+) -> None:
+    pytest.importorskip("reportlab")
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("svglib")
+    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+        res = htlan(90, "male", 90.0, 40.0, 0.5)
+    out = tmp_path / "old_median.pdf"
+    res.report(str(out), metadata=_LIMITED)
+    text = _extract_text(str(out))
+    assert "FAIL" in text
+    assert "is an extrapolation of its formulae" in text
+    assert "A dash stands" not in text
+
+
+def test_htlan_report_says_where_the_age_component_is_informative(
+    tmp_path: Path,
+) -> None:
+    pytest.importorskip("reportlab")
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("svglib")
+    note = "for information only (clause 4.1)"
+    with pytest.warns(HearingThresholdWarning, match="is informative only"):
+        res = htlan(75, "male", 90.0, 40.0, 0.5)
+    out = tmp_path / "informative.pdf"
+    res.report(str(out))
+    assert note in _extract_text(str(out))
+    # Up to 2000 Hz the same age is within the standard.
+    low = htlan(75, "male", 90.0, 40.0, 0.5, frequencies=[500.0, 1000.0, 2000.0])
+    out = tmp_path / "specified.pdf"
+    low.report(str(out))
+    assert note not in _extract_text(str(out))

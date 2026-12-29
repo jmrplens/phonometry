@@ -3517,3 +3517,20 @@ Vol. 2, B1, p. B-4).
 
 A script that turns warnings into errors stops at these. Pass the weight in
 pounds, or let the warning through by its class where the flight is meant.
+
+## After 4.0: hearing thresholds past the ages of ISO 7029 in 4.2
+
+ISO 7029:2017 gives its values from 18 to 80 years, and those from 3000 Hz to
+8000 Hz above 70 years for information only (clause 4.1). Up to 4.1.0 any age
+from 18 was computed with nothing said, and past 80 years the spread around the
+median could come out negative, with the fractiles in the wrong order.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `hearing.age_threshold(age, sex, fractile)` past 80 years, at a frequency where the spread on the side of the fractile has fallen to zero | a number on the wrong side of the median: `fractile=0.9` for a man of 90 years at 8 kHz read 73.4 dB for a median of 106.7 dB | NaN, in `threshold` and in `spread_upper` or `spread_lower`; the median stands |
+| `hearing.htlan` at the same ages, fractiles and frequencies | the same number, combined with the noise | NaN, in `htla` and `threshold`; the fiche prints a dash, and no verdict where the 2/3/4 kHz mean rests on one |
+| both, for every other value past 80 years, and past 70 with a frequency from 3000 Hz up | nothing said | the same number, with a `hearing.HearingThresholdWarning` |
+| `hearing.age_threshold` with an age that is NaN or infinite | NaN or infinite values | a `ValueError` |
+
+Code that runs under `-W error` with listeners of more than 70 years has to
+filter the warning, or ask for the frequencies up to 2000 Hz only.

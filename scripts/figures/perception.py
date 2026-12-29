@@ -8,6 +8,7 @@ here is embedded by a page under ``perception/``.
 """
 
 import itertools
+import warnings
 from functools import cache
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
@@ -3121,7 +3122,10 @@ def generate_hearing_threshold(output_dir: str) -> None:
         (80, COLOR_SECONDARY),
     ]
     for age, color in ages:
-        r = hearing.age_threshold(age, "male", 0.5)
+        with warnings.catch_warnings():
+            # The 80-year curve is informative from 3 kHz up (clause 4.1).
+            warnings.simplefilter("ignore", hearing.HearingThresholdWarning)
+            r = hearing.age_threshold(age, "male", 0.5)
         ax_age.plot(freqs, r.median, "o-", color=color, label=f"{age} yr")
     r70 = hearing.age_threshold(70, "male", 0.5)
     z90 = 1.2816
@@ -3194,10 +3198,13 @@ def generate_age_threshold_sex_and_spread(output_dir: str) -> None:
 
     idx = int(np.argmin(np.abs(np.asarray(AUDIOMETRIC_FREQUENCIES_HZ) - 4000.0)))
     ages = np.arange(18.0, 81.0, 1.0)
-    res = {
-        s: [hearing.age_threshold(float(a), s, 0.5) for a in ages]
-        for s in ("male", "female")
-    }
+    with warnings.catch_warnings():
+        # The panel shades the ages above 70, informative at 4 kHz (clause 4.1).
+        warnings.simplefilter("ignore", hearing.HearingThresholdWarning)
+        res = {
+            s: [hearing.age_threshold(float(a), s, 0.5) for a in ages]
+            for s in ("male", "female")
+        }
     med = {s: np.array([r.median[idx] for r in res[s]]) for s in res}
     s_u = np.array([r.spread_upper[idx] for r in res["male"]])
     s_l = np.array([r.spread_lower[idx] for r in res["male"]])

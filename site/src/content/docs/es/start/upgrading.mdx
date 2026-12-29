@@ -3621,3 +3621,21 @@ adecuados (5.ª ed., Vol. 2, B1, p. B-4).
 
 Un script que convierte los avisos en errores se detiene en estos. Pasa el peso
 en libras, o deja pasar el aviso por su clase donde el vuelo sea el que quieres.
+
+## Después de la 4.0: umbrales de audición más allá de las edades de la ISO 7029 en la 4.2
+
+La ISO 7029:2017 da sus valores de los 18 a los 80 años, y los de 3000 Hz a
+8000 Hz por encima de 70 años solo a título informativo (apartado 4.1). Hasta la
+4.1.0 se calculaba cualquier edad desde los 18 sin decir nada, y más allá de los
+80 años la dispersión en torno a la mediana podía salir negativa, con los
+fractiles en el orden equivocado.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `hearing.age_threshold(age, sex, fractile)` por encima de 80 años, a una frecuencia donde la dispersión del lado del fractil ha caído a cero | un número en el lado equivocado de la mediana: `fractile=0.9` para un hombre de 90 años a 8 kHz daba 73,4 dB con una mediana de 106,7 dB | NaN, en `threshold` y en `spread_upper` o `spread_lower`; la mediana se mantiene |
+| `hearing.htlan` a las mismas edades, fractiles y frecuencias | el mismo número, combinado con el ruido | NaN, en `htla` y `threshold`; la ficha imprime una raya, y ningún veredicto donde el promedio de 2/3/4 kHz descansa en una |
+| los dos, para todo otro valor por encima de 80 años, y por encima de 70 con una frecuencia a partir de 3000 Hz | no se decía nada | el mismo número, con un `hearing.HearingThresholdWarning` |
+| `hearing.age_threshold` con una edad NaN o infinita | valores NaN o infinitos | un `ValueError` |
+
+El código que corre con `-W error` y oyentes de más de 70 años tiene que filtrar
+el aviso, o pedir solo las frecuencias hasta 2000 Hz.

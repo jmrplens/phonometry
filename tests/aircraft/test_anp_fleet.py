@@ -737,7 +737,7 @@ def test_a_level_approach_step_holds_the_speed_of_the_step_below_it() -> None:
 
     Eq. B-61 reads a start calibrated airspeed the A380's own approach does not
     give: its third step is a Level step with the speed column empty, flown at
-    flap A_1+F for 11 893 ft at 3000 ft. A Level step changes neither height
+    flap A_1+F for 11 893 ft at 3000 ft. A Level step changes neither height
     nor speed, so the speed is the one the step below it is entered at, and
     Eq. B-62 fixes the thrust at ``(W/delta)/N (R/cos eps)`` (folio B-39) with
     W the approach weight and delta the pressure ratio of the step's own level.
@@ -1138,7 +1138,7 @@ def test_an_unsupported_power_parameter_is_refused(
     refusal = re.escape(f"'DHC8': its NPD tables are indexed on {parameter!r}")
     with pytest.raises(ValueError, match=refusal):
         db.procedural_profile("DHC8", "D", aerodrome=aerodrome)
-    # Nor does an advisory of the flight come first: this field is over 6 000 ft.
+    # Nor does an advisory of the flight come first: this field is over 6 000 ft.
     high = aircraft.Aerodrome(elevation_ft=7000.0)
     with pytest.warns(aircraft.FlightProfileWarning, match="elevation_ft 7000 ft"):
         db.flight_profile("DHC8", "D", aerodrome=high)
@@ -1406,8 +1406,8 @@ def test_no_published_weight_is_advised_on() -> None:
 def test_the_takeoff_weights_are_the_default_ones_and_the_maximum() -> None:
     """The maximum gross take-off weight is one the database specifies (G2, G-3).
 
-    The 720B has no default weight over 210 000 lb, and its maximum is
-    234 000 lb, 11 % above that.
+    The 720B has no default weight over 210 000 lb, and its maximum is
+    234 000 lb, 11 % above that.
     """
     takeoff, _landing = _published_weights_lb()
     for row in _bundled_rows("Aircraft.csv"):

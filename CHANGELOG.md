@@ -804,6 +804,29 @@ upgrading guide lists every one with its size.
   SF340 of Tables G-1 and G-3, and checks over all the aircraft and operations
   that publish steps that the power flown is in the unit of the NPD table.
 
+- **A flight at a weight the aircraft does not have, or from a field too hot or
+  too high, says so.** `weight_lb` of `ANPDatabase.flight_profile` and
+  `procedural_profile` is in pounds, and a weight in kilograms flew in silence
+  at less than half the weight: 6.5 km along the track a departure at the
+  stage 1 weight reads 0.1 dB to 15.3 dB low, 10.8 dB in the median of 139
+  types, and 6.5 km before the threshold an arrival reads 8.4 dB low to 0.6 dB
+  high, 1.7 dB low in the median. ECAC Doc 29, 5th ed., Vol. 2, B1 (p. B-4)
+  calls the coefficients adequate up to 43 °C, up to 6 000 ft and "across the
+  range of weights specified in the ANP database". A profile flown outside that
+  now comes with a `FlightProfileWarning`, for `departure_profile` and
+  `approach_profile` too, and for `event_level` and `noise_contour`, which take
+  no weight, of the aerodrome alone. The range runs from the lightest of the
+  default take-off weights and 90 % of the maximum landing weight to the
+  heaviest take-off weight for a departure, and to the maximum landing weight
+  for an arrival. No default of the bundled database warns; every one of them in
+  kilograms does, except the stage 1 weights of the CVR580, the L188 and the
+  SF340, which are refused: the thrust exceeds the drag by the whole of that
+  weight, and the message now says the weight is too light, where it said that
+  the thrust must exceed the drag. `PerformanceAircraft` has a new optional field,
+  `takeoff_weights_lb`; an aircraft built without it departs at any weight, and
+  its approach is checked against the maximum landing weight alone. No number
+  changes.
+
 - **The ASHRAE fan model scales the static pressure by 20 log, as the fan
   laws do.** `fan_sound_power(model="ashrae")` used 10 log, so doubling the
   pressure at the same flow added 3 dB in place of 6 dB, and a fan run at twice

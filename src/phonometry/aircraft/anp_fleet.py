@@ -64,6 +64,7 @@ from .._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from .._internal.warnings import advisories_held
 from .airport_noise import (
     AerodromeAtmosphere,
     EventMetric,
@@ -170,6 +171,7 @@ _COL_THRUST_RATING = "Thrust Rating"
 _COL_OP_TYPE = "Op Type"
 _COL_ENGINES = "Number Of Engines"
 _COL_MAX_THRUST = "Max Sea Level Static Thrust (lb)"
+_COL_MAX_TAKEOFF = "Max Gross Takeoff Weight (lb)"
 _COL_POWER_PARAMETER = "Power Parameter"
 #: The aircraft table's numbers, read when an aircraft is asked for and
 #: checked when the table is read, so that a cell no number can be read from is
@@ -177,6 +179,7 @@ _COL_POWER_PARAMETER = "Power Parameter"
 _AIRCRAFT_NUMBERS = (
     _COL_ENGINES,
     _COL_MAX_THRUST,
+    _COL_MAX_TAKEOFF,
     "Max Gross Landing Weight (lb)",
 )
 #: The two power parameters a flown procedure can be read against, as ECAC Doc 29
@@ -1345,6 +1348,8 @@ class ANPDatabase:
         performance model takes. The engine count, the maximum sea-level static
         thrust and the maximum landing weight come from the aircraft table; the
         approach weight follows from the last of those as Doc 29 defines it.
+        The take-off weights are the default ones of every stage length and the
+        maximum take-off weight.
 
         :param aircraft_id: ANP aircraft identifier.
         :return: A
@@ -1379,7 +1384,23 @@ class ANPDatabase:
             jet_coefficients=tables.jet.get(aircraft_id, {}),
             propeller_coefficients=tables.propeller.get(aircraft_id, {}),
             aerodynamic_coefficients=tables.aerodynamic.get(aircraft_id, {}),
+            takeoff_weights_lb=self._takeoff_weights_lb(aircraft_id),
         )
+
+    def _takeoff_weights_lb(self, aircraft_id: str) -> tuple[float, ...]:
+        """Take-off weights the tables give an aircraft, lb, lightest first.
+
+        The default weight of every stage length and the maximum gross take-off
+        weight, which five aircraft have a default weight above. A cell the
+        export leaves blank gives none.
+        """
+        given = {
+            weight
+            for (acft, _stage), weight in self._performance.weights.items()
+            if acft == aircraft_id
+        }
+        given.add(float(self._aircraft[aircraft_id].get(_COL_MAX_TAKEOFF, "0") or 0.0))
+        return tuple(sorted(weight for weight in given if weight > 0.0))
 
     def procedural_steps(
         self,
@@ -1478,12 +1499,20 @@ class ANPDatabase:
         :param profile_id: Optional ANP profile identifier.
         :param weight_lb: Weight to fly at, lb. ``None`` (default) takes the
             ANP default weight for the stage length on a departure, and 90 % of
-            the maximum landing weight on an arrival, as Doc 29 defines it.
+            the maximum landing weight on an arrival, as Doc 29 defines it. In
+            pounds: a weight in kilograms flies the aircraft at less than half
+            its weight, and is warned about.
         :return: A
             :class:`~phonometry.aircraft.flight_performance.FlightProfile`.
         :raises KeyError: If the aircraft has no procedural-step profile or no
             default weight for the request.
         :raises TypeError: if ``operation`` is not a text.
+        :warns FlightProfileWarning: if the weight is outside those the tables
+            give the aircraft, from the lightest of its default take-off weights
+            and its approach weight to its heaviest take-off weight on a
+            departure or its maximum landing weight on an arrival, or the
+            aerodrome is above 43 °C or 6 000 ft (ECAC Doc 29 Vol. 2 B1, folio
+            B-4).
         """
         op = _operation_code(operation)
         acft = self.performance_aircraft(aircraft_id)
@@ -1636,21 +1665,24 @@ class ANPDatabase:
             spelling as written), for an aircraft whose ``Power Parameter`` is
             blank or neither of those two, and as :meth:`flight_profile` does.
         :raises TypeError: if ``operation`` is not a text.
+        :warns FlightProfileWarning: as :meth:`flight_profile` does.
         """
-        flown = self.flight_profile(
-            aircraft_id,
-            operation,
-            aerodrome=aerodrome,
-            stage_length=stage_length,
-            profile_id=profile_id,
-            weight_lb=weight_lb,
-        )
+        with advisories_held():
+            flown = self.flight_profile(
+                aircraft_id,
+                operation,
+                aerodrome=aerodrome,
+                stage_length=stage_length,
+                profile_id=profile_id,
+                weight_lb=weight_lb,
+            )
+            power_per_lb = self._npd_power_per_lb(aircraft_id)
         path = np.column_stack(
             (
                 flown.distance_ft * _FT_M,
                 np.zeros(len(flown.points)),
                 flown.altitude_ft * _FT_M,
-                flown.corrected_net_thrust_lb * self._npd_power_per_lb(aircraft_id),
+                flown.corrected_net_thrust_lb * power_per_lb,
                 flown.true_airspeed_kt * _KT_MS,
             )
         )
@@ -1809,33 +1841,36 @@ class ANPDatabase:
         :warns AirportNoiseWarning: as
             :func:`~phonometry.aircraft.airport_noise.event_level` does, with the
             aircraft and its power parameter named.
+        :warns FlightProfileWarning: with an *aerodrome* above 43 °C or
+            6 000 ft, as :meth:`flight_profile` does.
         """
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
         )
-        acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
-            aircraft_id,
-            operation,
-            stage_length,
-            aerodrome,
-            _npd_air(atmosphere, relative_humidity_percent, absorption),
-        )
-        with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
-            return event_level(
-                prof.path,
-                observer,
-                p,
-                d,
-                sel,
-                lmax,
-                mounting=acft.mounting,
-                metric=metric,
-                atmosphere=atmosphere,
-                segments=FlightSegmentState(
-                    ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
-                ),
-                min_power=pound,
+        with advisories_held():
+            acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
+                aircraft_id,
+                operation,
+                stage_length,
+                aerodrome,
+                _npd_air(atmosphere, relative_humidity_percent, absorption),
             )
+            with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
+                return event_level(
+                    prof.path,
+                    observer,
+                    p,
+                    d,
+                    sel,
+                    lmax,
+                    mounting=acft.mounting,
+                    metric=metric,
+                    atmosphere=atmosphere,
+                    segments=FlightSegmentState(
+                        ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
+                    ),
+                    min_power=pound,
+                )
 
     def noise_contour(
         self,
@@ -1893,34 +1928,37 @@ class ANPDatabase:
         :warns AirportNoiseWarning: as
             :func:`~phonometry.aircraft.airport_noise.noise_contour` does, with the
             aircraft and its power parameter named.
+        :warns FlightProfileWarning: with an *aerodrome* above 43 °C or
+            6 000 ft, as :meth:`flight_profile` does.
         """
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
         )
-        acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
-            aircraft_id,
-            operation,
-            stage_length,
-            aerodrome,
-            _npd_air(atmosphere, relative_humidity_percent, absorption),
-        )
-        with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
-            return noise_contour(
-                prof.path,
-                p,
-                d,
-                sel,
-                lmax,
-                x=x,
-                y=y,
-                mounting=acft.mounting,
-                metric=metric,
-                atmosphere=atmosphere,
-                segments=FlightSegmentState(
-                    ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
-                ),
-                min_power=pound,
+        with advisories_held():
+            acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
+                aircraft_id,
+                operation,
+                stage_length,
+                aerodrome,
+                _npd_air(atmosphere, relative_humidity_percent, absorption),
             )
+            with _npd_table_named(_table_name(aircraft_id, acft.power_parameter)):
+                return noise_contour(
+                    prof.path,
+                    p,
+                    d,
+                    sel,
+                    lmax,
+                    x=x,
+                    y=y,
+                    mounting=acft.mounting,
+                    metric=metric,
+                    atmosphere=atmosphere,
+                    segments=FlightSegmentState(
+                        ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
+                    ),
+                    min_power=pound,
+                )
 
 
 def _impedance_atmosphere(

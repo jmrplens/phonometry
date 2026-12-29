@@ -74,11 +74,12 @@ one of them.
 | `headwind_kt` | Headwind component `w`, kt; negative for a tailwind. Defaults to Doc 29's own modelling default of 8 kt (B4.4). |
 | `runway_gradient_ratio` | Runway gradient `GR`, positive uphill, dimensionless: the rise over the run between the two runway ends. |
 
-The validity envelope Doc 29 claims for the coefficients is "air
-temperatures up to 43 degrees C, aerodrome altitudes up to 6 000 ft and
-across the range of weights specified in the ANP database" (B1). Nothing
-here enforces it: outside it the equations still evaluate, and the
-coefficients, not the arithmetic, are what stop being adequate.
+Doc 29 vouches for its coefficients at "air temperatures up to 43 degrees
+C, aerodrome altitudes up to 6,000 ft and across the range of weights
+specified in the ANP database" (B1, folio B-4). A field beyond that is
+still a field, so it is not refused here: the equations still evaluate,
+and the coefficients, not the arithmetic, are what stop being adequate. A
+profile flown from it warns with [`FlightProfileWarning`](/reference/api/aeroacoustics/flight-performance/#flightprofilewarning).
 
 ### Aerodrome.calibrated_airspeed_kt()
 
@@ -237,7 +238,7 @@ forwards from the same anchor, so touchdown is where the two sweeps meet.
 
 | Warning | When |
 | :--- | :--- |
-| FlightProfileWarning | if consecutive Level-Idle steps are flown at different altitudes, or one's calibrated airspeed rises along it. |
+| FlightProfileWarning | if consecutive Level-Idle steps are flown at different altitudes, or one's calibrated airspeed rises along it; if the weight is over the maximum landing weight or, for an aeroplane with `takeoff_weights_lb`, under the lightest of those and of its approach weight; or if the aerodrome is above 43 degC or 6 000 ft (B1, folio B-4). |
 
 ## ApproachStep
 
@@ -322,6 +323,12 @@ by an inserted transition point (B6.1.6).
 | :--- | :--- |
 | ValueError | if the procedure does not start with a Take-off step, or a step cannot be flown as specified. |
 | TypeError | if `weight_lb` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FlightProfileWarning | if the weight is outside the take-off weights the aeroplane carries, or the aerodrome is above 43 degC or 6 000 ft (B1, folio B-4). |
 
 ## DepartureStep
 
@@ -457,9 +464,17 @@ True airspeed per point, kt.
 
 ## FlightProfileWarning
 
-A procedure whose steps disagree with the notes of Doc 29 B7.1.4.
+A procedure flown outside what Doc 29 vouches for, or at odds with its notes.
 
-Emitted by [`approach_profile`](/reference/api/aeroacoustics/flight-performance/#approach_profile) for a Level-Idle step whose start
+Emitted by [`departure_profile`](/reference/api/aeroacoustics/flight-performance/#departure_profile) and [`approach_profile`](/reference/api/aeroacoustics/flight-performance/#approach_profile) for a
+weight outside those the ANP tables give the aeroplane, and for an
+aerodrome above 43 degC or 6 000 ft: the coefficients "have been shown to
+be adequate for air temperatures up to 43 degrees C, aerodrome altitudes up
+to 6,000 ft and across the range of weights specified in the ANP database"
+(B1, folio B-4). The profile is flown all the same.
+
+Also emitted by [`approach_profile`](/reference/api/aeroacoustics/flight-performance/#approach_profile) for steps that disagree with the
+notes of B7.1.4: a Level-Idle step whose start
 altitude differs from that of the step after it, when that step is a
 Level-Idle step (Case 1) or neither a Level-Idle nor a Descend-Idle step
 (Case 2): the inconsistency B7.1.4 says "the system should warn the user"
@@ -525,6 +540,7 @@ PerformanceAircraft(
     jet_coefficients: Mapping[str, JetEngineCoefficients] = MappingProxyType({}),
     propeller_coefficients: Mapping[str, PropellerEngineCoefficients] = MappingProxyType({}),
     aerodynamic_coefficients: Mapping[tuple[str, str], AerodynamicCoefficients] = MappingProxyType({}),
+    takeoff_weights_lb: NumericArrayLike = (),
 )
 ```
 
@@ -538,6 +554,7 @@ One aeroplane's Appendix B coefficient set.
 | `n_engines` | Number of engines supplying thrust `N`. |
 | `max_static_thrust_lb` | Maximum sea-level static thrust per engine, lb. Read only by Eq. B-79 and Eq. B-81, where a Decelerate step's start thrust is a percentage of it. |
 | `max_landing_weight_lb` | Maximum gross landing weight, lb. The approach weight is 90 % of it (Eq. B-75, Eq. B-76). |
+| `takeoff_weights_lb` | Take-off weights the ANP tables give the aeroplane, lb: the default weight of each stage length and the maximum gross take-off weight. No equation reads them. With the landing weight they are the range the coefficients are adequate across (B1, folio B-4), and a weight outside it is flown with a [`FlightProfileWarning`](/reference/api/aeroacoustics/flight-performance/#flightprofilewarning). Empty (default) leaves that range with the maximum landing weight alone: a departure weight is not checked, and an approach weight only against that maximum. |
 | `jet_coefficients` | Eq. B-9 coefficients per thrust rating. |
 | `propeller_coefficients` | Eq. B-12 coefficients per thrust rating. |
 | `aerodynamic_coefficients` | Flap configurations per `(operation, flap identifier)`, with the operation `"A"` or `"D"`. |

@@ -362,6 +362,41 @@ below = db.event_level(
 print(round(float(below.level), 1))    # 72.6 dB
 ```
 
+`flight_profile` and `procedural_profile` fly the default weight of the stage
+length on a departure and 90 % of the maximum landing weight on an arrival, or
+the `weight_lb` you give them. It is in pounds, and a figure in kilograms off
+a load sheet, taken as pounds, is less than half the real weight: the A320-232
+at 60 282 lb instead of 132 900 lb climbs so steeply that its departure reads
+70.8 dB of SEL 6.5 km along the track, not 80.0 dB. Doc 29 calls its
+coefficients adequate "for air temperatures up to 43 °C, aerodrome altitudes up
+to 6,000 ft and across the range of weights specified in the ANP database" (5th
+ed., Vol. 2, B1, p. B-4), so a profile flown outside that is still given, with
+a `FlightProfileWarning`. The weights the database specifies for an aircraft
+are its default take-off weights, its maximum take-off and landing weights and
+that 90 %; the range runs from the lightest of them all to the heaviest
+take-off weight for a departure and to the maximum landing weight for an
+arrival, with half a per cent of rounding at each end. A landing at less than
+90 % of the maximum weight is common, and in most aircraft it is warned about,
+but it moves a level little: 0.6 dB in the median aircraft 6.5 km before the
+threshold for a weight 20 % lower, because the approach path stays, and what
+changes is the thrust and, near the threshold, the speed. `event_level` and
+`noise_contour` take no weight, and warn about the aerodrome alone.
+
+```python
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+print(db.performance_aircraft("A320-232").takeoff_weights_lb[0])    # 132900.0
+
+LB_PER_KG = 1 / 0.45359237
+loaded = db.flight_profile(
+    "A320-232",
+    "departure",
+    aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+    weight_lb=62_000 * LB_PER_KG,    # 62 t is 136 687 lb, inside the range
+)
+```
+
 ```python
 from phonometry import aircraft
 

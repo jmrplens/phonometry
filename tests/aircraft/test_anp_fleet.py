@@ -14,8 +14,9 @@ import csv
 import dataclasses
 import inspect
 import re
+import warnings
 from importlib.resources import files
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import matplotlib as mpl
 import numpy as np
@@ -44,6 +45,7 @@ from phonometry.aircraft import (
     ANPDatabase,
     ANPNPDCurves,
     ANPProfile,
+    FlightProfileWarning,
     FlightSegmentState,
     event_level,
     load_anp_database,
@@ -1345,3 +1347,178 @@ def test_the_other_reset_the_text_prints_gives_the_same_exposure(
     ).levels
     contour = _DB.noise_contour(aircraft_id, "A", **grid, aerodrome=aerodrome).levels
     np.testing.assert_allclose(contour, ends_reset, rtol=0.0, atol=0.04)
+
+
+def _bundled_rows(table: str) -> list[dict[str, str]]:
+    """One bundled table, parsed apart from the library."""
+    text = files("phonometry.aircraft.data.anp").joinpath(table)
+    lines = text.read_text(encoding="utf-8-sig").splitlines()
+    return list(csv.DictReader(lines, delimiter=";"))
+
+
+def _published_weights_lb() -> tuple[
+    dict[str, list[tuple[str, float]]], dict[str, float]
+]:
+    """The default take-off weights by stage length, and the landing weights."""
+    takeoff: dict[str, list[tuple[str, float]]] = {}
+    for row in _bundled_rows("Default_weights.csv"):
+        takeoff.setdefault(row["ACFT_ID"], []).append(
+            (row["Stage Length"], float(row["Weight (lb)"]))
+        )
+    landing = {
+        row["ACFT_ID"]: float(row["Max Gross Landing Weight (lb)"])
+        for row in _bundled_rows("Aircraft.csv")
+    }
+    return takeoff, landing
+
+
+def _flown_procedures(operation: str) -> list[tuple[str, str, str]]:
+    """One published procedure of each aircraft and stage length: id, stage, profile."""
+    table = (
+        "Default_departure_procedural_steps.csv"
+        if operation == "D"
+        else "Default_approach_procedural_steps.csv"
+    )
+    profiles: dict[tuple[str, str], str] = {}
+    for row in _bundled_rows(table):
+        key = (row["ACFT_ID"], row.get("Stage Length", "1"))
+        name = row["Profile_ID"].strip()
+        if profiles.setdefault(key, name) != "DEFAULT" and name == "DEFAULT":
+            profiles[key] = name
+    return [(acft, stage, name) for (acft, stage), name in profiles.items()]
+
+
+def _advised(aircraft_id: str, operation: str, **kwargs: Any) -> list[str]:
+    """The advisories of one flown procedure at a standard sea-level field."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _DB.flight_profile(
+            aircraft_id, operation, aerodrome=Aerodrome(elevation_ft=0.0), **kwargs
+        )
+    assert all(w.category is FlightProfileWarning for w in caught)
+    return [str(w.message) for w in caught]
+
+
+def test_no_published_weight_is_advised_on() -> None:
+    """Every default departure, and every arrival at its two landing weights.
+
+    The database "specifies" these weights (ECAC Doc 29 Vol. 2 B1, folio B-4),
+    the only take-off weight 41 of the aircraft have among them.
+    """
+    takeoff, landing = _published_weights_lb()
+    assert sum(len(weights) == 1 for weights in takeoff.values()) == 41
+    departures = _flown_procedures("D")
+    arrivals = _flown_procedures("A")
+    assert len(departures) == 577
+    assert len(arrivals) == 135
+    for aircraft_id, stage, name in departures:
+        weight = dict(takeoff[aircraft_id])[stage]
+        assert not _advised(
+            aircraft_id, "D", stage_length=stage, profile_id=name, weight_lb=weight
+        )
+    for aircraft_id, _stage, name in arrivals:
+        for weight in (0.9 * landing[aircraft_id], landing[aircraft_id]):
+            assert not _advised(aircraft_id, "A", profile_id=name, weight_lb=weight)
+
+
+def test_the_takeoff_weights_are_the_default_ones_and_the_maximum() -> None:
+    """The maximum gross take-off weight is one the database specifies (G2, G-3).
+
+    The 720B has no default weight over 210 000 lb, and its maximum is
+    234 000 lb, 11 % above that.
+    """
+    takeoff, _landing = _published_weights_lb()
+    for row in _bundled_rows("Aircraft.csv"):
+        aircraft_id = row["ACFT_ID"]
+        weights = {weight for _stage, weight in takeoff.get(aircraft_id, [])}
+        weights.add(float(row["Max Gross Takeoff Weight (lb)"]))
+        given = _DB.performance_aircraft(aircraft_id).takeoff_weights_lb
+        assert given == tuple(sorted(weights))
+    assert not _advised("720B", "D", weight_lb=234000.0)
+    (heavier,) = _advised("720B", "D", weight_lb=236000.0)
+    assert "to 234000 lb" in heavier
+
+
+def test_a_weight_in_kilograms_never_flies_in_silence() -> None:
+    """The published weights in kilograms, passed as pounds, all over the fleet.
+
+    Three turboprops are refused instead at stage length 1: the thrust of a
+    Climb step exceeds the drag by the whole of that weight, so that no angle of
+    climb balances it (Eq. B-21).
+    """
+    kg_per_lb = 0.45359237
+    takeoff, landing = _published_weights_lb()
+    refused = {("CVR580", "1"), ("L188", "1"), ("SF340", "1")}
+    for aircraft_id, stage, name in _flown_procedures("D"):
+        pounds = dict(takeoff[aircraft_id])[stage]
+        flight = {
+            "stage_length": stage,
+            "profile_id": name,
+            "weight_lb": pounds * kg_per_lb,
+        }
+        if (aircraft_id, stage) in refused:
+            with pytest.raises(ValueError, match="too light to fly"):
+                _advised(aircraft_id, "D", **flight)
+            continue
+        (message,) = _advised(aircraft_id, "D", **flight)
+        assert f"If it is a weight in kilograms, it is {pounds:.0f} lb" in message
+    for aircraft_id, _stage, name in _flown_procedures("A"):
+        weight = landing[aircraft_id] * kg_per_lb
+        (message,) = _advised(aircraft_id, "A", profile_id=name, weight_lb=weight)
+        assert "If it is a weight in kilograms" in message
+
+
+def test_the_advisory_names_the_range_the_tables_print() -> None:
+    """The A320-232: 0.9 of 145 505 lb is under its lightest take-off, 132 900 lb.
+
+    Its heaviest default take-off weight, 172 000 lb, is over the maximum of the
+    aircraft table, 169 756 lb, and the arrival stops at the landing weight.
+    """
+    (departure,) = _advised("A320-232", "D", weight_lb=60282.0)
+    assert "'weight_lb' 60282 lb" in departure
+    assert "for a departure, 130954 lb to 172000 lb" in departure
+    assert "it is 132899 lb" in departure
+    (arrival,) = _advised("A320-232", "A", weight_lb=150000.0)
+    assert "for an arrival, 130954 lb to 145505 lb" in arrival
+
+
+def test_the_noise_chain_advises_once_of_the_field_it_flies_from() -> None:
+    high = Aerodrome(elevation_ft=7000.0)
+    axis = np.linspace(1000.0, 5000.0, 3)
+    for call in (
+        lambda: _DB.procedural_profile("A320-211", "D", aerodrome=high),
+        lambda: _DB.event_level("A320-211", [3000.0, 500.0, 0.0], "D", aerodrome=high),
+        lambda: _DB.noise_contour("A320-211", "D", x=axis, y=axis, aerodrome=high),
+    ):
+        with pytest.warns(FlightProfileWarning, match="elevation_ft 7000 ft") as given:
+            call()
+        assert len(given) == 1
+
+
+def test_a_far_power_flown_from_a_high_field_is_told_of_with_the_field() -> None:
+    """The DHC8 descends at 8 % to 17 % of a table that begins at 35 %.
+
+    From 7000 ft each of the two advisories is about a cause of its own, so a
+    call gives both, once each.
+    """
+    high = Aerodrome(elevation_ft=7000.0)
+    beside, grid = [300.0, 300.0, 0.0], {"x": [0.0, 300.0], "y": [300.0, 600.0]}
+    for call in (
+        lambda: _DB.event_level("DHC8", beside, "A", aerodrome=high),
+        lambda: _DB.noise_contour("DHC8", "A", **grid, aerodrome=high),
+    ):
+        with warnings.catch_warnings(record=True) as given:
+            warnings.simplefilter("always")
+            call()
+        assert [w.category for w in given] == [
+            FlightProfileWarning,
+            AirportNoiseWarning,
+        ]
+        assert "NPD table of 'DHC8'" in str(given[1].message)
+
+
+def test_a_refused_level_gives_no_advisory_before_it() -> None:
+    """An observer that is no point is refused, with every warning an error."""
+    high = Aerodrome(elevation_ft=7000.0)
+    with pytest.raises(ValueError, match="observer"):
+        _DB.event_level("A320-211", [3000.0, 500.0], "D", aerodrome=high)

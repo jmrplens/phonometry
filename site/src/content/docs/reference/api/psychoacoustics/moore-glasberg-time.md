@@ -55,7 +55,7 @@ reading.  The program published with the standard, which Annex A calls its
 reference implementation, reads the rows with a cubic spline over the
 logarithm of frequency.  At the rows the two agree, steady tones from 50 Hz
 to 10 kHz within 0.5 % in sone; between them a pure tone reads, library minus
-program, up to +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in the free
+program, up to +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in the free
 field, +0.91 phon at the eardrum and +0.55 phon in the diffuse field, both at
 7.1 kHz, and a band of noise from 6.3 kHz to 8 kHz +0.45 phon; clause 8
 states 2.8 phon.  Below 100 Hz, where the rows stand 5 to 20 Hz apart and the

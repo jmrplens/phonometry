@@ -102,7 +102,9 @@ class BuildingPredictionWarning(PhonometryWarning):
     a lining of ISO 12354-1:2017 Annex D is rated at a resonance frequency or
     on a base rating outside the ranges Table D.1 and Clause D.2.2 state. The
     number is still returned: it is the printed relation extrapolated, which
-    the standard does not cover.
+    the standard does not cover. Emitted too when a wall tie of Hopkins Table
+    A4 is used across a cavity of another width than the one its dynamic
+    stiffness was measured at.
     """
 
 

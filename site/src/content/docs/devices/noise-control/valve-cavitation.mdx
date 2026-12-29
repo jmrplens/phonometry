@@ -171,30 +171,29 @@ butterflies, one for an expander.
 ## 3. The whole chain in one call
 
 ```python
-res = noise_control.valve_hydrodynamic_noise(
-    noise_control.LiquidStream(
-        mass_flow=40.0,                # kg/s
-        inlet_pressure_pa=1.0e6,          # Pa, absolute
-        outlet_pressure_pa=6.5e5,
-        vapor_pressure_pa=2.32e3,
-        density=997.0,                 # kg/m3
-        speed_of_sound=1400.0,            # m/s
-    ),
-    noise_control.LiquidTrim(
-        flow_coefficient=90.0,         # C_v
-        style_modifier=0.42,           # F_d, from IEC 60534-8-3
-        pressure_recovery=0.92,        # F_L
-        incipient_ratio=x_fz,          # x_Fz, at 6e5 Pa
-        power_ratio=0.25,              # r_W, Table 2
-        valve_diameter_m=0.1,            # m
-        seat_diameter_m=0.1,             # m
-    ),
-    noise_control.LiquidPipe(
-        internal_diameter_m=0.1071,      # m
-        wall_thickness_m=0.0036,         # m
-        density=7800.0,                # kg/m3, steel
-    ),
+stream = noise_control.LiquidStream(
+    mass_flow=40.0,                # kg/s
+    inlet_pressure_pa=1.0e6,          # Pa, absolute
+    outlet_pressure_pa=6.5e5,
+    vapor_pressure_pa=2.32e3,
+    density=997.0,                 # kg/m3
+    speed_of_sound=1400.0,            # m/s
 )
+trim = noise_control.LiquidTrim(
+    flow_coefficient=90.0,         # C_v
+    style_modifier=0.42,           # F_d, from IEC 60534-8-3
+    pressure_recovery=0.92,        # F_L
+    incipient_ratio=x_fz,          # x_Fz, at 6e5 Pa
+    power_ratio=0.25,              # r_W, Table 2
+    valve_diameter_m=0.1,            # m
+    seat_diameter_m=0.1,             # m
+)
+pipe = noise_control.LiquidPipe(
+    internal_diameter_m=0.1071,      # m
+    wall_thickness_m=0.0036,         # m
+    density=7800.0,                # kg/m3, steel
+)
+res = noise_control.valve_hydrodynamic_noise(stream, trim, pipe)
 print(res.regime)                                       # cavitating
 print(round(res.sound_power, 5), "W")                   # 0.01158 W
 print(round(res.internal_level, 3), "dB")               # 156.543 dB
@@ -213,6 +212,38 @@ surprising one: on the threshold the cavitating peak is **six times** the
 turbulent peak, and it falls from there as the valve is opened further into
 cavitation, because the bubbles grow larger and take longer to collapse. Just
 past onset, cavitation is a hiss; deep into it, a rumble.
+
+### What the standard answers for
+
+Clause 1 says where its number holds. The method was validated on tests with
+water, over more than 90 % of the known valve types, at inlet pressures of **up
+to 15 bar**, and it is considered accurate within ±5 dB(A) **except where $x_F$
+lies within 0.1 of an $x_{Fz}$ calculated** with Equation (3a) or (3b). For any
+other fluid it says that the applicability is not known.
+
+The library warns of the first two. An inlet over 15 bar brings a
+`ValveNoiseWarning` with no more to say; whether $x_{Fz}$ was measured or
+estimated the number does not tell, so say it with `incipient_ratio_source`:
+
+```python
+import dataclasses
+import warnings
+
+estimated = dataclasses.replace(trim, incipient_ratio_source="calculated")
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    again = noise_control.valve_hydrodynamic_noise(stream, estimated, pipe)
+print(caught[0].category.__name__)                      # ValveNoiseWarning
+print(round(abs(again.pressure_ratio - again.incipient_ratio), 3))   # 0.096
+print(again.external_level == res.external_level)       # True
+```
+
+This is the annex's own second column, 0.096 from its estimate, the one a shift
+of 0.1 in that estimate moves by 14 dB. The clause prints the range
+around $x_{Fz}$ and not around the corrected $x_{Fzp1}$, and the library reads
+it so. The level does not change with the source: the warning is about how far
+to trust it. `"measured"` is the default, so an estimate handed over without
+saying so passes in silence.
 
 ## 4. The pipe, and a printed sign that cannot be right
 
@@ -358,7 +389,9 @@ loss of (14) to (17) with the floor of the NOTE, the external level of (18a)
 and (18b), and the whole frequency route of 5.4 in bands. And Clause 6 for a
 multistage trim: the stage pressures and ratios of Equations (23a) to (26),
 the energy sum of (27), and the last-stage differential, style modifier and
-seat diameter of 6.3.2.
+seat diameter of 6.3.2. The 15 bar and the neighbourhood of a calculated
+$x_{Fz}$ that Clause 1 puts around its ±5 dB(A) are warned of; that the tests
+were made with water is for you to weigh.
 </ScopeClaim>
 <ScopeClaim status="not-covered" label="Not covered yet">
 The measurement of $x_{Fz}$ itself, which is the laboratory procedure of

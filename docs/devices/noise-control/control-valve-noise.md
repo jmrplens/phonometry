@@ -240,13 +240,21 @@ is the cheapest and most often forgotten line in a valve noise budget.
 
 ## 5. When the outlet runs fast: the second source
 
-Clause 5 has limits, and two of them bite. The pipe Mach number $M_2$ of
-Equation (17) is not really a limit but a clamp: NOTE 2 caps it at 0.3 before
-the velocity correction of Equation (16), however fast the pipe actually runs.
-The valve outlet Mach number $M_o$ of Equation (15) is a limit, and it is the
-one that matters, because past 0.3 the flow leaving the outlet stops being a
-detail and becomes **a second noise source** in its own right. NOTE 1 sends
-the calculation to Clause 7 for it.
+Clause 5 stops where the flow after the valve runs fast, because the flow
+leaving the outlet stops being a detail there and becomes **a second noise
+source** in its own right. The table of Clause 1 puts the limit on two Mach
+numbers, $M_o$ at the valve outlet, Equation (15), and $M_2$ in the downstream
+pipe, Equation (17), and past either the calculation is Clause 7's:
+
+| Mach number at | Standard trim (Clause 5) | [Noise-reducing trim](#a-quiet-trim-has-a-lower-limit) (Clause 6) | Clause 7 |
+|---|---|---|---|
+| Valve outlet, $M_o$ | 0.3 | 0.2 | 1.0 |
+| Downstream pipe, $M_2$ | 0.3 | 0.2 | 0.8 |
+
+The outlet is the one that usually gets there first, since it is seldom wider
+than the pipe. The library warns past any of these limits. They are not the
+0.3 of NOTE 2 to Equation (16), which only caps the $M_2$ that the velocity
+correction is computed with, however fast the pipe runs.
 
 ```python
 from phonometry import noise_control
@@ -420,6 +428,52 @@ eight differ by a quarter of a term that is itself only a few decibels. What
 the correction really tracks is $p_1/p_n$, the pressure the earlier stages
 took out.
 
+### A quiet trim has a lower limit
+
+The table of Clause 1 holds the outlet of these trims, and the pipe after it,
+to **Mach 0.2**, where a standard trim has 0.3, and NOTE 4 of 6.4 puts a figure
+on it: with the outlet at Mach 0.3 the errors may exceed 5 dB. The library cannot tell which trim it was handed, since
+a cage is a flow coefficient and a style modifier like any other valve, so say
+it with `trim_type`. It moves no level; it selects the limit the warning uses.
+
+```python
+import warnings
+from phonometry import noise_control
+
+def run(trim_type):
+    """Column 3 of Table A.1, whose outlet the annex prints at Mach 0.27."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = noise_control.valve_aerodynamic_noise(
+            noise_control.GasStream(
+                mass_flow=2.59, inlet_pressure_pa=1.0e6,
+                outlet_pressure_pa=4.8e5, inlet_density=5.3,
+                inlet_temperature_c=176.85, specific_heat_ratio=1.22,
+                molar_mass_kg_kmol=19.8,
+            ),
+            noise_control.ValveTrim(
+                flow_coefficient=90.0,
+                style_modifier=noise_control.valve_style_modifier(0.00137, 0.181, 6),
+                pressure_recovery=0.792 / 0.984, outlet_diameter_m=0.1,
+                efficiency_correction=-3.8, strouhal_number=0.2,
+                trim_type=trim_type,
+            ),
+            noise_control.DownstreamPipe(
+                internal_diameter_m=0.2031, wall_thickness_m=0.008, density=8000.0
+            ),
+        )
+    return round(found.outlet_mach, 2), [w.category.__name__ for w in caught]
+
+print(run("standard"))          # (0.27, [])
+print(run("noise_reducing"))    # (0.27, ['ValveNoiseWarning'])
+```
+
+The answer to the warning is the same as for a standard trim: an `expander`,
+which adds the outlet as Clause 7 does. A trim of Clause 6 left at the default
+is held to 0.3, so between the two limits nothing is said about it. The trim
+of example 7 is one of these, and its outlet runs at the printed Mach 0.16,
+inside both.
+
 ## What this guide covers
 
 - **Covered.** IEC 60534-8-3:2010, Clause 5, Clause 6 and the outlet-flow half of Clause 7,
@@ -434,9 +488,17 @@ took out.
   a trim built to be quiet: the drilled cage of 6.2 with Equation (26), the
   multistage substitution of 6.3 with Equations (27) to (29) and its NOTE 3
   branch, the stage correction of Equation (31), and the multipath multistage
-  case of 6.4. And Clause 7 for the flow leaving the valve outlet once it passes
-  Mach 0.3, with the transition piece, its stream power and efficiency, and
-  Equation (43), which adds it to the trim inside the pipe.
+  case of 6.4. And Clause 7 for the flow leaving the valve outlet once it or the
+  pipe passes its limit, Mach 0.3 or 0.2 by the trim, with the transition piece,
+  its stream power and efficiency, and Equation (43), which adds it to the trim
+  inside the pipe.
+
+  Clause 1 makes the method valid only for steel and steel alloy pipes. The
+  introduction puts it within 5 dB(A) of most of the laboratory data, taken
+  mainly with air at up to 18.3 bar upstream, and says that the uncertainty grows
+  at extreme temperatures, far from atmospheric pressure downstream and near the
+  critical point. The library computes a pipe of another material from the
+  density and the speed of sound it is given, and that lies outside the standard.
 
 - **Not covered yet.** The experimentally determined efficiency factors of Clause 8, which are a
   laboratory procedure rather than a calculation; Clause 9, which combines a

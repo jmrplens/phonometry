@@ -3701,3 +3701,26 @@ tu código convierte los avisos en errores, estos son los que hay que esperar:
 | `aircraft.attenuation_arp866a` y lo que la llama | `environment.AtmosphericAbsorptionWarning` | de −10 °C a 40 °C, del 10 % al 100 % de humedad relativa |
 | `environment.road_source_power` y las demás funciones CNOSSOS de carretera | `environment.RoadEmissionWarning` | las velocidades declaradas para el pavimento, por la Tabla F-4 o por la fila propia, con una categoría de vehículo que la fila corrige |
 | `vibration.hav_vwf_lifetime_years` | `vibration.HumanVibrationWarning` | de 1 a 10 años: de unos 26 m/s² a 3 m/s² |
+
+## Después de la 4.0: llaves de muro y válvulas de control fuera de sus condiciones en la 4.2
+
+Tres predicciones llevan condiciones que su fuente declara y que la biblioteca
+no mencionaba. Ningún número se mueve. Las dos primeras de la tabla pueden traer
+un aviso a una llamada que ya haces; las demás piden un argumento, porque lo que
+necesitan saber no está en los números.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `noise_control.valve_hydrodynamic_noise` con una entrada por encima de 15 bar | no se decía nada | un `ValveNoiseWarning`: el apartado 1 de la IEC 60534-8-4 validó el método hasta esa presión |
+| `noise_control.valve_aerodynamic_noise` con una tubería pasada de su número de Mach, o un `expander` pasado de los del apartado 7 | no se decía nada de la tubería, ni de una salida por encima de Mach 1 con un `expander` | un `ValveNoiseWarning` pasado 0,3 en la tubería, el límite que la salida ya tenía, y con un `expander` pasado 0,8 en la tubería o 1,0 en la salida: la tabla del apartado 1 de la IEC 60534-8-3 |
+| `noise_control.valve_hydrodynamic_noise` con un `x_Fz` de la Ecuación (3a) o la (3b) | no se decía nada | `LiquidTrim(incipient_ratio_source="calculated")` avisa donde $x_F$ queda a menos de 0,1 de él, el intervalo que ese apartado deja fuera de sus 5 dB(A) |
+| `noise_control.valve_aerodynamic_noise` con un obturador del apartado 6 | limitado a un número de Mach de salida de 0,3 | `ValveTrim(trim_type="noise_reducing")` limita la salida y la tubería al 0,2 del apartado 1 de la IEC 60534-8-3 |
+| `building.wall_tie_stiffness_per_area` y `building.wall_tie_coupling_loss_factor` con una llave por su nombre | no había forma de decir cómo de ancha es la cámara | `cavity_width_m` trae un `BuildingPredictionWarning` cuando la llave se midió con otro ancho: la de torsión vertical de 50 mm en una cámara de 100 mm sitúa la resonancia de dos hojas de 150 kg/m² en 283 Hz, en vez de 193 Hz |
+
+Si ejecutas con los avisos convertidos en errores, una válvula de agua
+alimentada a más de 15 bar se para ahora ahí, y también una de gas cuya tubería,
+más estrecha que su salida, pasa de Mach 0,3. Las guías de las
+[llaves de muro](/es/buildings/design/panel-sound-insulation/), las
+[válvulas de gas](/es/devices/noise-control/control-valve-noise/) y las
+[válvulas de líquido](/es/devices/noise-control/valve-cavitation/) dicen qué
+hacer con cada uno.

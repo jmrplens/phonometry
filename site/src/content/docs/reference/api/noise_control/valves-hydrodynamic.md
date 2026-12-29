@@ -65,6 +65,14 @@ Clause 6, the multistage trim, is the same method with per-stage inputs:
 summed in energy by Equation (27) or, for a fixed device with increasing flow
 areas, only the last stage is calculated at all.
 
+**Where the method holds.** Clause 1 (printed p. 5) says it was validated on
+tests with water at inlet pressures of up to 15 bar, and calls it accurate
+within 5 dB(A) except where $x_F$ lies within 0.1 of an $x_{Fz}$
+calculated with Equation (3a) or (3b). For a fluid other than water it says
+that the applicability is not known. [`valve_hydrodynamic_noise`](/reference/api/noise_control/valves-hydrodynamic/#valve_hydrodynamic_noise) warns
+of the first two; the fluid it reads as a density, a speed of sound and a
+vapour pressure, so the third is the caller's to know.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## ACOUSTIC_POWER_RATIOS
@@ -907,6 +915,7 @@ LiquidTrim(
     valve_diameter_m: float,
     seat_diameter_m: float,
     coefficient: Literal['Cv', 'Kv'] = 'Cv',
+    incipient_ratio_source: Literal['measured', 'calculated'] = 'measured',
 )
 ```
 
@@ -919,11 +928,12 @@ The valve, at the travel being examined.
 | `flow_coefficient` | $C$. |
 | `style_modifier` | $F_d$, taken from IEC 60534-8-3, since 4.3 prints no table of its own. |
 | `pressure_recovery` | $F_L$. |
-| `incipient_ratio` | $x_{Fz}$ at 6 × 10⁵ Pa, measured to IEC 60534-8-2 or estimated with [`incipient_cavitation_ratio`](/reference/api/noise_control/valves-hydrodynamic/#incipient_cavitation_ratio). Equation (3c) corrects it to the working inlet pressure. |
+| `incipient_ratio` | $x_{Fz}$ at 6 × 10⁵ Pa, measured to IEC 60534-8-2 or estimated with [`incipient_cavitation_ratio`](/reference/api/noise_control/valves-hydrodynamic/#incipient_cavitation_ratio) or [`multihole_incipient_cavitation_ratio`](/reference/api/noise_control/valves-hydrodynamic/#multihole_incipient_cavitation_ratio). Equation (3c) corrects it to the working inlet pressure. |
 | `power_ratio` | $r_W$ from Table 2, the share of the sound power radiated into the pipe. See [`ACOUSTIC_POWER_RATIOS`](/reference/api/noise_control/valves-hydrodynamic/#acoustic_power_ratios). |
 | `valve_diameter_m` | $d$, the valve inlet internal diameter, in m. |
 | `seat_diameter_m` | $d_o$, in m. |
 | `coefficient` | Which flow coefficient `flow_coefficient` is, `"Cv"` or `"Kv"`. |
+| `incipient_ratio_source` | Where `incipient_ratio` comes from, `"measured"` for a test to IEC 60534-8-2 or `"calculated"` for Equation (3a) or (3b). Clause 1 leaves its 5 dB(A) aside near a calculated one, and [`valve_hydrodynamic_noise`](/reference/api/noise_control/valves-hydrodynamic/#valve_hydrodynamic_noise) warns there. It changes no level. The number does not tell which it is, so an estimate left at the default is taken as measured. |
 
 ## mechanical_stream_power
 
@@ -1438,6 +1448,12 @@ exactly zero, so the two branches meet without a step.
 | :--- | :--- |
 | ValueError | If a value is outside the range its equation is written for, or if the operating point is at or past flashing, where Equations (9) and (13) divide by zero. |
 | TypeError | if `frequencies` holds a text or a value that is not a real number, or `strouhal_form` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ValveNoiseWarning | If the inlet pressure is over the 15 bar Clause 1 validates the method up to, or if $x_F$ lies within 0.1 of an `incipient_ratio` whose `incipient_ratio_source` is `"calculated"`. The clause prints that range around $x_{Fz}$, the value before Equation (3c), and it is read as printed. |
 
 ## vena_contracta_velocity
 

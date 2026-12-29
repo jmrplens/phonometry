@@ -22,6 +22,7 @@ from phonometry._internal.boundary import (
     settled,
     settled_net_share,
     settled_ratio,
+    told_from,
 )
 
 
@@ -146,3 +147,24 @@ def test_round_half_even_sends_a_decimal_half_to_the_even_neighbour(
     value: float, decimals: int, expected: float
 ) -> None:
     assert float(round_half_even(value, decimals)) == pytest.approx(expected, abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("value", "limit", "written"),
+    [
+        (0.27, 0.2, "0.27"),
+        (0.2696, 0.2, "0.27"),
+        (0.2001, 0.2, "0.2001"),
+        (15.004, 15.0, "15.004"),
+        (0.199_999, 0.2, "0.199999"),
+    ],
+)
+def test_a_value_past_a_limit_is_not_written_as_the_limit(
+    value: float, limit: float, written: str
+) -> None:
+    assert told_from(value, limit) == written
+
+
+def test_the_neighbour_of_a_limit_is_told_from_it_and_the_limit_is_not() -> None:
+    assert told_from(float(np.nextafter(0.2, 1.0)), 0.2) == "0.20000000000000004"
+    assert float(told_from(0.2, 0.2)) == 0.2

@@ -279,13 +279,22 @@ de un balance de ruido de válvula.
 
 ## 5. Cuando la salida corre: la segunda fuente
 
-El apartado 5 tiene límites, y dos aprietan. El número de Mach en la tubería,
-$M_2$ de la Ecuación (17), más que un límite es un tope: la NOTA 2 lo recorta
-a 0,3 antes de la corrección de velocidad de la Ecuación (16), por rápido que
-vaya la tubería en realidad. El número de Mach a la salida de la válvula,
-$M_o$ de la Ecuación (15), sí es un límite, y es el que importa, porque
-pasado 0,3 el flujo que sale por la salida deja de ser un detalle y pasa a
-ser **una segunda fuente de ruido**. La NOTA 1 manda el cálculo al apartado 7.
+El apartado 5 se acaba donde el flujo corre después de la válvula, porque ahí
+el flujo que sale por la salida deja de ser un detalle y pasa a ser **una
+segunda fuente de ruido**. La tabla del apartado 1 pone el límite a dos números
+de Mach, el $M_o$ de la salida de la válvula, Ecuación (15), y el $M_2$ de la
+tubería aguas abajo, Ecuación (17), y pasado cualquiera de los dos el cálculo
+es el del apartado 7:
+
+| Número de Mach en | Obturador estándar (apartado 5) | [Obturador reductor de ruido](#un-obturador-silencioso-tiene-un-limite-mas-bajo) (apartado 6) | Apartado 7 |
+|---|---|---|---|
+| Salida de la válvula, $M_o$ | 0,3 | 0,2 | 1,0 |
+| Tubería aguas abajo, $M_2$ | 0,3 | 0,2 | 0,8 |
+
+La salida es la que suele llegar primero, porque rara vez es más ancha que la
+tubería. La biblioteca avisa pasado cualquiera de estos límites. No son el 0,3
+de la NOTA 2 a la Ecuación (16), que solo recorta el $M_2$ con el que se calcula
+la corrección de velocidad, por rápido que vaya la tubería.
 
 ```python
 from phonometry import noise_control
@@ -465,6 +474,55 @@ ocho se diferencian en una cuarta parte de un término que ya de por sí son
 unos pocos decibelios. Lo que la corrección sigue de verdad es $p_1/p_n$, la
 presión que se llevaron las etapas anteriores.
 
+<span id="un-obturador-silencioso-tiene-un-limite-mas-bajo"></span>
+
+### Un obturador silencioso tiene un límite más bajo
+
+La tabla del apartado 1 limita la salida de estos obturadores, y la tubería que
+la sigue, a **Mach 0,2**, donde uno estándar tiene 0,3, y la NOTA 4 del 6.4 le
+pone cifra: con la salida a Mach 0,3 los errores pueden pasar de 5 dB. La biblioteca no puede saber qué obturador le han
+dado, porque una jaula es un coeficiente de caudal y un modificador de estilo
+como los de cualquier otra válvula, así que dilo con `trim_type`. No mueve
+ningún nivel; elige el límite que usa el aviso.
+
+```python
+import warnings
+from phonometry import noise_control
+
+def run(trim_type):
+    """La columna 3 de la Tabla A.1, con la salida impresa a Mach 0,27."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = noise_control.valve_aerodynamic_noise(
+            noise_control.GasStream(
+                mass_flow=2.59, inlet_pressure_pa=1.0e6,
+                outlet_pressure_pa=4.8e5, inlet_density=5.3,
+                inlet_temperature_c=176.85, specific_heat_ratio=1.22,
+                molar_mass_kg_kmol=19.8,
+            ),
+            noise_control.ValveTrim(
+                flow_coefficient=90.0,
+                style_modifier=noise_control.valve_style_modifier(0.00137, 0.181, 6),
+                pressure_recovery=0.792 / 0.984, outlet_diameter_m=0.1,
+                efficiency_correction=-3.8, strouhal_number=0.2,
+                trim_type=trim_type,
+            ),
+            noise_control.DownstreamPipe(
+                internal_diameter_m=0.2031, wall_thickness_m=0.008, density=8000.0
+            ),
+        )
+    return round(found.outlet_mach, 2), [w.category.__name__ for w in caught]
+
+print(run("standard"))          # (0.27, [])
+print(run("noise_reducing"))    # (0.27, ['ValveNoiseWarning'])
+```
+
+La respuesta al aviso es la misma que con un obturador estándar: un `expander`,
+que suma la salida como hace el apartado 7. A un obturador del apartado 6 que se
+deja en el valor por defecto se le aplica el 0,3, así que entre los dos límites
+no se dice nada de él. El del ejemplo 7 es uno de estos, y su salida va al
+Mach 0,16 impreso, dentro de los dos.
+
 ## Qué cubre esta guía
 
 <Scope>
@@ -482,9 +540,18 @@ apartado 6 para un obturador hecho para sonar poco: la jaula perforada del 6.2
 con la Ecuación (26), la sustitución multietapa del 6.3 con las Ecuaciones
 (27) a (29) y la rama de su NOTA 3, la corrección de etapas de la Ecuación
 (31), y el caso multipaso y multietapa del 6.4. Y el apartado 7 para el flujo
-que sale por la salida de la válvula una vez pasado Mach 0,3, con la pieza de
-transición, su potencia y su eficiencia, y la Ecuación (43), que lo suma al
-obturador dentro de la tubería.
+que sale por la salida de la válvula una vez que esta o la tubería pasan su
+límite, Mach 0,3 o 0,2 según el obturador, con la pieza de transición, su
+potencia y su eficiencia, y la Ecuación (43), que lo suma al obturador dentro de
+la tubería.
+
+El apartado 1 da el método por válido solo para tuberías de acero y de
+aleaciones de acero. La introducción lo sitúa a menos de 5 dB(A) de la mayor
+parte de los datos de laboratorio, tomados sobre todo con aire y hasta 18,3 bar
+aguas arriba, y dice que la incertidumbre crece con temperaturas extremas, con
+presiones aguas abajo muy distintas de la atmosférica y cerca del punto crítico.
+La biblioteca calcula una tubería de otro material con la densidad y la
+velocidad del sonido que se le den, y eso queda fuera de la norma.
 </ScopeClaim>
 <ScopeClaim status="not-covered" label="Aún no cubierto">
 Los factores de eficiencia determinados experimentalmente del apartado 8, que

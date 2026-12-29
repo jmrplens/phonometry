@@ -46,6 +46,9 @@ if TYPE_CHECKING:
 #: digit, far above the binary error of a decimal quantity of ordinary size.
 SETTLED_DECIMALS = 9
 
+#: Significant figures that tell any two doubles apart.
+_FLOAT_FIGURES = 17
+
 
 def settled(value: NumericArrayLike) -> NDArray[np.float64]:
     """``value`` rounded to nine decimal places, for judging it against a limit.
@@ -55,6 +58,25 @@ def settled(value: NumericArrayLike) -> NDArray[np.float64]:
     :raises TypeError: if ``value`` holds a text or a value that is not a real number.
     """
     return np.round(real_array(value, "value"), SETTLED_DECIMALS)
+
+
+def told_from(value: float, limit: float, n_figures: int = 3) -> str:
+    """``value`` written so that it does not read as the limit it is past.
+
+    A message that a Mach number of 0.2005 is over 0.2 contradicts itself when
+    it writes the first with two figures. The value takes ``n_figures``
+    significant figures, and more only while it would still read as the limit.
+
+    :param value: The quantity the message names.
+    :param limit: The limit the message sets it against.
+    :param n_figures: The fewest significant figures.
+    :return: The value, with 17 figures at most, which tell any two floats apart.
+    """
+    text = f"{value:.{n_figures}g}"
+    while text == f"{limit:.{n_figures}g}" and n_figures < _FLOAT_FIGURES:
+        n_figures += 1
+        text = f"{value:.{n_figures}g}"
+    return text
 
 
 def settled_ratio(

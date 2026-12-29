@@ -17,7 +17,10 @@ mass-spring-mass resonance of the pair,
 :math:`s_{X\,\mathrm{mm}} = 2 \pi^2 f_\mathrm{msm}^2 m_\mathrm{av}` (Eq. 3.202).
 :data:`WALL_TIE_STIFFNESS` carries Hopkins' Table A4, whose 50 mm
 rows come from Hopkins, Wilson & Craik (1999) and whose 100 mm row comes from
-Hall & Hopkins (2001).
+Hall & Hopkins (2001). The spacing of the cubes is the depth of the cavity the
+tie is to be used in (Hopkins, PDF page 388, printed p. 361), so a stiffness
+belongs to one cavity width: give the functions that take a tie the
+``cavity_width_m`` of the wall and they say when it is another.
 
 **The tie array as a spring in parallel with the air (Eq. 4.89).** ``N`` ties
 over a plate of area ``S`` add :math:`N k / S` to the cavity air stiffness
@@ -64,11 +67,19 @@ stays on the rigid ceiling for another two octaves.
    The *inputs* of this model are printed data: Table A4 here, confirmed
    value for value by Hopkins, Wilson & Craik (1999) Table 1, which prints the
    same 1.7 / 16.1 / 94.0 MN/m at a 50 mm cavity. Craik & Wilson (1995)
-   Table 1 measures the same *tie types* at an 85 mm cavity and reports
-   1.1 and 4.3 MN/m for the butterfly and double-triangle ties, so it
-   corroborates the ordering and the order of magnitude but not the values;
-   the dynamic stiffness is defined at a given cavity width and changes with
-   it. The *output* is not printed anywhere: every published sound reduction
+   Table 1 (printed p. 88) measures the same *tie types* at an 85 mm cavity
+   and reports 1.1, 4.3 and 60 MN/m for the butterfly, the double triangle and
+   the twisted bar, the vertical twist here, so it corroborates the ordering
+   and the order of magnitude but not the values; the dynamic stiffness is
+   defined at a given cavity width and changes with it. Hopkins, Wilson &
+   Craik (1999), printed p. 65, take their 50 mm values to an 85 mm cavity
+   multiplied by 50/85, and conclude from the level differences of three test
+   walls that the stiffness can be converted to other widths. Against the
+   printed measurements that comes near for the butterfly (1.0 for 1.1 MN/m at
+   85 mm) and the vertical twist (55.3 for 60 MN/m at 85 mm, 47.0 for 43.4 at
+   100 mm, a tie of another make), and gives the double triangle 9.5 MN/m for
+   a measured 4.3, 2.2 times as much, so no function here applies it. The
+   *output* is not printed anywhere: every published sound reduction
    index of a bridged masonry cavity wall is a figure, so the per-band
    transmission-loss penalty from wall ties has no numeric oracle. The
    resonance shift does: Hopkins Fig. 4.35 prints :math:`f_\mathrm{msm} = 26` Hz
@@ -77,12 +88,14 @@ stays on the rigid ceiling for another two octaves.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
+from ..._internal.boundary import told_from
 from ..._internal.frozen import OwnsArrays
 from ..._internal.validation import (
     require_choice,
@@ -92,7 +105,9 @@ from ..._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from ..._internal.warnings import warn_caller
 from ...vibration import infinite_plate_mobility
+from .simplified_model import BuildingPredictionWarning
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -143,7 +158,8 @@ class WallTieStiffness(OwnsArrays):
 #: proprietary vertical-twist tie is from Hall & Hopkins (2001). The stiffness
 #: is a property of the tie *at that cavity width*: the same vertical-twist
 #: design measures 94.0 MN/m at 50 mm and 43.4 MN/m at 100 mm, so pass the
-#: matching ``gap_m`` to the double-wall functions.
+#: matching ``gap_m`` to the double-wall functions, and that width as
+#: ``cavity_width_m`` to the functions that take the tie.
 WALL_TIE_STIFFNESS: Mapping[WallTie, WallTieStiffness] = MappingProxyType(
     {
         "butterfly": WallTieStiffness(cavity_width_m=0.050, stiffness=1.7e6),
@@ -154,6 +170,12 @@ WALL_TIE_STIFFNESS: Mapping[WallTie, WallTieStiffness] = MappingProxyType(
         ),
     }
 )
+
+
+#: How closely ``cavity_width_m`` has to be the width of a row of Table A4 to
+#: be the same width: the rounding of a conversion from millimetres, not a
+#: tolerance of the measurement.
+_CAVITY_WIDTH_REL_TOL = 1e-9
 
 
 def wall_tie_stiffness(tie: WallTie) -> WallTieStiffness:
@@ -180,7 +202,46 @@ def wall_tie_stiffness(tie: WallTie) -> WallTieStiffness:
         raise ValueError(msg) from None
 
 
-def wall_tie_stiffness_per_area(ties_per_area: float, tie: WallTie | float) -> float:
+def _stiffness_of(tie: WallTie | float) -> float:
+    """Dynamic stiffness of one tie, in N/m, named or given outright."""
+    if isinstance(tie, str):
+        return wall_tie_stiffness(tie).stiffness
+    return require_positive(tie, "tie")
+
+
+def _advise_on_cavity_width(
+    tie: WallTie | float | None, cavity_width_m: float | None
+) -> None:
+    """Say when a named tie was measured at another cavity width than the wall's.
+
+    A stiffness given outright carries no width to compare, and a rigid
+    connection has none.
+    """
+    if cavity_width_m is None or not isinstance(tie, str):
+        return
+    measured_m = wall_tie_stiffness(tie).cavity_width_m
+    if math.isclose(cavity_width_m, measured_m, rel_tol=_CAVITY_WIDTH_REL_TOL):
+        return
+    error = "high" if cavity_width_m > measured_m else "low"
+    width_mm = told_from(cavity_width_m * 1e3, measured_m * 1e3, n_figures=6)
+    warn_caller(
+        f"The dynamic stiffness of the '{tie}' tie was measured across a "
+        f"{measured_m * 1e3:g} mm cavity (Hopkins 2007, Table A4) and "
+        f"'cavity_width_m' is {width_mm} mm. A tie is softer "
+        f"across a wider cavity, so this stiffness is too {error} for the "
+        "wall, and so are the resonance and the coupling between the leaves "
+        "it gives. Give 'tie' the stiffness measured at the width of the "
+        "wall, in N/m.",
+        BuildingPredictionWarning,
+    )
+
+
+def wall_tie_stiffness_per_area(
+    ties_per_area: float,
+    tie: WallTie | float,
+    *,
+    cavity_width_m: float | None = None,
+) -> float:
     r"""Stiffness per unit area of a tie array, :math:`N k / S` (Hopkins
     Eq. 4.89).
 
@@ -195,16 +256,24 @@ def wall_tie_stiffness_per_area(ties_per_area: float, tie: WallTie | float) -> f
     :param tie: A name from :data:`WALL_TIE_STIFFNESS`, or an explicit dynamic
         stiffness ``k`` of one tie, in N/m (> 0). One of ``"butterfly"``,
         ``"double_triangle"``, ``"vertical_twist"`` or ``"vertical_twist_100mm"``.
+    :param cavity_width_m: Width of the cavity the ties cross, in m (> 0), the
+        ``gap_m`` of the double-wall functions. A named tie measured at
+        another width is then warned of; the stiffness is the printed one
+        either way. ``None`` (the default) compares nothing, and neither does
+        a ``tie`` given in N/m, which is taken as measured at this width.
     :return: The stiffness per unit area :math:`n k`, in N/m^3.
     :raises ValueError: for a non-positive input or an unknown tie name.
-    :raises TypeError: if ``tie`` or ``ties_per_area`` is not a single number.
+    :raises TypeError: if ``cavity_width_m``, ``tie`` or ``ties_per_area`` is not a
+        single number.
+    :warns BuildingPredictionWarning: If ``tie`` is a name of
+        :data:`WALL_TIE_STIFFNESS` measured at another width than
+        ``cavity_width_m``.
     """
     n = require_positive(ties_per_area, "ties_per_area")
-    k = (
-        wall_tie_stiffness(tie).stiffness
-        if isinstance(tie, str)
-        else require_positive(tie, "tie")
-    )
+    k = _stiffness_of(tie)
+    if cavity_width_m is not None:
+        cavity_width_m = require_positive(cavity_width_m, "cavity_width_m")
+    _advise_on_cavity_width(tie, cavity_width_m)
     return float(n * k)
 
 
@@ -294,6 +363,7 @@ def wall_tie_coupling_loss_factor(
     *,
     ties_per_area: float,
     tie: WallTie | float | None = None,
+    cavity_width_m: float | None = None,
 ) -> WallTieCouplingResult:
     r"""Coupling loss factor of a wall-tie array (Hopkins Eqs. 4.87 and 4.88).
 
@@ -320,12 +390,20 @@ def wall_tie_coupling_loss_factor(
         stiffness ``k`` in N/m, or ``None`` for a rigid connection
         (:math:`Y_\mathrm{c} = 0`, the screw/nail/bolt limit). One of ``"butterfly"``,
         ``"double_triangle"``, ``"vertical_twist"`` or ``"vertical_twist_100mm"``.
+    :param cavity_width_m: Width of the cavity the ties cross, in m (> 0). A
+        named tie measured at another width is then warned of; the stiffness
+        is the printed one either way. ``None`` (the default) compares
+        nothing, and neither does a ``tie`` given in N/m, which is taken as
+        measured at this width, nor a rigid connection, which has none.
     :return: A :class:`WallTieCouplingResult`.
     :raises ValueError: for a non-positive input or an unknown tie name.
-    :raises TypeError: if ``mass1``, ``mass2``, ``tie`` or ``ties_per_area`` is not a
-        single number, or ``frequency`` holds a text or a value that is not a real
-        number, or ``bending_stiffness1`` or ``bending_stiffness2`` is not a single
-        number.
+    :raises TypeError: if ``cavity_width_m``, ``mass1``, ``mass2``, ``tie`` or
+        ``ties_per_area`` is not a single number, or ``frequency`` holds a text or a
+        value that is not a real number, or ``bending_stiffness1`` or
+        ``bending_stiffness2`` is not a single number.
+    :warns BuildingPredictionWarning: If ``tie`` is a name of
+        :data:`WALL_TIE_STIFFNESS` measured at another width than
+        ``cavity_width_m``.
     """
     require_scalar(bending_stiffness1, "bending_stiffness1")
     require_scalar(bending_stiffness2, "bending_stiffness2")
@@ -340,19 +418,15 @@ def wall_tie_coupling_loss_factor(
     y2 = infinite_plate_mobility(bending_stiffness2, mass2)
     omega = 2.0 * np.pi * f
 
-    k: float | None = None
-    if tie is not None:
-        k = (
-            wall_tie_stiffness(tie).stiffness
-            if isinstance(tie, str)
-            else require_positive(tie, "tie")
-        )
+    k = None if tie is None else _stiffness_of(tie)
+    if cavity_width_m is not None:
+        cavity_width_m = require_positive(cavity_width_m, "cavity_width_m")
     yc = np.zeros_like(f) if k is None else omega / k
     # Yi and Yj are real for a thin plate, Yc purely imaginary.
     denominator = (y1 + y2) ** 2 + yc**2
     eta = n / (omega * m1) * y2 / denominator
     rigid = n / (omega * m1) * y2 / (y1 + y2) ** 2
-    return WallTieCouplingResult(
+    result = WallTieCouplingResult(
         frequencies=f,
         coupling_loss_factor=np.asarray(eta, dtype=np.float64),
         mobility1=y1,
@@ -362,3 +436,5 @@ def wall_tie_coupling_loss_factor(
         tie_stiffness=k,
         rigid_coupling_loss_factor=np.asarray(rigid, dtype=np.float64),
     )
+    _advise_on_cavity_width(tie, cavity_width_m)
+    return result

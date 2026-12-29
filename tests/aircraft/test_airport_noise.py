@@ -716,6 +716,123 @@ def test_event_level_invalid_inputs() -> None:
         )
 
 
+#: A table whose maximum level is 60 dB at 1000 and 80 dB at 3000 at every
+#: distance, so that the level read back says at which power it was read.
+_LINEAR = ([1000.0, 3000.0], [100.0, 1000.0], [[60.0] * 2, [80.0] * 2])
+#: Eq. 4-6 at the standard atmosphere, dB.
+_STANDARD_IMPEDANCE_DB = 10.0 * np.log10(416.86 / 409.81)
+
+
+def _power_read_below(
+    ends: tuple[float, float], fraction: float, min_power: float | None
+) -> tuple[float, float]:
+    """The power the table is read at below a level segment, event and contour.
+
+    Straight below the segment every correction but the impedance is zero.
+    """
+    path = [[0.0, 0.0, 300.0, ends[0], _VREF], [1000.0, 0.0, 300.0, ends[1], _VREF]]
+    powers, distances, levels = _LINEAR
+    x = 1000.0 * fraction
+    level = event_level(
+        path,
+        [x, 0.0, 0.0],
+        powers,
+        distances,
+        levels,
+        levels,
+        metric="maximum",
+        min_power=min_power,
+    ).level
+    grid = noise_contour(
+        path,
+        powers,
+        distances,
+        levels,
+        levels,
+        x=[x, x + 1.0],
+        y=[0.0, 1.0],
+        metric="maximum",
+        min_power=min_power,
+    ).levels[0, 0]
+    event, contour = (
+        1000.0 + 100.0 * (value - _STANDARD_IMPEDANCE_DB - 60.0)
+        for value in (level, float(grid))
+    )
+    return event, contour
+
+
+@pytest.mark.parametrize(
+    ("ends", "fraction", "expected"),
+    [
+        # Eq. 3-2d: sqrt(1000^2 + 0.25 (3000^2 - 1000^2)) = sqrt(3e6).
+        ((1000.0, 3000.0), 0.25, 1732.0508),
+        # Eq. 3-2f: -1000 + 6000 sqrt(0.25), and not the 2500 of Eq. 3-2d.
+        ((-1000.0, 5000.0), 0.25, 2000.0),
+        # Eq. 3-2g: -1000 + 6000 sqrt(1 - 0.75).
+        ((5000.0, -1000.0), 0.75, 2000.0),
+        # Eq. 3-2f: -1000 + 6000 sqrt(0.01) = -400, reset.
+        ((-1000.0, 5000.0), 0.01, 1.0),
+        # Eq. 3-2g: -1000 + 6000 sqrt(1 - 0.99) = -400, reset.
+        ((5000.0, -1000.0), 0.99, 1.0),
+        # Eq. 3-2e: -sqrt(5e6), reset; its square is a positive power.
+        ((-3000.0, -1000.0), 0.5, 1.0),
+        # Idle at one end and nothing at the other, reset.
+        ((-3000.0, 0.0), 0.5, 1.0),
+        # Footnote 13: "values [...] of less than one pound", not only negative.
+        ((0.4, 0.4), 0.5, 1.0),
+    ],
+)
+def test_a_negative_power_is_interpolated_with_its_sign_and_then_reset(
+    ends: tuple[float, float], fraction: float, expected: float
+) -> None:
+    """ECAC Doc 29 Vol. 2 5th ed. Eq. 3-2d to 3-2g (folio 20) and 4.2 (folio 28)."""
+    event, contour = _power_read_below(ends, fraction, 1.0)
+    assert event == pytest.approx(expected, abs=1e-3)
+    assert contour == pytest.approx(expected, abs=1e-3)
+
+
+def test_the_power_is_reset_in_the_unit_of_the_table() -> None:
+    """One pound of a 40 000 lb engine is 0.0025 % of its thrust."""
+    event, contour = _power_read_below((-3.0, -1.0), 0.5, 100.0 / 40000.0)
+    assert event == pytest.approx(0.0025, abs=1e-6)
+    assert contour == pytest.approx(0.0025, abs=1e-6)
+
+
+def test_a_path_with_no_negative_power_needs_no_pound() -> None:
+    """The level is the same with and without it, down to the last bit."""
+    assert _power_read_below((1000.0, 3000.0), 0.3, None) == _power_read_below(
+        (1000.0, 3000.0), 0.3, 1.0
+    )
+
+
+def test_a_negative_power_without_its_unit_is_refused() -> None:
+    """The functions do not know whether ``powers`` are pounds or percent."""
+    with pytest.raises(
+        ValueError, match=r"non-negative unless 'min_power' is given.*one pound"
+    ):
+        _power_read_below((-1000.0, 5000.0), 0.25, None)
+    path = [[0.0, 0.0, 300.0, -1.0, _VREF], [1000.0, 0.0, 300.0, 1e4, _VREF]]
+    with pytest.raises(ValueError, match=r"non-negative unless 'min_power'"):
+        noise_contour(path, _NP, _ND, _NSEL, _NMAX, x=[0.0, 1.0], y=[0.0, 1.0])
+
+
+@pytest.mark.parametrize(
+    ("min_power", "error"), [(10**400, ValueError), (object(), TypeError)]
+)
+def test_a_min_power_that_is_no_number_is_refused_by_name(
+    min_power: float, error: type[Exception]
+) -> None:
+    """One too large for a float, and one that is no number at all."""
+    with pytest.raises(error, match="'min_power' must be"):
+        _power_read_below((1000.0, 3000.0), 0.3, min_power)
+
+
+@pytest.mark.parametrize("min_power", [0.0, -1.0, float("nan"), float("inf")])
+def test_a_min_power_that_is_no_pound_is_refused(min_power: float) -> None:
+    with pytest.raises(ValueError, match="'min_power' must be positive and finite"):
+        _power_read_below((1000.0, 3000.0), 0.3, min_power)
+
+
 def test_impedance_adjustment_rejects_absolute_zero() -> None:
     from phonometry.aircraft.airport_noise import impedance_adjustment
 

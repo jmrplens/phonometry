@@ -12,6 +12,13 @@ references:
   - type: report
     organization: "European Civil Aviation Conference"
     year: 2026
+    title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
+    number: "ECAC.CEAC Doc 29, 5.ª ed."
+    url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
+    note: "Las ecuaciones 3-2e a 3-2g y la sección 4.2 para una potencia negativa, que la 4.ª edición no trata. Los volúmenes están catalogados en la página de documentos de ECAC."
+  - type: report
+    organization: "European Civil Aviation Conference"
+    year: 2026
     title: "Report on standard method of computing noise contours around civil airports, Volume 3: Reference cases and verification framework"
     number: "ECAC.CEAC Doc 29, 5.ª ed."
     url: "https://www.ecac-ceac.org/images/documents/ECAC-CEAC-DOC_29_5th_Edition-REPORT_ON_STANDARD_METHOD_OF_COMPUTING_NOISE_CONTOURS_AROUND_CIVIL_AIRPORTS-Volume_3-REFERENCE_CASES_AND_VERIFICATION_FRAMEWORK.pdf"
@@ -177,6 +184,18 @@ y no una preferencia de modelado, así que conviene pasar `"fuselage"` o
 instalación ninguna y dejar el valor por defecto le regala una directividad que
 no tiene. De dónde salen el montaje y las unidades de potencia de un tipo real
 es [La base de datos ANP de flota](/es/aircraft/anp-fleet/).
+
+La columna de potencia también puede llevar el empuje negativo que un modelo de
+actuaciones da a un motor al ralentí, o a una aeronave a la que se frena más
+deprisa de lo que perdería velocidad sin empuje, y entonces `event_level` y
+`noise_contour` necesitan `min_power=`: una libra de empuje por motor en la
+unidad de la tabla, que es `1.0` si la tabla está en libras y
+`100.0 / max_static_thrust_lb` si está en porcentaje del empuje estático máximo.
+La potencia se interpola a lo largo del segmento con su signo, y lo que queda por
+debajo de esa libra se lee a una libra (Doc 29, 5.ª ed., Vol. 2, Ecs. 3-2d a
+3-2g, p. 20, y sección 4.2, p. 28). Sin el argumento, una potencia negativa se
+rechaza, porque las funciones no saben en qué unidad está `powers`. La
+integración con ANP lo pasa por sí misma.
 
 Cada segmento arranca de un nivel base leído en la tabla NPD a la potencia y a
 la distancia de ese segmento, y se corrige término a término:

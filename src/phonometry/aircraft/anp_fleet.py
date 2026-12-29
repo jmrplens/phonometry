@@ -1505,6 +1505,51 @@ class ANPDatabase:
             procedure_id=pid,
         )
 
+    def _npd_pound(self, aircraft_id: str) -> float | None:
+        """One pound of thrust per engine in the power unit of the NPD tables.
+
+        ``None`` where the ``Power Parameter`` does not say: any other than the
+        two of ECAC Doc 29 Vol. 2 Table G-1, or a percentage of a maximum
+        static thrust the aircraft table leaves out.
+        """
+        meta = self._aircraft[aircraft_id]
+        unit = _spelling(meta.get(_COL_POWER_PARAMETER, ""))
+        if unit == _spelling(_CNT_POUNDS):
+            return 1.0
+        static_thrust_lb = float(meta.get(_COL_MAX_THRUST, "0") or 0.0)
+        if unit == _spelling(_CNT_PERCENT) and static_thrust_lb > 0.0:
+            return 100.0 / static_thrust_lb
+        return None
+
+    def _least_npd_power(self, prof: ANPProfile) -> float | None:
+        """The least power the NPD tables are read at along *prof*, in their unit.
+
+        One pound of thrust per engine, which ECAC Doc 29 Vol. 2 (5th ed.)
+        section 4.2 resets a negative thrust to; ``None`` where the aircraft
+        table does not say what a pound is and the profile needs none.
+
+        :raises ValueError: for a negative power whose unit gives no pound to
+            reset it to. Only a fixed-point profile gets here with one, since
+            :meth:`procedural_profile` flies no procedure in such a unit.
+        """
+        pound = self._npd_pound(prof.aircraft_id)
+        least = float(np.min(prof.path[:, 3]))
+        if pound is not None or least >= 0.0:
+            return pound
+        meta = self._aircraft[prof.aircraft_id]
+        parameter = " ".join(meta.get(_COL_POWER_PARAMETER, "").split())
+        msg = (
+            f"aircraft {prof.aircraft_id!r}: its fixed-point profile "
+            f"{prof.profile_id!r}, operation {prof.operation!r}, has a negative "
+            f"power, {least:g}, and its NPD tables are indexed on '{escaped(parameter)}' "
+            f"({_cell_place(meta, _COL_POWER_PARAMETER)}). A negative power is "
+            "read at one pound of thrust per engine (ECAC Doc 29 Vol. 2, 5th ed., "
+            f"section 4.2), so only where that parameter is {_CNT_POUNDS!r}, or "
+            f"{_CNT_PERCENT!r} with a positive {_COL_MAX_THRUST!r}. Correct the "
+            "cell that is wrong, or the power of the profile."
+        )
+        raise ValueError(msg)
+
     def _npd_power_per_lb(self, aircraft_id: str) -> float:
         """NPD power units in one pound of corrected net thrust per engine.
 
@@ -1520,13 +1565,11 @@ class ANPDatabase:
 
         :raises ValueError: for any other power parameter.
         """
+        pound = self._npd_pound(aircraft_id)
+        if pound is not None:
+            return pound
         meta = self._aircraft[aircraft_id]
         parameter = " ".join(meta.get(_COL_POWER_PARAMETER, "").split())
-        unit = _spelling(parameter)
-        if unit == _spelling(_CNT_POUNDS):
-            return 1.0
-        if unit == _spelling(_CNT_PERCENT):
-            return 100.0 / self.performance_aircraft(aircraft_id).max_static_thrust_lb
         msg = (
             f"aircraft {aircraft_id!r}: its NPD tables are indexed on '{escaped(parameter)}' "
             f"({_cell_place(meta, _COL_POWER_PARAMETER)}), and a flown procedure "
@@ -1551,15 +1594,22 @@ class ANPDatabase:
         :meth:`flight_profile` converted into the same :class:`ANPProfile` the
         fixed-point bridge returns, so an aircraft that publishes procedural
         steps and one that publishes fixed points feed
-        :meth:`event_level` and :meth:`noise_contour` alike. The units change on
-        the way (Appendix B works in feet, knots and pounds; the noise chain in
-        metres and metres per second) and the power setting is the corrected net
-        thrust per engine in the unit the aircraft's NPD tables are indexed on:
+        :meth:`~ANPDatabase.event_level` and :meth:`~ANPDatabase.noise_contour`
+        alike. The units change on the way (Appendix B works in feet, knots and
+        pounds; the noise chain in metres and metres per second) and the power
+        setting is the corrected net thrust per engine in the unit the
+        aircraft's NPD tables are indexed on:
         pounds where its ``Power Parameter`` is ``CNT (lb)``, percent of the
         maximum sea-level static thrust (ECAC Doc 29 Vol. 2 Eq. B-79) where it
         is ``CNT (% of Max Static Thrust)``. Capitals and spaces aside, no
         other spelling is read, since a power in the wrong unit would be
         extrapolated to without a word.
+
+        The power keeps the sign the performance model gives it, which can be
+        negative at idle, or where a step slows the aircraft faster than it
+        would slow with no thrust; :meth:`~ANPDatabase.event_level` and
+        :meth:`~ANPDatabase.noise_contour` read the NPD tables at one pound per
+        engine there.
 
         Takes the same arguments as :meth:`flight_profile`.
 
@@ -1616,8 +1666,14 @@ class ANPDatabase:
         NDArray[np.float64],
         NDArray[np.float64],
         NDArray[np.float64],
+        float | None,
     ]:
-        """Gather (aircraft, profile, powers, distances, SEL, LAmax) for the chain.
+        """Gather what the chain reads for an aircraft and an operation.
+
+        The aircraft, the profile, the powers, distances, SEL and LAmax of its
+        NPD tables, and the least power they are read at: one pound of thrust
+        per engine, which ECAC Doc 29 Vol. 2 (5th ed.) section 4.2 resets a
+        negative thrust to.
 
         Without an aerodrome the trajectory is the tabulated one, which is what
         every caller wanted while the fixed points were all this bridge could
@@ -1649,8 +1705,17 @@ class ANPDatabase:
                 f"{lmax.powers}."
             )
             raise ValueError(msg)
+        pound = self._least_npd_power(prof)
         if npd_air is None:
-            return acft, prof, sel.powers, sel.distances_m, sel.levels, lmax.levels
+            return (
+                acft,
+                prof,
+                sel.powers,
+                sel.distances_m,
+                sel.levels,
+                lmax.levels,
+                pound,
+            )
         from .npd_atmosphere import npd_atmosphere_increment
 
         increment = npd_atmosphere_increment(
@@ -1668,6 +1733,7 @@ class ANPDatabase:
             sel.distances_m,
             sel.levels + increment[None, :],
             lmax.levels + increment[None, :],
+            pound,
         )
 
     def event_level(
@@ -1687,7 +1753,10 @@ class ANPDatabase:
         """Doc 29 single-event level of an ANP aircraft at a receiver.
 
         Feeds the aircraft's profile and NPD curves into
-        :func:`phonometry.aircraft.airport_noise.event_level`.
+        :func:`phonometry.aircraft.airport_noise.event_level`. Where the thrust
+        along the profile is below one pound per engine, as it is at idle on the
+        arrival of many jets, the tables are read at that pound (ECAC Doc 29
+        Vol. 2, 5th ed., section 4.2), in the unit they are indexed on.
 
         :param aircraft_id: ANP aircraft identifier.
         :param observer: Receiver position ``(x, y, z)``, in metres.
@@ -1713,8 +1782,10 @@ class ANPDatabase:
         :return: A :class:`~phonometry.aircraft.airport_noise.FlyoverResult`.
         :raises ValueError: for an ``operation``, ``metric`` or ``absorption``
             other than those listed (the spelling as written, ``"departure"``
-            and not ``"DEPARTURE"`` or ``"takeoff"``), and with an *aerodrome* as
-            :meth:`procedural_profile` does.
+            and not ``"DEPARTURE"`` or ``"takeoff"``), for a fixed-point
+            profile with a negative power where the ``Power Parameter`` of the
+            aircraft does not say what one pound of thrust is, and with an
+            *aerodrome* as :meth:`procedural_profile` does.
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.
@@ -1722,7 +1793,7 @@ class ANPDatabase:
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
         )
-        acft, prof, p, d, sel, lmax = self._doc29_inputs(
+        acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
             aircraft_id,
             operation,
             stage_length,
@@ -1742,6 +1813,7 @@ class ANPDatabase:
             segments=FlightSegmentState(
                 ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
             ),
+            min_power=pound,
         )
 
     def noise_contour(
@@ -1762,7 +1834,8 @@ class ANPDatabase:
         """Doc 29 single-event ground contour of an ANP aircraft.
 
         Feeds the aircraft's profile and NPD curves into
-        :func:`phonometry.aircraft.airport_noise.noise_contour`.
+        :func:`phonometry.aircraft.airport_noise.noise_contour`. A negative
+        thrust is read as in :meth:`~ANPDatabase.event_level`.
 
         :param aircraft_id: ANP aircraft identifier.
         :param operation: ``"departure"``/``"D"`` or ``"arrival"``/``"A"``.
@@ -1789,8 +1862,10 @@ class ANPDatabase:
         :return: A :class:`~phonometry.aircraft.airport_noise.NoiseContourResult`.
         :raises ValueError: for an ``operation``, ``metric`` or ``absorption``
             other than those listed (the spelling as written, ``"departure"``
-            and not ``"DEPARTURE"`` or ``"takeoff"``), and with an *aerodrome* as
-            :meth:`procedural_profile` does.
+            and not ``"DEPARTURE"`` or ``"takeoff"``), for a fixed-point
+            profile with a negative power where the ``Power Parameter`` of the
+            aircraft does not say what one pound of thrust is, and with an
+            *aerodrome* as :meth:`procedural_profile` does.
         :raises TypeError: if ``operation``, ``metric`` or ``absorption`` is not
             a text.
             ``relative_humidity_percent`` is refused the same way when it is not one real number.
@@ -1798,7 +1873,7 @@ class ANPDatabase:
         atmosphere = _impedance_atmosphere(
             aerodrome, temperature_c, static_pressure_kpa
         )
-        acft, prof, p, d, sel, lmax = self._doc29_inputs(
+        acft, prof, p, d, sel, lmax, pound = self._doc29_inputs(
             aircraft_id,
             operation,
             stage_length,
@@ -1819,6 +1894,7 @@ class ANPDatabase:
             segments=FlightSegmentState(
                 ground_roll=prof.ground_roll, landing_roll=prof.landing_roll
             ),
+            min_power=pound,
         )
 
 

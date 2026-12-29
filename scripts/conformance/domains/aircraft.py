@@ -1049,6 +1049,39 @@ def _chk_doc29_percent_level() -> Outcome:
     return exact(float(expected), float(got), unit="dB", places=2)
 
 
+@register(
+    _AIRCRAFT,
+    "ECAC Doc 29 negative thrust read at one pound",
+    "LAmax 3000 ft below the level-off of the flown A330-301 arrival, where its "
+    "idle thrust is negative, dB",
+    basis=Basis.CLOSED_FORM,
+)
+def _chk_doc29_negative_thrust() -> Outcome:
+    # Doc 29 5th ed. Vol. 2 section 4.2 (folio 28): where the power of Appendix B
+    # is negative, "the minimum power should be reset to one pound per engine,
+    # before any extrapolation is performed using Eq. 4-3". Fourteen arrivals of
+    # the shipped database go below zero at sea level, this one the furthest,
+    # at -1861.5 lb per engine, and no reference case of Volume 3 does. Straight
+    # below the point every correction but the impedance is zero, so the
+    # expected value is Eq. 4-3 at one pound and Eq. 4-4 at 3000 ft from the
+    # printed cells of the LAmax table, read from its file, plus Eq. 4-6. Read
+    # at the negative power the same table gives 0.36 dB less.
+    worked = aircraft_test_data("doc29_negative_thrust_data")
+    database = ph.aircraft.load_anp_database()
+    aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
+    profile = database.flight_profile("A330-301", "A", aerodrome=aerodrome)
+    point = profile.points[worked.NEGATIVE_ARRIVALS["A330-301"].point]
+    got = database.event_level(
+        "A330-301",
+        (point.distance_ft * 0.3048, 0.0, 0.0),
+        "A",
+        aerodrome=aerodrome,
+        metric="maximum",
+    ).level
+    expected = worked.level_below_node_db("A330-301")
+    return exact(expected, float(got), unit="dB", places=2)
+
+
 #: How far the power of a flight path may carry the levels past the top of its
 #: NPD table and still be a power in the unit of the table, in dB. Doc 29 Vol. 2
 #: section 4.2 (folio 28) tells users to be "cautious of excessive power
@@ -1127,8 +1160,8 @@ def _chk_anp_power_units() -> Outcome:
     # are extrapolated far past their tables, most of them to hundreds of
     # decibels and a few to a level that looks plausible (the arrival of the
     # SD330 read 1.3 dB low at 3 km), and nothing else says so. A pair counts
-    # when all its procedures do. No level is asked for here, so an arrival
-    # whose idle thrust is negative counts by its highest power.
+    # when all its procedures do. An arrival whose thrust is negative counts
+    # by its highest power; what its levels are read at there is the row above.
     database = ph.aircraft.load_anp_database()
     aerodrome = ph.aircraft.Aerodrome(elevation_ft=0.0)
     pairs: dict[tuple[str, str], bool] = {}

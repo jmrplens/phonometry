@@ -32,8 +32,9 @@ ground-roll segments with the `ground_roll` mask of its
 evaluates it over a ground grid.
 
 Source (clean-room, implemented from the standard text): ECAC Doc 29, 4th ed.,
-Vol 2 (2016), §4.2-4.5. Validated per-term and end-to-end against the ECAC
-Doc 29 5th ed. Vol 3 Part 1 reference workbook.
+Vol 2 (2016), §4.2-4.5, and the 5th ed. (2026) for a negative power, which the
+4th does not treat: Eq. 3-2e to 3-2g and the reset of §4.2. Validated per-term
+and end-to-end against the ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -138,6 +139,7 @@ event_level(
     metric: Literal['exposure', 'maximum'] = 'exposure',
     atmosphere: AerodromeAtmosphere = ...,
     segments: FlightSegmentState = ...,
+    min_power: float | None = None,
 ) -> FlyoverResult
 ```
 
@@ -153,7 +155,7 @@ ground-roll segments, and combines them into the exposure level `SEL`
 
 | Name | Description |
 | :--- | :--- |
-| `path` | Flight-path points, shape `(N, 5)`: columns `x, y, z` (m), engine power setting and speed (m/s). `N-1` segments are formed. |
+| `path` | Flight-path points, shape `(N, 5)`: columns `x, y, z` (m), engine power setting, in the unit of `powers`, and speed (m/s). `N-1` segments are formed. |
 | `observer` | Receiver position `(x, y, z)`, in metres. |
 | `powers` | NPD tabulated power settings. |
 | `distances_m` | NPD tabulated slant distances, in metres. |
@@ -164,6 +166,7 @@ ground-roll segments, and combines them into the exposure level `SEL`
 | `metric` | `"exposure"` (SEL) or `"maximum"` (LAmax). |
 | `atmosphere` | Aerodrome air temperature and pressure, an [`AerodromeAtmosphere`](/reference/api/aeroacoustics/airport-noise/#aerodromeatmosphere) (default: the standard atmosphere); they set the impedance adjustment. |
 | `segments` | What each segment is doing, a [`FlightSegmentState`](/reference/api/aeroacoustics/airport-noise/#flightsegmentstate) (default: airborne and unbanked): the takeoff ground-roll and landing-rollout masks and the per-segment bank angle. |
+| `min_power` | One pound of thrust per engine in the unit of `powers`. The performance model of Appendix B can give a negative thrust, at idle or where a step slows the aircraft faster than it would slow with no thrust, and Doc 29 Vol. 2 (5th ed.) §4.2 resets a power below that pound to it before the table is read: `1.0` for a table in pounds, `100.0 / max_static_thrust_lb` for one in percent of the maximum static thrust. The power is first interpolated along the segment with its sign (Eq. 3-2d to 3-2g). `None` (default) resets nothing and refuses a negative power, since the unit of `powers` is not known here. |
 
 **Returns:** A [`FlyoverResult`](/reference/api/aeroacoustics/airport-noise/#flyoverresult). If every segment is degenerate (zero length) the level is `-inf`.
 
@@ -171,8 +174,8 @@ ground-roll segments, and combines them into the exposure level `SEL`
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the inputs are invalid. |
-| TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `observer`, `path` or `powers` holds a text or a value that is not a real number. `reference_speed_m_s` is refused the same way when it is not one real number. |
+| ValueError | If the inputs are invalid, a negative power without a `min_power` included. |
+| TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `observer`, `path` or `powers` holds a text or a value that is not a real number. `reference_speed_m_s` and `min_power` are refused the same way when they are not one real number. |
 
 ## FlightSegmentState
 
@@ -316,6 +319,7 @@ noise_contour(
     metric: Literal['exposure', 'maximum'] = 'exposure',
     atmosphere: AerodromeAtmosphere = ...,
     segments: FlightSegmentState = ...,
+    min_power: float | None = None,
 ) -> NoiseContourResult
 ```
 
@@ -339,6 +343,7 @@ Evaluates [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_leve
 | `metric` | `"exposure"` (SEL) or `"maximum"` (LAmax). |
 | `atmosphere` | Aerodrome air temperature and pressure, an [`AerodromeAtmosphere`](/reference/api/aeroacoustics/airport-noise/#aerodromeatmosphere) (impedance adjustment). |
 | `segments` | What each segment is doing, a [`FlightSegmentState`](/reference/api/aeroacoustics/airport-noise/#flightsegmentstate) (see [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level)). |
+| `min_power` | One pound of thrust per engine in the unit of `powers`, which a lower power is reset to (see [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level)); `None` (default) refuses a negative power. |
 
 **Returns:** A [`NoiseContourResult`](/reference/api/aeroacoustics/airport-noise/#noisecontourresult).
 
@@ -346,8 +351,8 @@ Evaluates [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_leve
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the inputs are invalid. |
-| TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `path`, `powers`, `x` or `y` holds a text or a value that is not a real number. `reference_speed_m_s` is refused the same way when it is not one real number. |
+| ValueError | If the inputs are invalid, a negative power without a `min_power` included. |
+| TypeError | if `metric` or `mounting` is not a text, or `distances_m`, `exposure_levels`, `max_levels`, `path`, `powers`, `x` or `y` holds a text or a value that is not a real number. `reference_speed_m_s` and `min_power` are refused the same way when they are not one real number. |
 
 ## noise_fraction
 
@@ -494,7 +499,7 @@ tabulated envelope are extrapolated from the terminal segments.
 | `powers` | Tabulated engine power settings (1-D, strictly increasing). |
 | `distances_m` | Tabulated slant distances, in metres (1-D, strictly increasing, positive). |
 | `levels` | Tabulated event levels, shape `(len(powers), len(distances))`, in dB. |
-| `power` | Query engine power setting `P`. |
+| `power` | Query engine power setting `P`, read as given. Doc 29 Vol. 2 (5th ed.) §4.2 resets a negative thrust to one pound per engine before this lookup; [`event_level`](/reference/api/aeroacoustics/airport-noise/#event_level) does it with its `min_power`. |
 | `distance_m` | Query slant distance(s) `d`, in metres. |
 
 **Returns:** The interpolated event level per query distance, in dB. A `float` for a number, an array for a sequence or an array, a zero-dimensional one included.

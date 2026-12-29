@@ -22,7 +22,7 @@ references:
     title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
     number: "ECAC.CEAC Doc 29, 5.ª ed."
     url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
-    note: "Apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
+    note: "Apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; la sección 4.2 para un empuje negativo; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -355,8 +355,8 @@ plt.show()
 ruido y devuelve el mismo `ANPProfile` que una consulta de punto fijo.
 `event_level` y `noise_contour` aceptan un `aerodrome` por la misma razón, así
 que una aeronave que solo publica pasos entra en la cadena de Doc 29 solo con su
-identificador. Eso da una trayectoria a 309 de los 310 pares de aeronave y
-operación de la base, frente a los 33 que la tienen tabulada.
+identificador. Eso da una trayectoria y sus niveles a 309 de los 310 pares de
+aeronave y operación de la base, frente a los 33 que la tienen tabulada.
 
 La potencia de una trayectoria volada es el empuje neto corregido por motor en
 la unidad por la que están indexadas las tablas NPD de la aeronave, que es la
@@ -369,6 +369,32 @@ leen: una aeronave de una exportación tuya cuyo parámetro de potencia esté en
 blanco o sea cualquier otra cosa no vuela ningún procedimiento, y
 `procedural_profile` la rechaza e indica la celda. Conserva sus curvas NPD y sus
 perfiles de puntos fijos.
+
+Un motor al ralentí puede frenar más de lo que empuja, y entonces el empuje neto
+corregido es negativo. En un aeródromo al nivel del mar eso pasa en la llegada
+por defecto de 13 reactores, entre ellos el 737-800, el 737 MAX 8 y la mayoría
+de los tipos de Airbus, hasta −1 862 lb por motor en el A330-301. La llegada del
+ATR72 no tiene ningún paso al ralentí y también baja de cero, allí donde un paso
+frena la aeronave más deprisa de lo que perdería velocidad sin empuje.
+`flight_profile` y `procedural_profile` conservan ese empuje, y `event_level` y
+`noise_contour` leen las tablas NPD a una libra por motor allí donde la potencia
+a lo largo de un segmento queda por debajo, que es lo que pide Doc 29 (5.ª ed.,
+Vol. 2, sección 4.2, p. 28), o a su porcentaje si la tabla está en porcentaje.
+Un perfil de puntos fijos de una exportación tuya se lee de la misma manera, y
+uno con una potencia negativa en cualquier otra unidad se rechaza.
+
+```python
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+sea_level = aircraft.Aerodrome(elevation_ft=0.0)
+descent = db.flight_profile("A320-211", "arrival", aerodrome=sea_level)
+print(round(descent.corrected_net_thrust_lb.min(), 1))    # -595.8 lb
+below = db.event_level(
+    "A320-211", [-25_000.0, 0.0, 0.0], "arrival", aerodrome=sea_level
+)
+print(round(float(below.level), 1))    # 72.6 dB
+```
 
 ```python
 from phonometry import aircraft

@@ -321,8 +321,8 @@ plt.show()
 returning the same `ANPProfile` a fixed-point lookup does. `event_level` and
 `noise_contour` take an `aerodrome` for the same reason, so an aircraft that
 publishes only steps enters the Doc 29 chain from its identifier alone. That
-gives a trajectory to 309 of the database's 310 aircraft and operation pairs,
-against the 33 that have a tabulated one.
+gives a trajectory and its levels to 309 of the database's 310 aircraft and
+operation pairs, against the 33 that have a tabulated one.
 
 The power of a flown path is the corrected net thrust per engine in the unit the
 aircraft's NPD tables are indexed on, which its power parameter names (ECAC Doc
@@ -333,6 +333,31 @@ percentage. Capitals and spaces aside, those are the two spellings read: an
 aircraft of an export of your own whose power parameter is blank or anything
 else flies no procedure, and `procedural_profile` refuses it and names the cell.
 It still has its NPD curves and its fixed-point profiles.
+
+An engine at idle can brake more than it pushes, and then the corrected net
+thrust is negative. At a sea-level aerodrome that happens on the default arrival
+of 13 jets, among them the 737-800, the 737 MAX 8 and most of the Airbus types,
+down to -1 862 lb per engine on the A330-301. The arrival of the ATR72 has no
+idle step and goes below zero too, where a step slows the aircraft faster than
+it would slow with no thrust. `flight_profile` and `procedural_profile` keep
+that thrust, and `event_level` and `noise_contour` read the NPD tables at one
+pound per engine wherever the power along a segment falls below it, which is
+what Doc 29 asks for (5th ed., Vol. 2, section 4.2, p. 28), or at its percentage
+where the table is in percent. A fixed-point profile of an export of your own is
+read the same way, and one with a negative power in any other unit is refused.
+
+```python
+from phonometry import aircraft
+
+db = aircraft.load_anp_database()
+sea_level = aircraft.Aerodrome(elevation_ft=0.0)
+descent = db.flight_profile("A320-211", "arrival", aerodrome=sea_level)
+print(round(descent.corrected_net_thrust_lb.min(), 1))    # -595.8 lb
+below = db.event_level(
+    "A320-211", [-25_000.0, 0.0, 0.0], "arrival", aerodrome=sea_level
+)
+print(round(float(below.level), 1))    # 72.6 dB
+```
 
 ```python
 from phonometry import aircraft
@@ -496,6 +521,6 @@ Pages elsewhere on the site that this section leans on:
 - **European Civil Aviation Conference. (2016).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/images/documents/ECAC-Doc_29_4th_edition_Dec_2016_Volume_2.pdf) (ECAC.CEAC Doc 29, 4th ed.).
   The NPD and profile conventions the database follows, and the single-event chain the aircraft records feed. The linked PDF is the free download; the volumes are catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **European Civil Aviation Conference. (2026).** [*Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide*](https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements) (ECAC.CEAC Doc 29, 5th ed.).
-  Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page.
+  Appendix B, the flight performance model that turns procedural steps into a trajectory, with Eq. B-79 for a thrust given as a percentage; section 4.2 for a negative thrust; G2 and Table G-1 for the power parameter. The volumes are catalogued on the ECAC documents page.
 - **European Union Aviation Safety Agency. (2020).** [*Aircraft Noise and Performance (ANP) database, version 2.3*](https://www.easa.europa.eu/en/domains/environment/policy-support-and-research/aircraft-noise-and-performance-anp-data). EASA.
   The NPD tables, aircraft metadata and default fixed-point profiles this guide reads. The database is published by EASA and EUROCONTROL and shipped with phonometry; its provenance is recorded in aircraft/data/anp/PROVENANCE.md.

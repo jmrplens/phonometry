@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2018,
-    "passing": 2018,
+    "checks": 2019,
+    "passing": 2019,
     "failing": 0,
     "domains": 112,
-    "citation_groups": 526,
-    "citations": 1380,
+    "citation_groups": 527,
+    "citations": 1381,
     "designations": 230,
     "sources": 120
   },
@@ -611,8 +611,8 @@
       "id": "aircraft-noise-icao-annex-16-iec-61265",
       "title": "Aircraft noise (ICAO Annex 16 / IEC 61265)",
       "topic": "aircraft",
-      "checks": 31,
-      "passing": 31
+      "checks": 32,
+      "passing": 32
     },
     {
       "id": "rotorcraft-noise-ecac-doc-32-norah2",
@@ -59162,6 +59162,50 @@
         "value": 81.3761645593098,
         "places": 2,
         "text": "81.38 dB",
+        "exact": true
+      }
+    },
+    {
+      "id": "aircraft-noise-icao-annex-16-iec-61265/ecac-doc-29-negative-thrust-read-at-one-pound/lamax-3000-ft-below-the-level-off-of-the-flown-a330-301-arrival-where-its-idle-thrust-is-negative-db",
+      "domain": "aircraft-noise-icao-annex-16-iec-61265",
+      "reference": {
+        "cite": "ECAC Doc 29 negative thrust read at one pound",
+        "documents": [
+          {
+            "kind": "report",
+            "designation": "ECAC Doc 29",
+            "clause": "negative thrust read at one pound"
+          }
+        ]
+      },
+      "quantity": "LAmax 3000 ft below the level-off of the flown A330-301 arrival, where its idle thrust is negative, dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 63.71156355558514
+      },
+      "computed": {
+        "value": 63.71
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 4.526978866833896e-13
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 2,
+      "verdict": "pass",
+      "basis": {
+        "name": "closed-form"
+      },
+      "range": {
+        "lower": 63.71156355558469,
+        "upper": 63.71156355558559,
+        "centre": 63.71156355558514,
+        "value": 63.71156355558514,
+        "places": 2,
+        "text": "63.71 dB",
         "exact": true
       }
     },

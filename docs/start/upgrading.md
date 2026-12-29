@@ -3465,3 +3465,23 @@ and the tables were extrapolated far past their powers.
 
 `flight_profile` still reports pounds, and fixed-point profiles do not move.
 Recompute every level and contour of these types flown from an aerodrome.
+
+## After 4.0: arrivals with a negative thrust in 4.2
+
+The performance model gives a negative corrected net thrust on the default
+arrival of 14 bundled aircraft at a sea-level aerodrome: at idle on the
+`737800`, `7378MAX`, `A300-622R`, `A310-304`, `A319-131`, `A320-211`,
+`A320-232`, `A321-232`, `A330-301`, `A340-211`, `A340-642`, `A380-841` and
+`A380-861`, and on the `ATR72` where a step slows it faster than it would slow
+with no thrust. Other weather adds a few, such as the `EMB170` at 2 000 ft and
+30 °C.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `ANPDatabase.event_level` and `ANPDatabase.noise_contour` with an `aerodrome`, and the methods of `ANPAircraft`, where the thrust goes negative | a `ValueError`, `'path' power settings (column 4) must be non-negative` | a level, with the NPD tables read at one pound per engine there: 88.1 dB below the A320-211, 4 km before the threshold |
+| The same methods without an `aerodrome`, on a fixed-point profile of an export of your own with a negative power | the same `ValueError` | a level, read the same way, where the `Power Parameter` is `CNT (lb)`, or `CNT (% of Max Static Thrust)` with a positive maximum static thrust; otherwise, a `ValueError` that names the cell |
+| The same, with a power between zero and one pound | a level read at that power | a level read at one pound: it moves by what the table changes over the difference, 0.0009 dB at most on the 707, 2 km short of its first point |
+| `aircraft.event_level` and `aircraft.noise_contour` on a path of your own with a negative power | the same `ValueError` | the `ValueError` names `min_power=`, the pound in the unit of `powers` that a lower power is reset to; with it, a level |
+
+This change moves no level that was given before for the bundled database, and
+`flight_profile` still reports the negative thrust.

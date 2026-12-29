@@ -727,6 +727,36 @@ upgrading guide lists every one with its size.
 
 ### Fixed
 
+- **An arrival with a negative thrust has a level.** The performance model of
+  ECAC Doc 29 gives a negative corrected net thrust on the default arrival of 14
+  aircraft of the bundled database at a sea-level aerodrome: at idle on 13 jets
+  (`737800`, `7378MAX`, `A300-622R`, `A310-304`, `A319-131`, `A320-211`,
+  `A320-232`, `A321-232`, `A330-301`, `A340-211`, `A340-642`, `A380-841` and
+  `A380-861`, down to -1862 lb per engine), and on the `ATR72` where a step
+  slows it faster than it would slow with no thrust. `event_level` and
+  `noise_contour` with an `aerodrome` refused them with a `ValueError`. They now
+  read the NPD tables at one pound per engine where the power is lower, as Doc
+  29, 5th ed., Vol. 2, section 4.2 (p. 28) prescribes, or at the percentage that
+  pound is for a table in percent of thrust. The power is first interpolated
+  along the segment with its sign, by Eq. 3-2d to 3-2g (p. 20). Below the
+  approach, 4 km before the threshold, the SEL reads from 82.3 dB (ATR72) to
+  93.8 dB (A300-622R). This change moves no level that was given before for the
+  bundled database, and `flight_profile` and `procedural_profile` keep the
+  negative thrust.
+
+  A fixed-point profile of an export of your own is read the same way, without an
+  `aerodrome` too: one with a negative power was refused and now has a level,
+  where the `Power Parameter` of the aircraft says what a pound is, and is
+  refused with that cell named where it does not. One with a power between zero
+  and one pound is read at the pound, and its level moves by what the table
+  changes over that difference (0.0009 dB at most on the 707, 2 km short of its
+  first point).
+
+  For a path of your own, `aircraft.event_level` and `aircraft.noise_contour`
+  take `min_power`, one pound of thrust per engine in the unit of `powers`.
+  Without it a negative power is still refused, since the functions do not know
+  that unit, and the message now says what to pass.
+
 - **A type whose NPD tables are indexed on percent of thrust is flown in that
   unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
   `noise_contour` with an `aerodrome`, handed the lookup the corrected net

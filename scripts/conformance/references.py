@@ -228,14 +228,14 @@ _REPORT_BODIES = frozenset(
 
 #: Works cited as ``Author (year)`` or ``Series number (year)`` whose kind the
 #: citation string cannot say. The year form reads as an article, which is
-#: right for a paper and wrong for a book or a published report, and nothing in
-#: "Barron (2003)" tells the two apart. Keyed by designation and edition, so
-#: that one author's book and paper stay apart: "Harris 1978" is the windows
-#: paper and "Harris (1991)" the noise control manual. An entry names a work
-#: whose kind was read off the document itself. A work also cited bare, as
-#: Vigran is, is declared in :data:`_WORKS` as well, and the two declarations
-#: have to agree: the artefact gate holds every record filed under the name to
-#: the kind :data:`_WORKS` gives it.
+#: right for a paper and wrong for a book, a published report or a dataset
+#: deposited on the web, and nothing in "Barron (2003)" tells them apart. Keyed
+#: by designation and edition, so that one author's book and paper stay apart:
+#: "Harris 1978" is the windows paper and "Harris (1991)" the noise control
+#: manual. An entry names a work whose kind was read off the document itself. A
+#: work also cited bare, as Vigran is, is declared in :data:`_WORKS` as well, and
+#: the two declarations have to agree: the artefact gate holds every record filed
+#: under the name to the kind :data:`_WORKS` gives it.
 _DATED_WORK_KINDS: dict[tuple[str, str], ReferenceKind] = {
     ("Barron", "(2003)"): ReferenceKind.BOOK,
     ("Bies, Hansen and Howard", "(2017)"): ReferenceKind.BOOK,
@@ -256,6 +256,10 @@ _DATED_WORK_KINDS: dict[tuple[str, str], ReferenceKind] = {
     ("SGS-CSTC report SDHL260400706101HI", "(2026)"): ReferenceKind.REPORT,
     ("Suva 66008.f", "(2006)"): ReferenceKind.REPORT,
     ("Suva 66026.d", "(2010)"): ReferenceKind.REPORT,
+    ("Amengual Garí et al.", "(2020)"): ReferenceKind.WEB,
+    ("Aspöck et al.", "(2020)"): ReferenceKind.WEB,
+    ("Eaton et al.", "(2022)"): ReferenceKind.WEB,
+    ("Zerwas & Kayku", "(2026)"): ReferenceKind.WEB,
 }
 
 _BODY_ALTERNATION = "|".join(re.escape(body) for body in _BODIES)

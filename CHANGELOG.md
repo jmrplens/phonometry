@@ -258,6 +258,25 @@ upgrading guide lists every one with its size.
   closed forms in each band, the spread of T20 and T30 on decaying noise to
   Equations (4) and (5) of ISO 3382-1:2009, 7.1, and the STI to the Schroeder
   modulation transfer function of IEC 60268-16.
+- **The conformance report reads measured rooms.** Eighteen rows compare the
+  library with the values other people published for the recordings of the
+  repository: EDT, T20, T30, C50, C80, D50, Ts, J_LF, J_LFC and the STI of the
+  St. Nicholas Chapel of Aachen Cathedral, EDT, T20, C80 and D50 of two rooms of
+  the BRAS benchmark, and T20 and T30 of seven rooms of the ACE corpus and of
+  the stage of the Detmold Konzerthaus. Each row says how many cells it compares
+  and how many lie within a figure taken from a standard as the yardstick: the
+  just noticeable difference ISO 3382-1:2009, Table A.1 gives for an octave
+  mean, asked of each one-third octave; the 5 % ISO 3382-2:2008, 4.3.4 assumes
+  of a reverberation time by the precision method; or the 0.02 IEC 60268-16:2011,
+  5.4 gives between repeated measurements of the STI. It names every other cell
+  with what is known of its cause: of the 126 centre times of the chapel 95 are
+  within 10 ms, and the other 31 are shorter here by the delay and the width of
+  the band filter of the program that published them. The gallery positions of
+  the chapel are counted from the start of the sound that program took, up to
+  19 ms after the one the library finds, and each row gives both counts: C80
+  agrees in 126 of 126 cells from the first and in 106 from the second. The
+  published values are what another program read from the same recording, not
+  values of a standard.
 - **Ten more entries in the errata registry**, in English and Spanish: C.2 of
   ISO 9053-2:2020, which prints the corrected ratio of specific heats as
   1.307; Formula (5b) of EN 12354-1:2000 against its Annex H.3; Formula (163)

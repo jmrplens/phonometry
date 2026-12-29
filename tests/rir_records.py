@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import oracle_data
 import pytest
+import rir_published
 
 import phonometry
 from phonometry import io as pio
@@ -41,51 +42,17 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
-#: ``tests/data/rir``.
-RIR = oracle_data.DATA / "rir"
+#: ``tests/data/rir``, its one-third octaves and the tolerance of a comparison
+#: with a published value: one just noticeable difference, or the 5 % of a
+#: reverberation time. The conformance report reads the same module.
+RIR = rir_published.RIR
+LIMITS = rir_published.LIMITS
+BANDS = rir_published.BANDS
+JND = rir_published.JND
+jnds = rir_published.jnds
+read = rir_published.read
 #: The frozen measurements.
 SNAPSHOTS = RIR / "snapshots.json"
-
-#: The third-octave range every room measurement here reads.
-LIMITS = (100.0, 5000.0)
-
-#: The nominal centres of the eighteen third-octave bands of :data:`LIMITS`.
-BANDS = (
-    100, 125, 160, 200, 250, 315, 400, 500, 630, 800,
-    1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000,
-)  # fmt: skip
-
-#: The just noticeable differences of ISO 3382-1:2009, Table A.1, by the
-#: name :class:`phonometry.room.RoomAcousticsResult` gives the quantity:
-#: ``("rel", x)`` a fraction of the published value, ``("abs", x)`` a
-#: difference in the quantity's unit (dB, a fraction, or seconds for Ts).
-#: Table A.1 gives no JND for T20 or T30; ISO 3382-2:2008, 4.3.4 and Annex A
-#: hold a reverberation time to 5 % in one-third-octave bands (2.5 % in
-#: octave bands), which is the figure used for them. Nor does it give one for
-#: C50, which borrows the 1 dB of C80.
-JND: dict[str, tuple[str, float]] = {
-    "edt": ("rel", 0.05),
-    "t20": ("rel", 0.05),
-    "t30": ("rel", 0.05),
-    "c80": ("abs", 1.0),
-    "c50": ("abs", 1.0),
-    "d50": ("abs", 0.05),
-    "ts": ("abs", 0.010),
-    "energy_fraction": ("abs", 0.05),
-}
-
-
-def jnds(name: str, measured: object, published: object) -> NDArray[np.float64]:
-    """How far ``measured`` lies from ``published``, in JNDs of :data:`JND`.
-
-    Signed (positive where the library reads more); NaN where either is NaN.
-    """
-    kind, step = JND[name]
-    lib = np.asarray(measured, dtype=np.float64)
-    ref = np.asarray(published, dtype=np.float64)
-    if kind == "rel":
-        return (lib / ref - 1.0) / step
-    return (lib - ref) / step
 
 
 def room_measured(
@@ -147,12 +114,6 @@ TOLERANCES: dict[str, tuple[str, float]] = {
     "strength": ("abs", 1e-3),
     "coefficient": ("abs", 1e-4),
 }
-
-
-def read(relative: str) -> tuple[NDArray[np.float64], float]:
-    """The samples (channels first) and the sample rate of a committed file."""
-    signal = pio.read(RIR / relative)
-    return np.asarray(signal, dtype=np.float64), float(signal.fs)
 
 
 def skip_reason(dataset: oracle_data.LocalDataset) -> str:

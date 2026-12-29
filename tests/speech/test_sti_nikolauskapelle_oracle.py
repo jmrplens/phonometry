@@ -14,9 +14,10 @@ which follows the fourth edition of the standard (2011) and in that scenario
 rates the response alone, with no noise, no auditory masking and no reception
 threshold, which is what ``sti_from_impulse_response`` does without levels.
 
-The tolerance is 0.03, the just noticeable difference taken for the STI and
-the deviation IEC 60268-16:2011, 5.4 gives for repeated STIPA measurements in
-steady noise. Measured:
+The tolerances are the maximum deviations IEC 60268-16:2011, 5.4 gives between
+repeated measurements in stationary noise: 0.02 for the full STI
+(``rir_published.STI_LIMIT``, which the conformance report applies too) and
+0.03 for STIPA. Measured:
 
 - STI Male: 0.5638 against 0.5652;
 - STI Female: 0.5805 against 0.5814, with the weighting factors of
@@ -31,13 +32,14 @@ from __future__ import annotations
 import numpy as np
 import oracle_data
 import pytest
+import rir_published
 
 from phonometry import speech
 
 _NPZ = oracle_data.DATA / "audio" / "nikolauskapelle" / "s1_do_r1_w.npz"
 
-#: One just noticeable difference of the STI (module docstring).
-_JND_STI = 0.03
+#: The tolerance of the STIPA(IR) (module docstring).
+_STIPA_LIMIT = 0.03
 
 # The workbook's row "S1-Do_R1", sheet "Speech", to four decimals.
 _STI_MALE = 0.5652
@@ -58,7 +60,7 @@ def result() -> speech.STIResult:
 
 
 def test_the_male_sti_is_the_published_one(result: speech.STIResult) -> None:
-    assert result.sti == pytest.approx(_STI_MALE, abs=_JND_STI)
+    assert result.sti == pytest.approx(_STI_MALE, abs=rir_published.STI_LIMIT)
 
 
 def test_the_band_indices_give_the_published_female_sti(
@@ -67,8 +69,8 @@ def test_the_band_indices_give_the_published_female_sti(
     """The same seven band indices under another set of weights."""
     mti = result.mti[1:]
     female = _ALPHA_FEMALE @ mti - _BETA_FEMALE @ np.sqrt(mti[:-1] * mti[1:])
-    assert female == pytest.approx(_STI_FEMALE, abs=_JND_STI)
+    assert female == pytest.approx(_STI_FEMALE, abs=rir_published.STI_LIMIT)
 
 
 def test_the_stipa_ir_is_the_published_one(result: speech.STIResult) -> None:
-    assert result.stipa_ir == pytest.approx(_STIPA_IR, abs=_JND_STI)
+    assert result.stipa_ir == pytest.approx(_STIPA_IR, abs=_STIPA_LIMIT)

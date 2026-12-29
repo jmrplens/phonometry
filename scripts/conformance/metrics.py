@@ -170,8 +170,11 @@ def _limit_decimal(tolerance: Mapping[str, Any], check: Mapping[str, Any]) -> De
 
 
 #: The Accepted range of a row that judges the worst cell's share of its own
-#: allowance: the window is in shares, not in the row's unit.
+#: allowance: the window is in shares, not in the row's unit. Where a clause
+#: gives the allowance, as Table A.1 of ISO 3382-1 gives a just noticeable
+#: difference, it is not half a unit of a print.
 SHARE_RANGE_TEXT = "<= 1 of each cell's half unit"
+CLAUSE_SHARE_RANGE_TEXT = "<= 1 of each cell's limit"
 
 
 def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -276,13 +279,14 @@ def _exact_range(
 def _share_range(check: Mapping[str, Any]) -> dict[str, Any]:
     """The window of a row that judges the worst cell's share: 0 to 1."""
     deviation = (check.get("deviation") or {}).get("value")
+    clause = (check.get("basis") or {}).get("name") == "clause"
     return {
         "lower": 0.0,
         "upper": 1.0,
         "centre": None,
         "value": None if deviation is None else float(deviation),
         "places": int(check.get("precision", 3)),
-        "text": SHARE_RANGE_TEXT,
+        "text": CLAUSE_SHARE_RANGE_TEXT if clause else SHARE_RANGE_TEXT,
     }
 
 

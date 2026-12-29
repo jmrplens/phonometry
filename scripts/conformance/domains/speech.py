@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import reference_data as ref
+import rir_published
 from scipy import signal as sg
 
 import phonometry as ph
@@ -633,6 +634,49 @@ def _chk_sti_indirect_m_values() -> Outcome:
         deviation=worst,
         upper=0.05,
         places=4,
+    )
+
+
+@register(
+    "Speech transmission (IEC 60268-16)",
+    "Zerwas & Kayku (2026) STI with IEC 60268-16:2011 6.2",
+    "Indirect method: STI of seven responses of the St. Nicholas Chapel, against "
+    "the values IRIS read from them",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16:2011 5.4",
+)
+def _chk_sti_measured_chapel() -> Outcome:
+    """Measured rooms, where the rows above are decays with a known answer.
+
+    The published figure is what another program read from the recording by the
+    fourth edition (2011), for the male voice with no noise, no masking and no
+    reception threshold; the fifth drops the female voice, so the library has
+    none to compare. No clause says how close two programs must come. The limit
+    is the maximum deviation 5.4 gives between repeated measurements of the full
+    STI over 10 s, about 0.02 (``rir_published.STI_LIMIT``).
+    """
+    positions = rir_published.STNICHOLAS_POSITIONS
+    found = {
+        position: float(
+            ph.speech.sti_from_impulse_response(
+                *rir_published.stnicholas_w(position)
+            ).sti
+        )
+        - rir_published.stnicholas_sti(position)
+        for position in positions
+    }
+    worst = max(found, key=lambda position: abs(found[position]))
+    return numeric(
+        0.0,
+        found[worst],
+        rir_published.STI_LIMIT,
+        places=4,
+        expected_label=f"{len(positions)} of {len(positions)} within "
+        f"{rir_published.STI_LIMIT:g} STI, the maximum deviation of repeated "
+        "measurements of the full STI",
+        computed_label=f"the worst of {len(positions)} {found[worst]:+.4f} STI off "
+        f"({worst})",
+        cells=len(positions),
     )
 
 

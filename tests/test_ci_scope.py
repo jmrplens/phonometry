@@ -199,8 +199,9 @@ def test_the_library_the_workflow_and_an_unknown_file_run_every_job(path: str) -
         ([".github/reports/ansi_s12_2_noise_criteria_example.pdf"], {"reports"}),
         # The address each fiche prints of its guide is built from this file.
         (["site/src/data/site-targets.json"], {"reports"}),
-        # The measured impulse responses are read by the suite alone: no
-        # figure, fiche or page reads them (the test below holds that).
+        # The measured impulse responses are read by the suite and by the
+        # conformance report, whose job always runs: no figure, fiche or page
+        # reads them (the test below holds that).
         (
             ["tests/data/rir/ace/README.md", "tests/data/rir/MANIFEST.json"],
             {

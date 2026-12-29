@@ -119,7 +119,6 @@ first 4 s read them.
 from __future__ import annotations
 
 import functools
-import json
 import math
 import warnings
 
@@ -127,6 +126,7 @@ import numpy as np
 import oracle_data
 import pytest
 import reference_chains
+import rir_published
 import rir_records
 
 from phonometry import room
@@ -134,28 +134,20 @@ from phonometry import room
 #: The tests share one measurement of the response on one worker (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-detmold")
 
-_FILE = "detmold/KH_C1S1R1_RevC1.wav"
-_EXPECTED = json.loads(
-    (rir_records.RIR / "detmold" / "expected.json").read_text(encoding="utf-8")
-)
+_FILE = rir_published.DETMOLD_FILE
+_EXPECTED = rir_published.expected("detmold")
 
 #: The part of the record read, s (module docstring).
-_WINDOW_S = 4.0
+_WINDOW_S = rir_published.DETMOLD_WINDOW_S
 
 #: The workbook's column of each quantity, and those the library is held to.
-_COLUMNS = {
-    "edt": "EDT (s)",
-    "t20": "T20 (s)",
-    "t30": "T30 (s)",
-    "c80": "C80 (dB)",
-    "ts": "TS (s)",
-}
+_COLUMNS = rir_published.DETMOLD_COLUMNS
 _DECAY_TIMES = ("t20", "t30")
 #: What is read of the library: those quantities and the flags of three.
 _READ = (*_COLUMNS, "edt_valid", "t20_valid", "t30_valid")
 
 #: The cells beyond one JND (module docstring), and the outer bound.
-_BEYOND_ONE_JND = {"t20": (100, 125, 200, 250), "t30": (100, 315)}
+_BEYOND_ONE_JND = rir_published.DETMOLD_BEYOND
 _OUTER_JNDS = 3.0
 
 #: How far the whole record's T20 and T30 lie from those of its first 4 s,
@@ -200,14 +192,7 @@ def test_neither_the_first_4_s_nor_the_whole_record_raise_an_advisory() -> None:
     assert _measured(None)[1] == ((),) * 6
 
 
-def _published(quantity: str) -> np.ndarray:
-    """The sheet's values, matched to the library's bands by nearest centre."""
-    cells = _EXPECTED[_COLUMNS[quantity]]
-    centres = np.array([float(band) for band in cells])
-    values = np.array([cell["value"] for cell in cells.values()])
-    return np.array(
-        [values[int(np.argmin(np.abs(centres - band)))] for band in rir_records.BANDS]
-    )
+_published = rir_published.detmold_published
 
 
 def test_the_record_is_the_six_capsules_of_the_array() -> None:

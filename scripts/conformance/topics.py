@@ -95,6 +95,7 @@ DOMAIN_TOPICS: Mapping[str, Topic] = types.MappingProxyType(
         "Room & building acoustics": Topic.BUILDINGS,
         "Room acoustics": Topic.BUILDINGS,
         "Error of the ISO 3382 band analysis against a known decay": Topic.BUILDINGS,
+        "Measured room impulse responses": Topic.BUILDINGS,
         "Service-equipment sound in buildings (ISO/DIS 16032:2023)": Topic.BUILDINGS,
         "Building prediction & uncertainty": Topic.BUILDINGS,
         "Room noise (ANSI S12.2-2019)": Topic.BUILDINGS,

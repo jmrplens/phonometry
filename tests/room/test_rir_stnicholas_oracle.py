@@ -105,10 +105,14 @@ one JND so the list cannot go stale:
 - EDT at 100 Hz (1.07 JND) of ``S1-Do_R17``;
   EDT at 100 Hz (2.11), 200 Hz (2.62) and 5 kHz (1.26) of ``S1-Do_R2``; EDT
   at 400 Hz (1.41) of ``S2-Do_R6``;
-- JLFC at 250 Hz of ``S1-Do_R1`` (1.12 JND). Below 250 Hz the 75 ms window of
-  JLF holds a bandwidth-time product under 4, the limit ISO 3382-2:2008, 7.3
-  sets for a band to resolve what it measures, and those bands are held to
-  the unit interval and to the single number only.
+- JLFC at 250 Hz of ``S1-Do_R1`` (1.12 JND), whose cause is not established.
+  Below 250 Hz the 75 ms window of JLF holds a bandwidth-time product under 4,
+  what the NOTE to ISO 3382-2:2008, 7.3 asks of a very short reverberation time
+  read with time reversal, and those bands are held here to the unit interval
+  and to the single number only. The product does not say which cell agrees: of
+  the 20 of each fraction below 250 Hz at the five positions, 16 of JLF and 14
+  of JLFC lie within one JND, and the conformance report names the others
+  (``rir_published.STNICHOLAS_LATERAL_BEYOND``).
 
 The early decay time of the workbook, reproduced: the same filter as its
 centre time, six poles run forward over the whole response, cut at the onset
@@ -219,7 +223,6 @@ from __future__ import annotations
 
 import csv
 import functools
-import json
 import math
 import re
 import warnings
@@ -229,6 +232,7 @@ import numpy as np
 import oracle_data
 import pytest
 import reference_chains
+import rir_published
 import rir_records
 from scipy import fft, signal
 
@@ -238,45 +242,20 @@ from phonometry.room import _decay
 #: The lateral weightings of ``room.early_lateral_energy_fraction``.
 Weighting = Literal["squared", "cosine"]
 
-_FOLDER = rir_records.RIR / "stnicholas"
 #: The tests share one measurement of the responses on one worker (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-stnicholas")
 
-_EXPECTED = json.loads((_FOLDER / "expected.json").read_text(encoding="utf-8"))
-_NPZ = oracle_data.DATA / "audio" / "nikolauskapelle" / "s1_do_r1_w.npz"
+_EXPECTED = rir_published.expected("stnicholas")
 
-#: The workbook's group of each quantity, and the factor to seconds or to a
-#: fraction.
-_GROUPS = {
-    "edt": ("EDT (s)", 1.0),
-    "t20": ("T20 (s)", 1.0),
-    "t30": ("T30 (s)", 1.0),
-    "c80": ("C80 (dB)", 1.0),
-    "c50": ("C50 (dB)", 1.0),
-    "d50": ("D50", 1.0),
-    "ts": ("Ts (ms)", 1e-3),
-}
-
-#: Speed of sound of the IRIS start of the gallery positions, m/s (module
-#: docstring).
-_SPEED_OF_SOUND = 340.6
-
-#: The committed file of each position's W, and its channel in that file
-#: (``None`` for a file of one channel). ``S1-Do_R1`` reads its W from
-#: ``tests/data/audio/nikolauskapelle``.
-_FILES: dict[str, tuple[str, int | None]] = {
-    "S1-Do_R2": ("stnicholas/S1-Do_R2_W.wav", None),
-    "S1-Do_R17": ("stnicholas/S1-Do_R17_W.wav", None),
-    "S2-Do_R6": ("stnicholas/S2-Do_R6_W.wav", None),
-    "S3-Do_R7": ("stnicholas/S3-Do_R7_WY.wav", 0),
-    "S3-Do_R8": ("stnicholas/S3-Do_R8_W.wav", None),
-    "S3-Do_R11": ("stnicholas/S3-Do_R11_W.wav", None),
-}
-#: The positions whose room parameters are read from the IRIS start (module
-#: docstring).
-_GALLERY = ("S3-Do_R7", "S3-Do_R8", "S3-Do_R11")
+#: What the conformance report reads too: the quantities, the committed files,
+#: the positions read from the IRIS start and the speed of sound of that start
+#: (module docstring).
+_GROUPS = rir_published.STNICHOLAS_GROUPS
+_SPEED_OF_SOUND = rir_published.STNICHOLAS_SPEED_OF_SOUND
+_FILES = rir_published.STNICHOLAS_FILES
+_GALLERY = rir_published.STNICHOLAS_GALLERY
 #: Every position of this module, and those whose bands it holds here.
-_POSITIONS = ("S1-Do_R1", *_FILES)
+_POSITIONS = rir_published.STNICHOLAS_POSITIONS
 _BANDED = tuple(_FILES)
 
 #: The outer bound, in JNDs, the wider one of the centre time from 100 to
@@ -286,29 +265,13 @@ _OUTER_TS_LOW_JNDS = 4.0
 _TS_LOW_BANDS = (100, 125, 160, 200)
 _OUTER_CELLS = {("S3-Do_R11", "ts", 100): 5.0}
 
-#: Cells beyond one JND, by position and quantity (module docstring).
-_BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
-    "S1-Do_R2": {"edt": (100, 200, 5000), "ts": (100, 125, 160, 200, 250)},
-    "S1-Do_R17": {"edt": (100,), "ts": (100, 125, 160, 200)},
-    "S2-Do_R6": {"edt": (400,), "ts": (100, 125, 200, 250, 400)},
-    "S3-Do_R7": {"ts": (100, 125, 160, 200)},
-    "S3-Do_R8": {"ts": (100, 125, 160, 315)},
-    "S3-Do_R11": {"ts": (100, 125, 200, 315)},
-}
-
-#: The bands that sound again before they meet their background, by position
-#: (module docstring), with the seconds after the direct sound at which each
-#: falls lowest before it does: no T20 and no T30 is read there.
-_SOUNDS_AGAIN: dict[str, dict[int, float]] = {
-    "S3-Do_R8": {200: 3.470},
-    "S3-Do_R11": {125: 3.418, 1000: 3.272},
-}
-#: The T30 ISO 3382-1:2009, 5.3.2 withholds, by position (module docstring):
-#: a band truncated less than 45 dB under the start of its curve.
-_T30_LOST: dict[str, tuple[int, ...]] = {
-    "S1-Do_R2": (200, 250, 315, 400, 500),
-    "S3-Do_R8": (125,),
-}
+#: Cells beyond one JND, by position and quantity; the bands that sound again
+#: before they meet their background, with the seconds after the direct sound
+#: at which each falls lowest before it does; and the T30 ISO 3382-1:2009,
+#: 5.3.2 withholds (module docstring).
+_BEYOND_ONE_JND = rir_published.STNICHOLAS_BEYOND
+_SOUNDS_AGAIN = rir_published.STNICHOLAS_SOUNDS_AGAIN
+_T30_LOST = rir_published.STNICHOLAS_T30_WITHHELD
 #: The cells an earlier version read far from IRIS or withheld, read now
 #: (module docstring).
 _T30_MENDED: dict[str, tuple[int, ...]] = {
@@ -331,26 +294,12 @@ _SINGLE_LATERAL = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250)
 _LATERAL_FROM = 250
 _LATERAL_BEYOND_ONE_JND = {"LF": (), "LFC": (250,)}
 
-#: W, X and Y of the gallery positions whose lateral fractions are read: the
-#: committed files, with the channels each holds, in that order.
-_B_FORMAT: dict[str, tuple[tuple[str, str], ...]] = {
-    "S3-Do_R3": (("stnicholas/S3-Do_R3_WXY.wav", "WXY"),),
-    "S3-Do_R4": (("stnicholas/S3-Do_R4_WXY.wav", "WXY"),),
-    "S3-Do_R7": (
-        ("stnicholas/S3-Do_R7_WY.wav", "WY"),
-        ("stnicholas/S3-Do_R7_X.wav", "X"),
-    ),
-    "S3-Do_R8": (
-        ("stnicholas/S3-Do_R8_W.wav", "W"),
-        ("stnicholas/S3-Do_R8_XY.wav", "XY"),
-    ),
-}
+#: The gallery positions whose lateral fractions are read, with their files.
+_B_FORMAT = rir_published.STNICHOLAS_B_FORMAT
 #: The positions whose published lateral fractions IRIS counted from an arrival
 #: 14 to 19 ms after the start the library finds, with the cells of JLFC, of
 #: 14, that lie beyond one JND from that start, at least (measured 7, 8, 4).
 _LATER_START = {"S3-Do_R3": 5, "S3-Do_R4": 6, "S3-Do_R8": 2}
-#: The time the direction of the source is read over, from the start, s.
-_DIRECTION_S = 1e-3
 #: The bands the steered fractions are held in, 250 Hz to 5 kHz.
 _STEERED_FROM = rir_records.BANDS.index(_LATERAL_FROM)
 #: The laterals three calls read every direction of the null from.
@@ -382,39 +331,10 @@ _CLASS_EXCEPTIONS: dict[str, dict[str, tuple[int, ...]]] = {
 }
 
 
-def _published(position: str, quantity: str) -> np.ndarray:
-    """The workbook's values of ``quantity`` at ``position``, 100 Hz to 5 kHz."""
-    group, scale = _GROUPS.get(quantity, (quantity, 1.0))
-    cells = _EXPECTED[position][group]
-    return np.array(
-        [cells[str(band)]["value"] * scale for band in rir_records.BANDS], dtype=float
-    )
-
-
-def _class_published(position: str, group: str) -> np.ndarray:
-    cells = _EXPECTED[position][group]
-    return np.array([cells[str(band)]["value"] for band in rir_records.BANDS])
-
-
-@functools.cache
-def _w_r1() -> tuple[np.ndarray, float]:
-    with np.load(_NPZ) as stored:
-        return stored["w"].astype(np.float64), float(stored["fs"])
-
-
-@functools.cache
-def _w(position: str) -> tuple[np.ndarray, float]:
-    """The W channel of ``position`` and its sample rate."""
-    if position == "S1-Do_R1":
-        return _w_r1()
-    relative, channel = _FILES[position]
-    samples, fs = rir_records.read(relative)
-    return (samples if channel is None else samples[channel]), fs
-
-
-def _iris_onset(position: str) -> float:
-    """The start IRIS took, s: the distance it found over the fitted speed."""
-    return _EXPECTED[position]["distance_iris_m"]["value"] / _SPEED_OF_SOUND
+_published = rir_published.stnicholas_published
+_class_published = rir_published.stnicholas_published
+_w = rir_published.stnicholas_w
+_iris_onset = rir_published.stnicholas_iris_onset
 
 
 @functools.cache
@@ -508,7 +428,7 @@ def test_the_single_numbers_within_one_jnd(position: str, quantity: str) -> None
 
 @functools.cache
 def _lateral(weighting: Weighting) -> np.ndarray:
-    w, fs = _w_r1()
+    w, fs = _w("S1-Do_R1")
     y, _ = rir_records.read("stnicholas/S1-Do_R1_Y.wav")
     # FuMa B-format records W 3 dB down: the omnidirectional response is √2 W.
     result = room.early_lateral_energy_fraction(
@@ -1326,23 +1246,7 @@ def test_the_early_support_of_two_positions_is_withheld_at_63_hz(position: str) 
     assert 10.0 * math.log10(early / direct) == pytest.approx(alone, abs=0.05)
 
 
-@functools.cache
-def _b_format(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    """The pressure, X and Y of a gallery position, and the sample rate.
-
-    The deposit is FuMa B-format, which records W 3 dB down: the pressure is
-    √2 W, and X and Y are at unit gain. The channels only these tests read are
-    committed over their first half second, and the three are read over it:
-    the fractions end 80 ms after a start that falls by 55.5 ms.
-    """
-    channels: dict[str, np.ndarray] = {}
-    rate = 0.0
-    for path, names in _B_FORMAT[position]:
-        samples, rate = rir_records.read(path)
-        channels.update(zip(names, np.atleast_2d(samples), strict=True))
-    shared = min(len(channel) for channel in channels.values())
-    w, x, y = (channels[name][:shared] for name in "WXY")
-    return math.sqrt(2.0) * w, x, y, rate
+_b_format = rir_published.stnicholas_b_format
 
 
 def _found_start(position: str) -> int:
@@ -1353,12 +1257,9 @@ def _found_start(position: str) -> int:
 
 def _direction(position: str, onset: float | None) -> float:
     """Where the first millisecond from a start arrives from, rad from X to Y."""
-    pressure, x, y, fs = _b_format(position)
+    fs = _b_format(position)[-1]
     first = _found_start(position) if onset is None else round(onset * fs)
-    cut = slice(first, first + round(_DIRECTION_S * fs))
-    return math.atan2(
-        float(np.sum(pressure[cut] * y[cut])), float(np.sum(pressure[cut] * x[cut]))
-    )
+    return rir_published.stnicholas_direction(position, first)
 
 
 @functools.cache

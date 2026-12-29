@@ -3,14 +3,14 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2019,
-    "passing": 2019,
+    "checks": 2037,
+    "passing": 2037,
     "failing": 0,
-    "domains": 112,
-    "citation_groups": 527,
-    "citations": 1381,
+    "domains": 113,
+    "citation_groups": 545,
+    "citations": 1399,
     "designations": 230,
-    "sources": 120
+    "sources": 124
   },
   "units": [
     "%",
@@ -170,8 +170,8 @@
       "id": "speech-transmission-iec-60268-16",
       "title": "Speech transmission (IEC 60268-16)",
       "topic": "perception",
-      "checks": 17,
-      "passing": 17
+      "checks": 18,
+      "passing": 18
     },
     {
       "id": "system-measurement-golay-kirkeby-mueller-massarani",
@@ -207,6 +207,13 @@
       "topic": "buildings",
       "checks": 91,
       "passing": 91
+    },
+    {
+      "id": "measured-room-impulse-responses",
+      "title": "Measured room impulse responses",
+      "topic": "buildings",
+      "checks": 17,
+      "passing": 17
     },
     {
       "id": "service-equipment-sound-in-buildings-iso-dis-16032-2023",
@@ -10819,6 +10826,61 @@
         "value": 0.0094,
         "places": 2,
         "text": "<= 0.05"
+      }
+    },
+    {
+      "id": "speech-transmission-iec-60268-16/zerwas-kayku-2026-sti-with-iec-60268-16-2011-6-2/indirect-method-sti-of-seven-responses-of-the-st-nicholas-chapel-against-the-values-iris-read-from-them",
+      "domain": "speech-transmission-iec-60268-16",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) STI with IEC 60268-16:2011 6.2",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "STI"
+          },
+          {
+            "kind": "standard",
+            "designation": "IEC 60268-16",
+            "edition": "2011",
+            "clause": "6.2",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "Indirect method: STI of seven responses of the St. Nicholas Chapel, against the values IRIS read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "7 of 7 within 0.02 STI, the maximum deviation of repeated measurements of the full STI"
+      },
+      "computed": {
+        "value": -0.0022,
+        "label": "the worst of 7 -0.0022 STI off (S3-Do_R8)"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.02
+      },
+      "deviation": {
+        "value": -0.0022
+      },
+      "precision": 4,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "IEC 60268-16:2011 5.4"
+      },
+      "cells": 7,
+      "range": {
+        "lower": -0.02,
+        "upper": 0.02,
+        "centre": 0.0,
+        "value": -0.0022,
+        "places": 2,
+        "text": "-0.02 ... 0.02"
       }
     },
     {
@@ -28582,6 +28644,941 @@
         "value": 0.3599,
         "places": 0,
         "text": "-1 ... 1"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-edt-with-iso-3382-1-2009-a-2-2/edt-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) EDT with ISO 3382-1:2009 A.2.2",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "EDT"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "A.2.2",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "EDT of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "118 of 126 cells within 5 %, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell; beyond it: S1-Do_R1 at 160, 200, 5000 Hz; S1-Do_R2 at 100, 200, 5000 Hz; S1-Do_R17 at 100 Hz; S2-Do_R6 at 400 Hz (the delay the program leaves its band filter with, the width of that band, or both)"
+      },
+      "computed": {
+        "value": 0.964,
+        "label": "118 of 126 cells within, the worst of them 0.964 of the limit (S1-Do_R1 at 100 Hz); 8 beyond, at 1.01 to 2.62 times it; with the gallery counted from the start the library finds instead, 118 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.964
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 118,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.964,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-t20-with-iso-3382-1-2009-clause-6/t20-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) T20 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "T20"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T20 of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "123 of 126 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; not read: S3-Do_R8 at 200 Hz; S3-Do_R11 at 125, 1000 Hz (sounds again before it meets its background, so there is no point where ISO 3382-1:2009 5.3.3 ends the decay)"
+      },
+      "computed": {
+        "value": 0.733,
+        "label": "123 of 126 cells within, the worst of them 0.733 of the limit (S1-Do_R17 at 100 Hz); 3 not read; with the gallery counted from the start the library finds instead, 123 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.733
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 123,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.733,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-t30-with-iso-3382-1-2009-clause-6/t30-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) T30 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "T30"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T30 of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "117 of 126 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; not read: S3-Do_R8 at 200 Hz; S3-Do_R11 at 125, 1000 Hz (sounds again before it meets its background, so there is no point where ISO 3382-1:2009 5.3.3 ends the decay); not read: S1-Do_R2 at 200, 250, 315, 400, 500 Hz; S3-Do_R8 at 125 Hz (stands less than the 45 dB of ISO 3382-1:2009 5.3.2 over its background)"
+      },
+      "computed": {
+        "value": 0.991,
+        "label": "117 of 126 cells within, the worst of them 0.991 of the limit (S3-Do_R11 at 630 Hz); 9 not read; with the gallery counted from the start the library finds instead, 117 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.991
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 117,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.991,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-c50-with-iso-3382-1-2009-annex-a-informative-eq-a-10/c50-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) C50 with ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "C50"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "C50 of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "126 of 126 cells within 1 dB, the JND of C80 for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell"
+      },
+      "computed": {
+        "value": 0.875,
+        "label": "126 of 126 cells within, the worst of them 0.875 of the limit (S3-Do_R11 at 100 Hz); with the gallery counted from the start the library finds instead, 103 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.875
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 126,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.875,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-c80-with-iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) C80 with ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "C80"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "C80 of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "126 of 126 cells within 1 dB, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell"
+      },
+      "computed": {
+        "value": 0.901,
+        "label": "126 of 126 cells within, the worst of them 0.901 of the limit (S3-Do_R11 at 160 Hz); with the gallery counted from the start the library finds instead, 106 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.901
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 126,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.901,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-d50-with-iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) D50 with ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "D50"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "D50 of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "126 of 126 cells within 0.05, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell"
+      },
+      "computed": {
+        "value": 0.671,
+        "label": "126 of 126 cells within, the worst of them 0.671 of the limit (S1-Do_R1 at 630 Hz); with the gallery counted from the start the library finds instead, 124 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.671
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 126,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.671,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-ts-with-iso-3382-1-2009-annex-a-informative-eq-a-13/centre-time-of-seven-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-three-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) Ts with ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "Ts"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "Centre time of seven responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the three of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "95 of 126 cells within 10 ms, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell; beyond it: S1-Do_R1 at 100, 125, 160, 200, 315 Hz; S1-Do_R2 at 100, 125, 160, 200, 250 Hz; S1-Do_R17 at 100, 125, 160, 200 Hz; S2-Do_R6 at 100, 125, 200, 250, 400 Hz; S3-Do_R7 at 100, 125, 160, 200 Hz; S3-Do_R8 at 100, 125, 160, 315 Hz; S3-Do_R11 at 100, 125, 200, 315 Hz (all shorter here: the published value holds the delay of the program's band filter, 31 ms at 100 Hz, and its band is wider)"
+      },
+      "computed": {
+        "value": 0.965,
+        "label": "95 of 126 cells within, the worst of them 0.965 of the limit (S3-Do_R7 at 315 Hz); 31 beyond, at 1.13 to 4.84 times it; with the gallery counted from the start the library finds instead, 85 of 126"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.965
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 95,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.965,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-lf-with-iso-3382-1-2009-annex-a-informative-eq-a-14/early-lateral-energy-fraction-of-five-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-four-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) LF with ISO 3382-1:2009 Annex A (informative) Eq. (A.14)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "LF"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.14)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "Early lateral energy fraction of five responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the four of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "86 of 90 cells within 0.05, the JND for the mean of the 125 Hz to 1 kHz octaves, asked here of each cell; beyond it: S1-Do_R1 at 100, 160 Hz; S3-Do_R4 at 100 Hz; S3-Do_R8 at 100 Hz (cause not established; under 250 Hz the bandwidth times the 75 ms counted is under 4, but 16 of the 20 cells there are within)"
+      },
+      "computed": {
+        "value": 0.892,
+        "label": "86 of 90 cells within, the worst of them 0.892 of the limit (S1-Do_R1 at 1000 Hz); 4 beyond, at 1.26 to 2.09 times it; with the gallery counted from the start the library finds instead, 56 of 90"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.892
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 86,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.892,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/zerwas-kayku-2026-lfc-with-iso-3382-1-2009-annex-a-informative-eq-a-15/cosine-weighted-lateral-energy-fraction-of-five-responses-of-the-st-nicholas-chapel-in-one-third-octaves-from-100-hz-to-5-khz-against-the-values-iris-read-from-them-the-four-of-the-gallery-counted-from-the-start-iris-took",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Zerwas & Kayku (2026) LFC with ISO 3382-1:2009 Annex A (informative) Eq. (A.15)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Zerwas & Kayku",
+            "edition": "(2026)",
+            "clause": "LFC"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.15)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "Cosine-weighted lateral energy fraction of five responses of the St. Nicholas Chapel, in one-third octaves from 100 Hz to 5 kHz, against the values IRIS read from them, the four of the gallery counted from the start IRIS took",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "83 of 90 cells within 0.05, the JND for the mean of the 125 Hz to 1 kHz octaves, asked here of each cell; beyond it: S1-Do_R1 at 100, 125, 160, 250 Hz; S3-Do_R4 at 100, 200 Hz; S3-Do_R8 at 100 Hz (cause not established; under 250 Hz the bandwidth times the 75 ms counted is under 4, but 14 of the 20 cells there are within)"
+      },
+      "computed": {
+        "value": 0.906,
+        "label": "83 of 90 cells within, the worst of them 0.906 of the limit (S1-Do_R1 at 630 Hz); 7 beyond, at 1.12 to 4.17 times it; with the gallery counted from the start the library finds instead, 57 of 90"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.906
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 83,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.906,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/aspock-et-al-2020-edt-with-iso-3382-1-2009-a-2-2/edt-of-the-bras-seminar-room-and-auditorium-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-ten-responses-each-against-the-mean-the-ita-toolbox-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Aspöck et al. (2020) EDT with ISO 3382-1:2009 A.2.2",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Aspöck et al.",
+            "edition": "(2020)",
+            "clause": "EDT"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "A.2.2",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "EDT of the BRAS seminar room and auditorium, in one-third octaves from 100 Hz to 5 kHz, mean of ten responses each, against the mean the ITA-Toolbox read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "35 of 36 cells within 5 %, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell; beyond it: CR2 at 100 Hz (the program filters the response before it divides it, where ISO 3382-1:2009 A.3.4 divides it first)"
+      },
+      "computed": {
+        "value": 0.626,
+        "label": "35 of 36 cells within, the worst of them 0.626 of the limit (CR4 at 100 Hz); 1 beyond, at 1.15 times it"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.626
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 35,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.626,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/aspock-et-al-2020-t20-with-iso-3382-1-2009-clause-6/t20-of-the-bras-seminar-room-and-auditorium-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-ten-responses-each-against-the-mean-the-ita-toolbox-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Aspöck et al. (2020) T20 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Aspöck et al.",
+            "edition": "(2020)",
+            "clause": "T20"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T20 of the BRAS seminar room and auditorium, in one-third octaves from 100 Hz to 5 kHz, mean of ten responses each, against the mean the ITA-Toolbox read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "36 of 36 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell"
+      },
+      "computed": {
+        "value": 0.166,
+        "label": "36 of 36 cells within, the worst of them 0.166 of the limit (CR2 at 160 Hz)"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.166
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 36,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.166,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/aspock-et-al-2020-c80-with-iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-the-bras-seminar-room-and-auditorium-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-ten-responses-each-against-the-mean-the-ita-toolbox-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Aspöck et al. (2020) C80 with ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Aspöck et al.",
+            "edition": "(2020)",
+            "clause": "C80"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "C80 of the BRAS seminar room and auditorium, in one-third octaves from 100 Hz to 5 kHz, mean of ten responses each, against the mean the ITA-Toolbox read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "34 of 36 cells within 1 dB, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell; beyond it: CR4 at 100, 125 Hz (the program filters the response before it divides it, where ISO 3382-1:2009 A.3.4 divides it first)"
+      },
+      "computed": {
+        "value": 0.911,
+        "label": "34 of 36 cells within, the worst of them 0.911 of the limit (CR2 at 160 Hz); 2 beyond, at 1.29 to 2.75 times it"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.911
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 34,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.911,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/aspock-et-al-2020-d50-with-iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-the-bras-seminar-room-and-auditorium-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-ten-responses-each-against-the-mean-the-ita-toolbox-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Aspöck et al. (2020) D50 with ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Aspöck et al.",
+            "edition": "(2020)",
+            "clause": "D50"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "D50 of the BRAS seminar room and auditorium, in one-third octaves from 100 Hz to 5 kHz, mean of ten responses each, against the mean the ITA-Toolbox read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "30 of 36 cells within 0.05, the JND for the mean of the 500 Hz and 1 kHz octaves, asked here of each cell; beyond it: CR4 at 100, 125, 400, 500, 630, 1000 Hz (the program filters the response before it divides it, where ISO 3382-1:2009 A.3.4 divides it first)"
+      },
+      "computed": {
+        "value": 0.889,
+        "label": "30 of 36 cells within, the worst of them 0.889 of the limit (CR4 at 800 Hz); 6 beyond, at 1.07 to 3.61 times it; CR2 at 100 Hz is the mean of the 9 responses that give it"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.889
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-1:2009 Table A.1"
+      },
+      "cells": 30,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.889,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/eaton-et-al-2022-t20-with-iso-3382-1-2009-clause-6/t20-of-fourteen-responses-of-the-ace-corpus-in-one-third-octaves-from-100-hz-to-5-khz-where-the-authors-own-t20-and-t30-agree-within-10-against-the-values-their-program-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Eaton et al. (2022) T20 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Eaton et al.",
+            "edition": "(2022)",
+            "clause": "T20"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T20 of fourteen responses of the ACE corpus, in one-third octaves from 100 Hz to 5 kHz where the authors' own T20 and T30 agree within 10 %, against the values their program read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "132 of 145 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; beyond it: 502_1 at 315 Hz; 503_1 at 100 Hz; 508_1 at 160 Hz; 508_2 at 160 Hz; 611_1 at 200, 315 Hz; 611_2 at 160, 315 Hz; 803_1 at 100, 250 Hz; 803_2 at 160 Hz (cause not established); not read: 508_1 at 100 Hz; 611_1 at 100 Hz (the decay is held less than the 35 dB of ISO 3382-1:2009 5.3.2 under its start)"
+      },
+      "computed": {
+        "value": 0.87,
+        "label": "132 of 145 cells within, the worst of them 0.870 of the limit (803_2 at 200 Hz); 11 beyond, at 1.03 to 3.10 times it; 2 not read; with the cells left out too, 217 of the 252 published"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.87
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 132,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.87,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/eaton-et-al-2022-t30-with-iso-3382-1-2009-clause-6/t30-of-fourteen-responses-of-the-ace-corpus-in-one-third-octaves-from-100-hz-to-5-khz-where-the-authors-own-t20-and-t30-agree-within-10-against-the-values-their-program-read-from-them",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Eaton et al. (2022) T30 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Eaton et al.",
+            "edition": "(2022)",
+            "clause": "T30"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T30 of fourteen responses of the ACE corpus, in one-third octaves from 100 Hz to 5 kHz where the authors' own T20 and T30 agree within 10 %, against the values their program read from them",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "116 of 145 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; beyond it: 803_1 at 160 Hz; 803_2 at 160 Hz (cause not established); not read: 403a_1 at 400, 500, 630, 800, 1000, 1250, 2000, 2500, 5000 Hz; 403a_2 at 500, 630, 800, 1250, 1600, 2000, 2500 Hz; 502_2 at 125 Hz; 503_1 at 100 Hz; 508_1 at 100, 160, 250 Hz; 508_2 at 125, 160 Hz; 611_1 at 100 Hz; 611_2 at 125, 160 Hz; 803_2 at 125 Hz (the decay is held less than the 45 dB of ISO 3382-1:2009 5.3.2 under its start)"
+      },
+      "computed": {
+        "value": 0.728,
+        "label": "116 of 145 cells within, the worst of them 0.728 of the limit (502_2 at 250 Hz); 2 beyond, at 1.18 to 1.33 times it; 27 not read; with the cells left out too, 178 of the 252 published"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.728
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 116,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.728,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/amengual-gari-et-al-2020-t20-with-iso-3382-1-2009-clause-6/t20-of-a-stage-position-of-the-detmold-konzerthaus-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-six-capsules-against-the-deposit-s-sheet-read-with-the-ita-toolbox",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Amengual Garí et al. (2020) T20 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Amengual Garí et al.",
+            "edition": "(2020)",
+            "clause": "T20"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T20 of a stage position of the Detmold Konzerthaus, in one-third octaves from 100 Hz to 5 kHz, mean of six capsules, against the deposit's sheet, read with the ITA-Toolbox",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "14 of 18 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; beyond it: R1 at 100, 125, 200, 250 Hz (the program's filter rings before the direct sound too, and what falls there, 10 % to 39 % of the energy of a band, is dropped; at 200 Hz most of it is what the filter rings after each sound)"
+      },
+      "computed": {
+        "value": 0.938,
+        "label": "14 of 18 cells within, the worst of them 0.938 of the limit (R1 at 160 Hz); 4 beyond, at 1.71 to 2.56 times it; the sheet's other columns, which its filter moves most, are not judged: of 18 cells each, within their JND EDT 7, C80 2, Ts 13"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.938
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 14,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.938,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
+      }
+    },
+    {
+      "id": "measured-room-impulse-responses/amengual-gari-et-al-2020-t30-with-iso-3382-1-2009-clause-6/t30-of-a-stage-position-of-the-detmold-konzerthaus-in-one-third-octaves-from-100-hz-to-5-khz-mean-of-six-capsules-against-the-deposit-s-sheet-read-with-the-ita-toolbox",
+      "domain": "measured-room-impulse-responses",
+      "reference": {
+        "cite": "Amengual Garí et al. (2020) T30 with ISO 3382-1:2009 Clause 6",
+        "documents": [
+          {
+            "kind": "web",
+            "designation": "Amengual Garí et al.",
+            "edition": "(2020)",
+            "clause": "T30"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Clause 6",
+            "lead": " with ",
+            "relation": "supplies"
+          }
+        ]
+      },
+      "quantity": "T30 of a stage position of the Detmold Konzerthaus, in one-third octaves from 100 Hz to 5 kHz, mean of six capsules, against the deposit's sheet, read with the ITA-Toolbox",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "16 of 18 cells within 5 %, the nominal accuracy assumed of the precision method, asked here of each cell; beyond it: R1 at 100, 315 Hz (the program's filter rings before the direct sound too, and what falls there, 10 % to 39 % of the energy of a band, is dropped)"
+      },
+      "computed": {
+        "value": 0.441,
+        "label": "16 of 18 cells within, the worst of them 0.441 of the limit (R1 at 250 Hz); 2 beyond, at 1.07 to 1.35 times it; the sheet's other columns, which its filter moves most, are not judged: of 18 cells each, within their JND EDT 7, C80 2, Ts 13"
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.441
+      },
+      "precision": 3,
+      "verdict": "pass",
+      "basis": {
+        "name": "clause",
+        "clause": "ISO 3382-2:2008 4.3.4"
+      },
+      "cells": 16,
+      "share": true,
+      "range": {
+        "lower": 0.0,
+        "upper": 1.0,
+        "value": 0.441,
+        "places": 3,
+        "text": "<= 1 of each cell's limit"
       }
     },
     {

@@ -15,26 +15,30 @@ The authors' per-band values hold outliers (in the lobby at 1 kHz their T30
 is 7.85 s where their T20 is 0.99 s), so the oracle is the set of cells,
 from 100 Hz to 5 kHz, where the authors' own T20 and T30 agree within 10 %:
 145 cells of 252. That filter reads the authors' data alone, never the
-library's. No clause gives it, so the module holds a floor, not every cell:
-the number of cells within one JND (5 %, ISO 3382-2:2008, 4.3.4) may not fall
-and the number the library leaves NaN may not rise, both at what the library
-measures:
+library's. No clause gives it, so the cells the library reads beyond one JND
+(5 %, ISO 3382-2:2008, 4.3.4) of the authors' value, and those it reads no
+value of, are named one by one (``rir_published.ACE_BEYOND`` and
+``ACE_NOT_READ``) and asserted both ways, the first within an outer bound of
+4 JND for the T20 and 2 JND for the T30:
 
-- T20: 132 of 145 within one JND, 2 NaN;
-- T30: 116 of 145 within one JND, 27 NaN (the shortest records hold too little
-  decay for 35 dB, and one band meets a background less than 45 dB under the
-  start of its curve, :func:`test_the_upper_bands_of_a_lecture_room_meet_a_background_that_falls`).
+- T20: 132 of 145 within one JND, 11 beyond, 3.1 JND at most, and 2 NaN. Six
+  of the 11 are flagged valid, 1.48 JND at most; what sets them apart is not
+  established;
+- T30: 116 of 145 within one JND, 2 beyond (1.33 and 1.18 JND), both flagged
+  valid, and 27 NaN: the curve of each is held less than 45 dB under its
+  start, the level ISO 3382-1:2009, 5.3.2 asks of a T30, one of them because
+  the band meets a background that falls
+  (:func:`test_the_upper_bands_of_a_lecture_room_meet_a_background_that_falls`).
 """
 
 from __future__ import annotations
 
-import functools
-import json
 import math
 import warnings
 
 import numpy as np
 import pytest
+import rir_published
 import rir_records
 
 from phonometry import room
@@ -42,46 +46,30 @@ from phonometry import room
 #: The tests share one measurement of the fourteen responses (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-ace")
 
-_EXPECTED = json.loads(
-    (rir_records.RIR / "ace" / "expected.json").read_text(encoding="utf-8")
-)
-_RECORDS = sorted(name for name in _EXPECTED if name.startswith("Single_"))
+_EXPECTED = rir_published.expected("ace")
+_RECORDS = rir_published.ace_records()
 
-#: The authors' T20 and T30 of a cell agree within this fraction for the
-#: cell to count (module docstring).
-_AGREEMENT = 0.10
-
-#: The floor of cells within one JND and the ceiling of NaN cells, per
-#: quantity (module docstring).
+#: The cells that count, and those within one JND, per quantity.
 _CELLS = 145
-_FLOOR = {"t20": 132, "t30": 116}
-_CEILING_NAN = {"t20": 2, "t30": 27}
+_WITHIN = {"t20": 132, "t30": 116}
+#: The outer bound of the cells named beyond, in JNDs (module docstring).
+_OUTER_JNDS = {"t20": 4.0, "t30": 2.0}
 
 
-@functools.cache
-def _counts() -> dict[str, tuple[int, int, int]]:
-    """Per quantity: the cells, those within one JND, and those left NaN."""
-    counts = {"t20": [0, 0, 0], "t30": [0, 0, 0]}
+@pytest.fixture(scope="module")
+def deviations() -> dict[str, dict[str, np.ndarray]]:
+    """T20 and T30 of each record less the authors', in JNDs, per band."""
+    found = {}
     for name in _RECORDS:
-        record = _EXPECTED[name]
         ir, fs = rir_records.read(f"ace/{name}.wav")
         result, keys = rir_records.room_measured(ir, fs)
         assert keys == [], name
-        centres = np.asarray(result.frequencies, dtype=float)
-        for band in record["T20"]:
-            t20 = record["T20"][band]["value"]
-            t30 = record["T30"][band]["value"]
-            if abs(t30 / t20 - 1.0) > _AGREEMENT:
-                continue
-            i = int(np.argmin(np.abs(centres - float(band))))
-            for quantity, published in (("t20", t20), ("t30", t30)):
-                value = float(getattr(result, quantity)[i])
-                counts[quantity][0] += 1
-                if not math.isfinite(value):
-                    counts[quantity][2] += 1
-                elif abs(rir_records.jnds(quantity, value, published)) <= 1.0:
-                    counts[quantity][1] += 1
-    return {quantity: (a, b, c) for quantity, (a, b, c) in counts.items()}
+        assert np.allclose(result.frequencies, rir_records.BANDS, rtol=0.06)
+        found[name] = {
+            quantity: rir_records.jnds(quantity, getattr(result, quantity), published)
+            for quantity, published in rir_published.ace_published(name).items()
+        }
+    return found
 
 
 def test_the_corpus_tables_name_fourteen_records_two_per_room() -> None:
@@ -92,11 +80,32 @@ def test_the_corpus_tables_name_fourteen_records_two_per_room() -> None:
 
 
 @pytest.mark.parametrize("quantity", ["t20", "t30"])
-def test_the_cells_within_one_jnd_do_not_fall(quantity: str) -> None:
-    cells, within, nan = _counts()[quantity]
+def test_each_cell_that_counts_is_within_one_jnd_but_the_ones_named(
+    quantity: str, deviations: dict[str, dict[str, np.ndarray]]
+) -> None:
+    beyond, not_read, cells = set(), set(), 0
+    for name in _RECORDS:
+        counts = rir_published.ace_counts(rir_published.ace_published(name))
+        for band, jnd, counted in zip(
+            rir_records.BANDS, deviations[name][quantity], counts, strict=True
+        ):
+            if not counted:
+                continue
+            cells += 1
+            if math.isnan(jnd):
+                not_read.add((name, band))
+            elif abs(jnd) > 1.0:
+                assert abs(jnd) <= _OUTER_JNDS[quantity], (name, band, jnd)
+                beyond.add((name, band))
     assert cells == _CELLS
-    assert within >= _FLOOR[quantity], within
-    assert nan <= _CEILING_NAN[quantity], nan
+    assert beyond == _named(rir_published.ACE_BEYOND[quantity])
+    assert not_read == _named(rir_published.ACE_NOT_READ[quantity])
+    assert cells - len(beyond) - len(not_read) == _WITHIN[quantity]
+
+
+def _named(cells: dict[str, tuple[int, ...]]) -> set[tuple[str, int]]:
+    """Record and band of every cell of a table of :mod:`rir_published`."""
+    return {(name, band) for name, bands in cells.items() for band in bands}
 
 
 #: The authors' values of ``Single_403a_1_RIR`` in the 6.3 kHz third octave,

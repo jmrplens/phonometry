@@ -55,8 +55,8 @@ auditorium with the ITA-Toolbox from these responses, ten per room. The
 suite computes the mean of the same ten with `phonometry.room` and holds
 each third octave to one just-noticeable difference (ISO 3382-1:2009 Table
 A.1 for EDT, C80 and D50; 5 % for T20 in one-third-octave bands by ISO
-3382-2:2008, 4.3.4), except for the nine cells that `_BEYOND_ONE_JND` in
-`tests/room/test_rir_bras_oracle.py` lists, which the test holds beyond one
+3382-2:2008, 4.3.4), except for the nine cells that `BRAS_BEYOND` in
+`tests/rir_published.py` lists, which the test holds beyond one
 JND and within an outer bound: EDT at 100 Hz in CR2, within three JNDs, and
 in CR4 C80 at 100 and 125 Hz and D50 at 100, 125, 400, 500, 630 and 1000 Hz,
 within four. The toolbox filters before it windows and drops what its filter

@@ -1707,7 +1707,7 @@ _ES_EXACT = {
     "EAV 2.5 m/s²\n12.0 years": "VAE 2,5 m/s²\n12,0 años",
     "ELV 5.0 m/s²\n5.8 years": "VLE 5,0 m/s²\n5,8 años",
     "Table C.1: 26 / 14 / 7 / 3.7 m/s²": "Tabla C.1: 26 / 14 / 7 / 3,7 m/s²",
-    "extrapolation beyond Table C.1": "extrapolación fuera de la Tabla C.1",
+    "extrapolation beyond C.3": "extrapolación fuera de C.3",
     # Precision sound power (ISO 3745 / ISO 9614-3)
     "Sound power level $L_W$ [dB]": "Nivel de potencia acústica $L_W$ [dB]",
     "Non-applicable band": "Banda no aplicable",

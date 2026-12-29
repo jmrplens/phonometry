@@ -239,6 +239,12 @@ for reading in ("quadratic", "linear"):
 # quadratic [203.1], linear [204.4] dB en 25000 ft; la tabla D-3b imprime 204.355
 ```
 
+ISO 3891 tabula la atenuación de −10 °C a 40 °C y del 10 % al 100 % de humedad
+relativa, ya más allá de las medidas de las que sale la fórmula, así que fuera de
+esas tablas `attenuation_arp866a` extrapola y lo dice con un
+`AtmosphericAbsorptionWarning`, el mismo que emite `band_attenuation_arp5534`
+fuera de los rangos de su propio coeficiente.
+
 Dos detalles del anexo A deciden esos números. Por encima de 4 kHz la fórmula
 se evalúa en el borde inferior de la banda, no en su centro, porque la caída
 pronunciada del espectro de una aeronave concentra la energía de una banda alta

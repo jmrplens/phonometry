@@ -16,10 +16,12 @@ import pytest
 from phonometry.fluids import (
     Fluid,
     FluidPropertyUnavailableError,
+    FluidWarning,
     depth_to_absolute_pressure_pa,
     depth_to_gauge_pressure_mpa,
     sea_water,
     sea_water_density,
+    sea_water_sound_speed,
 )
 
 #: Eq. (4.11) at the surface: 98 066.5 x 1.04, one atmosphere rather than zero.
@@ -117,6 +119,93 @@ def test_every_sound_speed_model_still_reaches_the_fluid(model: str) -> None:
     """
     water = sea_water(temperature_c=10.0, sound_speed_model=model)
     assert 1400.0 < water.speed_of_sound < 1600.0
+
+
+# The domain of each equation. UNESCO: Wong & Zhu (1995), printed p. 1733, to 1000 bar.
+# Del Grosso, to 1000 kg/cm2, and Medwin: Etter (2003), Table 2.1, printed p. 26.
+# Mackenzie: the same table and Ainslie (2010), Eq. (4.22), printed p. 144.
+# (temperature_c, salinity_psu, depth_m); at the 45 degrees of latitude of the
+# default the depths of the first two are 999 bar and 999 kg/cm2 of gauge pressure.
+_DOMAINS = {
+    "unesco": ((0.0, 40.0), (0.0, 40.0), (0.0, 9690.0)),
+    "del_grosso": ((0.0, 35.0), (29.0, 43.0), (0.0, 9506.0)),
+    "mackenzie": ((-2.0, 30.0), (25.0, 40.0), (0.0, 8000.0)),
+    "medwin": ((0.0, 35.0), (0.0, 45.0), (0.0, 1000.0)),
+}
+
+
+@pytest.mark.parametrize("model", _DOMAINS)
+def test_the_ends_of_each_domain_are_silent(model: str) -> None:
+    # A warning is an error in this suite, so the calls are the check.
+    for temperature_c, salinity_psu, depth_m in zip(*_DOMAINS[model], strict=True):
+        speed = sea_water_sound_speed(temperature_c, salinity_psu, depth_m, model=model)
+        assert speed > 1300.0
+
+
+@pytest.mark.parametrize("model", _DOMAINS)
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_temperature_or_a_salinity_outside_the_domain_warns_once(
+    model: str, which: int
+) -> None:
+    low, high = _DOMAINS[model][which]
+    for asked in (low - 0.5, high + 0.5):
+        if which == 1 and asked < 0.0:
+            continue  # refused as a salinity before any domain
+        state = [10.0, 35.0, 100.0]
+        state[which] = asked
+        with pytest.warns(
+            FluidWarning, match=rf"{model}.*asked for {asked:g}"
+        ) as caught:
+            sea_water_sound_speed(*state, model=model)
+        assert len(caught) == 1
+
+
+@pytest.mark.parametrize(
+    ("model", "depth_m", "named"),
+    [
+        ("unesco", 9710.0, r"pressure at depth of 0 to 1000 bar \(asked for 1001"),
+        ("del_grosso", 9526.0, r"of 0 to 1000 kg/cm2 \(asked for 1001"),
+        ("mackenzie", 8001.0, r"depth of 0 to 8000 m \(asked for 8001 m\)"),
+        ("medwin", 1001.0, r"depth of 0 to 1000 m \(asked for 1001 m\)"),
+    ],
+)
+def test_water_too_deep_for_the_equation_warns_once(
+    model: str, depth_m: float, named: str
+) -> None:
+    # At 45 degrees of latitude 9710 m is 1001 bar and 9526 m is 1001 kg/cm2 of gauge
+    # pressure, the other side of the ends the previous test holds silent.
+    with pytest.warns(FluidWarning, match=named) as caught:
+        sea_water_sound_speed(5.0, 35.0, depth_m, model=model)
+    assert len(caught) == 1
+
+
+def test_del_grosso_holds_in_the_warm_salty_water_it_is_printed_for() -> None:
+    # Etter's Table 2.1 gives it to 35 degC, past the 30 degC its ITS-90 coefficients
+    # were refitted on. The UNESCO equation, whose own range reaches 40 degC and a
+    # salinity of 40, is the check there: their printed standard errors are 0.05 m/s
+    # and 0.19 m/s.
+    for salinity_psu in (29.0, 35.0, 40.0):
+        warm = sea_water_sound_speed(35.0, salinity_psu, 0.0, model="del_grosso")
+        unesco = sea_water_sound_speed(35.0, salinity_psu, 0.0)
+        assert warm == pytest.approx(unesco, abs=0.24)
+
+
+def test_polar_water_is_inside_mackenzie_and_outside_the_default() -> None:
+    mackenzie = sea_water_sound_speed(-1.8, 35.0, 0.0, model="mackenzie")
+    with pytest.warns(FluidWarning, match=r"0 to 40 degC \(asked for -1\.8 degC\)"):
+        default = sea_water_sound_speed(-1.8, 35.0, 0.0)
+    assert default == pytest.approx(mackenzie, abs=0.3)
+
+
+def test_sea_water_warns_once_and_only_when_it_answers() -> None:
+    with pytest.warns(FluidWarning, match="-1.8 degC") as caught:
+        sea_water(temperature_c=-1.8)
+    assert len(caught) == 1
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        with pytest.raises(ValueError, match="salinity"):
+            sea_water(temperature_c=-1.8, salinity_psu=-1.0)
+    assert not seen
 
 
 def test_impossible_states_are_refused() -> None:

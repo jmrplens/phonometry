@@ -10,8 +10,9 @@ recomputation), and the mutual agreement of Francois-Garrison and Ainslie-McColm
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import matplotlib as mpl
 
@@ -19,12 +20,23 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
+from phonometry.fluids import FluidWarning
 from phonometry.underwater.propagation import (
     PropagationLossResult,
     propagation_loss,
     seawater_absorption,
     spreading_loss,
 )
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+
+def _advised(category: type[Warning], match: str) -> AbstractContextManager[object]:
+    """``pytest.warns``, or nothing where *match* is empty: a warning is then an error."""
+    if match:
+        return pytest.warns(category, match=match)
+    return contextlib.nullcontext()
 
 
 def test_spherical_spreading_6db_per_doubling() -> None:
@@ -269,14 +281,16 @@ def test_ainslie_mccolm_table_i_oceans_within_ten_percent_of_fg() -> None:
     ]
     f = np.logspace(2, 6, 200)
     for ph_v, s, t, z_km in oceans:
-        fg = seawater_absorption(
-            f,
-            temperature_c=t,
-            salinity=s,
-            depth=z_km * 1000.0,
-            ph=ph_v,
-            model="francois-garrison",
-        )
+        # The Baltic is outside the salinities Francois & Garrison measured.
+        with _advised(FluidWarning, "a salinity of 30 to 41" if s < 30.0 else ""):
+            fg = seawater_absorption(
+                f,
+                temperature_c=t,
+                salinity=s,
+                depth=z_km * 1000.0,
+                ph=ph_v,
+                model="francois-garrison",
+            )
         am = seawater_absorption(
             f,
             temperature_c=t,
@@ -305,3 +319,159 @@ def test_ainslie_mccolm_book_spot_value_300hz() -> None:
         model="ainslie-mccolm",
     )
     assert alpha == pytest.approx(0.0086, abs=1e-4)
+
+
+# The conditions each model states for itself. Francois & Garrison (1982), Part II:
+# to 1 MHz and 5000 m (printed p. 1889), measured from -2 degC to 30 degC and at
+# salinities of 30 to 41 (printed p. 1888). Ainslie & McColm (1998), printed
+# p. 1671: 100 Hz to 1 MHz, -6 degC to 35 degC, salinity 5 to 50, pH 7.7 to 8.3 and
+# 7 km. Thorp: "below 50 kHz" (Etter 2003, printed p. 80, Eq. (3.8)).
+_FG = "francois-garrison"
+_AM = "ainslie-mccolm"
+
+
+@pytest.mark.parametrize(
+    ("model", "asked", "named"),
+    [
+        (
+            _FG,
+            {"frequency_hz": 1.1e6},
+            r"frequency of .* 1000000 Hz \(asked for 1100000",
+        ),
+        (_FG, {"temperature_c": -2.1}, r"-2 to 30 degC \(asked for -2\.1 degC\)"),
+        (_FG, {"temperature_c": 30.1}, r"-2 to 30 degC \(asked for 30\.1 degC\)"),
+        (_FG, {"salinity": 29.0}, r"salinity of 30 to 41 \(asked for 29\)"),
+        (_FG, {"salinity": 42.0}, r"salinity of 30 to 41 \(asked for 42\)"),
+        (_FG, {"depth": 5001.0}, r"0 to 5000 m \(asked for 5001 m\)"),
+        (_AM, {"frequency_hz": 1.1e6}, r"1000000 Hz \(asked for 1100000 Hz\)"),
+        (_AM, {"temperature_c": 36.0}, r"-6 to 35 degC \(asked for 36 degC\)"),
+        (_AM, {"salinity": 4.0}, r"salinity of 5 to 50 \(asked for 4\)"),
+        (_AM, {"depth": 7001.0}, r"0 to 7000 m \(asked for 7001 m\)"),
+        (_AM, {"ph": 7.6}, r"pH of 7\.7 to 8\.3 \(asked for 7\.6\)"),
+        ("thorp", {"frequency_hz": 5e4}, r"below 50000 Hz \(asked for 50000 Hz\)"),
+        ("thorp", {"frequency_hz": 2e5}, r"below 50000 Hz \(asked for 200000 Hz\)"),
+    ],
+)
+def test_absorption_outside_what_its_model_covers_warns_once(
+    model: str, asked: dict[str, float], named: str
+) -> None:
+    with pytest.warns(FluidWarning, match=named) as caught:
+        value = seawater_absorption(**{"frequency_hz": 1e3, "model": model, **asked})
+    assert len(caught) == 1
+    assert value > 0.0
+
+
+@pytest.mark.parametrize(
+    ("model", "low", "high"),
+    [
+        (
+            _FG,
+            {"temperature_c": -2.0, "salinity": 30.0, "depth": 0.0},
+            {"temperature_c": 30.0, "salinity": 41.0, "depth": 5000.0},
+        ),
+        (
+            _AM,
+            {"temperature_c": -6.0, "salinity": 5.0, "depth": 0.0, "ph": 7.7},
+            {"temperature_c": 35.0, "salinity": 50.0, "depth": 7000.0, "ph": 8.3},
+        ),
+    ],
+)
+def test_absorption_at_the_printed_ends_is_silent(
+    model: str, low: dict[str, float], high: dict[str, float]
+) -> None:
+    # A warning is an error in this suite, so the calls are the check.
+    for water in (low, high):
+        assert np.all(seawater_absorption([10.0, 100.0, 1e6], model=model, **water) > 0)
+
+
+# Francois & Garrison (1982), Part I, printed p. 906: "for the higher frequencies
+# (f > 500 kHz), the limits of reliability for the equation are T = 0-30 degC,
+# S = 0-40 permille, and D = 0-10 000 m".
+@pytest.mark.parametrize(
+    "water",
+    [{"salinity": 0.0}, {"salinity": 8.0}, {"depth": 6000.0}, {"depth": 10_000.0}],
+)
+def test_francois_garrison_holds_in_fresher_and_deeper_water_above_500_khz(
+    water: dict[str, float],
+) -> None:
+    # A warning is an error in this suite, so the call above 500 kHz is the check.
+    assert np.all(seawater_absorption([5.01e5, 6e5, 1e6], **water) > 0.0)
+    # One frequency at or under it, and the water is outside for that one.
+    for f in (5e5, [1e5, 6e5]):
+        with pytest.warns(FluidWarning, match="30 to 41|0 to 5000 m") as caught:
+            seawater_absorption(f, **water)
+        assert len(caught) == 1
+
+
+@pytest.mark.parametrize(
+    ("water", "named"),
+    [
+        ({"salinity": 42.0}, r"500 kHz a salinity of 0 to 40 \(asked for 42\)"),
+        ({"depth": 10_001.0}, r"0 to 10000 m \(asked for 10001 m\)"),
+        ({"temperature_c": 31.0}, r"-2 to 30 degC \(asked for 31 degC\), or"),
+        # In one range by each of its two values and in neither by both: the
+        # water of Part II is the only one below 0 degC or over a salinity of
+        # 40, and that of Part I the only one fresher than 30 or below 5000 m.
+        (
+            {"temperature_c": -1.0, "depth": 6000.0},
+            r"0 to 5000 m \(asked for 6000 m\), or above 500 kHz a temperature "
+            r"of 0 to 30 degC \(asked for -1 degC\)",
+        ),
+        (
+            {"temperature_c": -1.0, "salinity": 10.0},
+            r"30 to 41 \(asked for 10\), or above 500 kHz a temperature of 0 to 30",
+        ),
+        (
+            {"salinity": 40.5, "depth": 6000.0},
+            r"0 to 5000 m \(asked for 6000 m\), or above 500 kHz a salinity of 0 to 40",
+        ),
+    ],
+)
+def test_francois_garrison_above_500_khz_has_limits_too(
+    water: dict[str, float], named: str
+) -> None:
+    with pytest.warns(FluidWarning, match=named) as caught:
+        seawater_absorption(6e5, **water)
+    assert len(caught) == 1
+
+
+@pytest.mark.parametrize("water", [{"temperature_c": -1.0}, {"salinity": 40.5}])
+def test_francois_garrison_keeps_its_first_range_above_500_khz(
+    water: dict[str, float],
+) -> None:
+    # Part II (printed p. 1889) takes its range to 1 MHz. A warning is an error
+    # in this suite, so the call is the check.
+    assert seawater_absorption(6e5, **water) > 0.0
+
+
+def test_a_frequency_over_1_mhz_is_the_only_one_named_in_water_of_the_high_range() -> (
+    None
+):
+    with pytest.warns(FluidWarning, match="1000000 Hz") as caught:
+        seawater_absorption(1.5e6, salinity=10.0)
+    (only,) = caught
+    assert "salinity" not in str(only.message)
+
+
+def test_thorp_below_its_limit_is_silent() -> None:
+    assert seawater_absorption(49_999.0, model="thorp") > 0.0
+
+
+def test_absorption_names_every_condition_left_in_one_warning() -> None:
+    with pytest.warns(FluidWarning) as caught:
+        seawater_absorption([1e3, 2e6], temperature_c=35.0, salinity=8.0)
+    (only,) = caught
+    for name in ("frequency", "temperature", "salinity"):
+        assert name in str(only.message)
+    assert "depth" not in str(only.message)
+
+
+def test_propagation_loss_passes_the_absorption_warning_on_once() -> None:
+    with pytest.warns(FluidWarning, match="below 50000 Hz") as caught:
+        propagation_loss(np.linspace(10.0, 1000.0, 50), 2e5, model="thorp")
+    assert len(caught) == 1
+
+
+def test_a_refused_absorption_does_not_warn_first() -> None:
+    with pytest.raises(ValueError, match="'frequency_hz'"):
+        seawater_absorption(-1.0, temperature_c=60.0)

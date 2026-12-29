@@ -3572,3 +3572,27 @@ extrapolated cubic reads 18.2 dB at 1 kHz over 3 m, where the largest duct ASHRA
 prints takes 1 dB. The
 [duct path guide](/devices/noise-control/duct-path/) gives each span beside its
 function.
+
+## After 4.0: fits read outside their range in 4.2
+
+Wales and Heitmeyer averaged ship spectra measured from 30 Hz to 1200 Hz, and
+without `frequencies` the library read their formula from 10 Hz to 31.6 kHz. It
+now answers the one-third octaves the measurements cover.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `underwater.ship_source_spectrum(model="wales-heitmeyer")` without `frequencies` | 36 bands from 10 Hz to 31.6 kHz: 194.1 dB re 1 µPa²/Hz at 10 Hz, and band levels that add up to 201.2 dB | 16 bands from 31.6 Hz to 1 kHz, whose sum is 188.3 dB. A band both hold reads the same |
+
+Pass `frequencies` for other bands: the levels do not move, and outside 30 Hz to
+1200 Hz they come with an `underwater.ShipTrafficNoiseWarning`.
+
+These functions return the same numbers and now warn where they extrapolate. If
+your code turns warnings into errors, these are the ones to expect:
+
+| Function | Warning | Outside |
+| --- | --- | --- |
+| `fluids.sea_water_sound_speed` and what calls it | `fluids.FluidWarning` | the domain of the equation. The default starts at 0 °C: for colder sea water take `model="mackenzie"`, from −2 °C |
+| `underwater.seawater_absorption` and what calls it | `fluids.FluidWarning` | below 50 kHz for `"thorp"`; up to 1 MHz, and the water each states, for the other two |
+| `aircraft.attenuation_arp866a` and what calls it | `environment.AtmosphericAbsorptionWarning` | −10 °C to 40 °C, 10 % to 100 % of relative humidity |
+| `environment.road_source_power` and the other CNOSSOS road functions | `environment.RoadEmissionWarning` | the speeds declared for the road surface, by Table F-4 or by your own row, for a vehicle category the row corrects |
+| `vibration.hav_vwf_lifetime_years` | `vibration.HumanVibrationWarning` | 1 to 10 years: from about 26 m/s² down to 3 m/s² |

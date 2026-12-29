@@ -43,10 +43,12 @@ import numpy as np
 from .._internal.air_absorption import (
     _EIGHT_686,
     _KELVIN,
+    AtmosphericAbsorptionWarning,
     _exact_midband,
     _pure_tone_terms,
     _validate,
 )
+from .._internal.fit_range import FitRange, outside
 from .._internal.frozen import OwnsArrays, read_only
 from .._internal.validation import (
     real_array,
@@ -58,6 +60,7 @@ from .._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from .._internal.warnings import warn_caller
 from .certification import NOY_BANDS_HZ
 
 if TYPE_CHECKING:
@@ -267,6 +270,10 @@ def band_attenuation_arp5534(
     :raises ValueError: If the inputs are invalid.
     :raises TypeError: if ``path_length_m`` is not a single number, or ``frequencies``
         holds a text or a value that is not a real number.
+    :warns AtmosphericAbsorptionWarning: for a frequency, a temperature, a
+        humidity or a pressure outside the range of ISO 9613-1, as
+        :func:`~phonometry.environment.propagation.air_absorption.air_attenuation`
+        warns.
     """
     f = require_positive_array(frequencies, "frequencies")
     s = require_non_negative(path_length_m, "path_length_m")
@@ -405,6 +412,12 @@ _F0_HZ = read_only(
 )
 #: Band index ``10 lg(f/1 kHz)`` of the first band of Table 2 (50 Hz).
 _FIRST_BAND_INDEX = -13
+#: The weather Tables 3 to 12 of ISO 3891:1978 print the formula for (Annex A,
+#: A.3, printed p. 11), wider than the range it was measured over.
+_ARP866A_RANGES = (
+    FitRange("a temperature of", -10.0, 40.0, "degC"),
+    FitRange("a relative humidity of", 10.0, 100.0, "%"),
+)
 #: Full-scale relative humidity, in percent.
 _MAX_RELATIVE_HUMIDITY_PERCENT = 100.0
 
@@ -606,7 +619,9 @@ def attenuation_arp866a(
     A.2 states the range the formula was measured over: from 2 °C to 30 °C (on
     the print the mark before the 2 is unclear and may be a minus sign) and
     from 30 % to 90 %. Its Tables 3 to 12 print the formula from -10 °C to
-    40 °C and from 10 % to 100 %.
+    40 °C and from 10 % to 100 %, "beyond the nominal range of validity of
+    the formula" by the note to A.3. Outside the tables nothing printed stands
+    behind the coefficient, and the call says so.
 
     :param frequencies: One-third-octave bands, by nominal or exact centre
         frequency in Hz, from 50 Hz to 10 kHz.
@@ -622,6 +637,8 @@ def attenuation_arp866a(
     :raises TypeError: if ``eta_interpolation`` is not a text,
         ``relative_humidity_percent`` or ``temperature_c`` is not a single number, or
         ``frequencies`` holds a text or a value that is not a real number.
+    :warns AtmosphericAbsorptionWarning: if the temperature is outside -10 °C
+        to 40 °C or the humidity below 10 %, the weather ISO 3891 tabulates.
     """
     f = require_positive_array(frequencies, "frequencies")
     interpolation = require_choice(
@@ -658,7 +675,7 @@ def attenuation_arp866a(
         2.05 * np.log10(f0 / 1000.0) + 1.1394e-3 * theta - 1.916984
     ) + eta * 10.0 ** (np.log10(f0) + 8.42994e-3 * theta - 2.755624)
     nominal = np.asarray(NOY_BANDS_HZ[rows], dtype=np.float64)
-    return ARP866AAttenuation(
+    result = ARP866AAttenuation(
         frequencies=nominal,
         evaluation_frequencies_hz=f0,
         delta=np.asarray(delta, dtype=np.float64),
@@ -668,3 +685,11 @@ def attenuation_arp866a(
         relative_humidity_percent=rh,
         eta_interpolation=interpolation,
     )
+    left = outside(*zip(_ARP866A_RANGES, (theta, rh), strict=True))
+    if left:
+        warn_caller(
+            f"The SAE ARP 866A attenuation is tabulated by ISO 3891:1978 over "
+            f"{left}: outside its tables it is an extrapolation.",
+            AtmosphericAbsorptionWarning,
+        )
+    return result

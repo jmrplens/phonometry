@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, overload
 
 import numpy as np
 
+from .._internal.fit_range import FitRange, outside
 from .._internal.types import SoundSpeedModel, as_float_or_array
 from .._internal.validation import (
     require_above_absolute_zero,
@@ -45,7 +46,8 @@ from .._internal.validation import (
     require_finite_array,
     require_scalar,
 )
-from ._state import Fluid
+from .._internal.warnings import advisories_held, warn_caller
+from ._state import Fluid, FluidWarning
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -66,6 +68,42 @@ _BAR_PER_MPA = 10.0
 _KGCM2_PER_BAR = 1.019716
 _MODELS: tuple[SoundSpeedModel, ...] = ("unesco", "del_grosso", "mackenzie", "medwin")
 _DEPTH_NEGATIVE_MSG = "'depth_m' must be non-negative."
+
+#: The two quantities every fit states a range of, as its warning names them.
+_TEMPERATURE = "a temperature of"
+_SALINITY = "a salinity of"
+#: The range each sound-speed fit states: temperature, salinity, and then the
+#: depth or the gauge pressure it reads. UNESCO by Wong & Zhu (1995), PDF page
+#: 2 (printed p. 1733), whose form is the one implemented here (Etter starts
+#: its salinity at 5). Del Grosso by Etter (2003) Table 2.1, PDF page 49
+#: (printed p. 26): the 0 degC to 30 degC and 30 to 40 of the NPL guide are the
+#: points Wong & Zhu refitted it on to ITS-90, a change they put within
+#: 0.017 m/s (printed p. 1732), and not where the equation ends. Mackenzie by
+#: Ainslie (2010) Eq. (4.22), PDF page 174 (printed p. 144), and
+#: Etter (2003) Table 2.1, PDF page 49 (printed p. 26), both from -2 degC (the
+#: NPL guide prints 2 degC); Medwin by the same Table 2.1.
+_SOUND_SPEED_RANGES: dict[SoundSpeedModel, tuple[FitRange, FitRange, FitRange]] = {
+    "unesco": (
+        FitRange(_TEMPERATURE, 0.0, 40.0, "degC"),
+        FitRange(_SALINITY, 0.0, 40.0, ""),
+        FitRange("a pressure at depth of", 0.0, 1000.0, "bar"),
+    ),
+    "del_grosso": (
+        FitRange(_TEMPERATURE, 0.0, 35.0, "degC"),
+        FitRange(_SALINITY, 29.0, 43.0, ""),
+        FitRange("a pressure at depth of", 0.0, 1000.0, "kg/cm2"),
+    ),
+    "mackenzie": (
+        FitRange(_TEMPERATURE, -2.0, 30.0, "degC"),
+        FitRange(_SALINITY, 25.0, 40.0, ""),
+        FitRange("a depth of", 0.0, 8000.0, "m"),
+    ),
+    "medwin": (
+        FitRange(_TEMPERATURE, 0.0, 35.0, "degC"),
+        FitRange(_SALINITY, 0.0, 45.0, ""),
+        FitRange("a depth of", 0.0, 1000.0, "m"),
+    ),
+}
 
 
 def _positive(value: float, name: str) -> float:
@@ -415,14 +453,25 @@ def sea_water_sound_speed(
         single number, or ``depth_m``,
         ``salinity_psu`` or ``temperature_c`` holds a text or a value that is not a real
         number.
+    :warns FluidWarning: if a temperature, a salinity or a depth lies outside
+        the domain of the chosen equation, once per call however many do.
 
     .. note::
         Each equation is a fit over a bounded oceanographic domain and
-        **extrapolates silently outside it** (e.g. Del Grosso abused at
-        T = 40 °C, S = 0, z = 11 km returns an unphysical ~1995 m/s).
-        Published validity domains: UNESCO/Chen-Millero T 0-40 °C, S 0-40,
-        P 0-1000 bar; Del Grosso T 0-30 °C, S 30-40, P 0-1000 kg/cm²;
-        Mackenzie T 2-30 °C, S 25-40, depth 0-8000 m. Medwin is a
+        **extrapolates outside it** (e.g. Del Grosso abused at
+        T = 40 °C, S = 0, z = 11 km returns an unphysical ~1995 m/s), so a
+        state outside it is announced with a
+        :class:`~phonometry.fluids.FluidWarning`.
+        Published validity domains: UNESCO/Chen-Millero T 0 °C to 40 °C,
+        S 0 to 40, P 0 to 1000 bar (Wong & Zhu 1995, printed p. 1733); Del
+        Grosso T 0 °C to 35 °C, S 29 to 43, P 0 to 1000 kg/cm² (Etter 2003,
+        Table 2.1, printed p. 26; its ITS-90 coefficients were refitted on
+        points from 0 °C to 30 °C and from 30 to 40, the narrower domain
+        some guides quote); Mackenzie T -2 °C to 30 °C,
+        S 25 to 40, depth 0 to 8000 m (Ainslie 2010, Eq. (4.22), printed
+        p. 144); Medwin T 0 °C to 35 °C, S 0 to 45, depth 0 to 1000 m (Etter
+        2003, Table 2.1, printed p. 26). For polar water below 0 °C Mackenzie
+        is the fit whose domain holds it. Medwin is a
         deliberately simplified fit ("not accurate by modern standards", in
         Ainslie's words) and drifts by a few m/s against the UNESCO standard
         away from mid-range temperatures and shallow depths.
@@ -437,6 +486,9 @@ def sea_water_sound_speed(
     if np.any(z < 0.0):
         raise ValueError(_DEPTH_NEGATIVE_MSG)
     key = require_choice(model, "model", _MODELS)
+    # What the third range of the model is stated over: its depth, or the
+    # gauge pressure in the unit the equation reads.
+    column = z
     if key == "mackenzie":
         c = np.asarray(_mackenzie(t, s, z), dtype=np.float64)
     elif key == "medwin":
@@ -446,12 +498,19 @@ def sea_water_sound_speed(
             np.asarray(_pressure_mpa(z, _finite(latitude_deg, "latitude_deg")))
             * _BAR_PER_MPA
         )
+        column = pressure_bar if key == "unesco" else pressure_bar * _KGCM2_PER_BAR
         c = np.asarray(
-            _unesco(t, s, pressure_bar)
-            if key == "unesco"
-            else _del_grosso(t, s, pressure_bar * _KGCM2_PER_BAR),
+            _unesco(t, s, column) if key == "unesco" else _del_grosso(t, s, column),
             dtype=np.float64,
         )
+    if c.size:
+        left = outside(*zip(_SOUND_SPEED_RANGES[key], (t, s, column), strict=True))
+        if left:
+            warn_caller(
+                f"The {key!r} sound speed of sea water is fitted over {left}: "
+                "outside its domain it is an extrapolation.",
+                FluidWarning,
+            )
     return as_float_or_array(c, like=(temperature_c, salinity_psu, depth_m))
 
 
@@ -476,13 +535,14 @@ _AINSLIE_P_LINEAR = 0.102506
 _AINSLIE_P_LATITUDE = 5.28e-3
 _AINSLIE_P_QUADRATIC = 2.524e-7
 
-#: What Ainslie states for the validity of the sound-speed fits, in prose.
+#: What :data:`_SOUND_SPEED_RANGES` holds, in prose.
 _VALIDITY = (
     "The sound-speed fits are bounded: UNESCO/Chen-Millero 0 degC to 40 degC, "
-    "salinity 0 to 40, 0 to 1000 bar; Del Grosso 0 degC to 30 degC, salinity "
-    "30 to 40, 0 to 1000 kg/cm2; Mackenzie -2 degC to 30 degC, salinity 25 to "
-    "40, 0 to 8000 m. Each extrapolates silently outside its own. Eq. (4.6) "
-    "for the density states no domain."
+    "salinity 0 to 40, 0 to 1000 bar; Del Grosso 0 degC to 35 degC, salinity "
+    "29 to 43, 0 to 1000 kg/cm2; Mackenzie -2 degC to 30 degC, salinity 25 to "
+    "40, 0 to 8000 m; Medwin 0 degC to 35 degC, salinity 0 to 45, 0 to "
+    "1000 m. Each extrapolates outside its own. Eq. (4.6) for the density "
+    "states no domain."
 )
 
 
@@ -585,6 +645,8 @@ def sea_water(
         ``"medwin"``.
     :return: The :class:`~phonometry.fluids.Fluid` at that point.
     :raises TypeError: if ``sound_speed_model`` is not a text.
+    :warns FluidWarning: if the point lies outside the domain of the chosen
+        sound-speed equation (see :func:`sea_water_sound_speed`).
 
     The density and the speed of sound come from different sources, which is
     why both are named in the result's ``model``. Neither source in this
@@ -594,33 +656,36 @@ def sea_water(
     # Read by this function's name for it, which sea_water_sound_speed calls
     # model.
     model = require_choice(sound_speed_model, "sound_speed_model", _MODELS)
-    speed = sea_water_sound_speed(
-        temperature_c,
-        salinity_psu,
-        depth_m,
-        model=model,
-        latitude_deg=latitude_deg,
-    )
-    absolute_pa = depth_to_absolute_pressure_pa(
-        depth_m=depth_m, latitude_deg=latitude_deg
-    )
-    density = sea_water_density(
-        temperature_c=temperature_c,
-        salinity_psu=salinity_psu,
-        static_pressure_pa=absolute_pa,
-    )
-    return Fluid(
-        temperature_c=float(temperature_c),
-        static_pressure_pa=absolute_pa,
-        composition={
-            "salinity_psu": float(salinity_psu),
-            "depth_m": float(depth_m),
-            "latitude_deg": float(latitude_deg),
-        },
-        model=(
-            f"sound speed {sound_speed_model!r}; density Ainslie (2010) "
-            f"Eq. (4.6) after Pierce (1989)"
-        ),
-        validity=_VALIDITY,
-        properties={"density": density, "speed_of_sound": speed},
-    )
+    # The latitude, the density and the fluid itself may refuse after the sound
+    # speed has advised.
+    with advisories_held():
+        speed = sea_water_sound_speed(
+            temperature_c,
+            salinity_psu,
+            depth_m,
+            model=model,
+            latitude_deg=latitude_deg,
+        )
+        absolute_pa = depth_to_absolute_pressure_pa(
+            depth_m=depth_m, latitude_deg=latitude_deg
+        )
+        density = sea_water_density(
+            temperature_c=temperature_c,
+            salinity_psu=salinity_psu,
+            static_pressure_pa=absolute_pa,
+        )
+        return Fluid(
+            temperature_c=float(temperature_c),
+            static_pressure_pa=absolute_pa,
+            composition={
+                "salinity_psu": float(salinity_psu),
+                "depth_m": float(depth_m),
+                "latitude_deg": float(latitude_deg),
+            },
+            model=(
+                f"sound speed {sound_speed_model!r}; density Ainslie (2010) "
+                f"Eq. (4.6) after Pierce (1989)"
+            ),
+            validity=_VALIDITY,
+            properties={"density": density, "speed_of_sound": speed},
+        )

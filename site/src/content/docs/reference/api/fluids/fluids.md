@@ -179,3 +179,6 @@ so `hasattr(fluid, "viscosity")` answers `False` and
 ## FluidWarning
 
 A fluid state outside the domain its model states for itself.
+
+The frequency counts as part of the state where the model reads one, as
+the absorption of sea water does.

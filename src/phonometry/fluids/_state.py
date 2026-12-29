@@ -28,7 +28,11 @@ if TYPE_CHECKING:
 
 @published_by("phonometry.fluids")
 class FluidWarning(PhonometryWarning):
-    """A fluid state outside the domain its model states for itself."""
+    """A fluid state outside the domain its model states for itself.
+
+    The frequency counts as part of the state where the model reads one, as
+    the absorption of sea water does.
+    """
 
 
 @published_by("phonometry.fluids")

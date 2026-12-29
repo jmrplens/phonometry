@@ -3389,6 +3389,9 @@ def gaussian_beams(
         the water column, which is the pairing between
         ``fan.max_angle_deg`` and ``range_step`` that is easiest to get
         wrong.
+    :warns FluidWarning: if an ``absorption`` was asked for and the frequency,
+        the source depth or the water lies outside the conditions of its model
+        (see :func:`~phonometry.underwater.propagation.seawater_absorption`).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.

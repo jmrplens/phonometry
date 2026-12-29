@@ -11,6 +11,7 @@ docstring names.
 
 from __future__ import annotations
 
+import dataclasses
 import warnings
 from typing import TYPE_CHECKING, Any
 
@@ -18,6 +19,7 @@ import numpy as np
 import pytest
 
 from phonometry import (
+    aircraft,
     building,
     emission,
     environment,
@@ -989,6 +991,73 @@ def _beams_from_the_kink(
     )
 
 
+#: The eight octave bands of a road surface cut to seven, for every category, on
+#: a row declared for 80 km/h alone.
+_SHORT_SURFACE = environment.RoadSurfaceCoefficients(
+    name="seven bands",
+    alpha=dict.fromkeys(("1", "2", "3", "4a", "4b"), (1.0,) * 7),
+    beta=dict.fromkeys(("1", "2", "3", "4a", "4b"), 0.0),
+    speed_range_kmh=(80.0, 80.0),
+)
+
+
+def _one_band_road_source() -> object:
+    """A road whose surface and database carry one band of the eight.
+
+    Each term is stretched over the others it is added to, and the result is
+    what refuses the propulsion, left with one.
+    """
+    full = environment.ROAD_COEFFICIENTS
+    single = dataclasses.replace(
+        full,
+        **{
+            name: {key: row[:1] for key, row in getattr(full, name).items()}
+            for name in ("rolling_a", "rolling_b", "propulsion_a", "propulsion_b")
+        },
+    )
+    return environment.road_source_power(
+        environment.RoadTraffic(category="2", flow_rate=10.0, speed_kmh=30.0),
+        surface=dataclasses.replace(
+            _SHORT_SURFACE,
+            alpha=dict.fromkeys(("1", "2", "3", "4a", "4b"), (1.0,)),
+        ),
+        coefficients=single,
+    )
+
+
+def _npd_increment(**arguments: Any) -> object:
+    """An increment for air colder and drier than either route tabulates."""
+    return aircraft.npd_atmosphere_increment(
+        [70.0] * 24,
+        **{
+            "temperature_c": -60.0,
+            "relative_humidity_percent": 5.0,
+            "absorption": "arp866a",
+            **arguments,
+        },
+    )
+
+
+def _plant_with_a_loud_position(**weather: float) -> object:
+    """A plant contour with one position far over the average of the others."""
+    return emission.plant_sound_power(
+        [[90.0], [60.0], [60.0], [60.0], [60.0]],
+        frequencies=[1000.0],
+        measurement_area_m2=1000.0,
+        contour_length_m=120.0,
+        microphone_height_m=5.0,
+        mean_distance_m=5.0,
+        plant_area_m2=500.0,
+        **weather,
+    )
+
+
+def _range_of_a_loss_that_is_not_a_number() -> object:
+    """Thorp's formula where the square of the frequency overflows: inf / inf."""
+    with np.errstate(over="ignore", invalid="ignore"):
+        return underwater.detection_range(80.0, 1e160, model="thorp")
+
+
 #: A call of another domain that meets an advisory and a refusal both, the
 #: advisory computed first, the exception it must raise and its message.
 _ADVISED_THEN_REFUSED_ELSEWHERE: dict[
@@ -1300,6 +1369,44 @@ _ADVISED_THEN_REFUSED_ELSEWHERE: dict[
         ),
         ValueError,
         "'frequencies' and 'transmissibility' must have the same shape",
+    ),
+    "npd-increment-arp866a-pressure": (
+        lambda: _npd_increment(static_pressure_kpa="101.325"),
+        TypeError,
+        "'static_pressure_kpa'",
+    ),
+    "plant-humidity": (
+        lambda: _plant_with_a_loud_position(
+            temperature_c=20.0, relative_humidity_percent=101.0
+        ),
+        ValueError,
+        "'relative_humidity_percent' must be within",
+    ),
+    "road-rolling-surface-bands": (
+        lambda: environment.road_rolling_noise("2", 30.0, surface=_SHORT_SURFACE),
+        ValueError,
+        "broadcast",
+    ),
+    "road-propulsion-surface-bands": (
+        lambda: environment.road_propulsion_noise("2", 30.0, surface=_SHORT_SURFACE),
+        ValueError,
+        "broadcast",
+    ),
+    "road-source-one-band": (_one_band_road_source, ValueError, "RoadEmissionResult"),
+    "sea-water-density": (
+        lambda: fluids.sea_water(temperature_c=600.0),
+        ValueError,
+        "density",
+    ),
+    "propagation-loss-grid-of-ranges": (
+        lambda: underwater.propagation_loss([[1.0, 2.0]], 1000.0, temperature_c=40.0),
+        ValueError,
+        "'range_m'",
+    ),
+    "detection-range-not-a-number": (
+        _range_of_a_loss_that_is_not_a_number,
+        ValueError,
+        "NaN",
     ),
 }
 

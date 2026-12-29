@@ -16,10 +16,13 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
+from phonometry.fluids import FluidWarning
+from phonometry.underwater.propagation import propagation_loss
 from phonometry.underwater.sonar_equation import (
     SonarEquationResult,
     active_sonar_equation,
     array_directivity_index,
+    detection_range,
     detection_range_from_curve,
     detection_threshold,
     passive_sonar_equation,
@@ -407,3 +410,26 @@ def test_detection_threshold_refuses_an_impossible_false_alarm_rate(
     """At one half the inner logarithm is zero and the threshold diverges."""
     with pytest.raises(ValueError, match="'false_alarm_probability' must"):
         detection_threshold(bad)
+
+
+@pytest.mark.parametrize("figure_of_merit", [70.0, 500.0])
+def test_a_detection_range_beyond_the_absorption_model_warns_once(
+    figure_of_merit: float,
+) -> None:
+    # The search reads the loss at many ranges and the model once: Thorp holds
+    # below 50 kHz (Etter 2003, printed p. 80, beside Eq. (3.8)).
+    with pytest.warns(FluidWarning, match="below 50000 Hz") as caught:
+        result = detection_range(
+            figure_of_merit, 2e5, model="thorp", max_range=2000.0, n_points=50
+        )
+    assert len(caught) == 1
+    assert result.range_m.shape == result.propagation_loss.shape == (50,)
+
+
+def test_the_detection_curve_is_the_propagation_loss_over_its_ranges() -> None:
+    water = {"law": "practical", "transition_range": 500.0, "temperature_c": 7.0}
+    result = detection_range(70.0, 1.2e4, max_range=9000.0, **water)
+    direct = propagation_loss(result.range_m, 1.2e4, **water)
+    np.testing.assert_allclose(result.propagation_loss, direct.pl, rtol=1e-14)
+    at = propagation_loss(result.detection_range, 1.2e4, **water)
+    assert float(at.pl[0]) == pytest.approx(70.0, abs=1e-6)

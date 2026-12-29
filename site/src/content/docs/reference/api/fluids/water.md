@@ -145,6 +145,12 @@ Sea water at one point of the ocean.
 | :--- | :--- |
 | TypeError | if `sound_speed_model` is not a text. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if the point lies outside the domain of the chosen sound-speed equation (see [`sea_water_sound_speed`](/reference/api/fluids/water/#sea_water_sound_speed)). |
+
 The density and the speed of sound come from different sources, which is
 why both are named in the result's `model`. Neither source in this
 library prints a ratio of specific heats, a viscosity or a thermal
@@ -261,13 +267,28 @@ Speed of sound in sea water, in metres per second.
 | ValueError | If `model` is unknown or an input is non-finite. |
 | TypeError | if `model` is not a text, `latitude_deg` is not a single number, or `depth_m`, `salinity_psu` or `temperature_c` holds a text or a value that is not a real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if a temperature, a salinity or a depth lies outside the domain of the chosen equation, once per call however many do. |
+
 :::note
 Each equation is a fit over a bounded oceanographic domain and
-**extrapolates silently outside it** (e.g. Del Grosso abused at
-T = 40 °C, S = 0, z = 11 km returns an unphysical ~1995 m/s).
-Published validity domains: UNESCO/Chen-Millero T 0-40 °C, S 0-40,
-P 0-1000 bar; Del Grosso T 0-30 °C, S 30-40, P 0-1000 kg/cm²;
-Mackenzie T 2-30 °C, S 25-40, depth 0-8000 m. Medwin is a
+**extrapolates outside it** (e.g. Del Grosso abused at
+T = 40 °C, S = 0, z = 11 km returns an unphysical ~1995 m/s), so a
+state outside it is announced with a
+[`FluidWarning`](/reference/api/fluids/fluids/#fluidwarning).
+Published validity domains: UNESCO/Chen-Millero T 0 °C to 40 °C,
+S 0 to 40, P 0 to 1000 bar (Wong & Zhu 1995, printed p. 1733); Del
+Grosso T 0 °C to 35 °C, S 29 to 43, P 0 to 1000 kg/cm² (Etter 2003,
+Table 2.1, printed p. 26; its ITS-90 coefficients were refitted on
+points from 0 °C to 30 °C and from 30 to 40, the narrower domain
+some guides quote); Mackenzie T -2 °C to 30 °C,
+S 25 to 40, depth 0 to 8000 m (Ainslie 2010, Eq. (4.22), printed
+p. 144); Medwin T 0 °C to 35 °C, S 0 to 45, depth 0 to 1000 m (Etter
+2003, Table 2.1, printed p. 26). For polar water below 0 °C Mackenzie
+is the fit whose domain holds it. Medwin is a
 deliberately simplified fit ("not accurate by modern standards", in
 Ainslie's words) and drifts by a few m/s against the UNESCO standard
 away from mid-range temperatures and shallow depths.

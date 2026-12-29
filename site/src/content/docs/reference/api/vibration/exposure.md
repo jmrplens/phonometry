@@ -660,13 +660,22 @@ $D_\mathrm{y} = 31.8 \, A(8)^{-1.06}$: the group-mean lifetime exposure
 that produces finger blanching in 10 % of an exposed group
 (informative Annex C).
 
+C.3 gives the relation to interpolate between its values, which run from
+1 year to 10 years (Table C.1 prints those at 1, 2, 4 and 8 years): daily
+exposures from about 26 m/s2 down to 3 m/s2. Outside those years the
+number is an extrapolation. Figure C.1 draws it as a dashed line past
+10 years, down to 2 m/s2, and the exposure action value of Directive
+2002/44/EC, 2.5 m/s2, lies on that part with its 12.0 years. The note
+to C.2 adds that symptoms are rare below 2 m/s2 and unreported below
+1 m/s2, so a lifetime read there predicts nothing the standard states.
+
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
 | `a8` | Daily vibration exposure `A(8)`, in m/s2 (> 0). |
 
-**Returns:** The lifetime exposure duration $D_\mathrm{y}$, in years.
+**Returns:** The lifetime exposure duration $D_\mathrm{y}$, in years; infinite for an exposure so near zero that a float does not hold it.
 
 **Raises**
 
@@ -674,6 +683,12 @@ that produces finger blanching in 10 % of an exposed group
 | :--- | :--- |
 | ValueError | if `a8` is not positive. |
 | TypeError | if `a8` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HumanVibrationWarning | if the lifetime falls outside 1 year to 10 years, the range C.3 gives values for. |
 
 ## HumanVibrationWarning
 

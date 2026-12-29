@@ -64,6 +64,7 @@ from .._internal.validation import (
     require_same_shape,
     require_scalar,
 )
+from .._internal.warnings import advisories_held
 
 # Imported where the module runs, not only for a type checker: the two
 # vocabularies type fields of DetectionRangeResult, whose annotations a reader
@@ -76,7 +77,6 @@ if TYPE_CHECKING:
 
     from .._i18n import Language
     from .._internal.types import NumericArrayLike
-    from .propagation.closed_form import PropagationLossResult
 
 __all__ = [
     "DetectionRangeResult",
@@ -428,13 +428,16 @@ def detection_range(
     :raises TypeError: if ``figure_of_merit``, ``max_range`` or ``ph`` is not a single
         number, or ``n_points`` is a flag, a text or an array where a count goes, or
         ``law`` or ``model`` is not a text.
+    :warns FluidWarning: if the frequency or the water lies outside the
+        conditions of the absorption model (see
+        :func:`~phonometry.underwater.propagation.seawater_absorption`).
     """
     require_choice(law, "law", ("spherical", "cylindrical", "practical"))
     require_choice(model, "model", ("francois-garrison", "ainslie-mccolm", "thorp"))
     require_scalar(ph, "ph")
     from scipy.optimize import brentq
 
-    from .propagation.closed_form import propagation_loss
+    from .propagation.closed_form import propagation_loss, spreading_loss
 
     fom = _finite(figure_of_merit, "figure_of_merit")
     rmax = _finite(max_range, "max_range")
@@ -446,9 +449,12 @@ def detection_range(
         msg = "'n_points' must be at least 2."
         raise ValueError(msg)
 
-    def _curve(ranges: NDArray[np.float64] | float) -> PropagationLossResult:
-        return propagation_loss(
-            ranges,
+    # The absorption depends on no range, so it is read, and advised on, once
+    # for the whole search.
+    # Held until the search ends, which refuses a loss that is not a number.
+    with advisories_held():
+        farthest = propagation_loss(
+            rmax,
             frequency_hz,
             law=law,
             temperature_c=temperature_c,
@@ -458,34 +464,42 @@ def detection_range(
             model=model,
             transition_range=transition_range,
         )
+        alpha = farthest.absorption_db_per_km
 
-    def _loss(r: float) -> float:
-        return float(_curve(r).pl[0])
+        def _curve(ranges: NDArray[np.float64]) -> NDArray[np.float64]:
+            spreading = spreading_loss(
+                ranges, law=law, transition_range=transition_range
+            )
+            return np.asarray(spreading + alpha * (ranges / 1000.0), dtype=np.float64)
 
-    lo = 1e-3
-    if _loss(rmax) < fom:
-        root = float("inf")
-    elif _loss(lo) > fom:
-        root = 0.0  # the loss already exceeds the figure of merit at 1 mm
-    else:
-        root = float(brentq(lambda r: _loss(r) - fom, lo, rmax, xtol=1e-6, rtol=1e-12))
-    upper = rmax if not np.isfinite(root) else min(rmax, max(2.0 * root, 10.0))
-    grid = np.linspace(
-        max(1.0, upper / 1000.0),
-        upper,
-        require_count(n_points, "n_points", at_least=None),
-    )
-    curve = _curve(grid)
-    return DetectionRangeResult(
-        detection_range=root,
-        figure_of_merit=fom,
-        frequency=curve.frequency,
-        range_m=curve.range_m,
-        propagation_loss=curve.pl,
-        absorption_db_per_km=curve.absorption_db_per_km,
-        law=curve.law,
-        model=curve.model,
-    )
+        def _loss(r: float) -> float:
+            return float(_curve(np.array([r]))[0])
+
+        lo = 1e-3
+        if float(farthest.pl[0]) < fom:
+            root = float("inf")
+        elif _loss(lo) > fom:
+            root = 0.0  # the loss already exceeds the figure of merit at 1 mm
+        else:
+            root = float(
+                brentq(lambda r: _loss(r) - fom, lo, rmax, xtol=1e-6, rtol=1e-12)
+            )
+        upper = rmax if not np.isfinite(root) else min(rmax, max(2.0 * root, 10.0))
+        grid = np.linspace(
+            max(1.0, upper / 1000.0),
+            upper,
+            require_count(n_points, "n_points", at_least=None),
+        )
+        return DetectionRangeResult(
+            detection_range=root,
+            figure_of_merit=fom,
+            frequency=farthest.frequency,
+            range_m=grid,
+            propagation_loss=_curve(grid),
+            absorption_db_per_km=alpha,
+            law=farthest.law,
+            model=farthest.model,
+        )
 
 
 def detection_range_from_curve(

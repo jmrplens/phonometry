@@ -12,7 +12,7 @@ implements three, selectable through ``model``:
 * ``"randi"``: the RANDI 3.1 semi-empirical model, an "average ship" baseline
   spectrum scaled by speed and length.
 * ``"wales-heitmeyer"``: the Wales & Heitmeyer (2002) ensemble merchant-ship
-  spectrum (no speed/length dependence), valid 30 Hz-1200 Hz.
+  spectrum (no speed/length dependence), fitted from 30 Hz to 1200 Hz.
 
 All three return an equivalent-monopole source spectral-density level (dB re
 1 µPa²/Hz at 1 m, source depth 6 m) and the decidecade-band source level
@@ -25,7 +25,10 @@ authors' own Excel reference implementation, File S1): MacGillivray, A.;
 de Jong, C. (2021), "A Reference Spectrum Model for Estimating Source Levels of
 Marine Shipping Based on Automated Identification System Data", J. Mar. Sci.
 Eng. 9(4), 369, https://doi.org/10.3390/jmse9040369 (CC-BY), which also
-reproduces RANDI 3.1 [Breeding et al.] and Wales & Heitmeyer (2002).
+reproduces RANDI 3.1 [Breeding et al.] and Wales & Heitmeyer (2002). The range
+of the latter is the one its own paper states: Wales, S. C.; Heitmeyer, R. M.
+(2002), "An ensemble source spectra model for merchant ship-radiated noise",
+J. Acoust. Soc. Am. 111(3), printed p. 1211.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ from typing import TYPE_CHECKING, Any, Literal, get_args
 
 import numpy as np
 
+from ..._internal.fit_range import FitRange
 from ..._internal.frozen import OwnsArrays
 from ..._internal.validation import (
     require_choice,
@@ -43,6 +47,7 @@ from ..._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from ..._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -53,6 +58,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "VESSEL_CLASSES",
+    "ShipTrafficNoiseWarning",
     "ShipTrafficSpectrum",
     "ship_source_spectrum",
 ]
@@ -82,6 +88,10 @@ _RANDI_DF_PLATEAU_MAX_HZ = 28.4
 #: zero; the point where its sloped branch 22.3 - 9.77*log10(f) reaches 0, so
 #: the factor again stays continuous.
 _RANDI_DF_CUTOFF_HZ = 191.6
+
+#: The band Wales & Heitmeyer (2002) fitted their formula over, 54 measured
+#: ship spectra from 30 Hz to 1200 Hz (printed p. 1211).
+_WALES_HEITMEYER_RANGE = FitRange("a frequency of", 30.0, 1200.0, "Hz")
 
 #: JOMOPANS-ECHO per-class parameters: ``class -> (V_C [kt], cargo, D_lo, D_hi)``
 #: (Table 1 and sheet *Parameters* of File S1). ``D_lo`` is the damping of the
@@ -127,17 +137,30 @@ ShipModel = Literal["jomopans-echo", "randi", "wales-heitmeyer"]
 VESSEL_CLASSES: tuple[VesselClass, ...] = get_args(VesselClass)
 
 
-def _default_bands() -> NDArray[np.float64]:
-    """Decidecade band centres 10 Hz-31.5 kHz (indices -20..15), in Hz."""
-    i = np.arange(-20, 16, dtype=np.float64)
+class ShipTrafficNoiseWarning(PhonometryWarning):
+    """A ship source spectrum asked for outside the band its model was fitted over.
+
+    Emitted by :func:`ship_source_spectrum` for the ``"wales-heitmeyer"``
+    model below 30 Hz or above 1200 Hz.
+    """
+
+
+def _default_bands(model: ShipModel) -> NDArray[np.float64]:
+    """Decidecade band centres the model answers for, in Hz.
+
+    10 Hz to 31.5 kHz (indices -20 to 15), and for Wales & Heitmeyer the 16 of
+    them inside the band of their fit, 31.6 Hz to 1 kHz (indices -15 to 0).
+    """
+    first, last = (-15, 0) if model == "wales-heitmeyer" else (-20, 15)
+    i = np.arange(first, last + 1, dtype=np.float64)
     return np.asarray(10.0 ** (i / 10.0) * 1000.0, dtype=np.float64)
 
 
 def _clean_frequencies(
-    frequencies: NumericArrayLike | None,
+    frequencies: NumericArrayLike | None, model: ShipModel
 ) -> NDArray[np.float64]:
     if frequencies is None:
-        return _default_bands()
+        return _default_bands(model)
     return require_positive_array(frequencies, "frequencies")
 
 
@@ -288,17 +311,23 @@ def ship_source_spectrum(
     :param model: ``"jomopans-echo"`` (default), ``"randi"`` or
         ``"wales-heitmeyer"``.
     :param frequencies: Frequencies, in Hz; defaults to the decidecade bands
-        10 Hz-31.5 kHz of the JOMOPANS-ECHO validation range.
+        10 Hz-31.5 kHz of the JOMOPANS-ECHO validation range, and for
+        ``"wales-heitmeyer"`` to the 16 of them from 31.6 Hz to 1 kHz, the
+        ones inside the 30 Hz to 1200 Hz that model was fitted over.
     :return: A :class:`ShipTrafficSpectrum`.
     :raises ValueError: If ``model``/``vessel_class`` is unknown or an input is
         invalid.
     :raises TypeError: if ``length_m`` or ``speed_kt`` is not a single number, or
         ``frequencies`` holds a text or a value that is not a real number, or ``model``
         or ``vessel_class`` is not a text.
+    :warns ShipTrafficNoiseWarning: if ``"wales-heitmeyer"`` is asked for a
+        frequency outside 30 Hz to 1200 Hz. Its formula is a power law that
+        keeps rising as the frequency falls: at 10 Hz it gives 194.1 dB
+        re 1 µPa²/Hz, where ``"randi"`` gives 159.5 dB at 12 kn and 100 m.
     """
     require_choice(vessel_class, "vessel_class", VESSEL_CLASSES)
-    f = _clean_frequencies(frequencies)
     key = require_choice(model, "model", _MODELS)
+    f = _clean_frequencies(frequencies, key)
     used_class: VesselClass | None = None
     used_speed: float | None = None
     used_length: float | None = None
@@ -314,7 +343,7 @@ def ship_source_spectrum(
     else:  # "wales-heitmeyer"
         psd = _wales_heitmeyer(f)
     band = psd + 10.0 * np.log10(0.231 * f)
-    return ShipTrafficSpectrum(
+    result = ShipTrafficSpectrum(
         frequencies=f,
         source_psd=psd,
         band_level=np.asarray(band, dtype=np.float64),
@@ -323,3 +352,12 @@ def ship_source_spectrum(
         speed_kt=used_speed,
         length_m=used_length,
     )
+    left = _WALES_HEITMEYER_RANGE.left_by(f) if key == "wales-heitmeyer" else ""
+    if left:
+        warn_caller(
+            f"The 'wales-heitmeyer' ship spectrum was fitted over {left}: "
+            "outside that band its level is an extrapolation, and below it "
+            "the formula keeps rising as the frequency falls.",
+            ShipTrafficNoiseWarning,
+        )
+    return result

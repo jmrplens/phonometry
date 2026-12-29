@@ -52,17 +52,21 @@ def test_francois_garrison_refuses_its_own_pole(temperature_c: float) -> None:
 
 def test_just_above_the_pole_still_answers() -> None:
     """The guard is drawn at the pole, not above it: -272.9 degC is computable."""
-    value = underwater.seawater_absorption(
-        1e3, temperature_c=-272.9, model="francois-garrison"
-    )
+    with pytest.warns(fluids.FluidWarning, match="asked for -272.9 degC"):
+        value = underwater.seawater_absorption(
+            1e3, temperature_c=-272.9, model="francois-garrison"
+        )
     assert np.all(np.isfinite(value))
 
 
-@pytest.mark.parametrize("model", ["thorp", "ainslie-mccolm"])
-def test_the_other_models_have_no_pole_of_their_own(model: str) -> None:
+def test_the_other_models_have_no_pole_of_their_own() -> None:
     """Only the Francois-Garrison branch needs the second guard."""
-    value = underwater.seawater_absorption(1e3, temperature_c=-272.9, model=model)
-    assert np.all(np.isfinite(value))
+    thorp = underwater.seawater_absorption(1e3, temperature_c=-272.9, model="thorp")
+    with pytest.warns(fluids.FluidWarning, match="asked for -272.9 degC"):
+        ainslie = underwater.seawater_absorption(
+            1e3, temperature_c=-272.9, model="ainslie-mccolm"
+        )
+    assert np.all(np.isfinite([thorp, ainslie]))
 
 
 def test_ordinary_water_is_untouched() -> None:

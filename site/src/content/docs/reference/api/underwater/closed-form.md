@@ -81,6 +81,12 @@ $\mathrm{PL} = \text{spreading} + \alpha R$ versus range.
 | ValueError | If the inputs are invalid. |
 | TypeError | if `frequency_hz` is not a single number, or `law` or `model` is not a text, or `range_m` holds a text or a value that is not a real number, or `ph` is not a single number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if the frequency or the water lies outside the conditions of the absorption model (see [`seawater_absorption`](/reference/api/underwater/closed-form/#seawater_absorption)). |
+
 ## PropagationLossResult
 
 ```python
@@ -175,7 +181,7 @@ Volume absorption coefficient $\alpha$, in dB/km.
 | `salinity` | Salinity `S`, in parts per thousand. |
 | `depth` | Depth, in metres (`>= 0`). |
 | `ph` | Acidity (used by Francois-Garrison and Ainslie-McColm; default 8). |
-| `model` | `"francois-garrison"` (default), `"ainslie-mccolm"` or `"thorp"` (the Thorp 1967 frequency-only form of Etter, valid below ~50 kHz; ignores `temperature_c`/`salinity`/`depth`/`ph`). |
+| `model` | `"francois-garrison"` (default), `"ainslie-mccolm"` or `"thorp"` (the Thorp 1967 frequency-only form of Etter, valid below 50 kHz; ignores `temperature_c`/`salinity`/`depth`/`ph`). |
 
 **Returns:** Absorption coefficient per frequency, in dB/km. A `float` for a number, an array for a sequence or an array, a zero-dimensional one included.
 
@@ -185,6 +191,32 @@ Volume absorption coefficient $\alpha$, in dB/km.
 | :--- | :--- |
 | ValueError | If `model` is unknown or an input is invalid. |
 | TypeError | if `depth`, `salinity` or `temperature_c` is not a single number, or `model` is not a text, or `frequency_hz` holds a text or a value that is not a real number, or `ph` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if the water lies outside the conditions the chosen model states for itself, or the frequency above them (50 kHz for `"thorp"`, 1 MHz for the other two), once per call however many do. |
+
+:::note
+Each model states where it holds, and outside it the coefficient is an
+extrapolation. Francois & Garrison: 200 Hz to 1 MHz, -2 °C to 30 °C,
+salinities of 30 to 41, depths to 5000 m (Part II, printed pp. 1888
+and 1889). Where every frequency is above 500 kHz the water may lie
+instead in the range Part I (printed p. 906) states there, which is
+fresher and deeper: 0 °C to 30 °C, salinities of 0 to 40, depths to
+10 000 m. It has to lie whole in one of the two. Below 200 Hz a loss
+by scattering of up to 0.004 dB/km, which no model here holds, may
+exceed the boric acid term; that is too little to be warned about.
+Ainslie & McColm: within 10 % of the former from 100 Hz to 1 MHz, -6 °C
+to 35 °C, pH 7.7 to 8.3, salinities of 5 to 50, depths to 7 km, each
+varied alone (printed p. 1671). Thorp: below 50 kHz (Etter 2003, printed
+p. 80). Thorp's formula has no term for the viscosity of the water,
+whose absorption grows with the square of the frequency where the rest
+of the formula levels off: at 200 kHz it gives 39.8 dB/km and at 500 kHz
+43.2 dB/km, where Francois & Garrison give 54.5 and 124.7 dB/km in the
+default water.
+:::
 
 ## spreading_loss
 

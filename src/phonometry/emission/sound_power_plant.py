@@ -143,6 +143,7 @@ from .._internal.validation import (
     is_at_most,
     real_array,
     real_number,
+    require_above_absolute_zero,
     require_choice,
     require_count,
     require_finite,
@@ -244,6 +245,8 @@ _REQUIRED_BANDS_HZ = (63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0)
 #: wide enough for the exact base-ten and base-two centres (7 943 Hz, 31.25 Hz),
 #: far narrower than the factor of two between octaves.
 _BAND_TOLERANCE = 0.03
+#: Full-scale relative humidity, in percent.
+_MAX_RELATIVE_HUMIDITY_PERCENT = 100.0
 #: The lowest band ISO 3891 Table 2 evaluates, in hertz; the 31.5 Hz octave
 #: lies below it.
 _ISO3891_LOWEST_BAND_HZ = 50.0
@@ -367,7 +370,8 @@ def _weather(
 ) -> tuple[float | None, float | None]:
     """The measured weather, both or neither.
 
-    :raises ValueError: when only one of the two is given.
+    :raises ValueError: when only one of the two is given, for a temperature
+        at or below absolute zero, or for a humidity outside 0 % to 100 %.
     """
     if (temperature_c is None) != (relative_humidity_percent is None):
         msg = (
@@ -378,10 +382,14 @@ def _weather(
         raise ValueError(msg)
     if temperature_c is None or relative_humidity_percent is None:
         return None, None
-    return (
-        require_finite(temperature_c, "temperature_c"),
-        require_finite(relative_humidity_percent, "relative_humidity_percent"),
+    theta = require_above_absolute_zero(
+        require_finite(temperature_c, "temperature_c"), "temperature_c"
     )
+    humidity = require_finite(relative_humidity_percent, "relative_humidity_percent")
+    if not 0.0 <= humidity <= _MAX_RELATIVE_HUMIDITY_PERCENT:
+        msg = "'relative_humidity_percent' must be within [0, 100] %."
+        raise ValueError(msg)
+    return theta, humidity
 
 
 def _directional_angles(
@@ -634,10 +642,15 @@ def plant_air_absorption_db_per_m(
     :return: :math:`\alpha` per band, in dB/m. A ``float`` for a number, an array for a
         sequence or an array, a zero-dimensional one included.
     :raises ValueError: for a band outside the method, only one of the two
-        weather values, or a humidity outside 0 % to 100 %.
+        weather values, a temperature at or below absolute zero, or a humidity
+        outside 0 % to 100 %.
     :raises TypeError: if ``relative_humidity_percent`` or ``temperature_c`` is not a
         single number, or ``frequencies`` holds a text or a value that is not a real
         number.
+    :warns AtmosphericAbsorptionWarning: if weather is given outside -10 °C to
+        40 °C or below 10 % of relative humidity, the tables of ISO 3891, for
+        any band from 63 Hz up. The 31.5 Hz band alone reads no formula and
+        gives none.
     """
     bands = _octave_bands(frequencies)
     theta, humidity = _weather(temperature_c, relative_humidity_percent)
@@ -1364,6 +1377,9 @@ class PlantMeasurementContour(OwnsArrays):
             measured positions, or any error of :func:`plant_sound_power`.
         :raises TypeError: if ``levels`` holds a text or a value that is not a real
             number.
+        :warns SoundPowerWarning: as :func:`plant_sound_power` does.
+        :warns AtmosphericAbsorptionWarning: as :func:`plant_sound_power` does,
+            for weather outside the tables of ISO 3891.
         """
         levels = require_finite_matrix(levels, "levels")
         if levels.shape[0] != self.positions_m.shape[0]:
@@ -1564,7 +1580,8 @@ class PlantSoundPowerResult(OwnsArrays):
         per position and one column per band; the geometry is positive; the
         background, where given, stands at least 6 dB below every level,
         since Table 2 has no correction below that; and the weather is given
-        whole or not at all.
+        whole or not at all, above absolute zero and from 0 % to 100 % of
+        relative humidity.
 
         :raises ValueError: for any of the above.
         :raises TypeError: if ``relative_humidity_percent`` or ``temperature_c`` is not
@@ -1875,9 +1892,13 @@ def plant_sound_power(
     :return: A :class:`PlantSoundPowerResult`.
     :raises ValueError: for levels that do not match the bands, a background
         less than 6 dB below a level, a non-positive geometry, a microphone
-        angle outside (0°, 90°], or half a weather.
+        angle outside (0°, 90°], half a weather, a temperature at or below
+        absolute zero, or a humidity outside 0 % to 100 %.
     :raises TypeError: if ``background_levels``, ``directional_microphone_angle_deg``,
         ``frequencies`` or ``levels`` holds a text or a value that is not a real number.
+    :warns SoundPowerWarning: if a level exceeds the average by more than 5 dB.
+    :warns AtmosphericAbsorptionWarning: if weather is given outside -10 °C to
+        40 °C or below 10 % of relative humidity, the tables of ISO 3891.
     """
     result = PlantSoundPowerResult(
         frequencies=real_array(frequencies, "frequencies"),
@@ -1915,6 +1936,9 @@ def plant_sound_power(
             "those levels by the average plus 5 dB, as done here (10.3)."
         )
         warn_caller(msg, SoundPowerWarning)
+    # The result keeps the coefficient, so reading it here lets the call that
+    # was handed the weather advise on it, and no property afterwards.
+    _ = result.air_absorption_db_per_m
     return result
 
 

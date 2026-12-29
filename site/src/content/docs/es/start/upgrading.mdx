@@ -3677,3 +3677,27 @@ de diámetro la cúbica extrapolada da 18,2 dB a 1 kHz en 3 m, donde el mayor
 conducto que imprime ASHRAE quita 1 dB. La
 [guía del trayecto de conductos](/es/devices/noise-control/duct-path/) da cada
 intervalo junto a su función.
+
+## Después de la 4.0: ajustes leídos fuera de su rango en la 4.2
+
+Wales y Heitmeyer promediaron espectros de buques medidos de 30 Hz a 1200 Hz, y
+sin `frequencies` la biblioteca leía su fórmula de 10 Hz a 31,6 kHz. Ahora
+responde en los tercios de octava que cubren las medidas.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `underwater.ship_source_spectrum(model="wales-heitmeyer")` sin `frequencies` | 36 bandas de 10 Hz a 31,6 kHz: 194,1 dB re 1 µPa²/Hz a 10 Hz, y niveles de banda que suman 201,2 dB | 16 bandas de 31,6 Hz a 1 kHz, que suman 188,3 dB. Una banda que esté en las dos da lo mismo |
+
+Pasa `frequencies` para otras bandas: los niveles no se mueven, y fuera de 30 Hz
+a 1200 Hz llegan con un `underwater.ShipTrafficNoiseWarning`.
+
+Estas funciones devuelven los mismos números y ahora avisan donde extrapolan. Si
+tu código convierte los avisos en errores, estos son los que hay que esperar:
+
+| Función | Aviso | Fuera de |
+| --- | --- | --- |
+| `fluids.sea_water_sound_speed` y lo que la llama | `fluids.FluidWarning` | el dominio de la ecuación. La ecuación por defecto empieza en 0 °C: para agua de mar más fría usa `model="mackenzie"`, desde −2 °C |
+| `underwater.seawater_absorption` y lo que la llama | `fluids.FluidWarning` | por debajo de 50 kHz para `"thorp"`; hasta 1 MHz, y el agua que declara cada uno, para los otros dos |
+| `aircraft.attenuation_arp866a` y lo que la llama | `environment.AtmosphericAbsorptionWarning` | de −10 °C a 40 °C, del 10 % al 100 % de humedad relativa |
+| `environment.road_source_power` y las demás funciones CNOSSOS de carretera | `environment.RoadEmissionWarning` | las velocidades declaradas para el pavimento, por la Tabla F-4 o por la fila propia, con una categoría de vehículo que la fila corrige |
+| `vibration.hav_vwf_lifetime_years` | `vibration.HumanVibrationWarning` | de 1 a 10 años: de unos 26 m/s² a 3 m/s² |

@@ -38,6 +38,8 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
 
+from ..._internal.boundary import settled
+from ..._internal.fit_range import FitRange, outside
 from ..._internal.frozen import OwnsArrays
 from ..._internal.types import as_float_or_array
 from ..._internal.validation import (
@@ -48,6 +50,8 @@ from ..._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from ..._internal.warnings import advisories_held, warn_caller
+from ...fluids import FluidWarning
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -82,6 +86,52 @@ _M_PER_KM = 1000.0
 #: the "20 C switch" between the two published A3 cubics (see the note in
 #: _francois_garrison -- they do not meet exactly there).
 _FG_A3_SWITCH_T_C = 20.0
+
+#: How the ranges below name what they hold.
+_TEMPERATURE = "a temperature of"
+_SALINITY = "a salinity of"
+_DEPTH = "a depth of"
+
+#: The conditions Francois & Garrison (1982) state for their equation. Part II,
+#: PDF page 11 (printed p. 1889): 200 Hz to 1 MHz and depths to 5000 m. Part II,
+#: PDF page 10 (printed p. 1888): below 200 Hz a scattering loss that may exceed
+#: the boric acid term, that term measured at salinities of 34 to 41 from -2 degC
+#: to 22 degC, and Table IV printed to 30 degC at salinities of 30 and 35. Part I,
+#: PDF page 11 (printed p. 906): the magnesium sulfate measured from 30 to 35.
+#: The range is the union of those waters. They state none for the pH. Above
+#: 500 kHz the water of :data:`_FRANCOIS_GARRISON_HIGH_WATER` holds as well.
+_FRANCOIS_GARRISON_RANGES = (
+    FitRange("a frequency of", 200.0, 1e6, "Hz"),
+    FitRange(_TEMPERATURE, -2.0, 30.0, "degC"),
+    FitRange(_SALINITY, 30.0, 41.0, ""),
+    FitRange(_DEPTH, 0.0, 5000.0, "m"),
+)
+#: Above this frequency the absorption is mostly that of pure water, which was
+#: measured in the laboratory, and the equation holds in more waters.
+_FRANCOIS_GARRISON_HIGH_HZ = 500e3
+#: The water Francois & Garrison (1982) state there: 0 degC to 30 degC,
+#: salinities of 0 to 40 and depths to 10 000 m (Part I, PDF page 11, printed
+#: p. 906). The water above reaches 1 MHz too, so a water holds when it lies
+#: whole in the one or in the other: -1 degC is in the first alone and 6000 m
+#: in this one alone, and no range stated has the two together.
+_FRANCOIS_GARRISON_HIGH_WATER = (
+    FitRange(_TEMPERATURE, 0.0, 30.0, "degC"),
+    FitRange(_SALINITY, 0.0, 40.0, ""),
+    FitRange(_DEPTH, 0.0, 10_000.0, "m"),
+)
+#: The conditions over which Ainslie & McColm (1998), PDF page 1 (printed
+#: p. 1671), hold to within 10 % of Francois & Garrison, each varied alone
+#: about 10 degC, a salinity of 35, pH 8 and the surface.
+_AINSLIE_MCCOLM_RANGES = (
+    FitRange("a frequency of", 100.0, 1e6, "Hz"),
+    FitRange(_TEMPERATURE, -6.0, 35.0, "degC"),
+    FitRange(_SALINITY, 5.0, 50.0, ""),
+    FitRange(_DEPTH, 0.0, 7000.0, "m"),
+    FitRange("a pH of", 7.7, 8.3, ""),
+)
+#: Thorp's formula is "valid at frequencies below 50 kHz" (Etter 2003, printed
+#: p. 80, beside Eq. (3.8)), so 50 kHz itself is already outside.
+_THORP_LIMIT_HZ = 50_000.0
 
 
 def _positive(value: float, name: str) -> float:
@@ -236,6 +286,52 @@ def _ainslie_mccolm(
     return np.asarray(boric + mgso4 + water, dtype=np.float64)
 
 
+def _advise_above_thorp(f_hz: NDArray[np.float64]) -> None:
+    """Warn when Thorp's formula is asked at 50 kHz or above."""
+    highest = float(np.max(f_hz))
+    # Settled no further out than twice the limit, which is out already: a
+    # frequency near the largest float overflows when it is rounded.
+    if float(settled(min(highest, 2.0 * _THORP_LIMIT_HZ))) >= _THORP_LIMIT_HZ:
+        warn_caller(
+            f"The 'thorp' absorption of sea water is valid below "
+            f"{_THORP_LIMIT_HZ:.7g} Hz (asked for {highest:.7g} Hz): it has no "
+            "term for the viscosity of the water and reads low above. The "
+            "models 'francois-garrison' and 'ainslie-mccolm' go up to 1 MHz.",
+            FluidWarning,
+        )
+
+
+def _advise_outside(
+    model: AbsorptionModel,
+    f_hz: NDArray[np.float64],
+    water: tuple[float, ...],
+) -> None:
+    """Warn once when the frequency or the water is outside the model's ranges.
+
+    A frequency below the lowest one a model states is let through, and only
+    the docstring speaks of it. What the equation may leave out there is a loss
+    by scattering, which Francois & Garrison (Part II, printed p. 1888) quote
+    from 0.0002 dB/km to 0.004 dB/km: 0.4 dB in 100 km at most, in the band
+    where the noise of ships is highest and every propagation loss is asked.
+    """
+    francois_garrison = model == "francois-garrison"
+    frequency, *stated = (
+        _FRANCOIS_GARRISON_RANGES if francois_garrison else _AINSLIE_MCCOLM_RANGES
+    )
+    water_left = outside(*zip(stated, water, strict=True))
+    if water_left and francois_garrison and np.all(f_hz > _FRANCOIS_GARRISON_HIGH_HZ):
+        high_left = outside(*zip(_FRANCOIS_GARRISON_HIGH_WATER, water, strict=True))
+        water_left = f"{water_left}, or above 500 kHz {high_left}" if high_left else ""
+    above = frequency.left_by(np.maximum(f_hz, frequency.low))
+    left = ", ".join(phrase for phrase in (above, water_left) if phrase)
+    if left:
+        warn_caller(
+            f"The {model!r} absorption of sea water holds over {left}: outside "
+            "those conditions it is an extrapolation.",
+            FluidWarning,
+        )
+
+
 @overload
 def seawater_absorption[S: RealScalar](
     frequency_hz: S,
@@ -290,16 +386,39 @@ def seawater_absorption(
     :param ph: Acidity (used by Francois-Garrison and Ainslie-McColm; default 8).
     :param model: ``"francois-garrison"`` (default), ``"ainslie-mccolm"`` or
         ``"thorp"`` (the Thorp 1967 frequency-only form of Etter, valid below
-        ~50 kHz; ignores ``temperature_c``/``salinity``/``depth``/``ph``).
+        50 kHz; ignores ``temperature_c``/``salinity``/``depth``/``ph``).
     :return: Absorption coefficient per frequency, in dB/km. A ``float`` for a number,
         an array for a sequence or an array, a zero-dimensional one included.
     :raises ValueError: If ``model`` is unknown or an input is invalid.
     :raises TypeError: if ``depth``, ``salinity`` or ``temperature_c`` is not a single
         number, or ``model`` is not a text, or ``frequency_hz`` holds a text or a value
         that is not a real number, or ``ph`` is not a single number.
+    :warns FluidWarning: if the water lies outside the conditions the chosen
+        model states for itself, or the frequency above them (50 kHz for
+        ``"thorp"``, 1 MHz for the other two), once per call however many do.
+
+    .. note::
+        Each model states where it holds, and outside it the coefficient is an
+        extrapolation. Francois & Garrison: 200 Hz to 1 MHz, -2 °C to 30 °C,
+        salinities of 30 to 41, depths to 5000 m (Part II, printed pp. 1888
+        and 1889). Where every frequency is above 500 kHz the water may lie
+        instead in the range Part I (printed p. 906) states there, which is
+        fresher and deeper: 0 °C to 30 °C, salinities of 0 to 40, depths to
+        10 000 m. It has to lie whole in one of the two. Below 200 Hz a loss
+        by scattering of up to 0.004 dB/km, which no model here holds, may
+        exceed the boric acid term; that is too little to be warned about.
+        Ainslie & McColm: within 10 % of the former from 100 Hz to 1 MHz, -6 °C
+        to 35 °C, pH 7.7 to 8.3, salinities of 5 to 50, depths to 7 km, each
+        varied alone (printed p. 1671). Thorp: below 50 kHz (Etter 2003, printed
+        p. 80). Thorp's formula has no term for the viscosity of the water,
+        whose absorption grows with the square of the frequency where the rest
+        of the formula levels off: at 200 kHz it gives 39.8 dB/km and at 500 kHz
+        43.2 dB/km, where Francois & Garrison give 54.5 and 124.7 dB/km in the
+        default water.
     """
     require_scalar(ph, "ph")
-    f_khz = _positive_array(frequency_hz, "frequency_hz") / 1000.0
+    f_hz = _positive_array(frequency_hz, "frequency_hz")
+    f_khz = f_hz / 1000.0
     require_scalar(temperature_c, "temperature_c")
     t = float(temperature_c)
     require_scalar(salinity, "salinity")
@@ -315,7 +434,9 @@ def seawater_absorption(
     require_above_absolute_zero(t, "temperature_c")
     key = require_choice(model, "model", _ABSORPTION_MODELS)
     if key == "thorp":
-        return as_float_or_array(_thorp(f_khz), like=(frequency_hz,))
+        alpha = _thorp(f_khz)
+        _advise_above_thorp(f_hz)
+        return as_float_or_array(alpha, like=(frequency_hz,))
     if key == "francois-garrison":
         # This model has a pole of its own, 0.15 degC above absolute zero: its
         # relaxation frequencies are written 1245/(273 + t) and 1990/(273 + t)
@@ -330,13 +451,13 @@ def seawater_absorption(
                 "1245/(273 + t) and 1990/(273 + t)."
             )
             raise ValueError(msg)
-        return as_float_or_array(
-            _francois_garrison(f_khz, t, s, z, float(ph)), like=(frequency_hz,)
-        )
+        alpha = _francois_garrison(f_khz, t, s, z, float(ph))
+        _advise_outside(key, f_hz, (t, s, z))
+        return as_float_or_array(alpha, like=(frequency_hz,))
     # "ainslie-mccolm"
-    return as_float_or_array(
-        _ainslie_mccolm(f_khz, t, s, z / _M_PER_KM, float(ph)), like=(frequency_hz,)
-    )
+    alpha = _ainslie_mccolm(f_khz, t, s, z / _M_PER_KM, float(ph))
+    _advise_outside(key, f_hz, (t, s, z, float(ph)))
+    return as_float_or_array(alpha, like=(frequency_hz,))
 
 
 @dataclass(frozen=True)
@@ -452,29 +573,33 @@ def propagation_loss(
     :raises TypeError: if ``frequency_hz`` is not a single number, or ``law`` or
         ``model`` is not a text, or ``range_m`` holds a text or a value that is not a
         real number, or ``ph`` is not a single number.
+    :warns FluidWarning: if the frequency or the water lies outside the
+        conditions of the absorption model (see :func:`seawater_absorption`).
     """
     require_scalar(ph, "ph")
     f = _positive(frequency_hz, "frequency_hz")
     r = _positive_array(range_m, "range_m")
     spreading = spreading_loss(r, law=law, transition_range=transition_range)
-    alpha = float(
-        seawater_absorption(
-            f,
-            temperature_c=temperature_c,
-            salinity=salinity,
-            depth=depth,
-            ph=ph,
+    # The absorption advises on the water before the result refuses a grid of ranges.
+    with advisories_held():
+        alpha = float(
+            seawater_absorption(
+                f,
+                temperature_c=temperature_c,
+                salinity=salinity,
+                depth=depth,
+                ph=ph,
+                model=model,
+            )
+        )
+        absorption = alpha * (r / _M_PER_KM)
+        return PropagationLossResult(
+            range_m=r,
+            pl=spreading + absorption,
+            spreading=spreading,
+            absorption=absorption,
+            frequency=f,
+            absorption_db_per_km=alpha,
+            law=law,
             model=model,
         )
-    )
-    absorption = alpha * (r / _M_PER_KM)
-    return PropagationLossResult(
-        range_m=r,
-        pl=spreading + absorption,
-        spreading=spreading,
-        absorption=absorption,
-        frequency=f,
-        absorption_db_per_km=alpha,
-        law=law,
-        model=model,
-    )

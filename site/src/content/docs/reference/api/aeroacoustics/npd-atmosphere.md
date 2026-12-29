@@ -125,6 +125,12 @@ shape; the spectral classes are normalised to 70 dB at 1 kHz (G4.3).
 | ValueError | for a spectrum that is not 24 finite levels, an unknown absorption route, a distance that is not positive, or an atmosphere the chosen route refuses. |
 | TypeError | if `absorption` is not a text, or `distances_m` holds a text or a value that is not a real number. `relative_humidity_percent`, `static_pressure_kpa` or `temperature_c` are refused the same way when any is not one real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AtmosphericAbsorptionWarning | for an atmosphere outside the range of the chosen route: ISO 9613-1's for `"arp5534"`, the weather ISO 3891 tabulates, -10 °C to 40 °C and 10 % to 100 %, for `"arp866a"`. |
+
 ## NPDAtmosphereIncrement
 
 ```python
@@ -279,6 +285,12 @@ time history (Appendix D, last paragraph of step 3).
 | :--- | :--- |
 | ValueError | as [`npd_atmosphere_increment`](/reference/api/aeroacoustics/npd-atmosphere/#npd_atmosphere_increment) does. |
 | TypeError | if `absorption` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AtmosphericAbsorptionWarning | as [`npd_atmosphere_increment`](/reference/api/aeroacoustics/npd-atmosphere/#npd_atmosphere_increment) does. |
 
 ## RevisedNPDCurves
 

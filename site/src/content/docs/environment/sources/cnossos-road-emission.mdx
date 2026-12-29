@@ -215,7 +215,7 @@ decibels. This is where each of them is read from.
 | `junction_distance` ($x$) | Distance to the junction | Measured along the road from the point source to the nearest **intersection of this source line with another source line** (2.2.5) | Measuring to the stop line or the kerb. It is the line crossing, and only the last 100 m is affected |
 | `junction_type` ($k$) | 1 crossing with lights, 2 roundabout | The junction control, not its shape | A priority junction is neither: the correction is defined for signals and roundabouts |
 | `road_slope_percent` ($s$) | Signed longitudinal slope, % | The terrain model along the source line, saturating at ±12 % | Applying one sign to a two-way flow. The standard requires splitting the flow in half and correcting one half uphill and the other downhill |
-| `surface` | Pavement type | The road register, matched to a Table F-4 row **and its declared speed range** | Using a row outside its validity range |
+| `surface` | Pavement type | The road register, matched to a Table F-4 row **and its declared speed range** | Using a row outside its validity range: the correction is then an extrapolation, and for a category the row corrects the call says so with a `RoadEmissionWarning` |
 | geometry | Source line and receiver | One line per lane at the lane centre (one line per carriageway, or one for a two-way road, is also acceptable), the point source 0.05 m above the surface; the Directive's receiver points are 4 m above ground | Placing the source at the kerb, or at a vehicle-body height |
 
 Two consequences worth stating outright. First, the temperature has to belong to
@@ -480,7 +480,11 @@ row.beta["1"]            # -0.1, the speed coefficient
 it at 63 Hz. The declared speed range in the legend is part of the row: a porous
 asphalt validated from 80 to 130 km/h is not a coefficient set for a 30 km/h
 street, the reference row alone carries no range, and the method offers no
-interpolation between rows.*
+interpolation between rows. A vehicle asked for outside the range of its row is
+answered with the correction of the formula, and with a `RoadEmissionWarning`
+where the row corrects its category: the two-wheelers of every surface, and the
+medium heavy and heavy vehicles (categories 2 and 3) of SMA-NL5 and SMA-NL8, have
+only zeros in the table and are not warned about.*
 
 <details>
 <summary>Show the code for this figure</summary>

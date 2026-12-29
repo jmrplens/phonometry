@@ -18,6 +18,7 @@ import pytest
 
 from phonometry.underwater.sources.ship_traffic_noise import (
     VESSEL_CLASSES,
+    ShipTrafficNoiseWarning,
     ShipTrafficSpectrum,
     ship_source_spectrum,
 )
@@ -116,7 +117,11 @@ def test_wales_heitmeyer_printed_asymptotes() -> None:
     lo = ship_source_spectrum(model="wales-heitmeyer", frequencies=[30.0, 60.0])
     lo_exp = float(lo.source_psd[1] - lo.source_psd[0]) / (10.0 * np.log10(2.0))
     assert lo_exp == pytest.approx(-3.6, abs=0.05)
-    hi = ship_source_spectrum(model="wales-heitmeyer", frequencies=[6800.0, 13600.0])
+    # The high-frequency asymptote lies above the measurements, so it warns.
+    with pytest.warns(ShipTrafficNoiseWarning, match="6800 Hz and 13600 Hz"):
+        hi = ship_source_spectrum(
+            model="wales-heitmeyer", frequencies=[6800.0, 13600.0]
+        )
     hi_exp = float(hi.source_psd[1] - hi.source_psd[0]) / (10.0 * np.log10(2.0))
     assert hi_exp == pytest.approx(-1.76, abs=0.01)
     # At the 340 Hz breakpoint the correction term lifts the pure power law
@@ -126,6 +131,55 @@ def test_wales_heitmeyer_printed_asymptotes() -> None:
     assert float(at.source_psd[0]) - power_law_only == pytest.approx(
         10.0 * np.log10(2.0**0.917), abs=1e-9
     )
+
+
+def test_wales_heitmeyer_answers_the_bands_it_was_measured_in() -> None:
+    # "for frequencies between 30 Hz and 1200 Hz", from 54 spectra (Wales &
+    # Heitmeyer 2002, abstract, printed p. 1211). The decidecade bands of that
+    # interval are those of 10^(n/10) Hz for n = 15 to 30.
+    s = ship_source_spectrum(model="wales-heitmeyer")
+    np.testing.assert_allclose(s.frequencies, 10.0 ** (np.arange(15, 31) / 10.0))
+    # The printed equation over those sixteen bands, summed with the width of each.
+    f = s.frequencies
+    psd = 230.0 - 35.94 * np.log10(f) + 9.17 * np.log10(1.0 + (f / 340.0) ** 2)
+    width = f * (10.0**0.05 - 10.0**-0.05)
+    total = 10.0 * np.log10(np.sum(width * 10.0 ** (psd / 10.0)))
+    assert total == pytest.approx(188.30, abs=0.01)
+    assert 10.0 * np.log10(np.sum(10.0 ** (s.band_level / 10.0))) == pytest.approx(
+        total, abs=0.01
+    )
+
+
+@pytest.mark.parametrize("model", ["jomopans-echo", "randi"])
+def test_the_other_ship_models_keep_their_bands(model: str) -> None:
+    f = ship_source_spectrum(model=model).frequencies
+    np.testing.assert_allclose(f, 10.0 ** (np.arange(10, 46) / 10.0))
+
+
+@pytest.mark.parametrize(
+    ("asked", "named"),
+    [
+        ([10.0, 100.0], r"30 to 1200 Hz \(asked for 10 Hz\)"),
+        ([100.0, 1250.0], r"30 to 1200 Hz \(asked for 1250 Hz\)"),
+        ([10.0, 100.0, 2000.0], r"\(asked for 10 Hz and 2000 Hz\)"),
+    ],
+)
+def test_wales_heitmeyer_outside_its_measurements_warns_once(
+    asked: list[float], named: str
+) -> None:
+    with pytest.warns(ShipTrafficNoiseWarning, match=named) as caught:
+        s = ship_source_spectrum(model="wales-heitmeyer", frequencies=asked)
+    assert len(caught) == 1
+    # The level is still that of the printed equation.
+    at = asked[0]
+    printed = 230.0 - 35.94 * np.log10(at) + 9.17 * np.log10(1.0 + (at / 340.0) ** 2)
+    assert float(s.source_psd[0]) == pytest.approx(printed, abs=1e-9)
+
+
+def test_wales_heitmeyer_at_the_printed_ends_is_silent() -> None:
+    # A warning is an error in this suite, so the call is the check.
+    s = ship_source_spectrum(model="wales-heitmeyer", frequencies=[30.0, 1200.0])
+    assert np.all(np.isfinite(s.source_psd))
 
 
 def test_wales_heitmeyer_ignores_speed_and_length() -> None:

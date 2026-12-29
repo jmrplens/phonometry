@@ -953,10 +953,10 @@ on the propagation page shows, so the choice is about *validity range*, not
 accuracy. The
 default **UNESCO / Chen-Millero** form (as recast by Wong & Zhu 1995) covers
 0–40 °C, 0–40 ppt and 0–1000 bar, the widest envelope, and is the
-international standard. **Del Grosso** (1974) is restricted to 0–30 °C and
-30–40 ppt but is preferred by some authors for deep-ocean work inside that
+international standard. **Del Grosso** (1974) is restricted to 0–35 °C and
+29–43 ppt but is preferred by some authors for deep-ocean work inside that
 domain (much of the SOFAR-channel literature uses it). **Mackenzie** (1981)
-trades pressure for depth directly (2–30 °C, 25–40 ppt, 0–8000 m), which makes
+trades pressure for depth directly (−2–30 °C, 25–40 ppt, 0–8000 m), which makes
 it the convenient choice when you have an echo-sounder depth rather than a CTD
 pressure; the other two convert depth to pressure through Leroy & Parthiot
 (1998) internally. **Medwin** (1975) is a six-term simplification valid to about
@@ -968,12 +968,14 @@ arithmetic and hand checks, not for a budget.
 **Absorption.** **Francois–Garrison** (1982) is the reference and the default:
 it carries the boric-acid, magnesium-sulfate and pure-water relaxations with
 their full temperature, salinity, depth and pH-implicit dependences, and is
-trusted from about 100 Hz to 1 MHz. **Ainslie–McColm** (1998) is a deliberate
-simplification of the same physics that stays within about 10 % of it across
-that range; use it when a legible formula matters more than the last percent.
+trusted from 200 Hz to 1 MHz: below that, a scattering loss of up to
+0.004 dB/km that the equation does not hold may exceed its boric-acid term.
+**Ainslie–McColm** (1998) is a deliberate simplification of the same physics
+that stays within about 10 % of it from 100 Hz to 1 MHz; use it when a legible
+formula matters more than the last percent.
 **Thorp** (1967) depends on frequency only (it bakes in 4 °C water near
-1000 m) and predates both; keep it for quick low-frequency estimates below a
-few tens of kHz and for comparison with older literature that used it.
+1000 m) and predates both; keep it for quick low-frequency estimates below its
+limit of 50 kHz and for comparison with older literature that used it.
 
 **Spreading law.** Spherical spreading ($20\log_{10} R$) describes a wavefront that
 expands freely in three dimensions, before any boundary confines it;

@@ -22,7 +22,7 @@ references:
     title: "Report on standard method of computing noise contours around civil airports, Volume 2: Technical guide"
     number: "ECAC.CEAC Doc 29, 5.ª ed."
     url: "https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements"
-    note: "La sección 4.2 (p. 28), para un empuje negativo y para la cautela ante potencias extrapoladas a más de 5 dB de la envolvente NPD; apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
+    note: "La sección 4.2 (p. 28), para un empuje negativo y para la cautela ante potencias extrapoladas a más de 5 dB de la envolvente NPD; apéndice B, el modelo de actuaciones que convierte los pasos de procedimiento en una trayectoria, con la ecuación B-79 para un empuje dado en porcentaje y las ecuaciones B-9a y B-9b para uno que no es un régimen; G2 y la tabla G-1 para el parámetro de potencia. Los volúmenes están catalogados en la página de documentos de ECAC."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -81,8 +81,9 @@ datos, y sus `event_level` y `noise_contour` son esas mismas funciones con las
 tablas NPD y el perfil por defecto ya rellenados. Mantener los dos separados
 importa si encadenas snippets de las dos páginas.
 
-Un `ANPAircraft` se describe con el tipo y número de motores y la clase de
-estela OACI, y lleva dos campos que usarás directamente.
+Un `ANPAircraft` se describe con el tipo y número de motores y la clase de peso
+de la tabla ANP, que es `Small`, `Large` o `Heavy` y no una categoría de estela
+turbulenta de la OACI, y lleva dos campos que usarás directamente.
 
 El **parámetro de potencia** nombra la magnitud con la que está indexada la
 tabla NPD. Importa porque no es una fuerza en newtons sino lo que tabuló el
@@ -98,7 +99,13 @@ instalación de motores que la
 mano. La elección no es cosmética: a ángulos de depresión pequeños el montaje
 en ala y en fuselaje difieren en más de un decibelio, las hélices no reciben
 esa corrección, y la flota distribuida se reparte 70 / 55 / 30 entre los tres.
-Un identificador que la base no reconoce recae en `"wing"`.
+En una exportación tuya el identificador tiene que ser uno de los que da Doc 29,
+`Wing`, `Fuselage` o `Prop`, o `Wing-mounted` o `Fuselage-mounted` completo, sin
+que importen las mayúsculas. `load_anp_database` rechaza una celda en blanco o
+cualquier otra etiqueta e indica la celda. Una tabla sin la columna se lee, y
+`aircraft` rechaza entonces cada aeronave: la tabla que EASA publica como versión
+9 encabeza esa columna con `Wing`, así que escribe `Lateral Directivity
+Identifier` en su lugar.
 
 ### Encontrar tu aeronave
 
@@ -450,6 +457,67 @@ ajuste de impedancia de Doc 29 igual que al modelo de actuaciones, de modo que
 un perfil volado a 35 °C no queda corregido para 15 °C por omisión.
 `temperature_c` y `static_pressure_kpa` siguen mandando cuando las dos
 difieren de verdad.
+
+### Un empuje que no es un régimen
+
+Un paso publicado nombra un régimen, como `MaxTakeoff` o `MaxClimb`, y el régimen
+lleva implícito el ajuste del motor. Para 75 de los reactores y turbohélices la
+base trae además una fila `General`, que da el empuje en función del ajuste que
+elige la tripulación (ECAC Doc 29, 5.ª ed., Vol. 2, B4.1, nota 34, p. B-11): a la
+ecuación del empuje se le suma $K_1\,\mathrm{EPR} + K_2\,\mathrm{EPR}^2$ en un motor
+que se ajusta por su relación de presiones (ecuación B-9a, 49 filas), y
+$K_3\,(N_1/\sqrt{\theta}) + K_4\,(N_1/\sqrt{\theta})^2$ en uno que se ajusta por la
+velocidad de su fan (ecuación B-9b, 26 filas), donde $\theta$ es la relación de
+temperaturas en el avión. Ningún procedimiento publicado las usa. Un paso tuyo sí
+puede, con `engine_pressure_ratio` o con `fan_speed_percent`, que es $N_1$ en
+porcentaje tal como lo muestra la cabina:
+
+```python
+from phonometry import aircraft
+
+airframe = aircraft.load_anp_database().performance_aircraft("737300")
+steps = [
+    aircraft.DepartureStep(
+        step_type="Takeoff", thrust_rating="MaxTakeoff", flap_id="5"
+    ),
+    aircraft.DepartureStep(
+        step_type="Climb",
+        thrust_rating="MaxTakeoff",
+        flap_id="5",
+        end_altitude_ft=1000.0,
+    ),
+    aircraft.DepartureStep(
+        step_type="Climb",
+        thrust_rating="General",
+        flap_id="5",
+        end_altitude_ft=3000.0,
+        fan_speed_percent=85.0,
+    ),
+]
+flown = aircraft.departure_profile(
+    airframe,
+    steps,
+    weight_lb=108_800.0,    # el publicado para el tramo de etapa 1
+    aerodrome=aircraft.Aerodrome(elevation_ft=0.0),
+)
+print(round(flown.corrected_net_thrust_lb[-1]))    # 13301 lb, por 15142 con MaxClimb
+```
+
+Sin su ajuste, o con el otro, el paso se rechaza, porque el resto de la fila no da
+un empuje que tenga ningún motor: este 737-300 mantendría 9 395 lb a 3 000 ft
+fuera cual fuera la velocidad de su fan. La base no publica el intervalo para el
+que se obtuvo cada curva. También se rechaza un valor del lado de la parábola en el
+que subirlo da menos empuje: por encima del vértice en una curva de relación de
+presiones, y por debajo en la mayoría de las de velocidad de fan, que en este
+737-300 es menos de un 38 % corregido. La curva del `A310-304` solo sube por encima
+de 48, así que la aeronave no tiene empuje `General` en ninguna relación de
+presiones que tenga un motor. Los dos coeficientes de sus columnas de relación de
+presiones son los de una velocidad de fan, ya que dan su empuje de ascenso nominal
+en 97. Solo un paso `General` admite un ajuste: con él se rechaza un paso de
+cualquier otro régimen, y también un paso `Level`, cuyo empuje se resuelve para
+mantener la altura y la velocidad, así que se escribe sin ajuste sea cual sea su
+régimen. Para un paso `General` no se calcula empuje de alta temperatura, porque el
+ajuste es tuyo y no un régimen que limite la temperatura del aire.
 
 ## 5. Directo a un nivel de evento o un contorno
 

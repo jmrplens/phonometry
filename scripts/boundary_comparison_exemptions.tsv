@@ -42,6 +42,7 @@ aircraft/certification.py	_tone_factor	excess < _TONE_EXCESS_KNEE_DB	ICAO Annex 
 aircraft/certification.py	_tone_factor	excess < _TONE_EXCESS_SATURATION_DB	ICAO Annex 16 App. 2 Table A2-2: the pieces meet at 1,5, 3 and 20 dB, so no factor jumps there (recorded with the fix)
 aircraft/certification.py	_tone_factor	excess < _TONE_EXCESS_SATURATION_DB	ICAO Annex 16 App. 2 Table A2-2: the pieces meet at 1,5, 3 and 20 dB, so no factor jumps there (recorded with the fix)
 aircraft/flight_performance.py	Aerodrome.pressure_ratio	bracket <= 0.0	the domain of the ISA pressure-altitude law, whose bracket reaches zero far above any aerodrome; not a printed limit
+aircraft/flight_performance.py	JetEngineCoefficients._setting_term_lb	is_positive(linear + 2.0 * square * value)	the slope of a fitted parabola, zero only at its turning point; a domain guard, not a printed limit
 aircraft/flight_performance.py	_approach_distance_ft	drop_ft <= 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit: a descending step that does not start above the step below it
 aircraft/flight_performance.py	_climb_point	0.0 < sin_gamma < 1.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
 aircraft/rotorcraft_propagation.py	_upper_hull	(v[0] - u[0]) * (pt[1] - u[1]) - (v[1] - u[1]) * (pt[0] - u[0]) >= 0.0	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)

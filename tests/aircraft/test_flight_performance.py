@@ -14,10 +14,12 @@ the identifier it names.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import math
 import warnings
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pytest
 from doc29_appendix_b_data import (
     AERODYNAMIC_COEFFICIENTS,
@@ -629,6 +631,132 @@ def test_flap_lookup_takes_the_operation_as_written() -> None:
     aircraft = _aircraft("JETW")
     with pytest.raises(ValueError, match=r"'operation' must be one of .*got 'd'"):
         aircraft.flap("d", "ZERO")  # type: ignore[arg-type]
+
+
+_DEPARTURE_NUMBERS = {
+    "end_altitude_ft": 3000.0,
+    "rate_of_climb_ft_per_min": 1000.0,
+    "end_calibrated_airspeed_kt": 200.0,
+    "energy_share_percent": 50.0,
+    "distance_ft": 1000.0,
+    "bank_angle_deg": 0.0,
+    "engine_pressure_ratio": 1.4,
+    "fan_speed_percent": 90.0,
+}
+_APPROACH_NUMBERS = {
+    "start_altitude_ft": 3000.0,
+    "start_calibrated_airspeed_kt": 200.0,
+    "descent_angle_deg": 3.0,
+    "touchdown_roll_ft": 300.0,
+    "distance_ft": 1000.0,
+    "start_thrust_percent": 40.0,
+    "bank_angle_deg": 0.0,
+}
+#: Each record of the model with a value for every field that holds one number,
+#: and the fields among them that a table may leave out.
+_NUMBER_FIELDS: list[
+    tuple[Callable[..., object], dict[str, float], tuple[str, ...]]
+] = [
+    (
+        Aerodrome,
+        {
+            "elevation_ft": 0.0,
+            "temperature_c": 15.0,
+            "sea_level_pressure_inhg": 29.92,
+            "headwind_kt": 8.0,
+            "runway_gradient_ratio": 0.0,
+        },
+        (),
+    ),
+    (
+        functools.partial(JetEngineCoefficients, k3=1.0, k4=0.0),
+        dict.fromkeys(_JET_FIELDS, 1.0),
+        (),
+    ),
+    (
+        functools.partial(JetEngineCoefficients, **dict.fromkeys(_JET_FIELDS, 1.0)),
+        {"k1": 1.0, "k2": 0.0, "k3": 0.0, "k4": 0.0},
+        ("k1", "k2", "k3", "k4"),
+    ),
+    (PropellerEngineCoefficients, {"efficiency": 0.8, "power_hp": 900.0}, ()),
+    (
+        AerodynamicCoefficients,
+        {
+            "drag_ratio": 0.07,
+            "ground_roll_coefficient": 0.0075,
+            "speed_coefficient": 0.4,
+        },
+        ("ground_roll_coefficient", "speed_coefficient"),
+    ),
+    (
+        functools.partial(PerformanceAircraft, aircraft_id="JETW", n_engines=2),
+        {"max_static_thrust_lb": 25000.0, "max_landing_weight_lb": 159222.0},
+        (),
+    ),
+    (
+        functools.partial(
+            DepartureStep, step_type="Climb", thrust_rating="General", flap_id="1"
+        ),
+        _DEPARTURE_NUMBERS,
+        tuple(name for name in _DEPARTURE_NUMBERS if name != "bank_angle_deg"),
+    ),
+    (
+        functools.partial(ApproachStep, step_type="Descend", flap_id="1"),
+        _APPROACH_NUMBERS,
+        tuple(name for name in _APPROACH_NUMBERS if name != "bank_angle_deg"),
+    ),
+    (
+        ProfilePoint,
+        {
+            "distance_ft": 0.0,
+            "altitude_ft": 0.0,
+            "true_airspeed_kt": 100.0,
+            "corrected_net_thrust_lb": 9000.0,
+        },
+        (),
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("record", "numbers", "name"),
+    [
+        (record, numbers, name)
+        for record, numbers, _ in _NUMBER_FIELDS
+        for name in numbers
+    ],
+)
+@pytest.mark.parametrize("wrong", [[1.0], np.array([1.0])], ids=["list", "array"])
+def test_a_field_that_holds_one_number_refuses_a_sequence_by_name(
+    record: Callable[..., object], numbers: dict[str, float], name: str, wrong: object
+) -> None:
+    """A finite sequence passed the finite check: ``abs`` or ``<=`` then failed."""
+    record(**numbers)
+    with pytest.raises(TypeError, match=rf"^'{name}' must be one number, not an array"):
+        record(**{**numbers, name: wrong})
+
+
+@pytest.mark.parametrize(
+    ("record", "numbers", "name"),
+    [
+        (record, numbers, name)
+        for record, numbers, optional in _NUMBER_FIELDS
+        for name in numbers
+        if name not in optional
+    ],
+)
+def test_a_field_every_row_has_refuses_none_by_name(
+    record: Callable[..., object], numbers: dict[str, float], name: str
+) -> None:
+    with pytest.raises(TypeError, match=rf"^'{name}' must be a number, got None"):
+        record(**{**numbers, name: None})
+
+
+def test_a_field_is_refused_by_its_type_before_another_by_its_value() -> None:
+    with pytest.raises(TypeError, match=r"^'k4' must be one number"):
+        JetEngineCoefficients(
+            e=math.nan, f=0.0, ga=0.0, gb=0.0, h=0.0, k3=1.0, k4=[1.0]
+        )
 
 
 # --------------------------------------------------------------------------

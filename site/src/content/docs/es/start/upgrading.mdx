@@ -3554,6 +3554,21 @@ lo muestra con números.
 | `room.early_lateral_energy_fraction` en una banda cuyo ruido mueve J_LF más de 0,05 | no se decía nada, y el ruido de una banda sin recta de decaimiento se dejaba | ese ruido se resta donde su registro muestra que yace en él, y un `AuditoriumWarning` dice qué se hizo con él, aparte para cada caso y de su banda más baja |
 | `room.stage_support` en una banda sin recta de decaimiento cuyo registro muestra que yace en su ruido | su ruido se dejaba en las tres ventanas | se resta de ellas |
 
+## Después de la 4.0: el régimen ANP `General` y el montaje de los motores en la 4.2
+
+Dos cosas que el lector ANP daba por buenas sin decir nada ahora se leen o se
+rechazan. El empuje de una fila `General` es función del ajuste del motor (ECAC
+Doc 29, 5.ª ed., Vol. 2, ecuaciones B-9a y B-9b, p. B-11), y la 4.1.0 lo calculaba
+sin ese término. Ningún procedimiento publicado usa la fila, así que solo se mueve
+un paso tuyo. La [guía de ANP](/es/aircraft/anp-fleet/) muestra uno.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.departure_profile` con un `DepartureStep` de `thrust_rating="General"` | el empuje sin su ajuste, 9 006 lb para el 737-300 a 200 kt y 2 000 ft: su despegue por defecto con `General` en lugar de `MaxClimb` llegaba a 10 000 ft tras 182 961 ft en vez de 80 853 ft, y 58 de las 75 aeronaves con la fila se rechazaban por falta de empuje | el paso toma `engine_pressure_ratio=` o `fan_speed_percent=`, y el empuje a una velocidad de fan corregida del 90 % es de 14 888 lb; sin el ajuste, un `ValueError` que lo nombra, salvo en un paso `Level`, cuyo empuje se resuelve y que no admite ninguno |
+| lo mismo con el `A310-304` | el empuje sin su ajuste | un `ValueError`: la base no le da coeficientes utilizables para una relación de presiones |
+| `aircraft.load_anp_database` con una exportación tuya cuyo `Lateral Directivity Identifier` está en blanco o es una etiqueta que no conoce, `Fuselage-mounted` incluida | `mounting` leído como `"wing"`, lo que mueve el término de instalación hasta 1,9 dB para un motor en el fuselaje | `Wing`, `Wing-mounted`, `Fuselage`, `Fuselage-mounted` y `Prop` se leen, sin que importen las mayúsculas; cualquier otra etiqueta es un `ValueError` que indica la celda |
+| `ANPDatabase.aircraft`, y `event_level` y `noise_contour`, con una exportación sin esa columna, o con otro encabezado sobre ella | `mounting` leído como `"wing"` | un `ValueError`; `npd_curves`, `revised_npd_curves`, `profile` y `flight_profile` siguen leyendo la exportación |
+
 ## Después de la 4.0: procedimientos ANP volados en porcentaje de empuje en la 4.2
 
 La base ANP indexa las tablas NPD de 17 aeronaves por el porcentaje del empuje

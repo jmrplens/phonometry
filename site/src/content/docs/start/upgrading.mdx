@@ -3451,6 +3451,21 @@ shows them with numbers.
 | `room.early_lateral_energy_fraction` on a band whose noise moves J_LF by more than 0.05 | nothing said, and the noise of a band with no decay line left in | that noise taken out where its record shows it lies in it, and an `AuditoriumWarning` that says what was done with it, apart for each case and of its lowest band |
 | `room.stage_support` on a band with no decay line whose record shows it lies in its noise | its noise left in the three windows | taken out of them |
 
+## After 4.0: the ANP rating `General` and the engine mounting in 4.2
+
+Two things the ANP reader took without a word are read or refused now. The
+thrust of a `General` row is a function of the engine setting (ECAC Doc 29, 5th
+ed., Vol. 2, Eq. B-9a and B-9b, p. B-11), and 4.1.0 computed it without that
+term. No published procedure uses the row, so only a step of your own moves. The
+[ANP guide](/aircraft/anp-fleet/) shows one.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.departure_profile` on a `DepartureStep` with `thrust_rating="General"` | the thrust without its setting, 9 006 lb for the 737-300 at 200 kt and 2 000 ft: its default departure with `General` for `MaxClimb` reached 10 000 ft after 182 961 ft instead of 80 853 ft, and 58 of the 75 aircraft with the row were refused for too little thrust | the step takes `engine_pressure_ratio=` or `fan_speed_percent=`, and the thrust at a corrected fan speed of 90 % is 14 888 lb; without the setting, a `ValueError` that names it, except for a `Level` step, whose thrust is solved and which takes none |
+| the same for the `A310-304` | the thrust without its setting | a `ValueError`: the database gives it no usable coefficients for a pressure ratio |
+| `aircraft.load_anp_database` on an export of yours whose `Lateral Directivity Identifier` is blank or a label it does not know, `Fuselage-mounted` included | `mounting` read as `"wing"`, which moves the installation term by up to 1.9 dB for an engine on the fuselage | `Wing`, `Wing-mounted`, `Fuselage`, `Fuselage-mounted` and `Prop` are read, whatever the capitals; any other label is a `ValueError` that names the cell |
+| `ANPDatabase.aircraft`, and `event_level` and `noise_contour`, on an export without that column, or with another heading over it | `mounting` read as `"wing"` | a `ValueError`; `npd_curves`, `revised_npd_curves`, `profile` and `flight_profile` still read the export |
+
 ## After 4.0: flown ANP procedures in percent of thrust in 4.2
 
 The ANP database indexes the NPD tables of 17 aircraft on a percentage of the

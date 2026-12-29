@@ -43,13 +43,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import numpy as np
 
 from .._internal.display import RichDisplay
 from .._internal.frozen import reduce_with_plain_rows
 from .._internal.validation import (
+    exactly_nonzero,
     floats_of,
     is_positive,
     real_number,
@@ -257,6 +258,9 @@ _HIGH_TEMPERATURE_RATING = {
 _ADAPTED_THRUST = "adaptedthrust"
 #: Thrust rating of a step flown at the engine-out floor of Eq. B-13 (B4.3).
 _MINIMUM_THRUST = "minimumthrust"
+#: Label of the ANP jet coefficients of a non-rated thrust (G3.2, folio G-4),
+#: which Eq. B-9a or Eq. B-9b reads with an engine pressure ratio or a fan speed.
+_GENERAL_THRUST = "general"
 #: Thrust rating an idle descent reads its coefficients from (B7.1.2, B7.1.4).
 _IDLE_APPROACH = "idleapproach"
 
@@ -310,6 +314,29 @@ def _fold(name: str) -> str:
     ``Flap_ID``, and neither says how the two spellings should be matched.
     """
     return str(name).strip().lower()
+
+
+def _require_numbers(
+    owner: object, *fields: str, optional: tuple[str, ...] = ()
+) -> None:
+    """Require each named field of *owner* to be one finite number.
+
+    :func:`~phonometry._internal.validation.require_finite_fields` measures a
+    field of any shape and skips a ``None``, so on its own it lets a list or a
+    one-element array stand where an equation reads one number. Every field is
+    refused by its type before the first is refused by its value.
+
+    :param owner: The instance whose fields are read.
+    :param fields: Field names that hold a number.
+    :param optional: Field names that hold a number or ``None``.
+    :raises TypeError: for a field that is not a single number, naming it.
+    :raises ValueError: for a field that is not finite, naming it.
+    """
+    for name in fields:
+        real_number(getattr(owner, name), name)
+    for name in optional:
+        require_scalar(getattr(owner, name), name)
+    require_finite_fields(owner, *fields, *optional)
 
 
 def _transition_offset(length_ft: float) -> float:
@@ -376,12 +403,13 @@ class Aerodrome(RichDisplay):
 
         :raises ValueError: if a field is not finite, the sea-level pressure is
             not positive, or the runway gradient is not below 1 in magnitude.
-        :raises TypeError: if ``runway_gradient_ratio`` or ``sea_level_pressure_inhg``
-            is not a single number.
+        :raises TypeError: if ``elevation_ft``, ``temperature_c``,
+            ``sea_level_pressure_inhg``, ``headwind_kt`` or
+            ``runway_gradient_ratio`` is not a single number.
         """
         require_scalar(self.runway_gradient_ratio, "runway_gradient_ratio")
         require_scalar(self.sea_level_pressure_inhg, "sea_level_pressure_inhg")
-        require_finite_fields(
+        _require_numbers(
             self,
             "elevation_ft",
             "temperature_c",
@@ -509,6 +537,45 @@ _ISA_SEA_LEVEL = Aerodrome(elevation_ft=0.0, temperature_c=15.0)
 # --------------------------------------------------------------------------
 # Coefficient tables
 # --------------------------------------------------------------------------
+class _ThrustSetting(NamedTuple):
+    """The engine setting of a non-rated thrust, in the parameter the cockpit reads.
+
+    Neither is given for a rated thrust, whose coefficients imply the setting.
+    """
+
+    engine_pressure_ratio: float | None = None
+    fan_speed_percent: float | None = None
+
+    def given(self) -> list[str]:
+        """The names of the settings that are given."""
+        return [name for name, value in self._asdict().items() if value is not None]
+
+
+#: The setting of a rated thrust: none, since the rating implies it.
+_RATED = _ThrustSetting()
+
+
+def _any_nonzero(first: float | None, second: float | None) -> bool:
+    """Whether a pair of setting coefficients adds a term to the thrust.
+
+    A blank pair adds none, and neither does a pair of zeros, which is how an
+    export that leaves no cell empty writes one.
+    """
+    return is_positive(max(abs(first or 0.0), abs(second or 0.0)))
+
+
+def _rising_side(linear: float, square: float) -> str:
+    """Where ``linear x + square x^2`` rises for a positive ``x``, as a message says it.
+
+    The fit falls at some positive ``x``, so one of the two terms is negative.
+    """
+    if is_positive(square):
+        return f"rises only above {-0.5 * linear / square:.4g}"
+    if is_positive(linear):
+        return f"rises only below {-0.5 * linear / square:.4g}"
+    return "rises at no setting"
+
+
 @dataclass(frozen=True, kw_only=True)
 class JetEngineCoefficients(RichDisplay):
     """One ANP ``Jet_Engine_Coefficients`` row: the Eq. B-9 thrust polynomial.
@@ -516,14 +583,29 @@ class JetEngineCoefficients(RichDisplay):
     ``CNT = E + F Vc + Ga h + Gb h^2 + H T`` gives the corrected net thrust per
     engine in lb, for one aeroplane and one thrust rating.
 
+    The ``General`` row of an aeroplane gives a non-rated thrust instead, as a
+    function of the setting the crew chooses (folio B-11, footnote 34):
+    ``K1 EPR + K2 EPR^2`` is added for an engine set by its pressure ratio
+    (Eq. B-9a), and ``K3 (N1/sqrt(theta)) + K4 (N1/sqrt(theta))^2`` for one set
+    by its fan speed (Eq. B-9b), ``theta`` being the temperature ratio at the
+    aeroplane. The other five coefficients of such a row are not those of a
+    rating: without the setting they give no thrust an engine has.
+
     :ivar e: Constant term ``E``, lb.
     :ivar f: Calibrated-airspeed coefficient ``F``, lb/kt.
     :ivar ga: Pressure-altitude coefficient ``Ga``, lb/ft.
     :ivar gb: Squared pressure-altitude coefficient ``Gb``, lb/ft2.
     :ivar h: Temperature coefficient ``H``, lb/degC.
+    :ivar k1: Engine-pressure-ratio coefficient ``K1``, lb.
+    :ivar k2: Squared engine-pressure-ratio coefficient ``K2``, lb.
+    :ivar k3: Corrected-fan-speed coefficient ``K3``, lb per per cent.
+    :ivar k4: Squared corrected-fan-speed coefficient ``K4``, lb per per cent
+        squared.
 
-    The units are the 5th edition's symbol list (folio B-2) and the Volume 3
-    column headers; the 4th edition printed four units for these five symbols.
+    The four are ``None``, or a pair of zeros, for a rated thrust. The units are
+    the 5th edition's symbol list (folio B-2), its Table G-2 (folio G-12) for
+    ``K1`` to ``K4`` and the Volume 3 column headers; the 4th edition printed
+    four units for the five symbols of Eq. B-9.
     """
 
     e: float
@@ -531,6 +613,10 @@ class JetEngineCoefficients(RichDisplay):
     ga: float
     gb: float
     h: float
+    k1: float | None = None
+    k2: float | None = None
+    k3: float | None = None
+    k4: float | None = None
 
     def __post_init__(self) -> None:
         """Reject a coefficient row that would put a ``NaN`` in every thrust.
@@ -541,9 +627,38 @@ class JetEngineCoefficients(RichDisplay):
         it was read but as a thrust of ``nan`` at the far end, which the NPD
         lookup then interpolates on and reports as a level.
 
-        :raises ValueError: if any coefficient is not finite.
+        :raises ValueError: if any coefficient is not finite, if one of ``k1``
+            and ``k2`` or of ``k3`` and ``k4`` is given without the other, or if
+            both pairs hold a term.
+        :raises TypeError: if ``e``, ``f``, ``ga``, ``gb`` or ``h`` is not a
+            single number, or ``k1``, ``k2``, ``k3`` or ``k4`` neither that nor
+            ``None``.
         """
-        require_finite_fields(self, "e", "f", "ga", "gb", "h")
+        _require_numbers(
+            self, "e", "f", "ga", "gb", "h", optional=("k1", "k2", "k3", "k4")
+        )
+        for first, second in (("k1", "k2"), ("k3", "k4")):
+            if (getattr(self, first) is None) != (getattr(self, second) is None):
+                msg = (
+                    f"JetEngineCoefficients: '{first}' and '{second}' are the two "
+                    "coefficients of one setting and go together; write 0.0 for "
+                    "a term the setting does not have."
+                )
+                raise ValueError(msg)
+        if _any_nonzero(self.k1, self.k2) and _any_nonzero(self.k3, self.k4):
+            msg = (
+                "JetEngineCoefficients: 'k1' and 'k2' read an engine pressure "
+                "ratio and 'k3' and 'k4' a fan speed, and an engine is set by one "
+                "of the two (ECAC Doc 29 Vol. 2, folio B-11, footnote 34)."
+            )
+            raise ValueError(msg)
+
+    @property
+    def _setting_read(self) -> str | None:
+        """The setting these coefficients read, ``None`` for a rated thrust."""
+        if _any_nonzero(self.k1, self.k2):
+            return "engine_pressure_ratio"
+        return "fan_speed_percent" if _any_nonzero(self.k3, self.k4) else None
 
     def corrected_net_thrust_lb(
         self,
@@ -551,12 +666,25 @@ class JetEngineCoefficients(RichDisplay):
         calibrated_airspeed_kt: float,
         pressure_altitude_ft: float,
         temperature_c: float,
+        engine_pressure_ratio: float | None = None,
+        fan_speed_percent: float | None = None,
     ) -> float:
-        """Corrected net thrust per engine, lb (Eq. B-9, and Eq. B-10 in kind).
+        """Corrected net thrust per engine, lb (Eq. B-9, B-9a, B-9b, and B-10 in kind).
 
         :param calibrated_airspeed_kt: Calibrated airspeed ``Vc``, kt.
         :param pressure_altitude_ft: Pressure altitude ``h`` of Eq. B-6, ft.
         :param temperature_c: Air temperature at the aeroplane ``T``, degC.
+        :param engine_pressure_ratio: Engine pressure ratio ``EPR``, for the
+            coefficients that hold ``k1`` and ``k2`` and for no others.
+        :param fan_speed_percent: Fan (low-pressure rotor) speed ``N1`` as the
+            cockpit shows it, per cent, for the coefficients that hold ``k3``
+            and ``k4`` and for no others. It is divided here by the square root
+            of the temperature ratio at the aeroplane.
+        :raises ValueError: if the setting the coefficients read is missing, if
+            one they do not read is given, or if a setting is not positive or
+            lies where the thrust of the fit falls as the setting rises.
+        :raises TypeError: if ``engine_pressure_ratio`` or
+            ``fan_speed_percent`` is not a single number.
         """
         return (
             self.e
@@ -564,7 +692,73 @@ class JetEngineCoefficients(RichDisplay):
             + self.ga * pressure_altitude_ft
             + self.gb * pressure_altitude_ft**2
             + self.h * temperature_c
+            + self._setting_term_lb(
+                _ThrustSetting(engine_pressure_ratio, fan_speed_percent), temperature_c
+            )
         )
+
+    def _setting_value(self, setting: _ThrustSetting) -> float | None:
+        """The one setting these coefficients read, or ``None`` for a rated thrust.
+
+        :raises ValueError: if the setting read is missing or not positive, or
+            if one that is not read is given.
+        """
+        read, given = self._setting_read, setting.given()
+        if read is not None and given == [read]:
+            return require_positive(getattr(setting, read), read)
+        if read is None and not given:
+            return None
+        if read is None:
+            msg = (
+                f"'{given[0]}' sets a non-rated thrust, and these coefficients have "
+                "no K1 to K4 to read it with (ECAC Doc 29 Vol. 2, Eq. B-9a and "
+                "B-9b, folio B-11): their thrust is that of the rating."
+            )
+            raise ValueError(msg)
+        through = (
+            "K1 and K2 (ECAC Doc 29 Vol. 2, Eq. B-9a, folio B-11)"
+            if read == "engine_pressure_ratio"
+            else "K3 and K4 (ECAC Doc 29 Vol. 2, Eq. B-9b, folio B-11)"
+        )
+        msg = (
+            f"these coefficients give a thrust for a value of '{read}' and of no "
+            f"other setting, through {through}; got "
+            f"{' and '.join(map(repr, given)) or 'none'}."
+        )
+        raise ValueError(msg)
+
+    def _setting_term_lb(self, setting: _ThrustSetting, temperature_c: float) -> float:
+        """The term Eq. B-9a or Eq. B-9b adds to Eq. B-9, lb; zero for a rating.
+
+        **Decision.** Footnote 34 gives the fit "in the vicinity" of the settings
+        of interest and no database prints that range. What the fit itself shows
+        is where it stops describing an engine: on one side of the turning point
+        of the parabola more pressure ratio or more fan speed gives less thrust.
+        A setting on that side is refused, naming the side that rises. The side
+        that falls is above the turn where the square term is negative, and below
+        it where that term is positive, as it is in most fan speed fits.
+        """
+        value = self._setting_value(setting)
+        if value is None:
+            return 0.0
+        first, second, what = self.k1, self.k2, "'engine_pressure_ratio'"
+        if self._setting_read == "fan_speed_percent":
+            first, second = self.k3, self.k4
+            what = "'fan_speed_percent' over the square root of the temperature ratio"
+            theta = (
+                _RANKINE_OFFSET + temperature_c * 9.0 / 5.0 + 32.0
+            ) / _STANDARD_TEMPERATURE_R
+            value /= math.sqrt(theta)
+        linear, square = float(first or 0.0), float(second or 0.0)
+        if not is_positive(linear + 2.0 * square * value):
+            msg = (
+                f"{what} is {value:.4g}, and there the thrust of these coefficients "
+                f"falls as the setting rises, which no engine does: the fit "
+                f"{_rising_side(linear, square)}, and ECAC Doc 29 Vol. 2 (folio "
+                "B-11, footnote 34) gives it for the settings of interest only."
+            )
+            raise ValueError(msg)
+        return linear * value + square * value**2
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -589,8 +783,10 @@ class PropellerEngineCoefficients(RichDisplay):
         thrust rather than as the row it was read from.
 
         :raises ValueError: if either field is not finite and positive.
+        :raises TypeError: if ``efficiency`` or ``power_hp`` is not a single
+            number.
         """
-        require_finite_fields(self, "efficiency", "power_hp")
+        _require_numbers(self, "efficiency", "power_hp")
         for name in ("efficiency", "power_hp"):
             if getattr(self, name) <= 0.0:
                 msg = (
@@ -662,9 +858,14 @@ class AerodynamicCoefficients(RichDisplay):
         refused at the step that needs one, naming that step.
 
         :raises ValueError: if any coefficient present is not finite.
+        :raises TypeError: if ``drag_ratio`` is not a single number, or
+            ``ground_roll_coefficient`` or ``speed_coefficient`` neither that
+            nor ``None``.
         """
-        require_finite_fields(
-            self, "drag_ratio", "ground_roll_coefficient", "speed_coefficient"
+        _require_numbers(
+            self,
+            "drag_ratio",
+            optional=("ground_roll_coefficient", "speed_coefficient"),
         )
 
 
@@ -759,7 +960,9 @@ class PerformanceAircraft(RichDisplay):
         :raises ValueError: if the engine count is not a whole number from one,
             or a weight or thrust is not finite and positive.
         :raises TypeError: if ``n_engines`` is a flag, a text or an array where
-            a count goes, or ``takeoff_weights_lb`` is no sequence of numbers.
+            a count goes, ``max_static_thrust_lb`` or ``max_landing_weight_lb``
+            is not a single number, or ``takeoff_weights_lb`` is no sequence of
+            numbers.
         """
         # Held as the int require_count returns, a NumPy integer included.
         object.__setattr__(
@@ -772,7 +975,7 @@ class PerformanceAircraft(RichDisplay):
         ):
             table = MappingProxyType(dict(getattr(self, name)))
             object.__setattr__(self, name, table)
-        require_finite_fields(self, "max_static_thrust_lb", "max_landing_weight_lb")
+        _require_numbers(self, "max_static_thrust_lb", "max_landing_weight_lb")
         for name in ("max_static_thrust_lb", "max_landing_weight_lb"):
             if getattr(self, name) <= 0.0:
                 msg = (
@@ -877,8 +1080,10 @@ class DepartureStep(RichDisplay):
         spells it; :attr:`kind` is the folded form the model works in.
     :ivar thrust_rating: Thrust rating the step is flown at, as the table
         spells it. ``"AdaptedThrust"`` marks a Level step, whose thrust is
-        solved rather than looked up, and ``"MinimumThrust"`` the engine-out
-        floor of Eq. B-13.
+        solved rather than looked up, ``"MinimumThrust"`` the engine-out
+        floor of Eq. B-13, and ``"General"`` a non-rated thrust, which needs one
+        of the two settings below on every step type but a Level one, which
+        takes neither.
     :ivar flap_id: Flap identifier, as the table spells it.
     :ivar end_altitude_ft: End-point height above the aerodrome of a Climb step,
         ft; an em dash for every other step type, which is why it is optional.
@@ -889,6 +1094,12 @@ class DepartureStep(RichDisplay):
         an Accelerate or Level-Accelerate step, per cent.
     :ivar distance_ft: Track distance of a Level step, ft.
     :ivar bank_angle_deg: Bank angle ``eps`` over the step, degrees.
+    :ivar engine_pressure_ratio: Engine pressure ratio ``EPR`` held over the
+        step, for an aeroplane whose ``General`` coefficients are ``K1`` and
+        ``K2`` (Eq. B-9a).
+    :ivar fan_speed_percent: Fan speed ``N1`` held over the step, per cent as
+        the cockpit shows it, for one whose ``General`` coefficients are ``K3``
+        and ``K4`` (Eq. B-9b).
 
     Four of these are quantities the step type simply does not define, and the
     ANP table leaves each blank; they are ``None`` here and rendered as an em
@@ -919,6 +1130,8 @@ class DepartureStep(RichDisplay):
     energy_share_percent: float | None = None
     distance_ft: float | None = None
     bank_angle_deg: float = 0.0
+    engine_pressure_ratio: float | None = None
+    fan_speed_percent: float | None = None
 
     def __post_init__(self) -> None:
         """Reject a step whose own type cannot be flown from what it carries.
@@ -934,8 +1147,16 @@ class DepartureStep(RichDisplay):
         two alternatives; the check is that at least one of them is present, not
         that exactly one is, because ANP datasets routinely publish both.
 
-        :raises ValueError: if the step type is not one of the five of B6.1, or
-            the parameters that type is solved from are missing.
+        :raises ValueError: if the step type is not one of the five of B6.1, the
+            parameters that type is solved from are missing, or an engine
+            setting is not positive or is given to a step whose thrust is
+            solved: a Level step, or one at ``AdaptedThrust`` or
+            ``MinimumThrust``.
+        :raises TypeError: if ``bank_angle_deg`` is not a single number, or
+            ``end_altitude_ft``, ``rate_of_climb_ft_per_min``,
+            ``end_calibrated_airspeed_kt``, ``energy_share_percent``,
+            ``distance_ft``, ``engine_pressure_ratio`` or ``fan_speed_percent``
+            neither that nor ``None``.
         """
         kind = self.kind
         if kind not in _DEPARTURE_STEP_TYPES:
@@ -944,15 +1165,20 @@ class DepartureStep(RichDisplay):
                 f"{_DEPARTURE_STEP_TYPES}; got {self.step_type!r}."
             )
             raise ValueError(msg)
-        require_finite_fields(
+        _require_numbers(
             self,
-            "end_altitude_ft",
-            "rate_of_climb_ft_per_min",
-            "end_calibrated_airspeed_kt",
-            "energy_share_percent",
-            "distance_ft",
             "bank_angle_deg",
+            optional=(
+                "end_altitude_ft",
+                "rate_of_climb_ft_per_min",
+                "end_calibrated_airspeed_kt",
+                "energy_share_percent",
+                "distance_ft",
+                "engine_pressure_ratio",
+                "fan_speed_percent",
+            ),
         )
+        self._check_setting()
         if kind == "climb" and self.end_altitude_ft is None:
             msg = (
                 "DepartureStep: 'end_altitude_ft' must be given for a Climb "
@@ -984,6 +1210,36 @@ class DepartureStep(RichDisplay):
                     "'rate_of_climb_ft_per_min' or 'energy_share_percent', "
                     "which is what splits the excess thrust between "
                     "accelerating and climbing (Eq. B-25)."
+                )
+                raise ValueError(msg)
+
+    @property
+    def _setting(self) -> _ThrustSetting:
+        """The engine setting the step is flown at, if it gives one."""
+        return _ThrustSetting(self.engine_pressure_ratio, self.fan_speed_percent)
+
+    def _check_setting(self) -> None:
+        """Refuse a setting that is no setting, or that the thrust would not read.
+
+        A Level step is solved for the thrust of level flight whatever rating it
+        names (B6.1.4), so no rating of it reads a setting. The other four step
+        types fly the rating they name.
+        """
+        for name in self._setting.given():
+            require_positive(getattr(self, name), name)
+            if self.kind == "level":
+                msg = (
+                    f"DepartureStep: '{name}' sets the thrust of a 'General' "
+                    "rating, and the thrust of a Level step is the one that "
+                    "holds its height and speed, whatever its rating (ECAC Doc "
+                    "29 Vol. 2, B6.1.4, Eq. B-30); leave the setting out."
+                )
+                raise ValueError(msg)
+            if _fold(self.thrust_rating) in (_ADAPTED_THRUST, _MINIMUM_THRUST):
+                msg = (
+                    f"DepartureStep: '{name}' sets the thrust of a 'General' "
+                    f"rating, and the thrust of {self.thrust_rating!r} is solved "
+                    "from the climb the step makes; give one or the other."
                 )
                 raise ValueError(msg)
 
@@ -1055,7 +1311,10 @@ class ApproachStep(RichDisplay):
 
         :raises ValueError: if the step type is not one of the eight of B7.1, or
             the parameters that type is solved from are missing.
-        :raises TypeError: if ``distance_ft`` is not a single number.
+        :raises TypeError: if ``bank_angle_deg`` is not a single number, or
+            ``start_altitude_ft``, ``start_calibrated_airspeed_kt``,
+            ``descent_angle_deg``, ``touchdown_roll_ft``, ``distance_ft`` or
+            ``start_thrust_percent`` neither that nor ``None``.
         """
         require_scalar(self.distance_ft, "distance_ft")
         kind = self.kind
@@ -1065,15 +1324,17 @@ class ApproachStep(RichDisplay):
                 f"{_APPROACH_STEP_TYPES}; got {self.step_type!r}."
             )
             raise ValueError(msg)
-        require_finite_fields(
+        _require_numbers(
             self,
-            "start_altitude_ft",
-            "start_calibrated_airspeed_kt",
-            "descent_angle_deg",
-            "touchdown_roll_ft",
-            "distance_ft",
-            "start_thrust_percent",
             "bank_angle_deg",
+            optional=(
+                "start_altitude_ft",
+                "start_calibrated_airspeed_kt",
+                "descent_angle_deg",
+                "touchdown_roll_ft",
+                "distance_ft",
+                "start_thrust_percent",
+            ),
         )
         if kind == "land":
             self._check_land()
@@ -1235,8 +1496,11 @@ class ProfilePoint(RichDisplay):
 
         :raises ValueError: if a field is not finite, or the height or true
             airspeed is negative.
+        :raises TypeError: if ``distance_ft``, ``altitude_ft``,
+            ``true_airspeed_kt`` or ``corrected_net_thrust_lb`` is not a single
+            number.
         """
-        require_finite_fields(
+        _require_numbers(
             self,
             "distance_ft",
             "altitude_ft",
@@ -1356,6 +1620,41 @@ class FlightProfile(RichDisplay):
 # --------------------------------------------------------------------------
 # The model
 # --------------------------------------------------------------------------
+def _require_own_form(
+    rating: str, row: JetEngineCoefficients, setting: _ThrustSetting
+) -> None:
+    """Hold a non-rated thrust to ``General``, and ``General`` to a non-rated one.
+
+    :raises ValueError: for a ``General`` rating with no ``K1`` to ``K4``, and
+        for any other with a setting or with one of those terms.
+    """
+    general = _fold(rating) == _GENERAL_THRUST
+    if general and row._setting_read is None:
+        msg = (
+            "a non-rated thrust is a function of the engine pressure ratio, "
+            "through K1 and K2, or of the fan speed, through K3 and K4 (ECAC "
+            "Doc 29 Vol. 2, Eq. B-9a and B-9b, folio B-11), and its jet engine "
+            "coefficients hold none of the four."
+        )
+        raise ValueError(msg)
+    if general:
+        return
+    if setting.given():
+        msg = (
+            f"'{setting.given()[0]}' sets a non-rated thrust, which is the "
+            "'General' rating (ECAC Doc 29 Vol. 2, G3.2, folio G-4); every other "
+            "rating implies its own setting, so give the step one or the other."
+        )
+        raise ValueError(msg)
+    if row._setting_read is not None:
+        msg = (
+            "its jet engine coefficients hold a term of K1 to K4, which make the "
+            "thrust a function of a setting and belong to the 'General' rating "
+            "(ECAC Doc 29 Vol. 2, G3.2, folio G-4); a rated thrust has none."
+        )
+        raise ValueError(msg)
+
+
 @dataclass(frozen=True)
 class _Flight:
     """One aeroplane at one weight in one atmosphere: the shared solver state.
@@ -1385,6 +1684,7 @@ class _Flight:
         altitude_ft: float,
         calibrated_airspeed_kt: float,
         true_airspeed_kt: float,
+        setting: _ThrustSetting = _RATED,
     ) -> float:
         """Corrected net thrust per engine at a rated thrust setting, lb (B4).
 
@@ -1400,10 +1700,19 @@ class _Flight:
         applied on departures only: "For approach procedures, high-temperature
         thrust estimation is less relevant" (folio B-12).
 
+        **Decision.** A non-rated thrust, one with a *setting*, is Eq. B-9a or
+        Eq. B-9b alone and takes no high-temperature value. Folio B-12 keeps the
+        smaller of two values for a thrust *rating*, whose setting the break
+        temperature limits. Here the crew's own setting is the input, no
+        ``HiTemp`` row exists for it, and Eq. B-11 would be built on an ``E``
+        that is no thrust: -65 083 lb for the A320-232 of Table G-2.
+
         :raises KeyError: if neither coefficient table carries this rating.
         :raises ValueError: if both do, since Eq. B-9 and Eq. B-12 then disagree
             about the same aeroplane's thrust and neither B4.1 nor B4.2 breaks
-            the tie.
+            the tie; if the rating is ``General`` and its coefficients or the
+            step lack the setting; or if any other rating is given a setting or
+            has coefficients that read one.
         """
         jet = self.aircraft.jet_coefficients
         propeller = self.aircraft.propeller_coefficients
@@ -1417,6 +1726,13 @@ class _Flight:
                 "Eq. B-9 and Eq. B-12 disagree about what its thrust is. The "
                 "ANP database keeps the two tables disjoint; this export does "
                 "not."
+            )
+            raise ValueError(msg)
+        if prop_row is not None and setting.given():
+            msg = (
+                f"aircraft {self.aircraft.aircraft_id!r}, thrust rating {rating!r}: "
+                f"'{setting.given()[0]}' is read by jet coefficients alone "
+                "(Eq. B-9a, B-9b), and this rating is a row of the propeller table."
             )
             raise ValueError(msg)
         if prop_row is not None:
@@ -1434,19 +1750,27 @@ class _Flight:
             raise KeyError(msg)
         pressure_altitude_ft = self.aerodrome.pressure_altitude_ft(altitude_ft)
         temperature_c = self.aerodrome.temperature_c_at(altitude_ft)
-        thrust = row.corrected_net_thrust_lb(
+        thrust = self._jet_thrust_lb(
+            rating,
+            row,
+            setting,
             calibrated_airspeed_kt=calibrated_airspeed_kt,
             pressure_altitude_ft=pressure_altitude_ft,
             temperature_c=temperature_c,
         )
+        if setting.given():
+            return thrust
         high_name = _HIGH_TEMPERATURE_RATING.get(folded)
         high_row = (
             next((v for k, v in jet.items() if _fold(k) == _fold(high_name)), None)
             if high_name is not None
             else None
         )
-        if high_row is not None:
-            high = high_row.corrected_net_thrust_lb(
+        if high_name is not None and high_row is not None:
+            high = self._jet_thrust_lb(
+                high_name,
+                high_row,
+                _RATED,
                 calibrated_airspeed_kt=calibrated_airspeed_kt,
                 pressure_altitude_ft=pressure_altitude_ft,
                 temperature_c=temperature_c,
@@ -1466,6 +1790,36 @@ class _Flight:
         else:
             high = thrust
         return min(thrust, high)
+
+    def _jet_thrust_lb(
+        self,
+        rating: str,
+        row: JetEngineCoefficients,
+        setting: _ThrustSetting,
+        *,
+        calibrated_airspeed_kt: float,
+        pressure_altitude_ft: float,
+        temperature_c: float,
+    ) -> float:
+        """Eq. B-9 of one jet row, lb, a refusal naming the aeroplane and the rating.
+
+        :raises ValueError: if the row is not of the form its rating has, or
+            refuses the setting.
+        """
+        try:
+            _require_own_form(rating, row, setting)
+            return row.corrected_net_thrust_lb(
+                calibrated_airspeed_kt=calibrated_airspeed_kt,
+                pressure_altitude_ft=pressure_altitude_ft,
+                temperature_c=temperature_c,
+                **setting._asdict(),
+            )
+        except ValueError as error:
+            msg = (
+                f"aircraft {self.aircraft.aircraft_id!r}, thrust rating "
+                f"{rating!r}: {error}"
+            )
+            raise ValueError(msg) from error
 
     def engine_out_thrust_lb(
         self,
@@ -1527,7 +1881,7 @@ class _Flight:
 
     def step_thrust_lb(
         self,
-        rating: str,
+        step: DepartureStep,
         *,
         altitude_ft: float,
         calibrated_airspeed_kt: float,
@@ -1535,7 +1889,7 @@ class _Flight:
         drag_ratio: float,
         bank_rad: float,
     ) -> float:
-        """Corrected net thrust for one departure step's rating, lb.
+        """Corrected net thrust for one departure step's rating and setting, lb.
 
         Dispatches the three ways a departure step's thrust can be arrived at: a
         rated lookup (B4.1, B4.2), the engine-out floor (B4.3) and the
@@ -1544,7 +1898,7 @@ class _Flight:
         table: B4.3 and B6.1.4 define them as things to solve for, and only the
         procedure tables spell them in the thrust rating column.
         """
-        folded = _fold(rating)
+        folded = _fold(step.thrust_rating)
         if folded == _ADAPTED_THRUST:
             return self.level_thrust_lb(
                 altitude_ft=altitude_ft, drag_ratio=drag_ratio, bank_rad=bank_rad
@@ -1557,10 +1911,11 @@ class _Flight:
                 bank_rad=bank_rad,
             )
         return self.rated_thrust_lb(
-            rating,
+            step.thrust_rating,
             altitude_ft=altitude_ft,
             calibrated_airspeed_kt=calibrated_airspeed_kt,
             true_airspeed_kt=true_airspeed_kt,
+            setting=step._setting,
         )
 
     # -- wind ---------------------------------------------------------------
@@ -1645,7 +2000,7 @@ def _takeoff_points(
     takeoff_cas_kt = aero.speed_coefficient * math.sqrt(flight.weight_lb)
     rotation_tas_kt = flight.aerodrome.true_airspeed_kt(takeoff_cas_kt, altitude_ft)
     rotation_thrust_lb = flight.step_thrust_lb(
-        step.thrust_rating,
+        step,
         altitude_ft=altitude_ft,
         calibrated_airspeed_kt=takeoff_cas_kt,
         true_airspeed_kt=rotation_tas_kt,
@@ -1677,7 +2032,7 @@ def _takeoff_points(
             # point (Point2)". The jet form takes the calibrated airspeed of
             # zero it really has.
             corrected_net_thrust_lb=flight.step_thrust_lb(
-                step.thrust_rating,
+                step,
                 altitude_ft=altitude_ft,
                 calibrated_airspeed_kt=0.0,
                 true_airspeed_kt=rotation_tas_kt,
@@ -1754,7 +2109,7 @@ def _climb_point(
     )
     cas_kt = flight.aerodrome.calibrated_airspeed_kt(end_tas_kt, end_altitude_ft)
     end_thrust_lb = flight.step_thrust_lb(
-        step.thrust_rating,
+        step,
         altitude_ft=end_altitude_ft,
         calibrated_airspeed_kt=cas_kt,
         true_airspeed_kt=end_tas_kt,
@@ -1781,7 +2136,7 @@ def _climb_point(
     mid_altitude_ft = 0.5 * (start_altitude_ft + end_altitude_ft)
     mid_tas_kt = flight.aerodrome.true_airspeed_kt(cas_kt, mid_altitude_ft)
     mid_thrust_lb = flight.step_thrust_lb(
-        step.thrust_rating,
+        step,
         altitude_ft=mid_altitude_ft,
         calibrated_airspeed_kt=cas_kt,
         true_airspeed_kt=mid_tas_kt,
@@ -1874,7 +2229,7 @@ def _accelerate_point(
         mean_tas_kt = math.sqrt(0.5 * (end_tas_kt**2 + start.true_airspeed_kt**2))
         mid_altitude_ft = 0.5 * (start_altitude_ft + end_altitude_ft)
         mid_thrust_lb = flight.step_thrust_lb(
-            step.thrust_rating,
+            step,
             altitude_ft=mid_altitude_ft,
             calibrated_airspeed_kt=flight.aerodrome.calibrated_airspeed_kt(
                 mean_tas_kt, mid_altitude_ft
@@ -1939,7 +2294,7 @@ def _accelerate_point(
         altitude_ft=end_height_ft,
         true_airspeed_kt=end_tas_kt,
         corrected_net_thrust_lb=flight.step_thrust_lb(
-            step.thrust_rating,
+            step,
             altitude_ft=end_altitude_ft,
             calibrated_airspeed_kt=end_cas_kt,
             true_airspeed_kt=end_tas_kt,
@@ -1982,7 +2337,7 @@ def _level_accelerate_point(
     end_tas_kt = flight.aerodrome.true_airspeed_kt(end_cas_kt, altitude_ft)
     mean_tas_kt = math.sqrt(0.5 * (start.true_airspeed_kt**2 + end_tas_kt**2))
     mid_thrust_lb = flight.step_thrust_lb(
-        step.thrust_rating,
+        step,
         altitude_ft=altitude_ft,
         calibrated_airspeed_kt=flight.aerodrome.calibrated_airspeed_kt(
             mean_tas_kt, altitude_ft
@@ -2018,7 +2373,7 @@ def _level_accelerate_point(
         altitude_ft=start.altitude_ft,
         true_airspeed_kt=end_tas_kt,
         corrected_net_thrust_lb=flight.step_thrust_lb(
-            step.thrust_rating,
+            step,
             altitude_ft=altitude_ft,
             calibrated_airspeed_kt=end_cas_kt,
             true_airspeed_kt=end_tas_kt,
@@ -2060,16 +2415,21 @@ def _transition_point(
             start.true_airspeed_kt**2
             + fraction * (end.true_airspeed_kt**2 - start.true_airspeed_kt**2)
         )
-    if _fold(step.thrust_rating) == _ADAPTED_THRUST:
+    rating = _fold(step.thrust_rating)
+    if rating == _ADAPTED_THRUST or (
+        step.kind == "level" and rating == _GENERAL_THRUST
+    ):
         # A Level step has no rating to look the inserted point's thrust up
         # from: its thrust is adapted. B6.1.6 says only to use "the engine
         # coefficients corresponding to the specific Thrust Rating on the
         # current step"; the reference cases settle it, giving
         # the inserted point the same Eq. B-30 thrust as the step it starts.
+        # A Level step written "General" is the same case: it takes no setting,
+        # and a non-rated thrust without one cannot be looked up.
         thrust_lb = end.corrected_net_thrust_lb
     else:
         thrust_lb = flight.step_thrust_lb(
-            step.thrust_rating,
+            step,
             altitude_ft=altitude_ft,
             calibrated_airspeed_kt=flight.aerodrome.calibrated_airspeed_kt(
                 tas_kt, altitude_ft
@@ -2086,6 +2446,27 @@ def _transition_point(
     )
 
 
+def _changes_thrust(before: DepartureStep, after: DepartureStep) -> bool:
+    """Whether the thrust of *after* is chosen otherwise than that of *before*.
+
+    **Decision.** B6.1.6 speaks of "any changes in the Thrust Rating" and has no
+    step at a non-rated thrust in view. Two ``General`` steps at different
+    settings change the thrust as two ratings do, so they get the same
+    transition, however small the change: a setting held over two steps is the
+    same number in both, and their difference is then exactly zero.
+    """
+    held, taken = before._setting, after._setting
+    if _fold(before.thrust_rating) != _fold(after.thrust_rating):
+        return True
+    if held.given() != taken.given():
+        return True
+    moved = [
+        float(getattr(taken, name)) - float(getattr(held, name))
+        for name in taken.given()
+    ]
+    return bool(np.any(exactly_nonzero(np.array(moved, dtype=np.float64))))
+
+
 def departure_profile(
     aircraft: PerformanceAircraft,
     steps: Sequence[DepartureStep],
@@ -2099,8 +2480,9 @@ def departure_profile(
     The profile is built forward from brake release, "the starting parameters
     for each segment being equal to those at the end of the preceding segment"
     (B1). Every step contributes one point, except the Take-off step, which
-    contributes two, and any step that changes thrust rating, which is preceded
-    by an inserted transition point (B6.1.6).
+    contributes two, and any step that changes thrust rating or, at the
+    ``General`` rating, engine setting, which is preceded by an inserted
+    transition point (B6.1.6).
 
     :param aircraft: The aeroplane's coefficient set.
     :param steps: The procedure's steps, in order, starting with a Take-off.
@@ -2143,7 +2525,7 @@ def departure_profile(
     brake_release, rotation = _takeoff_points(flight, steps[0])
     points = [brake_release, rotation]
     current = rotation
-    rating = steps[0].thrust_rating
+    flown = steps[0]
     for step in steps[1:]:
         # B6.1.3: "any subsequent Climb step with an input altitude lower than
         # the end point altitude of the current Accelerate step shall be
@@ -2154,11 +2536,11 @@ def departure_profile(
         ):
             continue
         end = solvers[step.kind](flight, step, current)
-        if _fold(step.thrust_rating) != _fold(rating):
+        if _changes_thrust(flown, step):
             points.append(_transition_point(flight, step, current, end))
         points.append(end)
         current = end
-        rating = step.thrust_rating
+        flown = step
     profile = FlightProfile(
         aircraft_id=aircraft.aircraft_id,
         operation=_DEPARTURE,

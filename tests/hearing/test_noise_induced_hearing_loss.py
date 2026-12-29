@@ -30,8 +30,7 @@ from reference_data import (
     ISO1999_N50_4K_90_20,
 )
 
-from phonometry import PhonometryWarning
-from phonometry.hearing import HearingThresholdWarning
+from phonometry import hearing
 from phonometry.hearing import noise_induced_hearing_loss as m
 
 # Annex D, per (level, years): rows are the six frequencies 500..6000 Hz,
@@ -358,7 +357,7 @@ def _with_a_gap_at_the_end(
 
 def test_htlan_takes_a_nan_the_age_component_and_the_threshold_share() -> None:
     """A band with no age component has no combined threshold, and says so in both."""
-    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+    with pytest.warns(hearing.HearingThresholdWarning, match="past the 80 years"):
         old = m.htlan(81, "male", 95.0, 20.0, 0.5)
     shared = dataclasses.replace(
         old, **_with_a_gap_at_the_end(old, "htla", "threshold")
@@ -401,7 +400,9 @@ def test_htlan_past_the_ages_of_iso_7029() -> None:
     worst-hearing tenth has no age component there. The noise component does
     not depend on the age, and neither do the bands below.
     """
-    with pytest.warns(HearingThresholdWarning, match="past the 80 years") as caught:
+    with pytest.warns(
+        hearing.HearingThresholdWarning, match="past the 80 years"
+    ) as caught:
         old = m.htlan(90, "male", 90.0, 40.0, 0.9)
     assert len(caught) == 1
     given = np.array([True, True, True, False, False, False])
@@ -412,15 +413,17 @@ def test_htlan_past_the_ages_of_iso_7029() -> None:
         old.threshold[given],
         (old.htla + old.nipts - old.htla * old.nipts / 120.0)[given],
     )
-    with pytest.warns(HearingThresholdWarning, match="past the 80 years"):
+    with pytest.warns(hearing.HearingThresholdWarning, match="past the 80 years"):
         assert np.all(np.isfinite(m.htlan(90, "male", 90.0, 40.0, 0.5).threshold))
 
 
 def test_htlan_warns_of_each_component_for_its_own_input() -> None:
-    with pytest.warns(PhonometryWarning) as caught:
+    with pytest.warns(
+        (hearing.HearingThresholdWarning, m.NoiseInducedHearingLossWarning)
+    ) as caught:
         m.htlan(75, "female", 90.0, 45.0, 0.5)
     assert [w.category for w in caught] == [
-        HearingThresholdWarning,
+        hearing.HearingThresholdWarning,
         m.NoiseInducedHearingLossWarning,
     ]
     assert "3000 Hz, 4000 Hz, 6000 Hz is informative only" in str(caught[0].message)

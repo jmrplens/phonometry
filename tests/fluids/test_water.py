@@ -13,16 +13,7 @@ import warnings
 
 import pytest
 
-from phonometry.fluids import (
-    Fluid,
-    FluidPropertyUnavailableError,
-    FluidWarning,
-    depth_to_absolute_pressure_pa,
-    depth_to_gauge_pressure_mpa,
-    sea_water,
-    sea_water_density,
-    sea_water_sound_speed,
-)
+from phonometry import fluids
 
 #: Eq. (4.11) at the surface: 98 066.5 x 1.04, one atmosphere rather than zero.
 _SURFACE_ABSOLUTE_PA = 101989.16
@@ -35,8 +26,10 @@ def test_the_two_pressures_answer_different_questions() -> None:
     is why each name carries its unit and its datum. At the surface the gauge
     one is zero by definition and the absolute one is an atmosphere.
     """
-    assert depth_to_gauge_pressure_mpa(depth_m=0.0) == pytest.approx(0.0, abs=1e-12)
-    assert depth_to_absolute_pressure_pa(depth_m=0.0) == pytest.approx(
+    assert fluids.depth_to_gauge_pressure_mpa(depth_m=0.0) == pytest.approx(
+        0.0, abs=1e-12
+    )
+    assert fluids.depth_to_absolute_pressure_pa(depth_m=0.0) == pytest.approx(
         _SURFACE_ABSOLUTE_PA, abs=1e-6
     )
 
@@ -45,10 +38,10 @@ def test_density_reproduces_the_standard_ocean() -> None:
     """Folio 28: the density of sea water under the book's representative
     conditions, 10 degC and salinity 35 at the surface, is 1027 kg/m3.
     """
-    rho = sea_water_density(
+    rho = fluids.sea_water_density(
         temperature_c=10.0,
         salinity_psu=35.0,
-        static_pressure_pa=depth_to_absolute_pressure_pa(depth_m=0.0),
+        static_pressure_pa=fluids.depth_to_absolute_pressure_pa(depth_m=0.0),
     )
     assert round(rho) == 1027
 
@@ -60,10 +53,10 @@ def test_the_pressure_term_is_small_but_present() -> None:
     reason the book's own folio 177 disagrees with its Equation (4.6) by
     exactly that much.
     """
-    at_surface = sea_water_density(
+    at_surface = fluids.sea_water_density(
         temperature_c=23.0, salinity_psu=35.0, static_pressure_pa=_SURFACE_ABSOLUTE_PA
     )
-    without_the_term = sea_water_density(
+    without_the_term = fluids.sea_water_density(
         temperature_c=23.0, salinity_psu=35.0, static_pressure_pa=1.0
     )
     assert at_surface - without_the_term == pytest.approx(0.0439, abs=1e-4)
@@ -72,23 +65,23 @@ def test_the_pressure_term_is_small_but_present() -> None:
 def test_density_falls_with_temperature_and_rises_with_salt_and_depth() -> None:
     """The three signs Equation (4.6) prints."""
     base = {"salinity_psu": 35.0, "static_pressure_pa": _SURFACE_ABSOLUTE_PA}
-    assert sea_water_density(temperature_c=25.0, **base) < sea_water_density(
-        temperature_c=5.0, **base
-    )
-    assert sea_water_density(
+    assert fluids.sea_water_density(
+        temperature_c=25.0, **base
+    ) < fluids.sea_water_density(temperature_c=5.0, **base)
+    assert fluids.sea_water_density(
         temperature_c=10.0, salinity_psu=38.0, static_pressure_pa=_SURFACE_ABSOLUTE_PA
-    ) > sea_water_density(temperature_c=10.0, **base)
-    deep = depth_to_absolute_pressure_pa(depth_m=4000.0)
-    assert sea_water_density(
+    ) > fluids.sea_water_density(temperature_c=10.0, **base)
+    deep = fluids.depth_to_absolute_pressure_pa(depth_m=4000.0)
+    assert fluids.sea_water_density(
         temperature_c=10.0, salinity_psu=35.0, static_pressure_pa=deep
-    ) > sea_water_density(temperature_c=10.0, **base)
+    ) > fluids.sea_water_density(temperature_c=10.0, **base)
 
 
 def test_sea_water_gives_a_fluid_that_says_where_it_came_from() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        water = sea_water(temperature_c=10.0)
-    assert isinstance(water, Fluid)
+        water = fluids.sea_water(temperature_c=10.0)
+    assert isinstance(water, fluids.Fluid)
     assert round(water.density) == 1027
     assert water.speed_of_sound == pytest.approx(1489.832, abs=1e-3)
     assert water.characteristic_impedance == pytest.approx(
@@ -107,8 +100,8 @@ def test_sea_water_refuses_what_no_source_here_prints(quantity: str) -> None:
     returning a number nobody printed. This is the case the accessor exists
     for.
     """
-    water = sea_water(temperature_c=10.0)
-    with pytest.raises(FluidPropertyUnavailableError, match="Ainslie"):
+    water = fluids.sea_water(temperature_c=10.0)
+    with pytest.raises(fluids.FluidPropertyUnavailableError, match="Ainslie"):
         getattr(water, quantity)
 
 
@@ -117,7 +110,7 @@ def test_every_sound_speed_model_still_reaches_the_fluid(model: str) -> None:
     """The four fits are competing answers to one question, so the constructor
     takes a model where air's does not.
     """
-    water = sea_water(temperature_c=10.0, sound_speed_model=model)
+    water = fluids.sea_water(temperature_c=10.0, sound_speed_model=model)
     assert 1400.0 < water.speed_of_sound < 1600.0
 
 
@@ -138,7 +131,9 @@ _DOMAINS = {
 def test_the_ends_of_each_domain_are_silent(model: str) -> None:
     # A warning is an error in this suite, so the calls are the check.
     for temperature_c, salinity_psu, depth_m in zip(*_DOMAINS[model], strict=True):
-        speed = sea_water_sound_speed(temperature_c, salinity_psu, depth_m, model=model)
+        speed = fluids.sea_water_sound_speed(
+            temperature_c, salinity_psu, depth_m, model=model
+        )
         assert speed > 1300.0
 
 
@@ -154,9 +149,9 @@ def test_a_temperature_or_a_salinity_outside_the_domain_warns_once(
         state = [10.0, 35.0, 100.0]
         state[which] = asked
         with pytest.warns(
-            FluidWarning, match=rf"{model}.*asked for {asked:g}"
+            fluids.FluidWarning, match=rf"{model}.*asked for {asked:g}"
         ) as caught:
-            sea_water_sound_speed(*state, model=model)
+            fluids.sea_water_sound_speed(*state, model=model)
         assert len(caught) == 1
 
 
@@ -174,8 +169,8 @@ def test_water_too_deep_for_the_equation_warns_once(
 ) -> None:
     # At 45 degrees of latitude 9710 m is 1001 bar and 9526 m is 1001 kg/cm2 of gauge
     # pressure, the other side of the ends the previous test holds silent.
-    with pytest.warns(FluidWarning, match=named) as caught:
-        sea_water_sound_speed(5.0, 35.0, depth_m, model=model)
+    with pytest.warns(fluids.FluidWarning, match=named) as caught:
+        fluids.sea_water_sound_speed(5.0, 35.0, depth_m, model=model)
     assert len(caught) == 1
 
 
@@ -185,37 +180,39 @@ def test_del_grosso_holds_in_the_warm_salty_water_it_is_printed_for() -> None:
     # salinity of 40, is the check there: their printed standard errors are 0.05 m/s
     # and 0.19 m/s.
     for salinity_psu in (29.0, 35.0, 40.0):
-        warm = sea_water_sound_speed(35.0, salinity_psu, 0.0, model="del_grosso")
-        unesco = sea_water_sound_speed(35.0, salinity_psu, 0.0)
+        warm = fluids.sea_water_sound_speed(35.0, salinity_psu, 0.0, model="del_grosso")
+        unesco = fluids.sea_water_sound_speed(35.0, salinity_psu, 0.0)
         assert warm == pytest.approx(unesco, abs=0.24)
 
 
 def test_polar_water_is_inside_mackenzie_and_outside_the_default() -> None:
-    mackenzie = sea_water_sound_speed(-1.8, 35.0, 0.0, model="mackenzie")
-    with pytest.warns(FluidWarning, match=r"0 to 40 degC \(asked for -1\.8 degC\)"):
-        default = sea_water_sound_speed(-1.8, 35.0, 0.0)
+    mackenzie = fluids.sea_water_sound_speed(-1.8, 35.0, 0.0, model="mackenzie")
+    with pytest.warns(
+        fluids.FluidWarning, match=r"0 to 40 degC \(asked for -1\.8 degC\)"
+    ):
+        default = fluids.sea_water_sound_speed(-1.8, 35.0, 0.0)
     assert default == pytest.approx(mackenzie, abs=0.3)
 
 
 def test_sea_water_warns_once_and_only_when_it_answers() -> None:
-    with pytest.warns(FluidWarning, match="-1.8 degC") as caught:
-        sea_water(temperature_c=-1.8)
+    with pytest.warns(fluids.FluidWarning, match="-1.8 degC") as caught:
+        fluids.sea_water(temperature_c=-1.8)
     assert len(caught) == 1
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
         with pytest.raises(ValueError, match="salinity"):
-            sea_water(temperature_c=-1.8, salinity_psu=-1.0)
+            fluids.sea_water(temperature_c=-1.8, salinity_psu=-1.0)
     assert not seen
 
 
 def test_impossible_states_are_refused() -> None:
     with pytest.raises(ValueError, match="'temperature_c' must be"):
-        sea_water_density(
+        fluids.sea_water_density(
             temperature_c=-300.0, salinity_psu=35.0, static_pressure_pa=101325.0
         )
     with pytest.raises(ValueError, match="'salinity_psu' must be non-negative"):
-        sea_water_density(
+        fluids.sea_water_density(
             temperature_c=10.0, salinity_psu=-1.0, static_pressure_pa=101325.0
         )
     with pytest.raises(ValueError, match="'depth_m' must be non-negative"):
-        depth_to_absolute_pressure_pa(depth_m=-1.0)
+        fluids.depth_to_absolute_pressure_pa(depth_m=-1.0)

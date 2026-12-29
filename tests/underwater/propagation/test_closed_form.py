@@ -20,13 +20,7 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
-from phonometry.fluids import FluidWarning
-from phonometry.underwater.propagation import (
-    PropagationLossResult,
-    propagation_loss,
-    seawater_absorption,
-    spreading_loss,
-)
+from phonometry import fluids, underwater
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -40,18 +34,20 @@ def _advised(category: type[Warning], match: str) -> AbstractContextManager[obje
 
 
 def test_spherical_spreading_6db_per_doubling() -> None:
-    loss = spreading_loss([1.0, 10.0, 100.0, 200.0], law="spherical")
+    loss = underwater.spreading_loss([1.0, 10.0, 100.0, 200.0], law="spherical")
     np.testing.assert_allclose(loss, [0.0, 20.0, 40.0, 40.0 + 20.0 * np.log10(2.0)])
 
 
 def test_cylindrical_spreading_3db_per_doubling() -> None:
-    loss = spreading_loss([100.0, 200.0], law="cylindrical")
+    loss = underwater.spreading_loss([100.0, 200.0], law="cylindrical")
     assert loss[1] - loss[0] == pytest.approx(10.0 * np.log10(2.0))
 
 
 def test_practical_spreading_matches_pieces() -> None:
     r0 = 1000.0
-    loss = spreading_loss([500.0, 1000.0, 4000.0], law="practical", transition_range=r0)
+    loss = underwater.spreading_loss(
+        [500.0, 1000.0, 4000.0], law="practical", transition_range=r0
+    )
     assert loss[0] == pytest.approx(20.0 * np.log10(500.0))  # spherical below R0
     assert loss[1] == pytest.approx(20.0 * np.log10(1000.0))
     assert loss[2] == pytest.approx(20.0 * np.log10(r0) + 10.0 * np.log10(4.0))
@@ -61,13 +57,13 @@ def test_practical_requires_transition_range() -> None:
     with pytest.raises(
         ValueError, match=r"'transition_range' is required for the 'practical' law"
     ):
-        spreading_loss([100.0], law="practical")
+        underwater.spreading_loss([100.0], law="practical")
 
 
 def test_absorption_refuses_a_state_that_is_not_finite() -> None:
     """The refusal lists the four arguments by name, temperature in Celsius."""
     with pytest.raises(ValueError, match=r"'temperature_c', 'salinity', 'depth'"):
-        seawater_absorption(1000.0, temperature_c=float("inf"))
+        underwater.seawater_absorption(1000.0, temperature_c=float("inf"))
 
 
 def test_thorp_absorption_recompute() -> None:
@@ -75,7 +71,7 @@ def test_thorp_absorption_recompute() -> None:
     expected = 1.0936 * (
         0.1 * f_khz**2 / (1 + f_khz**2) + 40 * f_khz**2 / (4100 + f_khz**2)
     )
-    got = seawater_absorption(10_000.0, model="thorp")
+    got = underwater.seawater_absorption(10_000.0, model="thorp")
     assert got == pytest.approx(expected, rel=1e-9)
     assert got == pytest.approx(1.1498, abs=1e-3)
 
@@ -127,7 +123,7 @@ def test_francois_garrison_part2_table_iv_printed_values(
     alpha_ref: float,
     ulp: float,
 ) -> None:
-    got = seawater_absorption(
+    got = underwater.seawater_absorption(
         f_khz * 1000.0,
         temperature_c=t,
         salinity=s,
@@ -154,7 +150,7 @@ def test_francois_garrison_recompute() -> None:
     expected = (
         a1 * f1 * f**2 / (f**2 + f1**2) + a2 * f2 * f**2 / (f**2 + f2**2) + a3 * f**2
     )
-    got = seawater_absorption(
+    got = underwater.seawater_absorption(
         10_000.0, temperature_c=t, salinity=s, depth=z, ph=ph, model="francois-garrison"
     )
     assert got == pytest.approx(expected, rel=1e-9)
@@ -163,7 +159,7 @@ def test_francois_garrison_recompute() -> None:
 def test_francois_garrison_and_ainslie_mccolm_agree() -> None:
     # Ainslie-McColm 1998: within 10 % of Francois-Garrison, 100 Hz - 1 MHz.
     freqs = np.array([1e3, 1e4, 1e5, 5e5])
-    fg = seawater_absorption(
+    fg = underwater.seawater_absorption(
         freqs,
         temperature_c=10.0,
         salinity=35.0,
@@ -171,7 +167,7 @@ def test_francois_garrison_and_ainslie_mccolm_agree() -> None:
         ph=8.0,
         model="francois-garrison",
     )
-    am = seawater_absorption(
+    am = underwater.seawater_absorption(
         freqs,
         temperature_c=10.0,
         salinity=35.0,
@@ -184,18 +180,22 @@ def test_francois_garrison_and_ainslie_mccolm_agree() -> None:
 
 def test_ainslie_mccolm_depth_in_km() -> None:
     # Depth enters A-M in km; 1000 m must reduce the MgSO4 term vs the surface.
-    shallow = seawater_absorption(50_000.0, depth=0.0, model="ainslie-mccolm")
-    deep = seawater_absorption(50_000.0, depth=1000.0, model="ainslie-mccolm")
+    shallow = underwater.seawater_absorption(
+        50_000.0, depth=0.0, model="ainslie-mccolm"
+    )
+    deep = underwater.seawater_absorption(
+        50_000.0, depth=1000.0, model="ainslie-mccolm"
+    )
     assert deep < shallow
 
 
 def test_unknown_absorption_model_rejected() -> None:
     with pytest.raises(ValueError, match=r"'model' must be one of"):
-        seawater_absorption(1000.0, model="fisher-simmons")
+        underwater.seawater_absorption(1000.0, model="fisher-simmons")
 
 
 def test_propagation_loss_is_spreading_plus_absorption() -> None:
-    res = propagation_loss(
+    res = underwater.propagation_loss(
         [100.0, 1000.0, 10000.0],
         10_000.0,
         law="spherical",
@@ -204,8 +204,8 @@ def test_propagation_loss_is_spreading_plus_absorption() -> None:
         depth=0.0,
         model="francois-garrison",
     )
-    assert isinstance(res, PropagationLossResult)
-    alpha = seawater_absorption(
+    assert isinstance(res, underwater.PropagationLossResult)
+    alpha = underwater.seawater_absorption(
         10_000.0,
         temperature_c=10.0,
         salinity=35.0,
@@ -220,7 +220,7 @@ def test_propagation_loss_is_spreading_plus_absorption() -> None:
 
 def test_propagation_loss_rejects_nonpositive_range() -> None:
     with pytest.raises(ValueError, match=r"'range_m' must be strictly positive"):
-        propagation_loss([0.0, 100.0], 1000.0)
+        underwater.propagation_loss([0.0, 100.0], 1000.0)
 
 
 _PER_RANGE = "one value per range"
@@ -237,7 +237,7 @@ def test_propagation_loss_curves_must_run_over_one_range_axis() -> None:
     an ``(n, 2)`` column carries one value per range by every count, and
     matplotlib draws both of its columns under a legend row printed twice.
     """
-    good = propagation_loss([100.0, 200.0, 400.0, 800.0], 1000.0)
+    good = underwater.propagation_loss([100.0, 200.0, 400.0, 800.0], 1000.0)
     cases = (
         ("range_m", good.range_m[:-1], _PER_RANGE),
         ("pl", good.pl[:-1], _PER_RANGE),
@@ -261,11 +261,11 @@ def test_propagation_loss_rejects_a_grid_of_ranges() -> None:
     # that are not neighbours.
     grid = np.array([[100.0, 200.0, 400.0], [1000.0, 2000.0, 4000.0]])
     with pytest.raises(ValueError, match=rf"'range_m' {_ONE_AXIS}"):
-        propagation_loss(grid, 1000.0)
+        underwater.propagation_loss(grid, 1000.0)
 
 
 def test_propagation_loss_plot_smoke() -> None:
-    res = propagation_loss(np.linspace(10.0, 10000.0, 50), 12_000.0)
+    res = underwater.propagation_loss(np.linspace(10.0, 10000.0, 50), 12_000.0)
     assert res.plot() is not None
 
 
@@ -282,8 +282,10 @@ def test_ainslie_mccolm_table_i_oceans_within_ten_percent_of_fg() -> None:
     f = np.logspace(2, 6, 200)
     for ph_v, s, t, z_km in oceans:
         # The Baltic is outside the salinities Francois & Garrison measured.
-        with _advised(FluidWarning, "a salinity of 30 to 41" if s < 30.0 else ""):
-            fg = seawater_absorption(
+        with _advised(
+            fluids.FluidWarning, "a salinity of 30 to 41" if s < 30.0 else ""
+        ):
+            fg = underwater.seawater_absorption(
                 f,
                 temperature_c=t,
                 salinity=s,
@@ -291,7 +293,7 @@ def test_ainslie_mccolm_table_i_oceans_within_ten_percent_of_fg() -> None:
                 ph=ph_v,
                 model="francois-garrison",
             )
-        am = seawater_absorption(
+        am = underwater.seawater_absorption(
             f,
             temperature_c=t,
             salinity=s,
@@ -310,7 +312,7 @@ def test_ainslie_mccolm_book_spot_value_300hz() -> None:
     # z = 0, pH = 8 (pp. 28-29). The book prints two significant figures
     # (exact Ainslie-McColm value 0.00858 dB/km), so 1e-4 dB/km covers the
     # rounding.
-    alpha = seawater_absorption(
+    alpha = underwater.seawater_absorption(
         300.0,
         temperature_c=10.0,
         salinity=35.0,
@@ -355,8 +357,10 @@ _AM = "ainslie-mccolm"
 def test_absorption_outside_what_its_model_covers_warns_once(
     model: str, asked: dict[str, float], named: str
 ) -> None:
-    with pytest.warns(FluidWarning, match=named) as caught:
-        value = seawater_absorption(**{"frequency_hz": 1e3, "model": model, **asked})
+    with pytest.warns(fluids.FluidWarning, match=named) as caught:
+        value = underwater.seawater_absorption(
+            **{"frequency_hz": 1e3, "model": model, **asked}
+        )
     assert len(caught) == 1
     assert value > 0.0
 
@@ -381,7 +385,9 @@ def test_absorption_at_the_printed_ends_is_silent(
 ) -> None:
     # A warning is an error in this suite, so the calls are the check.
     for water in (low, high):
-        assert np.all(seawater_absorption([10.0, 100.0, 1e6], model=model, **water) > 0)
+        assert np.all(
+            underwater.seawater_absorption([10.0, 100.0, 1e6], model=model, **water) > 0
+        )
 
 
 # Francois & Garrison (1982), Part I, printed p. 906: "for the higher frequencies
@@ -395,11 +401,11 @@ def test_francois_garrison_holds_in_fresher_and_deeper_water_above_500_khz(
     water: dict[str, float],
 ) -> None:
     # A warning is an error in this suite, so the call above 500 kHz is the check.
-    assert np.all(seawater_absorption([5.01e5, 6e5, 1e6], **water) > 0.0)
+    assert np.all(underwater.seawater_absorption([5.01e5, 6e5, 1e6], **water) > 0.0)
     # One frequency at or under it, and the water is outside for that one.
     for f in (5e5, [1e5, 6e5]):
-        with pytest.warns(FluidWarning, match="30 to 41|0 to 5000 m") as caught:
-            seawater_absorption(f, **water)
+        with pytest.warns(fluids.FluidWarning, match="30 to 41|0 to 5000 m") as caught:
+            underwater.seawater_absorption(f, **water)
         assert len(caught) == 1
 
 
@@ -430,8 +436,8 @@ def test_francois_garrison_holds_in_fresher_and_deeper_water_above_500_khz(
 def test_francois_garrison_above_500_khz_has_limits_too(
     water: dict[str, float], named: str
 ) -> None:
-    with pytest.warns(FluidWarning, match=named) as caught:
-        seawater_absorption(6e5, **water)
+    with pytest.warns(fluids.FluidWarning, match=named) as caught:
+        underwater.seawater_absorption(6e5, **water)
     assert len(caught) == 1
 
 
@@ -441,25 +447,25 @@ def test_francois_garrison_keeps_its_first_range_above_500_khz(
 ) -> None:
     # Part II (printed p. 1889) takes its range to 1 MHz. A warning is an error
     # in this suite, so the call is the check.
-    assert seawater_absorption(6e5, **water) > 0.0
+    assert underwater.seawater_absorption(6e5, **water) > 0.0
 
 
 def test_a_frequency_over_1_mhz_is_the_only_one_named_in_water_of_the_high_range() -> (
     None
 ):
-    with pytest.warns(FluidWarning, match="1000000 Hz") as caught:
-        seawater_absorption(1.5e6, salinity=10.0)
+    with pytest.warns(fluids.FluidWarning, match="1000000 Hz") as caught:
+        underwater.seawater_absorption(1.5e6, salinity=10.0)
     (only,) = caught
     assert "salinity" not in str(only.message)
 
 
 def test_thorp_below_its_limit_is_silent() -> None:
-    assert seawater_absorption(49_999.0, model="thorp") > 0.0
+    assert underwater.seawater_absorption(49_999.0, model="thorp") > 0.0
 
 
 def test_absorption_names_every_condition_left_in_one_warning() -> None:
-    with pytest.warns(FluidWarning) as caught:
-        seawater_absorption([1e3, 2e6], temperature_c=35.0, salinity=8.0)
+    with pytest.warns(fluids.FluidWarning) as caught:
+        underwater.seawater_absorption([1e3, 2e6], temperature_c=35.0, salinity=8.0)
     (only,) = caught
     for name in ("frequency", "temperature", "salinity"):
         assert name in str(only.message)
@@ -467,11 +473,11 @@ def test_absorption_names_every_condition_left_in_one_warning() -> None:
 
 
 def test_propagation_loss_passes_the_absorption_warning_on_once() -> None:
-    with pytest.warns(FluidWarning, match="below 50000 Hz") as caught:
-        propagation_loss(np.linspace(10.0, 1000.0, 50), 2e5, model="thorp")
+    with pytest.warns(fluids.FluidWarning, match="below 50000 Hz") as caught:
+        underwater.propagation_loss(np.linspace(10.0, 1000.0, 50), 2e5, model="thorp")
     assert len(caught) == 1
 
 
 def test_a_refused_absorption_does_not_warn_first() -> None:
     with pytest.raises(ValueError, match="'frequency_hz'"):
-        seawater_absorption(-1.0, temperature_c=60.0)
+        underwater.seawater_absorption(-1.0, temperature_c=60.0)

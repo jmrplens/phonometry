@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 import pytest
 
-from phonometry.aircraft import load_anp_database, revise_npd_curves
+from phonometry import aircraft
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -56,7 +56,7 @@ def _export(root: Path, *, label: str | None = None, heading: str = _COLUMN) -> 
 def test_the_labels_of_doc_29_and_of_its_table_are_read(
     label: str, mounting: str, tmp_path: Path
 ) -> None:
-    database = load_anp_database(_export(tmp_path, label=label))
+    database = aircraft.load_anp_database(_export(tmp_path, label=label))
     assert database.aircraft("1900D").mounting == mounting
 
 
@@ -70,14 +70,14 @@ def test_a_label_that_names_no_mounting_is_refused_with_its_place(
         match=rf"^ANP table 'Aircraft\.csv', line 2, column '{_COLUMN}': '{label}', "
         r"and the engine mounting must be given as 'Wing', 'Fuselage' or 'Prop'",
     ):
-        load_anp_database(root)
+        aircraft.load_anp_database(root)
 
 
 def test_a_table_without_the_column_keeps_its_curves_and_no_mounting(
     tmp_path: Path,
 ) -> None:
     """The aircraft table EASA publishes as version 9 heads the column "Wing"."""
-    database = load_anp_database(_export(tmp_path, heading="Wing"))
+    database = aircraft.load_anp_database(_export(tmp_path, heading="Wing"))
     curves = database.npd_curves("1900D", "departure")
     assert curves.level(2000.0, 300.0) > 0.0
     with pytest.raises(
@@ -95,12 +95,12 @@ def test_curves_for_another_air_need_no_mounting(
     The 737-300 has another class for each operation, 102 to depart and 202 to
     arrive (rows of the bundled aircraft table).
     """
-    database = load_anp_database(_export(tmp_path, heading="Wing"))
+    database = aircraft.load_anp_database(_export(tmp_path, heading="Wing"))
     revised = database.revised_npd_curves(
         "737300", operation, temperature_c=20.0, relative_humidity_percent=50.0
     )
     classes = {"departure": 102, "arrival": 202}
-    expected = revise_npd_curves(
+    expected = aircraft.revise_npd_curves(
         database.npd_curves("737300", operation),
         database.spectral_class(classes[operation]),
         temperature_c=20.0,

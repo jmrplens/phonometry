@@ -22,21 +22,11 @@ mpl.use("Agg")
 import numpy as np
 import pytest
 
-from phonometry.fluids import FluidWarning
+from phonometry import fluids, underwater
 
 # The four fits and the two pressure conversions moved to the medium; the
 # profile they build stays here, so this file reaches for both.
-from phonometry.fluids.water import (
-    _KGCM2_PER_BAR,
-    _del_grosso,
-    _unesco,
-    depth_to_gauge_pressure_mpa,
-    sea_water_sound_speed,
-)
-from phonometry.underwater.propagation.sound_speed import (
-    SoundSpeedProfile,
-    sound_speed_profile,
-)
+from phonometry.fluids.water import _KGCM2_PER_BAR, _del_grosso, _unesco
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -124,31 +114,33 @@ def test_del_grosso_wong_zhu_table_iv_printed_check_values(
 
 def test_mackenzie_canonical_check_value() -> None:
     # Mackenzie (1981) canonical check: c(25 C, 35 ppt, 1000 m) = 1550.744 m/s.
-    c = sea_water_sound_speed(25.0, 35.0, 1000.0, model="mackenzie")
+    c = fluids.sea_water_sound_speed(25.0, 35.0, 1000.0, model="mackenzie")
     assert c == pytest.approx(1550.744, abs=1e-3)
 
 
 def test_depth_to_pressure_leroy_parthiot() -> None:
     # 1000 m at 45 deg -> ~10.106 MPa (standard ocean); ~1 MPa per 100 m.
-    assert depth_to_gauge_pressure_mpa(
+    assert fluids.depth_to_gauge_pressure_mpa(
         depth_m=1000.0, latitude_deg=45.0
     ) == pytest.approx(10.1064, abs=1e-3)
-    assert depth_to_gauge_pressure_mpa(depth_m=0.0) == pytest.approx(0.0, abs=1e-9)
+    assert fluids.depth_to_gauge_pressure_mpa(depth_m=0.0) == pytest.approx(
+        0.0, abs=1e-9
+    )
 
 
 def test_profile_refuses_a_temperature_column_that_is_not_finite() -> None:
     """The refusal names the column, and the name says it is in Celsius."""
     with pytest.raises(ValueError, match=r"'temperatures_c' and 'salinities'"):
-        sound_speed_profile([0.0, 100.0], [10.0, float("nan")], 35.0)
+        underwater.sound_speed_profile([0.0, 100.0], [10.0, float("nan")], 35.0)
 
 
 def test_three_models_agree_in_common_domain() -> None:
     # UNESCO, Del Grosso and Mackenzie must agree within ~1 m/s at a mid-ocean
     # point inside all three domains (10 C, 35 ppt, 1000 m).
     kw = {"latitude_deg": 45.0}
-    c_u = sea_water_sound_speed(10.0, 35.0, 1000.0, model="unesco", **kw)
-    c_d = sea_water_sound_speed(10.0, 35.0, 1000.0, model="del_grosso", **kw)
-    c_m = sea_water_sound_speed(10.0, 35.0, 1000.0, model="mackenzie", **kw)
+    c_u = fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="unesco", **kw)
+    c_d = fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="del_grosso", **kw)
+    c_m = fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="mackenzie", **kw)
     assert c_u == pytest.approx(1506.52, abs=0.05)
     assert c_d == pytest.approx(1506.31, abs=0.05)
     assert c_m == pytest.approx(1506.26, abs=0.05)
@@ -168,7 +160,7 @@ def test_medwin_matches_hand_evaluation_of_equation_1_2() -> None:
         + (1.34 - 0.010 * t) * (s - 35.0)
         + 2.9e-4 * t**3
     )
-    assert sea_water_sound_speed(t, s, z, model="medwin") == pytest.approx(
+    assert fluids.sea_water_sound_speed(t, s, z, model="medwin") == pytest.approx(
         expected, rel=1e-12
     )
 
@@ -183,9 +175,11 @@ def test_medwin_temperature_derivative_matches_equation_1_3(
     """
     h = 1e-5
     # The step under 0 degC leaves the domain of the equation, 0 to 35 degC.
-    with _advised(FluidWarning, "0 to 35 degC" if temperature_c < h else ""):
-        below = sea_water_sound_speed(temperature_c - h, 35.0, 0.0, model="medwin")
-    above = sea_water_sound_speed(temperature_c + h, 35.0, 0.0, model="medwin")
+    with _advised(fluids.FluidWarning, "0 to 35 degC" if temperature_c < h else ""):
+        below = fluids.sea_water_sound_speed(
+            temperature_c - h, 35.0, 0.0, model="medwin"
+        )
+    above = fluids.sea_water_sound_speed(temperature_c + h, 35.0, 0.0, model="medwin")
     full = (above - below) / (2.0 * h)
     # Remove the derivative of the bracketed cubic term the equation excludes.
     reduced = full - 3.0 * 2.9e-4 * temperature_c**2
@@ -199,8 +193,8 @@ def test_medwin_depth_derivative_matches_equation_1_4() -> None:
     h = 1e-3
     kw = {"model": "medwin"}
     gradient_per_s = (
-        sea_water_sound_speed(10.0, 35.0, 500.0 + h, **kw)
-        - sea_water_sound_speed(10.0, 35.0, 500.0 - h, **kw)
+        fluids.sea_water_sound_speed(10.0, 35.0, 500.0 + h, **kw)
+        - fluids.sea_water_sound_speed(10.0, 35.0, 500.0 - h, **kw)
     ) / (2.0 * h)
     assert gradient_per_s == pytest.approx(0.016, abs=1e-6)
 
@@ -212,7 +206,7 @@ def test_medwin_agrees_with_the_other_three_over_the_common_domain() -> None:
         for s in (30.0, 35.0, 40.0):
             for z in (0.0, 500.0, 1000.0):
                 speeds = [
-                    sea_water_sound_speed(t, s, z, model=m)
+                    fluids.sea_water_sound_speed(t, s, z, model=m)
                     for m in ("unesco", "del_grosso", "mackenzie", "medwin")
                 ]
                 worst = max(worst, max(speeds) - min(speeds))
@@ -221,33 +215,33 @@ def test_medwin_agrees_with_the_other_three_over_the_common_domain() -> None:
 
 def test_medwin_profile_gradient_is_constant_in_isothermal_water() -> None:
     depths = np.linspace(0.0, 1000.0, 21)
-    profile = sound_speed_profile(depths, 10.0, 35.0, model="medwin")
+    profile = underwater.sound_speed_profile(depths, 10.0, 35.0, model="medwin")
     assert profile.model == "medwin"
     assert np.allclose(profile.gradient_per_s, 0.016, atol=1e-9)
 
 
 def test_surface_speed_increases_with_temperature() -> None:
-    cold = sea_water_sound_speed(5.0, 35.0, 0.0, model="unesco")
-    warm = sea_water_sound_speed(20.0, 35.0, 0.0, model="unesco")
+    cold = fluids.sea_water_sound_speed(5.0, 35.0, 0.0, model="unesco")
+    warm = fluids.sea_water_sound_speed(20.0, 35.0, 0.0, model="unesco")
     assert warm > cold
 
 
 def test_unknown_model_rejected() -> None:
     with pytest.raises(ValueError, match=r"'model' must be one of"):
-        sea_water_sound_speed(10.0, 35.0, 100.0, model="wilson")
+        fluids.sea_water_sound_speed(10.0, 35.0, 100.0, model="wilson")
 
 
 def test_negative_depth_rejected() -> None:
     with pytest.raises(ValueError, match=r"'depth_m' must be non-negative"):
-        sea_water_sound_speed(10.0, 35.0, -5.0)
+        fluids.sea_water_sound_speed(10.0, 35.0, -5.0)
 
 
 def test_profile_gradient_and_shape() -> None:
     depths = np.linspace(0.0, 2000.0, 21)
-    prof = sound_speed_profile(
+    prof = underwater.sound_speed_profile(
         depths, temperatures_c=10.0, salinities=35.0, model="unesco"
     )
-    assert isinstance(prof, SoundSpeedProfile)
+    assert isinstance(prof, underwater.SoundSpeedProfile)
     assert prof.speeds_of_sound.shape == depths.shape
     assert prof.gradient_per_s.shape == depths.shape
     # Isothermal/isohaline column: speed rises with depth (pressure), gradient > 0.
@@ -257,7 +251,7 @@ def test_profile_gradient_and_shape() -> None:
 
 def test_profile_requires_increasing_depths() -> None:
     with pytest.raises(ValueError, match=r"'depths' must be strictly increasing"):
-        sound_speed_profile([0.0, 100.0, 50.0], 10.0, 35.0)
+        underwater.sound_speed_profile([0.0, 100.0, 50.0], 10.0, 35.0)
 
 
 def test_profile_columns_must_run_over_one_depth_grid() -> None:
@@ -272,7 +266,7 @@ def test_profile_columns_must_run_over_one_depth_grid() -> None:
     ``(n, 2)`` column carries one value per depth by every count and draws a
     second curve under the one legend entry that names a single model.
     """
-    good = sound_speed_profile(np.linspace(0.0, 3000.0, 21), 12.0, 35.0)
+    good = underwater.sound_speed_profile(np.linspace(0.0, 3000.0, 21), 12.0, 35.0)
     per_depth = "one value per depth"
     one_axis = "must have one axis"
     cases = (
@@ -297,7 +291,7 @@ def test_profile_columns_must_run_over_one_depth_grid() -> None:
 
 def test_profile_plot_smoke() -> None:
     depths = np.linspace(0.0, 1000.0, 11)
-    prof = sound_speed_profile(depths, 12.0, 35.0)
+    prof = underwater.sound_speed_profile(depths, 12.0, 35.0)
     assert prof.plot() is not None
 
 
@@ -314,8 +308,8 @@ def test_unesco_published_canonical_check_value() -> None:
 @pytest.mark.parametrize("model", ["unesco", "mackenzie"])
 def test_a_profile_outside_the_equation_warns_once(model: str) -> None:
     # One warning for the whole cast, naming the coldest value of it.
-    with pytest.warns(FluidWarning, match=r"asked for -3 degC\)") as caught:
-        profile = sound_speed_profile(
+    with pytest.warns(fluids.FluidWarning, match=r"asked for -3 degC\)") as caught:
+        profile = underwater.sound_speed_profile(
             [0.0, 50.0, 100.0], [-2.5, -3.0, 4.0], 34.0, model=model
         )
     assert len(caught) == 1

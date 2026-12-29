@@ -6,7 +6,9 @@ Oracles, with the source reference in each test docstring:
 * **Hopkins (2007) "Sound Insulation", Table A4** (printed p. 610) for the
   dynamic stiffness of four wall ties, corroborated by **Hopkins, Wilson &
   Craik (1999)**, *Applied Acoustics* **58**, 51-68, Table 1 (printed p. 64)
-  for the three 50 mm rows.
+  for the three 50 mm rows, and by **Craik & Wilson (1995)**, *J. Sound
+  Vib.* **179**, 79-96, Table 1 (printed p. 88) for the change with the width
+  of the cavity: 4.3 MN/m for the double triangle at 85 mm.
 * **Hopkins Fig. 4.35** (printed p. 468) for the mass-spring-mass resonance of
   a fully specified masonry cavity wall with and without ties: the caption
   prints ``fmsm = 26 Hz`` for the untied wall and ``fmsm = 50 Hz`` once
@@ -115,6 +117,107 @@ def test_stiffness_per_area_accepts_an_explicit_stiffness() -> None:
     assert building.wall_tie_stiffness_per_area(
         FIG_4_35_TIES_PER_AREA, FIG_4_35_TIE_STIFFNESS
     ) == pytest.approx(5.0e6)
+
+
+# ---------------------------------------------------------------------------
+# The cavity width a stiffness was measured at
+# ---------------------------------------------------------------------------
+
+#: A plain masonry pair for the coupling calls: 150 and 170 kg/m2 leaves.
+LEAVES = (150.0, 170.0, 1.0e5, 1.2e5)
+
+
+def test_a_tie_measured_at_another_width_is_warned_of() -> None:
+    """Table A4 prints 94.0 MN/m at 50 mm and 43.4 MN/m at 100 mm.
+
+    The first across a 100 mm cavity is more than twice the measured value of
+    a vertical twist there, so the warning says high, names the tie and both
+    widths, and the printed number is still what comes back.
+    """
+    with pytest.warns(
+        building.BuildingPredictionWarning,
+        match=r"'vertical_twist' tie .* 50 mm .*'cavity_width_m' is 100 mm.*too high",
+    ) as caught:
+        per_area = building.wall_tie_stiffness_per_area(
+            2.5, "vertical_twist", cavity_width_m=0.1
+        )
+    assert len(caught) == 1
+    assert per_area == pytest.approx(2.5 * HOPKINS_TABLE_A4["vertical_twist"][1] * 1e6)
+    assert per_area > 2.0 * 2.5 * HOPKINS_TABLE_A4["vertical_twist_100mm"][1] * 1e6
+
+
+def test_a_tie_measured_at_a_wider_cavity_reads_low() -> None:
+    """The other way round: 43.4 MN/m at 100 mm, for the 94.0 MN/m of 50 mm."""
+    with pytest.warns(
+        building.BuildingPredictionWarning,
+        match=r"'vertical_twist_100mm' tie .* 100 mm .* is 50 mm.*too low",
+    ):
+        building.wall_tie_stiffness_per_area(
+            2.5, "vertical_twist_100mm", cavity_width_m=0.05
+        )
+
+
+def test_the_coupling_warns_of_the_width_too() -> None:
+    """Craik & Wilson (1995) Table 1: 4.3 MN/m for a double triangle at 85 mm.
+
+    Table A4 prints 16.1 MN/m at 50 mm, so Eq. 4.87 gives more coupling with
+    it than with the stiffness measured at the width of the wall.
+    """
+    with pytest.warns(
+        building.BuildingPredictionWarning,
+        match=r"'double_triangle' tie .* 50 mm .* is 85 mm.*too high",
+    ) as caught:
+        named = building.wall_tie_coupling_loss_factor(
+            [250.0, 500.0],
+            *LEAVES,
+            ties_per_area=2.5,
+            tie="double_triangle",
+            cavity_width_m=0.085,
+        )
+    assert len(caught) == 1
+    assert named.tie_stiffness == pytest.approx(16.1e6)
+    measured = building.wall_tie_coupling_loss_factor(
+        [250.0, 500.0], *LEAVES, ties_per_area=2.5, tie=4.3e6, cavity_width_m=0.085
+    )
+    assert np.all(named.coupling_loss_factor > measured.coupling_loss_factor)
+
+
+@pytest.mark.parametrize("tie", sorted(HOPKINS_TABLE_A4))
+def test_a_tie_at_its_own_width_says_nothing(tie: str) -> None:
+    """Each row of Table A4 across the cavity it was measured at.
+
+    A warning the test does not ask for fails it.
+    """
+    cavity_mm, stiffness_mn = HOPKINS_TABLE_A4[tie]
+    width_m = cavity_mm * 1e-3
+    per_area = building.wall_tie_stiffness_per_area(2.5, tie, cavity_width_m=width_m)
+    assert per_area == pytest.approx(2.5 * stiffness_mn * 1e6)
+    result = building.wall_tie_coupling_loss_factor(
+        [100.0], *LEAVES, ties_per_area=2.5, tie=tie, cavity_width_m=width_m
+    )
+    assert result.tie_stiffness == pytest.approx(stiffness_mn * 1e6)
+
+
+def test_a_stiffness_in_figures_and_a_rigid_connection_say_nothing() -> None:
+    """Neither carries a width: Fig. 4.35 gives its own s_75mm = 2e6 N/m."""
+    assert building.wall_tie_stiffness_per_area(
+        FIG_4_35_TIES_PER_AREA,
+        FIG_4_35_TIE_STIFFNESS,
+        cavity_width_m=FIG_4_35_CAVITY_DEPTH,
+    ) == pytest.approx(5.0e6)
+    rigid = building.wall_tie_coupling_loss_factor(
+        [100.0], *LEAVES, ties_per_area=2.5, cavity_width_m=FIG_4_35_CAVITY_DEPTH
+    )
+    assert rigid.tie_stiffness is None
+
+
+def test_a_cavity_width_that_is_no_width_is_refused() -> None:
+    with pytest.raises(ValueError, match="'cavity_width_m' must be"):
+        building.wall_tie_stiffness_per_area(2.5, "butterfly", cavity_width_m=0.0)
+    with pytest.raises(TypeError, match="'cavity_width_m' must be"):
+        building.wall_tie_coupling_loss_factor(
+            [100.0], *LEAVES, ties_per_area=2.5, cavity_width_m=[0.05, 0.1]
+        )
 
 
 # ---------------------------------------------------------------------------

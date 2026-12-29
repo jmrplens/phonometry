@@ -563,6 +563,7 @@ CONSTANT_EXEMPT: dict[tuple[str, str], str] = {
         _A_MACH,
         "noise_control.valves",
         "EXPANDER_PIPE_MACH_LIMIT",
+        "MACH_LIMIT_NOISE_REDUCING_TRIM",
         "MACH_LIMIT_STANDARD_TRIM",
         "PIPE_WALL_MACH_LIMIT",
     ),

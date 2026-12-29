@@ -23,7 +23,10 @@ mass-spring-mass resonance of the pair,
 $s_{X\,\mathrm{mm}} = 2 \pi^2 f_\mathrm{msm}^2 m_\mathrm{av}$ (Eq. 3.202).
 [`WALL_TIE_STIFFNESS`](/reference/api/building/masonry-cavity-wall/#wall_tie_stiffness) carries Hopkins' Table A4, whose 50 mm
 rows come from Hopkins, Wilson & Craik (1999) and whose 100 mm row comes from
-Hall & Hopkins (2001).
+Hall & Hopkins (2001). The spacing of the cubes is the depth of the cavity the
+tie is to be used in (Hopkins, PDF page 388, printed p. 361), so a stiffness
+belongs to one cavity width: give the functions that take a tie the
+`cavity_width_m` of the wall and they say when it is another.
 
 **The tie array as a spring in parallel with the air (Eq. 4.89).** `N` ties
 over a plate of area `S` add $N k / S$ to the cavity air stiffness
@@ -67,11 +70,19 @@ stays on the rigid ceiling for another two octaves.
 The *inputs* of this model are printed data: Table A4 here, confirmed
 value for value by Hopkins, Wilson & Craik (1999) Table 1, which prints the
 same 1.7 / 16.1 / 94.0 MN/m at a 50 mm cavity. Craik & Wilson (1995)
-Table 1 measures the same *tie types* at an 85 mm cavity and reports
-1.1 and 4.3 MN/m for the butterfly and double-triangle ties, so it
-corroborates the ordering and the order of magnitude but not the values;
-the dynamic stiffness is defined at a given cavity width and changes with
-it. The *output* is not printed anywhere: every published sound reduction
+Table 1 (printed p. 88) measures the same *tie types* at an 85 mm cavity
+and reports 1.1, 4.3 and 60 MN/m for the butterfly, the double triangle and
+the twisted bar, the vertical twist here, so it corroborates the ordering
+and the order of magnitude but not the values; the dynamic stiffness is
+defined at a given cavity width and changes with it. Hopkins, Wilson &
+Craik (1999), printed p. 65, take their 50 mm values to an 85 mm cavity
+multiplied by 50/85, and conclude from the level differences of three test
+walls that the stiffness can be converted to other widths. Against the
+printed measurements that comes near for the butterfly (1.0 for 1.1 MN/m at
+85 mm) and the vertical twist (55.3 for 60 MN/m at 85 mm, 47.0 for 43.4 at
+100 mm, a tie of another make), and gives the double triangle 9.5 MN/m for
+a measured 4.3, 2.2 times as much, so no function here applies it. The
+*output* is not printed anywhere: every published sound reduction
 index of a bridged masonry cavity wall is a figure, so the per-band
 transmission-loss penalty from wall ties has no numeric oracle. The
 resonance shift does: Hopkins Fig. 4.35 prints $f_\mathrm{msm} = 26$ Hz
@@ -92,6 +103,7 @@ wall_tie_coupling_loss_factor(
     *,
     ties_per_area: float,
     tie: Literal['butterfly', 'double_triangle', 'vertical_twist', 'vertical_twist_100mm'] | float | None = None,
+    cavity_width_m: float | None = None,
 ) -> WallTieCouplingResult
 ```
 
@@ -118,6 +130,7 @@ area cancels and only the tie density `n` enters.
 | `bending_stiffness2` | Bending stiffness per unit width of leaf 2, in N.m. |
 | `ties_per_area` | Number of ties per unit area `n`, in 1/m^2 (> 0). |
 | `tie` | A name from [`WALL_TIE_STIFFNESS`](/reference/api/building/masonry-cavity-wall/#wall_tie_stiffness), an explicit dynamic stiffness `k` in N/m, or `None` for a rigid connection ($Y_\mathrm{c} = 0$, the screw/nail/bolt limit). One of `"butterfly"`, `"double_triangle"`, `"vertical_twist"` or `"vertical_twist_100mm"`. |
+| `cavity_width_m` | Width of the cavity the ties cross, in m (> 0). A named tie measured at another width is then warned of; the stiffness is the printed one either way. `None` (the default) compares nothing, and neither does a `tie` given in N/m, which is taken as measured at this width, nor a rigid connection, which has none. |
 
 **Returns:** A [`WallTieCouplingResult`](/reference/api/building/masonry-cavity-wall/#walltiecouplingresult).
 
@@ -126,7 +139,13 @@ area cancels and only the tie density `n` enters.
 | Exception | When |
 | :--- | :--- |
 | ValueError | for a non-positive input or an unknown tie name. |
-| TypeError | if `mass1`, `mass2`, `tie` or `ties_per_area` is not a single number, or `frequency` holds a text or a value that is not a real number, or `bending_stiffness1` or `bending_stiffness2` is not a single number. |
+| TypeError | if `cavity_width_m`, `mass1`, `mass2`, `tie` or `ties_per_area` is not a single number, or `frequency` holds a text or a value that is not a real number, or `bending_stiffness1` or `bending_stiffness2` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| BuildingPredictionWarning | If `tie` is a name of [`WALL_TIE_STIFFNESS`](/reference/api/building/masonry-cavity-wall/#wall_tie_stiffness) measured at another width than `cavity_width_m`. |
 
 ## WALL_TIE_STIFFNESS
 
@@ -167,6 +186,8 @@ Look up a wall tie in Hopkins Table A4.
 wall_tie_stiffness_per_area(
     ties_per_area: float,
     tie: Literal['butterfly', 'double_triangle', 'vertical_twist', 'vertical_twist_100mm'] | float,
+    *,
+    cavity_width_m: float | None = None,
 ) -> float
 ```
 
@@ -185,6 +206,7 @@ mass-spring-mass resonance. Feed it to
 | :--- | :--- |
 | `ties_per_area` | Number of ties per unit area $n = N/S$, in 1/m^2 (> 0). |
 | `tie` | A name from [`WALL_TIE_STIFFNESS`](/reference/api/building/masonry-cavity-wall/#wall_tie_stiffness), or an explicit dynamic stiffness `k` of one tie, in N/m (> 0). One of `"butterfly"`, `"double_triangle"`, `"vertical_twist"` or `"vertical_twist_100mm"`. |
+| `cavity_width_m` | Width of the cavity the ties cross, in m (> 0), the `gap_m` of the double-wall functions. A named tie measured at another width is then warned of; the stiffness is the printed one either way. `None` (the default) compares nothing, and neither does a `tie` given in N/m, which is taken as measured at this width. |
 
 **Returns:** The stiffness per unit area $n k$, in N/m^3.
 
@@ -193,7 +215,13 @@ mass-spring-mass resonance. Feed it to
 | Exception | When |
 | :--- | :--- |
 | ValueError | for a non-positive input or an unknown tie name. |
-| TypeError | if `tie` or `ties_per_area` is not a single number. |
+| TypeError | if `cavity_width_m`, `tie` or `ties_per_area` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| BuildingPredictionWarning | If `tie` is a name of [`WALL_TIE_STIFFNESS`](/reference/api/building/masonry-cavity-wall/#wall_tie_stiffness) measured at another width than `cavity_width_m`. |
 
 ## WallTieCouplingResult
 

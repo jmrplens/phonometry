@@ -3597,3 +3597,26 @@ your code turns warnings into errors, these are the ones to expect:
 | `aircraft.attenuation_arp866a` and what calls it | `environment.AtmosphericAbsorptionWarning` | −10 °C to 40 °C, 10 % to 100 % of relative humidity |
 | `environment.road_source_power` and the other CNOSSOS road functions | `environment.RoadEmissionWarning` | the speeds declared for the road surface, by Table F-4 or by your own row, for a vehicle category the row corrects |
 | `vibration.hav_vwf_lifetime_years` | `vibration.HumanVibrationWarning` | 1 to 10 years: from about 26 m/s² down to 3 m/s² |
+
+## After 4.0: wall ties and control valves outside their conditions in 4.2
+
+Three predictions carry conditions their source states and the library did not
+mention. No number moves. The first two of the table can bring a warning to a
+call you already make; the rest ask for an argument, because what they need to know
+is not in the numbers.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `noise_control.valve_hydrodynamic_noise` with an inlet over 15 bar | nothing said | a `ValveNoiseWarning`: IEC 60534-8-4, Clause 1, validated the method up to that pressure |
+| `noise_control.valve_aerodynamic_noise` with a pipe past its Mach number, or an `expander` past those of Clause 7 | nothing said of the pipe, nor of an outlet over Mach 1 with an `expander` | a `ValveNoiseWarning` past 0.3 in the pipe, the limit the outlet already had, and with an `expander` past 0.8 in the pipe or 1.0 at the outlet: the table of IEC 60534-8-3, Clause 1 |
+| `noise_control.valve_hydrodynamic_noise` with an `x_Fz` from Equation (3a) or (3b) | nothing said | `LiquidTrim(incipient_ratio_source="calculated")` warns where $x_F$ lies within 0.1 of it, the range that clause leaves out of its 5 dB(A) |
+| `noise_control.valve_aerodynamic_noise` on a trim of Clause 6 | held to an outlet Mach number of 0.3 | `ValveTrim(trim_type="noise_reducing")` holds the outlet and the pipe to the 0.2 of IEC 60534-8-3, Clause 1 |
+| `building.wall_tie_stiffness_per_area` and `building.wall_tie_coupling_loss_factor` with a tie by name | no way to say how wide the cavity is | `cavity_width_m` brings a `BuildingPredictionWarning` when the tie was measured at another width: the 50 mm vertical twist in a 100 mm cavity puts the resonance of two 150 kg/m² leaves at 283 Hz, for 193 Hz |
+
+If you run with warnings as errors, a water valve fed at more than 15 bar now
+stops there, and so does a gas valve whose pipe, narrower than its outlet, runs
+past Mach 0.3. The guides of the
+[wall ties](../buildings/design/panel-sound-insulation.md), the
+[gas valves](../devices/noise-control/control-valve-noise.md) and the
+[liquid valves](../devices/noise-control/valve-cavitation.md) say what to do about
+each.

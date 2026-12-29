@@ -15,9 +15,10 @@ the annex self-consistent and say so where they do.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import math
 import warnings
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -134,13 +135,16 @@ def _trim(case: dict[str, Any]) -> valves.ValveTrim:
 def _run(index: int) -> valves.AerodynamicValveNoise:
     """Example ``index`` of Table A.1, one to six, trim only.
 
-    The sixth column is past the Mach limit of NOTE 1 to Equation (15), so it
-    warns that the outlet flow is a source this result does not carry, and
+    The sixth column is past the Mach limits of Clause 1, printed at 0.89 in
+    the outlet and 0.4 in the pipe against 0.3, so it warns that the outlet flow is a source this result does not carry, and
     the run asserts it; the other five say nothing.
     """
     case = dict(EXAMPLES[index - 1])
     past_the_limit = (
-        pytest.warns(valves.ValveNoiseWarning, match=r"NOTE 1 to Equation \(15\)")
+        pytest.warns(
+            valves.ValveNoiseWarning,
+            match=r"valve outlet .*downstream pipe .*standard trim",
+        )
         if index == 6
         else contextlib.nullcontext()
     )
@@ -635,6 +639,158 @@ class TestExpander:
             warnings.simplefilter("error", valves.ValveNoiseWarning)
             valves.valve_aerodynamic_noise(stream, trim, pipe)
 
+    @pytest.mark.parametrize(
+        ("index", "printed_mach", "written"),
+        [(1, 0.15, None), (2, 0.17, None), (3, 0.27, "0.27"), (5, 0.29, "0.289")],
+    )
+    def test_a_noise_reducing_trim_is_held_to_mach_two_tenths(
+        self, index: int, printed_mach: float, written: str | None
+    ) -> None:
+        # Clause 1 gives the valve outlet 0.3 with a standard trim and 0.2
+        # with a noise-reducing one. Table A.1 prints the outlet Mach number
+        # of each column, and none of these four says anything as a standard
+        # trim, which is what _run asks. The fifth has an outlet as wide as
+        # its pipe, both printed at 0.29, and still brings one warning.
+        case = dict(EXAMPLES[index - 1])
+        quiet = dataclasses.replace(_trim(case), trim_type="noise_reducing")
+        advised = (
+            contextlib.nullcontext([])
+            if written is None
+            else pytest.warns(
+                valves.ValveNoiseWarning,
+                match=rf"valve outlet is at Mach {written}, over the limit of 0\.2"
+                r"\b.*noise-reducing trim.*Clause 7",
+            )
+        )
+        stream = _stream(case)
+        pipe = valves.DownstreamPipe(
+            **PIPE, internal_diameter_m=case["internal_diameter_m"]
+        )
+        with advised as caught:
+            found = valves.valve_aerodynamic_noise(stream, quiet, pipe)
+        assert len(caught) == int(written is not None)
+        assert found.outlet_mach == pytest.approx(printed_mach, abs=5e-3)
+        assert found.external_level == _run(index).external_level
+
+    @pytest.mark.parametrize(
+        ("trim_type", "limit"), [("standard", 0.3), ("noise_reducing", 0.2)]
+    )
+    def test_an_outlet_on_its_limit_says_nothing(
+        self, trim_type: Literal["standard", "noise_reducing"], limit: float
+    ) -> None:
+        # The clause sends the calculation to Clause 7 when the Mach number
+        # exceeds the limit, and Equation (15) is linear in the mass flow.
+        case = dict(EXAMPLES[2])
+        trim = dataclasses.replace(_trim(case), trim_type=trim_type)
+        pipe = valves.DownstreamPipe(
+            **PIPE, internal_diameter_m=case["internal_diameter_m"]
+        )
+        case["mass_flow"] *= limit / _run(3).outlet_mach
+        on_it = valves.valve_aerodynamic_noise(_stream(case), trim, pipe)
+        assert on_it.outlet_mach == pytest.approx(limit, rel=1e-12)
+        case["mass_flow"] *= 1.001
+        faster = _stream(case)
+        # A thousandth past it, and the message does not say "0.2, over 0.2".
+        with pytest.warns(
+            valves.ValveNoiseWarning,
+            match=rf"Mach {limit * 1.001:.4g}, over the limit of {limit:g}\.",
+        ):
+            valves.valve_aerodynamic_noise(faster, trim, pipe)
+
+    @pytest.mark.parametrize(
+        ("trim_type", "bore", "pipe_mach", "limit"),
+        [
+            ("standard", 0.1, 0.27, None),
+            ("noise_reducing", 0.1, 0.27, 0.2),
+            ("standard", 0.08, 0.27 / 0.8**2, 0.3),
+            ("noise_reducing", 0.08, 0.27 / 0.8**2, 0.2),
+        ],
+    )
+    def test_a_pipe_narrower_than_the_outlet_is_held_to_the_same_limit(
+        self,
+        trim_type: Literal["standard", "noise_reducing"],
+        bore: float,
+        pipe_mach: float,
+        limit: float | None,
+    ) -> None:
+        # The last row of the table of Clause 1 gives the downstream pipe 0.3
+        # and 0.2 too. Table A.1 prints Mach 0.27 for column 3 across 0.1 m,
+        # and Equations (15) and (17) are one expression in two diameters, so
+        # the same flow through a 0.1 m pipe runs at that, through 0.08 m at
+        # 0.42, and through the 0.15 m outlet at 0.12, inside either limit.
+        case = {**EXAMPLES[2], "valve_outlet_diameter_m": 0.15}
+        stream = _stream(case)
+        trim = dataclasses.replace(_trim(case), trim_type=trim_type)
+        pipe = valves.DownstreamPipe(**PIPE, internal_diameter_m=bore)
+        advised = (
+            contextlib.nullcontext([])
+            if limit is None
+            else pytest.warns(
+                valves.ValveNoiseWarning,
+                match=r"^The downstream pipe is at Mach 0\.\d+, over the limit of "
+                rf"{limit:g}\. .*'expander'",
+            )
+        )
+        with advised as caught:
+            found = valves.valve_aerodynamic_noise(stream, trim, pipe)
+        assert len(caught) == int(limit is not None)
+        assert found.pipe_mach == pytest.approx(pipe_mach, rel=0.02)
+        assert found.outlet_mach == pytest.approx(0.12, abs=5e-3)
+
+    @pytest.mark.parametrize(
+        ("outlet", "bore", "says"),
+        [
+            (0.15, 0.08, None),
+            (
+                0.15,
+                0.055,
+                r"downstream pipe is at Mach 0\.89\d*, over the limit of 0\.8",
+            ),
+            (0.05, 0.2031, r"valve outlet is at Mach 1\.08\d*, over the limit of 1\."),
+        ],
+    )
+    def test_an_expander_answers_up_to_the_limits_of_clause_seven(
+        self, outlet: float, bore: float, says: str | None
+    ) -> None:
+        # The table of Clause 1 gives Clause 7 1.0 in the outlet and 0.8 in
+        # the pipe. The printed 0.27 across 0.1 m is 0.42 across 0.08 m, 0.89
+        # across 0.055 m and 1.08 across 0.05 m.
+        case = {**EXAMPLES[2], "valve_outlet_diameter_m": outlet}
+        stream, trim = _stream(case), _trim(case)
+        pipe = valves.DownstreamPipe(**PIPE, internal_diameter_m=bore)
+        advised = (
+            contextlib.nullcontext([])
+            if says is None
+            else pytest.warns(valves.ValveNoiseWarning, match=says)
+        )
+        with advised as caught:
+            found = valves.valve_aerodynamic_noise(
+                stream, trim, pipe, expander=valves.Expander()
+            )
+        assert len(caught) == int(says is not None)
+        assert found.expander is not None
+
+    def test_an_expander_answers_for_a_quiet_trim_too(self) -> None:
+        # The same column 3, with the Clause 7 term the warning asks for.
+        case = dict(EXAMPLES[2])
+        found = valves.valve_aerodynamic_noise(
+            _stream(case),
+            dataclasses.replace(_trim(case), trim_type="noise_reducing"),
+            valves.DownstreamPipe(
+                **PIPE, internal_diameter_m=case["internal_diameter_m"]
+            ),
+            expander=valves.Expander(),
+        )
+        assert found.expander is not None
+
+    def test_it_refuses_a_trim_the_clause_does_not_list(self) -> None:
+        case = dict(EXAMPLES[2])
+        trim = _trim(case)
+        with pytest.raises(ValueError, match="'trim_type' must be one of"):
+            dataclasses.replace(trim, trim_type="quiet")
+        with pytest.raises(TypeError, match="'trim_type' must be"):
+            dataclasses.replace(trim, trim_type=None)
+
     @pytest.mark.parametrize("bad", [math.nan, math.inf])
     def test_it_refuses_a_correction_that_is_not_a_number(self, bad: float) -> None:
         # The two signed corrections may be negative, and Table 4 prints the
@@ -801,6 +957,9 @@ def _example_seven() -> valves.AerodynamicValveNoise:
             outlet_diameter_m=case["diameter"],
             efficiency_correction=case["efficiency_correction"],
             strouhal_number=case["strouhal_number"],
+            # A 432-passage, multistage cage is a trim of Clause 6, and its
+            # outlet runs at the printed Mach 0.16, inside the 0.2 of one.
+            trim_type="noise_reducing",
         ),
         valves.DownstreamPipe(
             internal_diameter_m=case["diameter"],

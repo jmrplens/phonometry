@@ -16,6 +16,7 @@ and why the printed figure cannot be met exactly.
 
 from __future__ import annotations
 
+import contextlib
 import math
 from typing import TYPE_CHECKING, Any
 
@@ -921,6 +922,95 @@ class TestMultistageTrim:
         # A DN 100 valve's last stage cannot be 53 m across; in millimetres
         # it is half the bore, which is what a last stage looks like.
         assert 0.2 < hydro.last_stage_seat_diameter_mm(90.0) / 100.0 < 1.0
+
+
+class TestStatedAccuracy:
+    """Clause 1 (printed p. 5): up to 15 bar, and within 5 dB(A) except near x_Fz."""
+
+    @staticmethod
+    def _at(
+        inlet_pressure_pa: float, ratio: float, valve: hydro.LiquidTrim
+    ) -> hydro.HydrodynamicValveNoise:
+        """A.1's water at ``ratio`` across ``valve``."""
+        vapour = LIQUID["vapor_pressure_pa"]
+        stream = hydro.LiquidStream(
+            **{**LIQUID, "inlet_pressure_pa": inlet_pressure_pa},
+            mass_flow=30.0,
+            outlet_pressure_pa=inlet_pressure_pa - ratio * (inlet_pressure_pa - vapour),
+        )
+        return hydro.valve_hydrodynamic_noise(stream, valve, _pipe())
+
+    @pytest.mark.parametrize(
+        ("inlet_pressure_pa", "written"),
+        # The second is over by 400 Pa, and does not read "15 bar, over 15".
+        [(16.0e5, "16"), (15.004e5, r"15\.004")],
+    )
+    def test_an_inlet_over_fifteen_bar_is_warned_of(
+        self, inlet_pressure_pa: float, written: str
+    ) -> None:
+        valve = _valve(INCIPIENT)
+        with pytest.warns(
+            ValveNoiseWarning,
+            match=rf"'inlet_pressure_pa' is {written} bar, over the 15 bar Clause 1",
+        ) as caught:
+            result = self._at(inlet_pressure_pa, 0.1, valve)
+        assert len(caught) == 1
+        assert math.isfinite(result.external_level)
+
+    def test_an_inlet_of_fifteen_bar_says_nothing(self) -> None:
+        # "At inlet pressures of up to 15 bar": the limit itself is inside.
+        assert self._at(15.0e5, 0.1, _valve(INCIPIENT)).inlet_pressure_pa == 15.0e5
+
+    @pytest.mark.parametrize("index", [1, 2])
+    def test_the_annex_sits_in_the_range_the_clause_leaves_aside(
+        self, index: int
+    ) -> None:
+        # Table A.1 prints x_F = 0.2005 and 0.3508 against a calculated x_Fz
+        # of 0.2543, both within 0.1 of it. The second is the column A.3
+        # shifts by 0.1 to show a "significant prediction error" of 14 dB,
+        # and it is 0.112 from the corrected 0.2386: the range is the
+        # clause's, around x_Fz.
+        case = EXAMPLES[index - 1]
+        valve = hydro.LiquidTrim(
+            **VALVE, incipient_ratio=INCIPIENT, incipient_ratio_source="calculated"
+        )
+        stream = hydro.LiquidStream(
+            **LIQUID,
+            mass_flow=case["mass_flow"],
+            outlet_pressure_pa=case["outlet_pressure_pa"],
+        )
+        pipe = _pipe()
+        with pytest.warns(
+            ValveNoiseWarning, match="within 0.1 of the calculated 'incipient_ratio'"
+        ) as caught:
+            result = hydro.valve_hydrodynamic_noise(stream, valve, pipe)
+        assert len(caught) == 1
+        assert result.external_level == _run(index).external_level
+
+    @pytest.mark.parametrize(
+        ("distance", "inside"), [(0.1, True), (-0.1, True), (0.101, False)]
+    )
+    def test_the_range_closes_at_a_tenth(
+        self, distance: float, *, inside: bool
+    ) -> None:
+        valve = hydro.LiquidTrim(
+            **VALVE, incipient_ratio=0.3, incipient_ratio_source="calculated"
+        )
+        advised = (
+            pytest.warns(ValveNoiseWarning, match="calculated 'incipient_ratio'")
+            if inside
+            else contextlib.nullcontext()
+        )
+        with advised:
+            self._at(6.0e5, 0.3 + distance, valve)
+
+    def test_it_refuses_a_source_the_clause_does_not_name(self) -> None:
+        with pytest.raises(ValueError, match="'incipient_ratio_source' must be one of"):
+            hydro.LiquidTrim(
+                **VALVE, incipient_ratio=0.3, incipient_ratio_source="guessed"
+            )
+        with pytest.raises(TypeError, match="'incipient_ratio_source' must be"):
+            hydro.LiquidTrim(**VALVE, incipient_ratio=0.3, incipient_ratio_source=None)
 
 
 class TestGuards:

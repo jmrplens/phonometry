@@ -58,6 +58,14 @@ Clause 6, the multistage trim, is the same method with per-stage inputs:
 :func:`stage_conditions` splits the differential, and either the stages are
 summed in energy by Equation (27) or, for a fixed device with increasing flow
 areas, only the last stage is calculated at all.
+
+**Where the method holds.** Clause 1 (printed p. 5) says it was validated on
+tests with water at inlet pressures of up to 15 bar, and calls it accurate
+within 5 dB(A) except where :math:`x_F` lies within 0.1 of an :math:`x_{Fz}`
+calculated with Equation (3a) or (3b). For a fluid other than water it says
+that the applicability is not known. :func:`valve_hydrodynamic_noise` warns
+of the first two; the fluid it reads as a density, a speed of sound and a
+vapour pressure, so the third is the caller's to know.
 """
 
 from __future__ import annotations
@@ -69,6 +77,7 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
 
+from .._internal.boundary import settled, told_from
 from .._internal.display import RichDisplay
 from .._internal.frozen import OwnsArrays
 from .._internal.types import as_float_or_array
@@ -98,6 +107,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 Coefficient = Literal["Cv", "Kv"]
 Form = Literal["annex", "clause"]
+RatioSource = Literal["measured", "calculated"]
 
 __all__ = [
     "ACOUSTIC_POWER_RATIOS",
@@ -267,6 +277,18 @@ _FLASHING_RATIO = 1.0
 #: gives from the fields beside it: the rounding of one division, not a
 #: tolerance of the method.
 _FIELD_REL_TOL = 1e-9
+
+#: The inlet pressure the method was validated up to (Clause 1, printed p. 5),
+#: in the bar the clause prints it in.
+_VALIDATED_INLET_PRESSURE_BAR = 15.0
+
+#: One bar, in Pa.
+_PASCALS_PER_BAR = 1.0e5
+
+#: How near an :math:`x_{Fz}` calculated with Equation (3a) or (3b)
+#: :math:`x_F` has to lie to be left out of the 5 dB(A) that Clause 1 (printed
+#: p. 5) states: "except in the range of x_F = x_Fz +/- 0.1".
+_CALCULATED_RATIO_RANGE = 0.1
 
 #: The smallest number of stages Clause 6 is about.
 _MINIMUM_STAGES = 2
@@ -1551,14 +1573,21 @@ class LiquidTrim(RichDisplay):
     :ivar pressure_recovery: :math:`F_L`.
     :ivar incipient_ratio: :math:`x_{Fz}` at 6 × 10⁵ Pa, measured to
         IEC 60534-8-2 or estimated with
-        :func:`incipient_cavitation_ratio`. Equation (3c) corrects it to the
-        working inlet pressure.
+        :func:`incipient_cavitation_ratio` or
+        :func:`multihole_incipient_cavitation_ratio`. Equation (3c) corrects
+        it to the working inlet pressure.
     :ivar power_ratio: :math:`r_W` from Table 2, the share of the sound power
         radiated into the pipe. See :data:`ACOUSTIC_POWER_RATIOS`.
     :ivar valve_diameter_m: :math:`d`, the valve inlet internal diameter, in m.
     :ivar seat_diameter_m: :math:`d_o`, in m.
     :ivar coefficient: Which flow coefficient :attr:`flow_coefficient` is,
         ``"Cv"`` or ``"Kv"``.
+    :ivar incipient_ratio_source: Where :attr:`incipient_ratio` comes from,
+        ``"measured"`` for a test to IEC 60534-8-2 or ``"calculated"`` for
+        Equation (3a) or (3b). Clause 1 leaves its 5 dB(A) aside near a
+        calculated one, and :func:`valve_hydrodynamic_noise` warns there. It
+        changes no level. The number does not tell which it is, so an
+        estimate left at the default is taken as measured.
     """
 
     flow_coefficient: float
@@ -1569,13 +1598,20 @@ class LiquidTrim(RichDisplay):
     valve_diameter_m: float
     seat_diameter_m: float
     coefficient: Coefficient = "Cv"
+    incipient_ratio_source: RatioSource = "measured"
 
     def __post_init__(self) -> None:
         """Refuse a choice its ``Literal`` does not list, when the record is built.
 
-        :raises TypeError: if ``coefficient`` is not a text.
+        :raises TypeError: if ``coefficient`` or ``incipient_ratio_source`` is
+            not a text.
         """
         require_choice(self.coefficient, "coefficient", ("Cv", "Kv"))
+        require_choice(
+            self.incipient_ratio_source,
+            "incipient_ratio_source",
+            ("measured", "calculated"),
+        )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1596,6 +1632,37 @@ class LiquidPipe(RichDisplay):
     speed_of_sound: float = PIPE_SPEED_OF_SOUND_M_S
     air_density: float = AIR_DENSITY_KG_M3
     air_sound_speed: float = AIR_SPEED_OF_SOUND_M_S
+
+
+def _advise_on_accuracy(
+    inlet_pressure_pa: float,
+    pressure_ratio: float,
+    incipient_ratio: float,
+    source: RatioSource,
+) -> None:
+    """Say when the operating point lies outside what Clause 1 answers for."""
+    pressure_bar = inlet_pressure_pa / _PASCALS_PER_BAR
+    if settled(pressure_bar) > _VALIDATED_INLET_PRESSURE_BAR:
+        written = told_from(pressure_bar, _VALIDATED_INLET_PRESSURE_BAR, n_figures=4)
+        warn_caller(
+            f"'inlet_pressure_pa' is {written} bar, over the "
+            f"{_VALIDATED_INLET_PRESSURE_BAR:g} bar Clause 1 of IEC 60534-8-4 "
+            "validates the method up to, so the 5 dB(A) it states for the level "
+            "is not established here.",
+            ValveNoiseWarning,
+        )
+    if (
+        source == "calculated"
+        and settled(abs(pressure_ratio - incipient_ratio)) <= _CALCULATED_RATIO_RANGE
+    ):
+        warn_caller(
+            f"x_F = {pressure_ratio:.3g} lies within {_CALCULATED_RATIO_RANGE:g} "
+            f"of the calculated 'incipient_ratio', {incipient_ratio:.3g}. Clause "
+            "1 of IEC 60534-8-4 leaves its 5 dB(A) aside there, and in Annex A "
+            "a shift of 0.1 in that ratio moves the level by 14 dB. Give the "
+            "ratio measured to IEC 60534-8-2.",
+            ValveNoiseWarning,
+        )
 
 
 def valve_hydrodynamic_noise(
@@ -1637,6 +1704,11 @@ def valve_hydrodynamic_noise(
         Equations (9) and (13) divide by zero.
     :raises TypeError: if ``frequencies`` holds a text or a value that is not a real
         number, or ``strouhal_form`` is not a text.
+    :warns ValveNoiseWarning: If the inlet pressure is over the 15 bar Clause 1
+        validates the method up to, or if :math:`x_F` lies within 0.1 of an
+        ``incipient_ratio`` whose ``incipient_ratio_source`` is
+        ``"calculated"``. The clause prints that range around :math:`x_{Fz}`,
+        the value before Equation (3c), and it is read as printed.
     """
     # Read by this function's name for it, which jet_strouhal_number calls
     # form, before any of the method runs.
@@ -1773,7 +1845,7 @@ def valve_hydrodynamic_noise(
         cavitation_fraction=fraction,
     )
     band_loss = reference + transmission_loss_correction(bands, ring)
-    return HydrodynamicValveNoise(
+    result = HydrodynamicValveNoise(
         pressure_ratio=float(ratio),
         differential=float(differential),
         inlet_pressure_pa=p1,
@@ -1806,6 +1878,8 @@ def valve_hydrodynamic_noise(
             band_internal + band_loss - spreading, dtype=np.float64
         ),
     )
+    _advise_on_accuracy(p1, ratio, float(incipient_ratio), valve.incipient_ratio_source)
+    return result
 
 
 # --------------------------------------------------------------------------

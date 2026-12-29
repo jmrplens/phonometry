@@ -59,6 +59,15 @@ noise-reducing trims of Clause 6 and the expander of Clause 7 alongside it.
 The hydrodynamic case of IEC 60534-8-4, where the fluid is a liquid, is
 [`phonometry.noise_control.valves_hydrodynamic`](/reference/api/noise_control/valves-hydrodynamic/).
 
+**Where the method holds.** Clause 1 (printed p. 7) makes it valid only for
+steel and steel alloy pipes, and holds the Mach numbers at the valve outlet and
+in the downstream pipe both to 0.3 for a standard trim and to 0.2 for a
+noise-reducing one. Past either the calculation is Clause 7's, which the same
+table holds to 1.0 at the outlet and to 0.8 in the pipe.
+[`valve_aerodynamic_noise`](/reference/api/noise_control/valves/#valve_aerodynamic_noise) warns past any of them. The introduction
+(printed p. 6) puts the prediction within 5 dB(A) of most of the laboratory
+data.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## AERODYNAMIC_A_WEIGHTING_DB
@@ -247,7 +256,9 @@ The pipe the noise actually comes out of, and what surrounds it.
 
 The last four fields are the values the standard prints for a steel pipe
 in air at atmospheric pressure, and they are defaults for that reason,
-not settings anyone is expected to change.
+not settings anyone is expected to change. Clause 1 makes the method valid
+only for steel and steel alloy pipes; a pipe of another material is
+computed as it is described and lies outside the standard.
 
 **Attributes**
 
@@ -583,6 +594,14 @@ and says to use this only when the manufacturer does not state one.
 | ValueError | If the area is not positive and finite, or the coefficient is not one Table 1 prints a constant for. |
 | TypeError | if `coefficient` is not a text, or `total_area` is not a single number. |
 
+## MACH_LIMIT_NOISE_REDUCING_TRIM
+
+*Constant* (`float`).
+
+```python
+MACH_LIMIT_NOISE_REDUCING_TRIM = 0.2
+```
+
 ## MACH_LIMIT_STANDARD_TRIM
 
 *Constant* (`float`).
@@ -627,7 +646,8 @@ NOTE 2 adds two conditions on the geometry rather than on the arithmetic,
 and neither is checked here: above a pressure ratio of 4 the valve style
 modifier only holds when the wall between passages is thicker than
 $0.7 d$, and it fails altogether once the outlet Mach number
-passes 0.2.
+passes 0.2, which [`valve_aerodynamic_noise`](/reference/api/noise_control/valves/#valve_aerodynamic_noise) checks for a
+[`ValveTrim`](/reference/api/noise_control/valves/#valvetrim) whose `trim_type` is `"noise_reducing"`.
 
 **Parameters**
 
@@ -1012,7 +1032,7 @@ the external level of 5.6, which are common to every regime.
 | `stream` | The gas and the operating point, a [`GasStream`](/reference/api/noise_control/valves/#gasstream). |
 | `valve` | The valve at the travel being examined, a [`ValveTrim`](/reference/api/noise_control/valves/#valvetrim). |
 | `pipe` | The downstream pipe and what surrounds it, a [`DownstreamPipe`](/reference/api/noise_control/valves/#downstreampipe). |
-| `expander` | The transition piece downstream of the valve. Give one when the valve outlet is narrower than the pipe and the outlet Mach number has passed 0.3, which is when NOTE 1 to Equation (15) sends the calculation to Clause 7. The flow leaving the outlet is then a second source, and Equation (43) adds it to the trim inside the pipe: the `band_internal_level` of the result is the sum of the two, and the transmission loss and the external level follow from that sum. |
+| `expander` | The transition piece downstream of the valve. Give one when the Mach number at the valve outlet or in the pipe has passed its limit, 0.3 for a standard trim and 0.2 for a noise-reducing one (`trim_type` of `valve`), which is where the table of Clause 1 goes on to Clause 7. The flow leaving the outlet is then a second source, and Equation (43) adds it to the trim inside the pipe: the `band_internal_level` of the result is the sum of the two, and the transmission loss and the external level follow from that sum. |
 
 **Returns:** An [`AerodynamicValveNoise`](/reference/api/noise_control/valves/#aerodynamicvalvenoise) carrying every printed intermediate as well as the level at 1 m.
 
@@ -1021,6 +1041,12 @@ the external level of 5.6, which are common to every regime.
 | Exception | When |
 | :--- | :--- |
 | ValueError | If a value is outside the range its equation is written for. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ValveNoiseWarning | If the valve outlet or the downstream pipe runs past the Mach number Clause 1 holds it to: 0.3 or 0.2 for both, by the `trim_type`, and with an `expander` 1.0 at the outlet and 0.8 in the pipe. |
 
 ## valve_style_modifier
 
@@ -1062,7 +1088,16 @@ a single large port has $F_d$ near one.
 
 ## ValveNoiseWarning
 
-A valve read outside the conditions IEC 60534-8-3 prints for it.
+A valve read outside the conditions its part of IEC 60534-8 prints for it.
+
+Emitted when the outlet of a valve on a gas line or the pipe after it runs
+past the Mach number Clause 1 of IEC 60534-8-3 holds the trim to, or, where
+an expander is given, the one it holds Clause 7 to; when the stages of a
+multistage trim on a liquid line miss the series law of Clause 6 of
+IEC 60534-8-4, and when a valve on a liquid line lies outside the
+conditions Clause 1 of that part states its accuracy for: an inlet
+pressure over 15 bar, or a differential pressure ratio within 0.1 of a
+calculated $x_{Fz}$. The number is still returned.
 
 ## ValveTrim
 
@@ -1076,14 +1111,15 @@ ValveTrim(
     efficiency_correction: float,
     strouhal_number: float,
     coefficient: Literal['Cv', 'Kv'] = 'Cv',
+    trim_type: Literal['standard', 'noise_reducing'] = 'standard',
 )
 ```
 
 The valve, at the travel being examined.
 
-Every field is a manufacturer's datum except the last two, which Table 4
-prints as typical values for a valve style and NOTE 1 to that table calls
-typical only.
+Every field is a manufacturer's datum except `efficiency_correction`
+and `strouhal_number`, which Table 4 prints as typical values for a
+valve style and NOTE 1 to that table calls typical only.
 
 **Attributes**
 
@@ -1096,3 +1132,4 @@ typical only.
 | `efficiency_correction` | $A_\eta$ from Table 4. |
 | `strouhal_number` | $St_p$ from Table 4. |
 | `coefficient` | Which flow coefficient `flow_coefficient` is, `"Cv"` or `"Kv"`, which selects $N_{14}$ from Table 1. |
+| `trim_type` | `"standard"` for the trims of Clause 5 or `"noise_reducing"` for those of Clause 6: many flow passages, more than one stage, or both. It selects the Mach number the valve outlet and the downstream pipe are held to, 0.3 or 0.2 (Clause 1), and changes no level. Nothing else in the record tells the two apart, so a trim of Clause 6 left at the default is held to 0.3. |

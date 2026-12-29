@@ -715,6 +715,50 @@ dw = building.double_wall_transmission_loss(bands, 140.0, 140.0, 0.075,
                                             tie_stiffness_per_area=ties)
 ```
 
+**A stiffness belongs to one cavity width.** The spacing of the cubes in that
+measurement is the depth of the cavity the tie is to be used in (Hopkins,
+p. 361), and a tie is softer across a wider one. The 50 mm vertical twist put
+into a 100 mm cavity between two leaves of 150 kg/m², at 2.5 ties per m²,
+places the resonance at 283 Hz, where the row measured at 100 mm places it at
+193 Hz; the coupling of the next step comes out 4.8 dB too high at 250 Hz and
+6.1 dB at 500 Hz. Give the width of the wall as `cavity_width_m`, and a named
+tie measured at another width brings a `BuildingPredictionWarning`. The number
+is still the printed one:
+
+```python
+import warnings
+from phonometry import building
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    twist = building.wall_tie_stiffness_per_area(
+        2.5, "vertical_twist", cavity_width_m=0.100)
+print(caught[0].category.__name__)              # BuildingPredictionWarning
+print(round(building.mass_spring_mass_resonance(
+    150.0, 150.0, 0.100, tie_stiffness_per_area=twist)))            # 283 Hz
+
+# The row measured at the width of the wall says nothing.
+twist = building.wall_tie_stiffness_per_area(
+    2.5, "vertical_twist_100mm", cavity_width_m=0.100)
+print(round(building.mass_spring_mass_resonance(
+    150.0, 150.0, 0.100, tie_stiffness_per_area=twist)))            # 193 Hz
+```
+
+The cure is a stiffness measured at that width, given in N/m as `tie`. Without
+one, Hopkins, Wilson & Craik (1999, p. 65) take their 50 mm values to an 85 mm
+cavity multiplied by 50/85, and conclude from the level differences of three
+test walls that a stiffness can be converted to another width. Against the
+stiffnesses measured at other widths that conversion comes near for the
+butterfly and the vertical twist, and gives the double triangle more than twice
+what was measured, which is why the library leaves it to you:
+
+| Wall tie | Cavity width (mm) | 50 mm value converted (MN/m) | Measured (MN/m) |
+|---|---|---|---|
+| Butterfly | 85 | 1.0 | 1.1 (Craik & Wilson 1995) |
+| Double-triangle | 85 | 9.5 | 4.3 (Craik & Wilson 1995) |
+| Vertical-twist (a twisted bar in the paper) | 85 | 55.3 | 60 (Craik & Wilson 1995) |
+| Vertical-twist | 100 | 47.0 | 43.4 (Hall & Hopkins 2001, another make) |
+
 **The tie as a point connection (Hopkins Eqs. 4.84 to 4.88).** Each tie
 transmits structure-borne power between the leaves. With the driving-point
 mobilities $Y_i$, $Y_j$ of the two leaves (infinite thin plates,
@@ -743,7 +787,8 @@ from phonometry import building, vibration
 freq = np.logspace(np.log10(50.0), np.log10(5000.0), 60)
 b1 = vibration.plate_bending_stiffness(2.0e10, 0.1, 0.2)   # 100 mm masonry leaves
 res = building.wall_tie_coupling_loss_factor(
-    freq, 150.0, 170.0, b1, b1, ties_per_area=2.5, tie="butterfly"
+    freq, 150.0, 170.0, b1, b1, ties_per_area=2.5, tie="butterfly",
+    cavity_width_m=0.050,   # the width the butterfly was measured at
 )
 print(res.coupling_loss_factor[0], res.rigid_coupling_loss_factor[0])
 res.plot()   # eta_ij against the rigid-connection ceiling (needs matplotlib)
@@ -752,11 +797,11 @@ res.plot()   # eta_ij against the rigid-connection ceiling (needs matplotlib)
 The **inputs** of this model are printed data: Table A4, confirmed value for
 value by Hopkins, Wilson & Craik (1999) Table 1, which prints the same
 1.7 / 16.1 / 94.0 MN/m at a 50 mm cavity. Craik & Wilson (1995) Table 1
-measures the same tie *types* at an 85 mm cavity and reports 1.1 and
-4.3 MN/m for the butterfly and double-triangle ties, so it corroborates the
-ordering but not the values: the dynamic stiffness is defined at a given
-cavity width and changes with it. The **output** is not printed anywhere: every published sound reduction
-index of a bridged masonry cavity wall is a figure, so the per-band
+measures the same tie *types* at an 85 mm cavity and reports 1.1, 4.3 and
+60 MN/m for the butterfly, the double triangle and the twisted bar, so it
+corroborates the ordering but not the values: the dynamic stiffness is defined
+at a given cavity width and changes with it. The **output** is not printed
+anywhere: every published sound reduction index of a bridged masonry cavity wall is a figure, so the per-band
 transmission-loss penalty of the ties has no printed numeric oracle. The
 resonance shift does: Hopkins Fig. 4.35 prints 26 Hz without ties and 50 Hz
 with them for the same wall.

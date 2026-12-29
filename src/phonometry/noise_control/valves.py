@@ -52,6 +52,15 @@ This module implements Clause 5, the standard trim case, with the
 noise-reducing trims of Clause 6 and the expander of Clause 7 alongside it.
 The hydrodynamic case of IEC 60534-8-4, where the fluid is a liquid, is
 :mod:`phonometry.noise_control.valves_hydrodynamic`.
+
+**Where the method holds.** Clause 1 (printed p. 7) makes it valid only for
+steel and steel alloy pipes, and holds the Mach numbers at the valve outlet and
+in the downstream pipe both to 0.3 for a standard trim and to 0.2 for a
+noise-reducing one. Past either the calculation is Clause 7's, which the same
+table holds to 1.0 at the outlet and to 0.8 in the pipe.
+:func:`valve_aerodynamic_noise` warns past any of them. The introduction
+(printed p. 6) puts the prediction within 5 dB(A) of most of the laboratory
+data.
 """
 
 from __future__ import annotations
@@ -63,6 +72,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import numpy as np
 
+from .._internal.boundary import settled, told_from
 from .._internal.display import RichDisplay
 from .._internal.frozen import OwnsArrays
 from .._internal.validation import (
@@ -86,6 +96,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from .._internal.types import NumericArrayLike
 
 Coefficient = Literal["Cv", "Kv"]
+TrimType = Literal["standard", "noise_reducing"]
 
 __all__ = [
     "AERODYNAMIC_A_WEIGHTING_DB",
@@ -107,6 +118,7 @@ __all__ = [
     "jet_diameter_m",
     "LAST_STAGE_AREA_CONSTANTS",
     "last_stage_flow_coefficient",
+    "MACH_LIMIT_NOISE_REDUCING_TRIM",
     "MACH_LIMIT_STANDARD_TRIM",
     "multiple_passage_jet_diameter",
     "multistage_trim_conditions",
@@ -200,11 +212,20 @@ STRUCTURAL_LOSS_REFERENCE_HZ = 1.0
 STANDARD_ATMOSPHERE_PA = 1.01325e5
 
 #: NOTE 1 to Equation (15): above this Mach number at the valve outlet the
-#: accuracy of Clause 5 cannot be maintained and Clause 7 is used instead.
+#: accuracy of Clause 5 cannot be maintained and Clause 7 is used instead. The
+#: table of Clause 1 (printed p. 7) holds the downstream pipe to it as well.
 MACH_LIMIT_STANDARD_TRIM = 0.3
 
+#: The same limit for the noise-reducing trims of Clause 6, at the valve outlet
+#: and in the downstream pipe: the table of Mach number limits of Clause 1
+#: (printed p. 7). NOTE 2 to Equation (26) and NOTE 4 to Equation (33) repeat
+#: it for the outlet, and the second adds that at Mach 0.3 the errors may
+#: exceed 5 dB.
+MACH_LIMIT_NOISE_REDUCING_TRIM = 0.2
+
 #: NOTE 2 to Equation (16): the pipe Mach number is limited to this value
-#: when the velocity correction is computed, however fast the pipe runs.
+#: when the velocity correction is computed, however fast the pipe runs. It
+#: bounds one term; the limit of the method is the row of Clause 1 above.
 PIPE_WALL_MACH_LIMIT = 0.3
 
 #: Table 1's numerical constant :math:`N_{16}` of Equation (27), which turns
@@ -229,9 +250,13 @@ _STAGNATION_BRANCH_RATIO = 2.0
 #: and the jet diameter with it.
 MAX_PASSAGE_ASPECT = 4.0
 
-#: NOTE 1 to Equation (34): the downstream pipe velocity of Clause 7 is
-#: capped at this Mach number however fast the pipe would otherwise run.
+#: 7.2, above Equation (34), and the table of Clause 1: the downstream pipe
+#: velocity of Clause 7 is capped at this Mach number however fast the pipe
+#: would otherwise run.
 EXPANDER_PIPE_MACH_LIMIT = 0.8
+
+#: The outlet limit of Clause 7 in the table of Clause 1: the speed of sound.
+_EXPANDER_OUTLET_MACH_LIMIT = 1.0
 
 #: The contraction coefficient of NOTE 1 to Equation (35), for straight
 #: pattern globe valves. The note puts some rotary valves as low as 0.7 and
@@ -314,7 +339,17 @@ _FIELD_REL_TOL = 1e-9
 
 
 class ValveNoiseWarning(PhonometryWarning):
-    """A valve read outside the conditions IEC 60534-8-3 prints for it."""
+    """A valve read outside the conditions its part of IEC 60534-8 prints for it.
+
+    Emitted when the outlet of a valve on a gas line or the pipe after it runs
+    past the Mach number Clause 1 of IEC 60534-8-3 holds the trim to, or, where
+    an expander is given, the one it holds Clause 7 to; when the stages of a
+    multistage trim on a liquid line miss the series law of Clause 6 of
+    IEC 60534-8-4, and when a valve on a liquid line lies outside the
+    conditions Clause 1 of that part states its accuracy for: an inlet
+    pressure over 15 bar, or a differential pressure ratio within 0.1 of a
+    calculated :math:`x_{Fz}`. The number is still returned.
+    """
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1013,7 +1048,8 @@ def multiple_passage_jet_diameter(
     and neither is checked here: above a pressure ratio of 4 the valve style
     modifier only holds when the wall between passages is thicker than
     :math:`0.7 d`, and it fails altogether once the outlet Mach number
-    passes 0.2.
+    passes 0.2, which :func:`valve_aerodynamic_noise` checks for a
+    :class:`ValveTrim` whose ``trim_type`` is ``"noise_reducing"``.
 
     :param flow_coefficient: :math:`C` of the valve.
     :param style_modifier: :math:`F_d`, from :func:`valve_style_modifier`.
@@ -1502,9 +1538,9 @@ class GasStream(RichDisplay):
 class ValveTrim(RichDisplay):
     r"""The valve, at the travel being examined.
 
-    Every field is a manufacturer's datum except the last two, which Table 4
-    prints as typical values for a valve style and NOTE 1 to that table calls
-    typical only.
+    Every field is a manufacturer's datum except :attr:`efficiency_correction`
+    and :attr:`strouhal_number`, which Table 4 prints as typical values for a
+    valve style and NOTE 1 to that table calls typical only.
 
     :ivar flow_coefficient: :math:`C`.
     :ivar style_modifier: :math:`F_d`, from :func:`valve_style_modifier`.
@@ -1515,6 +1551,12 @@ class ValveTrim(RichDisplay):
     :ivar strouhal_number: :math:`St_p` from Table 4.
     :ivar coefficient: Which flow coefficient :attr:`flow_coefficient` is,
         ``"Cv"`` or ``"Kv"``, which selects :math:`N_{14}` from Table 1.
+    :ivar trim_type: ``"standard"`` for the trims of Clause 5 or
+        ``"noise_reducing"`` for those of Clause 6: many flow passages, more
+        than one stage, or both. It selects the Mach number the valve outlet
+        and the downstream pipe are held to, 0.3 or 0.2 (Clause 1), and
+        changes no level. Nothing else in the record tells the two apart, so a
+        trim of Clause 6 left at the default is held to 0.3.
     """
 
     _display_units: ClassVar[Mapping[str, str]] = _EFFICIENCY_CORRECTION_UNITS
@@ -1526,13 +1568,15 @@ class ValveTrim(RichDisplay):
     efficiency_correction: float
     strouhal_number: float
     coefficient: Coefficient = "Cv"
+    trim_type: TrimType = "standard"
 
     def __post_init__(self) -> None:
         """Refuse a choice its ``Literal`` does not list, when the record is built.
 
-        :raises TypeError: if ``coefficient`` is not a text.
+        :raises TypeError: if ``coefficient`` or ``trim_type`` is not a text.
         """
         require_choice(self.coefficient, "coefficient", ("Cv", "Kv"))
+        require_choice(self.trim_type, "trim_type", ("standard", "noise_reducing"))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1541,7 +1585,9 @@ class DownstreamPipe(RichDisplay):
 
     The last four fields are the values the standard prints for a steel pipe
     in air at atmospheric pressure, and they are defaults for that reason,
-    not settings anyone is expected to change.
+    not settings anyone is expected to change. Clause 1 makes the method valid
+    only for steel and steel alloy pipes; a pipe of another material is
+    computed as it is described and lies outside the standard.
 
     :ivar internal_diameter_m: :math:`D_i`, in m.
     :ivar wall_thickness_m: :math:`t_S`, in m.
@@ -1559,6 +1605,47 @@ class DownstreamPipe(RichDisplay):
     air_sound_speed: float = AIR_SPEED_OF_SOUND_M_S
     atmospheric_pressure_pa: float = STANDARD_ATMOSPHERE_PA
     standard_pressure_pa: float = STANDARD_ATMOSPHERE_PA
+
+
+def _advise_on_mach(
+    outlet_mach: float,
+    pipe_mach: float,
+    trim_type: TrimType,
+    *,
+    with_expander: bool,
+) -> None:
+    """Say when the outlet or the pipe runs past the table of Clause 1."""
+    if with_expander:
+        outlet_limit = _EXPANDER_OUTLET_MACH_LIMIT
+        pipe_limit = EXPANDER_PIPE_MACH_LIMIT
+        rest = (
+            "for Clause 7, the last it has: the flow there is computed at the "
+            "limit, and no clause answers for this level."
+        )
+    else:
+        quiet = trim_type == "noise_reducing"
+        outlet_limit = pipe_limit = (
+            MACH_LIMIT_NOISE_REDUCING_TRIM if quiet else MACH_LIMIT_STANDARD_TRIM
+        )
+        rest = (
+            f"for a {'noise-reducing' if quiet else 'standard'} trim, and the flow "
+            "leaving the outlet is a second source this result does not carry. "
+            "Pass an 'expander' to add the Clause 7 term."
+        )
+    fast = [
+        f"the {place} is at Mach {told_from(mach, limit)}, over the limit of {limit:g}"
+        for place, mach, limit in (
+            ("valve outlet", outlet_mach, outlet_limit),
+            ("downstream pipe", pipe_mach, pipe_limit),
+        )
+        if settled(mach) > limit
+    ]
+    if fast:
+        where = ", and ".join(fast)
+        warn_caller(
+            f"{where[0].upper()}{where[1:]}. Clause 1 of IEC 60534-8-3 sets that limit {rest}",
+            ValveNoiseWarning,
+        )
 
 
 def valve_aerodynamic_noise(
@@ -1581,16 +1668,20 @@ def valve_aerodynamic_noise(
     :param pipe: The downstream pipe and what surrounds it, a
         :class:`DownstreamPipe`.
     :param expander: The transition piece downstream of the valve. Give one
-        when the valve outlet is narrower than the pipe and the outlet Mach
-        number has passed 0.3, which is when NOTE 1 to Equation (15) sends
-        the calculation to Clause 7. The flow leaving the outlet is then a
-        second source, and Equation (43) adds it to the trim inside the pipe:
+        when the Mach number at the valve outlet or in the pipe has passed its
+        limit, 0.3 for a standard trim and 0.2 for a noise-reducing one
+        (``trim_type`` of ``valve``), which is where the table of Clause 1
+        goes on to Clause 7. The flow leaving the outlet is then a second source, and Equation (43) adds it to the trim inside the pipe:
         the ``band_internal_level`` of the result is the sum of the two, and
         the transmission loss and the external level follow from that sum.
     :return: An :class:`AerodynamicValveNoise` carrying every printed
         intermediate as well as the level at 1 m.
     :raises ValueError: If a value is outside the range its equation is
         written for.
+    :warns ValveNoiseWarning: If the valve outlet or the downstream pipe runs
+        past the Mach number Clause 1 holds it to: 0.3 or 0.2 for both, by the
+        ``trim_type``, and with an ``expander`` 1.0 at the outlet and 0.8 in
+        the pipe.
     """
     mass_flow = stream.mass_flow
     inlet_pressure_pa = stream.inlet_pressure_pa
@@ -1699,14 +1790,6 @@ def valve_aerodynamic_noise(
         band_internal = combined_internal_levels(
             (band_internal, outlet_noise.band_internal_level)
         )
-    elif outlet_mach > MACH_LIMIT_STANDARD_TRIM:
-        warn_caller(
-            f"The valve outlet is at Mach {outlet_mach:.2g} and NOTE 1 to "
-            f"Equation (15) holds Clause 5 to {MACH_LIMIT_STANDARD_TRIM:g}, "
-            "so the flow leaving the outlet is a second source this result "
-            "does not carry. Pass an 'expander' to add the Clause 7 term.",
-            ValveNoiseWarning,
-        )
     band_loss = pipe_transmission_loss(
         bands,
         internal_diameter_m=bore,
@@ -1735,7 +1818,7 @@ def valve_aerodynamic_noise(
         pipe_sound_speed=pipe_sound_speed,
         air_sound_speed=air_sound_speed,
     )
-    return AerodynamicValveNoise(
+    result = AerodynamicValveNoise(
         boundaries=boundaries,
         pressure_ratio=float(x),
         vena_contracta_pressure_pa=float(vena_contracta_pressure_pa),
@@ -1763,3 +1846,7 @@ def valve_aerodynamic_noise(
         pressure_recovery=recovery,
         efficiency_correction=float(efficiency_correction),
     )
+    _advise_on_mach(
+        outlet_mach, pipe_mach, valve.trim_type, with_expander=expander is not None
+    )
+    return result

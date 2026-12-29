@@ -302,6 +302,35 @@ upgrading guide lists every one with its size.
   on a result of `stipa` it is `None`. The 6.25 Hz of the 2 kHz band, which is
   not among the fourteen frequencies of the full method, is read from the
   response at its own frequency.
+- **A wall tie says when it was measured across another cavity.**
+  `wall_tie_stiffness_per_area` and `wall_tie_coupling_loss_factor` take
+  `cavity_width_m`, the width of the cavity the ties cross, and a named tie
+  whose stiffness Hopkins (2007), Table A4 prints at another width brings a
+  `BuildingPredictionWarning` with both widths and the sign of the error. The
+  50 mm vertical twist in a 100 mm cavity between two leaves of 150 kg/m² puts
+  the mass-spring-mass resonance at 283 Hz where the row measured at 100 mm
+  puts it at 193 Hz, and nothing said so. The stiffness is the printed one
+  either way, and a call without the width reads as before.
+- **A noise-reducing valve trim is held to its own Mach number.** `ValveTrim`
+  takes `trim_type`, `"standard"` or `"noise_reducing"`, and
+  `valve_aerodynamic_noise` warns of an outlet or a pipe past Mach 0.2 for the
+  second, the limit of IEC 60534-8-3:2010, Clause 1, published as
+  `MACH_LIMIT_NOISE_REDUCING_TRIM`. Past 0.2 and up to 0.3 such a trim passed
+  in silence, where NOTE 4 of 6.4 says that the errors may exceed 5 dB at 0.3.
+  The default is `"standard"`, and no level moves.
+- **`valve_aerodynamic_noise` holds the pipe to its Mach number too.** The table
+  of IEC 60534-8-3:2010, Clause 1, limits the Mach number in the downstream pipe
+  as well as at the valve outlet, and only the outlet was read: a pipe narrower
+  than the outlet ran at Mach 0.42 in silence, against a limit of 0.3. A
+  `ValveNoiseWarning` now names whichever of the two is past it. With an
+  `expander` the limits are those of Clause 7, 1.0 at the outlet and 0.8 in the
+  pipe, which were applied to the flow and not said. The message writes the Mach
+  number with enough figures to tell it from the limit. No level moves.
+- **A valve on a liquid line says when its x_Fz is an estimate.** `LiquidTrim`
+  takes `incipient_ratio_source`, `"measured"` (the default) or
+  `"calculated"`, and `valve_hydrodynamic_noise` warns where x_F lies within
+  0.1 of a calculated one: IEC 60534-8-4:2005, Clause 1, leaves that range out
+  of the 5 dB(A) it states. No level moves.
 
 ### Changed
 
@@ -365,6 +394,11 @@ upgrading guide lists every one with its size.
   - `vibration.hav_vwf_lifetime_years` gives a `HumanVibrationWarning` for a
     lifetime outside the 1 to 10 years of ISO 5349-1:2001, C.3. The 12 years at
     the exposure action value of 2.5 m/s2 are one.
+- **`valve_hydrodynamic_noise` warns of an inlet over 15 bar.** IEC
+  60534-8-4:2005, Clause 1, validated the method on tests with water at inlet
+  pressures of up to 15 bar, and neither the function nor the guide said it. A
+  `ValveNoiseWarning` now does; the level is the same. The guides of both valve
+  parts say what their standard was validated on and how far it is accurate.
 - **A band read without its tail has a warning of its own.** Under 15 dB of
   decay C, D and Ts are read with no tail added, and that was said only where the
   lowest band under 30 dB was such a band. `room_parameters` now gives it beside

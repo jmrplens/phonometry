@@ -12,13 +12,17 @@ Equations 1.2 to 1.4, printed p. 20).
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 
 mpl.use("Agg")
 import numpy as np
 import pytest
+
+from phonometry.fluids import FluidWarning
 
 # The four fits and the two pressure conversions moved to the medium; the
 # profile they build stays here, so this file reaches for both.
@@ -33,6 +37,17 @@ from phonometry.underwater.propagation.sound_speed import (
     SoundSpeedProfile,
     sound_speed_profile,
 )
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+
+def _advised(category: type[Warning], match: str) -> AbstractContextManager[object]:
+    """``pytest.warns``, or nothing where *match* is empty: a warning is then an error."""
+    if match:
+        return pytest.warns(category, match=match)
+    return contextlib.nullcontext()
+
 
 # Wong & Zhu, J. Acoust. Soc. Am. 97 (3), 1995, Table III: speed of sound in
 # sea water (m/s) from the t90-corrected UNESCO/Chen-Millero polynomial
@@ -167,11 +182,11 @@ def test_medwin_temperature_derivative_matches_equation_1_3(
     Ainslie states 3.5 m/s per °C at T = 10 °C.
     """
     h = 1e-5
-    kw = {"model": "medwin"}
-    full = (
-        sea_water_sound_speed(temperature_c + h, 35.0, 0.0, **kw)
-        - sea_water_sound_speed(temperature_c - h, 35.0, 0.0, **kw)
-    ) / (2.0 * h)
+    # The step under 0 degC leaves the domain of the equation, 0 to 35 degC.
+    with _advised(FluidWarning, "0 to 35 degC" if temperature_c < h else ""):
+        below = sea_water_sound_speed(temperature_c - h, 35.0, 0.0, model="medwin")
+    above = sea_water_sound_speed(temperature_c + h, 35.0, 0.0, model="medwin")
+    full = (above - below) / (2.0 * h)
     # Remove the derivative of the bracketed cubic term the equation excludes.
     reduced = full - 3.0 * 2.9e-4 * temperature_c**2
     assert reduced == pytest.approx(4.6 - 0.110 * temperature_c, abs=1e-4)
@@ -195,7 +210,7 @@ def test_medwin_agrees_with_the_other_three_over_the_common_domain() -> None:
     worst = 0.0
     for t in (2.0, 10.0, 20.0, 30.0):
         for s in (30.0, 35.0, 40.0):
-            for z in (0.0, 500.0, 1000.0, 2000.0):
+            for z in (0.0, 500.0, 1000.0):
                 speeds = [
                     sea_water_sound_speed(t, s, z, model=m)
                     for m in ("unesco", "del_grosso", "mackenzie", "medwin")
@@ -294,3 +309,14 @@ def test_unesco_published_canonical_check_value() -> None:
     assert float(_unesco(40.0 / 1.00024, 40.0, 1000.0)) == pytest.approx(
         1731.995, abs=0.02
     )
+
+
+@pytest.mark.parametrize("model", ["unesco", "mackenzie"])
+def test_a_profile_outside_the_equation_warns_once(model: str) -> None:
+    # One warning for the whole cast, naming the coldest value of it.
+    with pytest.warns(FluidWarning, match=r"asked for -3 degC\)") as caught:
+        profile = sound_speed_profile(
+            [0.0, 50.0, 100.0], [-2.5, -3.0, 4.0], 34.0, model=model
+        )
+    assert len(caught) == 1
+    assert np.all(np.isfinite(profile.speeds_of_sound))

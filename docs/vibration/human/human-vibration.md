@@ -755,12 +755,13 @@ for a8 in (26.0, 14.0, 7.0, 3.7):
 # 7.0 4.0
 # 3.7 7.9
 
-# And the two values the Directive fixes, read on the same curve.
+# And the two values the Directive fixes, read on the same curve. The first is
+# past the 10 years C.3 gives values up to, so that call warns: it extrapolates.
 print(round(vibration.hav_vwf_lifetime_years(2.5), 1))   # 12.0 years at the EAV
 print(round(vibration.hav_vwf_lifetime_years(5.0), 1))   # 5.8 years at the ELV
 ```
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime.svg" alt="Group-mean exposure duration in years against daily exposure A(8) in metres per second squared, on log-log axes: a straight line from about 30 years at 1 m/s^2 down to 0.7 years at 40 m/s^2, with the four ISO 5349-1 Table C.1 points at 26, 14, 7 and 3.7 m/s^2 marked on it, vertical dashed lines at the exposure action value 2.5 m/s^2 (12.0 years) and the exposure limit value 5.0 m/s^2 (5.8 years), and the regions above 8 years and below 1 year shaded as extrapolation beyond Table C.1" width="88%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime.svg" alt="Group-mean exposure duration in years against daily exposure A(8) in metres per second squared, on log-log axes: a straight line from about 30 years at 1 m/s^2 down to 0.7 years at 40 m/s^2, with the four ISO 5349-1 Table C.1 points at 26, 14, 7 and 3.7 m/s^2 marked on it, vertical dashed lines at the exposure action value 2.5 m/s^2 (12.0 years) and the exposure limit value 5.0 m/s^2 (5.8 years), and the regions above 10 years and below 1 year shaded as extrapolation beyond the values of clause C.3" width="88%"></picture>
 
 *Because the exponent is −1.06, the relation is close to inverse-proportional:
 halving the daily exposure roughly doubles the group-mean years to a 10 %
@@ -768,9 +769,14 @@ prevalence. That is the most useful thing it says, and it is why a control
 measure that takes a tool from 5 to 2.5 m/s² buys about six years.*
 
 **What bounds this curve.** ISO 5349-1 offers Eq. (C.1) as an *interpolation*
-rule between the four tabulated points of Table C.1, so the shaded regions of
-the figure are extrapolation. Four further limits come with it, all of them from
-the Annex C notes:
+rule between values it gives from 1 year to 10 years (C.3), so the shaded
+regions of the figure are extrapolation. The standard's own Figure C.1 draws the
+line solid over those years and dashed past them, down to 2 m/s², and the
+12 years at the exposure action value of 2.5 m/s² lie on the dashed part.
+`hav_vwf_lifetime_years` answers any lifetime outside 1 to 10 years with a
+`HumanVibrationWarning`. C.2 notes that the symptoms are rare in people exposed
+below 2 m/s² and unreported below 1 m/s². Four further limits come with it, all
+of them from the Annex C notes:
 
 - The vascular guidance rests on epidemiological studies of tools whose
   vibration is predominantly **above 30 Hz to 50 Hz**: chain saws, grinders,

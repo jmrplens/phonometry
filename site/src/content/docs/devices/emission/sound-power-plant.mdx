@@ -414,7 +414,11 @@ passing none: at 8 kHz it gives $0.5 \times 0.0148\sqrt{S_\mathrm{m}} \approx
 0.0074\sqrt{S_\mathrm{m}}$ dB more in the power, 1.4 dB over the 36 800 m² of
 the example. Pass the weather when it differs markedly from 15 °C and 70 %,
 which is when Table 3 asks for it; the standard puts no number on
-"markedly".
+"markedly". ISO 3891 tabulates the formula from −10 °C to 40 °C and from 10 % to
+100 %, and weather outside those tables is answered with an
+`AtmosphericAbsorptionWarning`, once, by the call that is given it, as long as
+it asks for a band from 63 Hz up: the 31.5 Hz band alone reads no formula and
+gives no warning.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/plant_air_absorption.svg" alt="Attenuation coefficient of the air in decibels per kilometre over the octave bands from 63 Hz to 8 kHz. Three curves from ISO 3891 Annex A rise from nearly zero at 63 Hz: at 15 degrees Celsius and 70 % relative humidity to 25 dB/km at 4 kHz and 61 dB/km at 8 kHz; at 0 degrees and 80 % to 45 and 104 dB/km; at 30 degrees and 40 % close to the first. Large crosses mark Table 3 of ISO 8297 as printed, on the 15 degree curve up to 2 kHz, just above it at 4 kHz with 26 dB/km, and well below it at 8 kHz with 46 dB/km" width="100%" />
 

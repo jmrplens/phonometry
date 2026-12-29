@@ -225,7 +225,11 @@ unchanged; this is a thin, plottable wrapper around the existing function
 
 ## AtmosphericAbsorptionWarning
 
-Advisory for ISO 9613-1 inputs outside the tabulated/validity ranges.
+Advisory for air outside the range its absorption is tabulated over.
+
+Emitted for the inputs of ISO 9613-1 (and of SAE ARP 5534, which takes its
+coefficient) outside the ranges that standard states, and for the weather
+of SAE ARP 866A outside the tables of ISO 3891.
 
 ## AtmosphericAttenuation
 

@@ -255,10 +255,11 @@ def _chk_iso5349_vwf() -> Outcome:
     from scipy.optimize import brentq
 
     lifetime = ph.vibration.hav_vwf_lifetime_years
+    # The bracket keeps to the 1 to 10 years C.3 gives values for.
     a8 = brentq(
         lambda a: lifetime(a) - ref.ISO5349_1_VWF_DY_YEARS,
-        1.0,
-        30.0,
+        3.0,
+        26.0,
         xtol=1e-12,
     )
     return numeric(ref.ISO5349_1_VWF_A8, a8, 0.5, unit="m/s^2", places=3)

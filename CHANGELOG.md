@@ -21,7 +21,8 @@ from a short decay, any insertion loss of
 whose perimeter over area is 3 ft^-1 or more, any level of
 `fan_sound_power(model="ashrae")` at a static pressure other than 249 Pa,
 any level or contour flown from an aerodrome for an aircraft whose NPD power
-is a percent of thrust, any loudness of `loudness_ecma`, any response of
+is a percent of thrust, any `ship_source_spectrum(model="wales-heitmeyer")` taken
+without `frequencies`, any loudness of `loudness_ecma`, any response of
 `impulse_response` outside the range of its reference, any measure of `room`
 read from the result of `impulse_response` and any level of the rotorcraft
 chain, whose `atmospheric_method` now defaults to `"sae"`; the
@@ -324,6 +325,46 @@ upgrading guide lists every one with its size.
   thrust read at one pound per engine. An SEL contour or an `event_level` takes up
   to about a fifth longer for a flight wholly outside its table, and as long as
   before for one that stays near it.
+- **`ship_source_spectrum(model="wales-heitmeyer")` answers the bands its model
+  was fitted to.** Wales & Heitmeyer (2002, p. 1211) average 54 measured spectra
+  from 30 Hz to 1200 Hz. Without `frequencies` the function gave the 36 decidecade
+  bands from 10 Hz to 31.6 kHz of the other two models, and 20 of them lie outside
+  that range: at 10 Hz it returned 194.1 dB re 1 uPa^2/Hz, 34.6 dB over RANDI and
+  48.4 dB over JOMOPANS-ECHO for a ship of 100 m at 12 kt, and the band levels
+  added up to 201.2 dB. It now gives the 16 bands from 31.6 Hz to 1 kHz, whose sum
+  is 188.3 dB. Pass `frequencies` for any other band: the levels are those of
+  before, and outside 30 Hz to 1200 Hz they come with the new
+  `ShipTrafficNoiseWarning`.
+- **Fits read outside their range say so.** Each of these returned an
+  extrapolation in silence. No value changes, and a call inside the range gives
+  no warning.
+  - `fluids.sea_water_sound_speed`, and what calls it, gives a `FluidWarning`
+    outside the temperature, the salinity and the depth or pressure of its
+    equation: 0 to 40 degC, 0 to 40 and 1000 bar for `"unesco"`, 0 to 35 degC, 29
+    to 43 and 1000 kg/cm2 for `"del_grosso"`, -2 to 30 degC, 25 to 40 and 8000 m
+    for `"mackenzie"`, 0 to 35 degC, 0 to 45 and 1000 m for `"medwin"`. Sea water
+    below 0 degC is outside the default and inside `"mackenzie"`.
+  - `underwater.seawater_absorption`, and what calls it, gives a `FluidWarning`
+    from 50 kHz up for `"thorp"` (39.8 dB/km at 200 kHz, where Francois-Garrison
+    gives 54.5, and 43 for 125 at 500 kHz), and for the other two above 1 MHz or
+    in water they do not cover: -2 to 30 degC, salinity 30 to 41 and 5000 m for
+    `"francois-garrison"` (or, where every frequency is above 500 kHz, the
+    fresher and deeper water of 0 to 30 degC, salinity 0 to 40 and 10 000 m),
+    -6 to 35 degC, salinity 5 to 50, pH 7.7 to 8.3 and 7000 m for
+    `"ainslie-mccolm"`.
+  - `aircraft.attenuation_arp866a`, and what calls it, gives an
+    `AtmosphericAbsorptionWarning` outside -10 to 40 degC or 10 % to 100 % of
+    relative humidity, the tables of ISO 3891:1978, Annex A, as
+    `band_attenuation_arp5534` already did outside its own.
+    `emission.plant_sound_power` gives it when it is handed the weather, for any
+    band from 63 Hz up.
+  - The CNOSSOS-EU road functions give the new `RoadEmissionWarning` for a speed
+    outside the range declared for the surface, by Table F-4 (50 km/h to 130 km/h
+    for a one-layer porous asphalt) or by the caller's own row, for a vehicle
+    category the row corrects.
+  - `vibration.hav_vwf_lifetime_years` gives a `HumanVibrationWarning` for a
+    lifetime outside the 1 to 10 years of ISO 5349-1:2001, C.3. The 12 years at
+    the exposure action value of 2.5 m/s2 are one.
 - **A band read without its tail has a warning of its own.** Under 15 dB of
   decay C, D and Ts are read with no tail added, and that was said only where the
   lowest band under 30 dB was such a band. `room_parameters` now gives it beside
@@ -783,6 +824,15 @@ upgrading guide lists every one with its size.
   Without it a negative power is still refused, since the functions do not know
   that unit, and the message now says what to pass.
 
+- **The plant functions of ISO 8297 refuse an impossible weather whatever the
+  bands.** `emission.plant_air_absorption_db_per_m` returned 0 dB/m in the 31.5 Hz
+  band alone for a humidity outside 0 % to 100 % or a temperature at or below
+  absolute zero, which its docstring says it refuses, and `PlantSoundPowerResult`
+  held such a weather until its air absorption was read. Both now raise a
+  `ValueError` at once.
+- **`vibration.hav_vwf_lifetime_years` answers an exposure next to zero.** Below
+  about 1e-290 m/s2 it raised an `OverflowError`. The lifetime is now infinite,
+  with the warning given for any other outside 1 to 10 years.
 - **An age past those of ISO 7029 no longer gives fractiles in the wrong order,
   and is told.** ISO 7029:2017 gives its values from 18 to 80 years, and those
   from 3000 Hz to 8000 Hz above 70 years for information only (clause 4.1).
@@ -831,6 +881,14 @@ upgrading guide lists every one with its size.
     p. 29), an `aspect_ratio` of 1 to 30 in `end_reflection_loss` (Figure 28,
     p. 41), and straight ducts under 0.10 m, which get the first row of Table 5
     (p. 37).
+- **The guides give the Mackenzie sound speed from -2 degC.** They said 2 degC,
+  as some reprints do. Etter (2003, Table 2.1, p. 26) and Ainslie (2010, Eq.
+  4.22, p. 144) print -2 degC, and at -1.8 degC and a salinity of 35 the equation
+  is within 0.3 m/s of the UNESCO one down to 1000 m. The docstring now gives the
+  domain of `"medwin"` too, and for `"del_grosso"` the one Etter prints for the
+  equation, 0 to 35 degC and 29 to 43, where it gave the 0 to 30 degC and 30 to 40
+  its ITS-90 coefficients were refitted on. The absorption of Francois & Garrison
+  is given from 200 Hz, as the paper does (Part II, p. 1888), and not from 100 Hz.
 - **A type whose NPD tables are indexed on percent of thrust is flown in that
   unit.** `ANPDatabase.procedural_profile`, and so `event_level` and
   `noise_contour` with an `aerodrome`, handed the lookup the corrected net

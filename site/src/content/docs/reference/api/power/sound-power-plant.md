@@ -377,8 +377,14 @@ standard sets no number for "markedly".
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for a band outside the method, only one of the two weather values, or a humidity outside 0 % to 100 %. |
+| ValueError | for a band outside the method, only one of the two weather values, a temperature at or below absolute zero, or a humidity outside 0 % to 100 %. |
 | TypeError | if `relative_humidity_percent` or `temperature_c` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AtmosphericAbsorptionWarning | if weather is given outside -10 °C to 40 °C or below 10 % of relative humidity, the tables of ISO 3891, for any band from 63 Hz up. The 31.5 Hz band alone reads no formula and gives none. |
 
 ## PLANT_BACKGROUND_CORRECTION
 
@@ -669,8 +675,15 @@ The geometry is the one 9.2 measures on the plot plan, to within ±5 %;
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for levels that do not match the bands, a background less than 6 dB below a level, a non-positive geometry, a microphone angle outside (0°, 90°], or half a weather. |
+| ValueError | for levels that do not match the bands, a background less than 6 dB below a level, a non-positive geometry, a microphone angle outside (0°, 90°], half a weather, a temperature at or below absolute zero, or a humidity outside 0 % to 100 %. |
 | TypeError | if `background_levels`, `directional_microphone_angle_deg`, `frequencies` or `levels` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| SoundPowerWarning | if a level exceeds the average by more than 5 dB. |
+| AtmosphericAbsorptionWarning | if weather is given outside -10 °C to 40 °C or below 10 % of relative humidity, the tables of ISO 3891. |
 
 ## plant_steady_reading
 
@@ -972,6 +985,13 @@ Run clause 10 on the levels read at the measured positions of this contour.
 | :--- | :--- |
 | ValueError | for a number of rows that is not the number of measured positions, or any error of [`plant_sound_power`](/reference/api/power/sound-power-plant/#plant_sound_power). |
 | TypeError | if `levels` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| SoundPowerWarning | as [`plant_sound_power`](/reference/api/power/sound-power-plant/#plant_sound_power) does. |
+| AtmosphericAbsorptionWarning | as [`plant_sound_power`](/reference/api/power/sound-power-plant/#plant_sound_power) does, for weather outside the tables of ISO 3891. |
 
 ## PlantRequirement
 

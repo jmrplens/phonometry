@@ -47,6 +47,7 @@ from phonometry.environment.sources.cnossos_road import (
     JunctionType,
     RoadEmissionCoefficients,
     RoadEmissionResult,
+    RoadEmissionWarning,
     RoadSurface,
     RoadSurfaceCoefficients,
     RoadTraffic,
@@ -68,6 +69,8 @@ from cnossos_road_oracle import coefficients_2015 as _coefficients_2015
 from cnossos_road_oracle import surfaces_2015 as _surfaces_2015
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from phonometry.environment.sources.cnossos_road import RoadVehicleCode
 
 
@@ -943,3 +946,88 @@ def test_the_coefficients_survive_pickling_and_deep_copies() -> None:
         assert clone == ROAD_COEFFICIENTS
         with pytest.raises(TypeError, match="does not support item assignment"):
             clone.junction_c["1"] = ((0.0, 0.0), (0.0, 0.0))  # type: ignore[index]
+
+
+# ---------------------------------------------------------------------------
+# The speeds Table F-4 declares each surface valid at
+# ---------------------------------------------------------------------------
+_RANGED_SURFACES = [
+    (name, span)
+    for name, span in ref.CNOSSOS_ROAD_TABLE_F4_SPEED_RANGE.items()
+    if span is not None
+]
+
+
+@pytest.mark.parametrize(("name", "span"), _RANGED_SURFACES)
+def test_a_surface_warns_outside_its_printed_speeds_only(
+    name: str, span: tuple[float, float]
+) -> None:
+    # Delegated Directive (EU) 2021/1226, Table F-4 (OJ L 269, p. 97), columns "Min
+    # speed at which it is valid" and "Maximum speed at which it is valid". A
+    # warning is an error in this suite, so the calls at the ends are the check.
+    slowest, fastest = span
+    for speed in span:
+        road_vehicle_sound_power("1", speed, surface=name)
+    for speed in (slowest - 5.0, fastest + 5.0):
+        named = rf"{slowest:g} to {fastest:g} km/h \(asked for {speed:g} km/h\)"
+        with pytest.warns(RoadEmissionWarning, match=named) as caught:
+            road_vehicle_sound_power("1", speed, surface=name)
+        assert len(caught) == 1
+
+
+@pytest.mark.parametrize("function", [road_rolling_noise, road_propulsion_noise])
+def test_each_term_warns_of_a_surface_outside_its_speeds(
+    function: Callable[..., np.ndarray],
+) -> None:
+    with pytest.warns(RoadEmissionWarning, match="'1-layer ZOAB'") as caught:
+        function("1", 30.0, surface=RoadSurface.ONE_LAYER_ZOAB)
+    assert len(caught) == 1
+
+
+def test_a_traffic_outside_the_speeds_of_its_surface_warns_once() -> None:
+    traffic = [
+        RoadTraffic(category="1", flow_rate=1000.0, speed_kmh=140.0),
+        RoadTraffic(category="2", flow_rate=50.0, speed_kmh=40.0),
+        RoadTraffic(category="3", flow_rate=80.0, speed_kmh=45.0),
+    ]
+    named = r"50 to 130 km/h \(asked for 40 km/h and 140 km/h\)"
+    with pytest.warns(RoadEmissionWarning, match=named) as caught:
+        result = road_source_power(traffic, surface="1-layer ZOAB")
+    assert len(caught) == 1
+    # The levels are those of each term, whose correction is still the formula's.
+    with pytest.warns(RoadEmissionWarning):
+        light = road_vehicle_sound_power("1", 140.0, surface="1-layer ZOAB")
+    np.testing.assert_allclose(result.vehicle_power[0], light)
+
+
+def test_a_surface_of_the_caller_is_warned_about_as_its_own() -> None:
+    # Its range is the caller's: Table F-4 has no such row to send the reader to.
+    national = RoadSurfaceCoefficients(
+        name="national mix",
+        alpha=dict.fromkeys(("1", "2", "3", "4a", "4b"), (1.0,) * 8),
+        beta=dict.fromkeys(("1", "2", "3", "4a", "4b"), 0.0),
+        speed_range_kmh=(80.0, 80.0),
+    )
+    road_vehicle_sound_power("1", 80.0, surface=national)
+    named = r"'national mix' .* 80 to 80 km/h \(asked for 90 km/h\)"
+    with pytest.warns(RoadEmissionWarning, match=named) as caught:
+        road_vehicle_sound_power("1", 90.0, surface=national)
+    (only,) = caught
+    assert "F-4" not in str(only.message)
+
+
+def test_a_category_the_row_does_not_correct_is_not_asked_its_speed() -> None:
+    # Table F-4 prints zeros for the two-wheelers of every surface and for the
+    # heavy vehicles of SMA-NL8, so there is no correction to extrapolate.
+    expected = ref.CNOSSOS_ROAD_TABLE_F4["SMA-NL8"]
+    assert not np.any(np.asarray(expected["3"][0]))
+    for category in ("3", "4a", "4b"):
+        np.testing.assert_allclose(
+            road_vehicle_sound_power(category, 30.0, surface="SMA-NL8"),
+            road_vehicle_sound_power(category, 30.0),
+        )
+
+
+def test_the_reference_surface_has_no_speed_to_leave() -> None:
+    for speed in (20.0, 200.0):
+        road_vehicle_sound_power("1", speed)

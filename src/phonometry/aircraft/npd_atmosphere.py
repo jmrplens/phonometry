@@ -397,6 +397,9 @@ def npd_atmosphere_increment(
     :raises TypeError: if ``absorption`` is not a text, or ``distances_m`` holds a text
         or a value that is not a real number.
         ``relative_humidity_percent``, ``static_pressure_kpa`` or ``temperature_c`` are refused the same way when any is not one real number.
+    :warns AtmosphericAbsorptionWarning: for an atmosphere outside the range of
+        the chosen route: ISO 9613-1's for ``"arp5534"``, the weather ISO 3891
+        tabulates, -10 °C to 40 °C and 10 % to 100 %, for ``"arp866a"``.
     """
     levels = _spectrum_levels(spectrum)
     route = require_choice(absorption, "absorption", _ABSORPTION)
@@ -405,25 +408,25 @@ def npd_atmosphere_increment(
         if distances_m is None
         else require_positive_array(distances_m, "distances_m")
     )
+    # Read for either route, though only ARP 5534 uses the pressure, and before
+    # the absorption advises on the air.
+    theta = real_number(temperature_c, "temperature_c")
+    humidity = real_number(relative_humidity_percent, "relative_humidity_percent")
+    pressure = real_number(static_pressure_kpa, "static_pressure_kpa")
     frequencies = np.array(NOY_BANDS_HZ, dtype=np.float64)
     rates = np.array([AIR1845_ATTENUATION_DB_PER_100M[float(f)] for f in frequencies])
     source = levels + rates / 100.0 * _REFERENCE_DISTANCE_M
     reference_attenuation = np.multiply.outer(rates / 100.0, d)
     if route == "arp5534":
-        alpha = _arp5534_coefficient(
-            frequencies,
-            real_number(temperature_c, "temperature_c"),
-            real_number(relative_humidity_percent, "relative_humidity_percent"),
-            real_number(static_pressure_kpa, "static_pressure_kpa"),
-        )
+        alpha = _arp5534_coefficient(frequencies, theta, humidity, pressure)
         specified_attenuation = _sae_band(np.multiply.outer(alpha, d))
     else:
         # Table D-3b, and through it Tables D-5 and D-6c, read eta(delta)
         # linearly in Table 1 of ISO 3891 (see attenuation_arp866a).
         specified_attenuation = attenuation_arp866a(
             frequencies,
-            temperature_c=temperature_c,
-            relative_humidity_percent=relative_humidity_percent,
+            temperature_c=theta,
+            relative_humidity_percent=humidity,
             eta_interpolation="linear",
         ).path_attenuation(d)
     spread = source[:, None] - 20.0 * np.log10(d / _REFERENCE_DISTANCE_M)[None, :]
@@ -440,11 +443,9 @@ def npd_atmosphere_increment(
         specified_levels_dba=specified_levels,
         increment_db=specified_levels - reference_levels,
         absorption=route,
-        temperature_c=real_number(temperature_c, "temperature_c"),
-        relative_humidity_percent=real_number(
-            relative_humidity_percent, "relative_humidity_percent"
-        ),
-        static_pressure_kpa=real_number(static_pressure_kpa, "static_pressure_kpa"),
+        temperature_c=theta,
+        relative_humidity_percent=humidity,
+        static_pressure_kpa=pressure,
     )
 
 
@@ -528,6 +529,7 @@ def revise_npd_curves(
     :return: A :class:`RevisedNPDCurves`.
     :raises ValueError: as :func:`npd_atmosphere_increment` does.
     :raises TypeError: if ``absorption`` is not a text.
+    :warns AtmosphericAbsorptionWarning: as :func:`npd_atmosphere_increment` does.
     """
     increment = npd_atmosphere_increment(
         spectrum,

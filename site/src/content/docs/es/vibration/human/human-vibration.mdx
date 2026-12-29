@@ -865,12 +865,14 @@ for a8 in (26.0, 14.0, 7.0, 3.7):
 # 7.0 4.0
 # 3.7 7.9
 
-# Y los dos valores que fija la Directiva, leídos sobre la misma curva.
+# Y los dos valores que fija la Directiva, leídos sobre la misma curva. El
+# primero pasa de los 10 años hasta los que C.3 da valores, así que avisa:
+# extrapola.
 print(round(vibration.hav_vwf_lifetime_years(2.5), 1))   # 12.0 años en el VAE
 print(round(vibration.hav_vwf_lifetime_years(5.0), 1))   # 5.8 años en el VLE
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime.svg" alt="Duración media de exposición del grupo en años frente a la exposición diaria A(8) en metros por segundo al cuadrado, en ejes log-log: una recta que va de unos 30 años a 1 m/s^2 hasta 0,7 años a 40 m/s^2, con los cuatro puntos de la Tabla C.1 de ISO 5349-1 en 26, 14, 7 y 3,7 m/s^2 marcados sobre ella, líneas verticales discontinuas en el valor de exposición que da lugar a una acción de 2,5 m/s^2 (12,0 años) y en el valor límite de exposición de 5,0 m/s^2 (5,8 años), y las regiones por encima de 8 años y por debajo de 1 año sombreadas como extrapolación fuera de la Tabla C.1" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hav_vwf_lifetime.svg" alt="Duración media de exposición del grupo en años frente a la exposición diaria A(8) en metros por segundo al cuadrado, en ejes log-log: una recta que va de unos 30 años a 1 m/s^2 hasta 0,7 años a 40 m/s^2, con los cuatro puntos de la Tabla C.1 de ISO 5349-1 en 26, 14, 7 y 3,7 m/s^2 marcados sobre ella, líneas verticales discontinuas en el valor de exposición que da lugar a una acción de 2,5 m/s^2 (12,0 años) y en el valor límite de exposición de 5,0 m/s^2 (5,8 años), y las regiones por encima de 10 años y por debajo de 1 año sombreadas como extrapolación fuera de los valores del apartado C.3" width="88%" />
 
 *Como el exponente es −1,06, la relación es casi inversamente proporcional:
 partir por la mitad la exposición diaria duplica aproximadamente los años medios
@@ -879,9 +881,15 @@ razón de que una medida de control que lleve una herramienta de 5 a 2,5 m/s²
 compre unos seis años.*
 
 **Qué acota esta curva.** La ISO 5349-1 ofrece la ec. (C.1) como regla de
-*interpolación* entre los cuatro puntos tabulados de la Tabla C.1, así que las
-regiones sombreadas de la figura son extrapolación. La acompañan otros cuatro
-límites, todos de las notas del Anexo C:
+*interpolación* entre los valores que da de 1 año a 10 años (C.3), así que las
+regiones sombreadas de la figura son extrapolación. La Figura C.1 de la propia
+norma traza la recta continua en esos años y discontinua más allá, hasta 2 m/s²,
+y los 12 años en el valor de exposición que da lugar a una acción, 2,5 m/s²,
+caen en la parte discontinua. `hav_vwf_lifetime_years` acompaña cualquier
+duración fuera de 1 a 10 años con un `HumanVibrationWarning`. C.2 señala que los
+síntomas son raros en personas expuestas por debajo de 2 m/s² y que no se han
+descrito por debajo de 1 m/s². La acompañan otros cuatro límites, todos de las
+notas del Anexo C:
 
 - La orientación vascular se apoya en estudios epidemiológicos de herramientas
   cuya vibración es predominantemente **superior a 30 Hz o 50 Hz**: motosierras,

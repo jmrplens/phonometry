@@ -57,6 +57,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
 import numpy as np
 
 from ..._internal.display import RichDisplay
+from ..._internal.fit_range import FitRange
 from ..._internal.frozen import OwnsArrays, reduce_with_plain_rows
 from ..._internal.types import as_float_or_array
 from ..._internal.validation import (
@@ -70,6 +71,7 @@ from ..._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from ..._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -88,6 +90,7 @@ __all__ = [
     "JunctionType",
     "RoadEmissionCoefficients",
     "RoadEmissionResult",
+    "RoadEmissionWarning",
     "RoadSurface",
     "RoadSurfaceCoefficients",
     "RoadTraffic",
@@ -169,6 +172,18 @@ RoadVehicleCode = Literal[
     "4b",
 ]
 _ROAD_VEHICLE_CODES: tuple[RoadVehicleCode, ...] = ("1", "2", "3", "4a", "4b")
+
+
+class RoadEmissionWarning(PhonometryWarning):
+    """A road surface correction asked for at a speed its row is not valid at.
+
+    Emitted by :func:`road_rolling_noise`, :func:`road_propulsion_noise`,
+    :func:`road_vehicle_sound_power` and :func:`road_source_power` when the
+    average speed lies outside the ``speed_range_kmh`` of the surface, the
+    minimum and maximum speed Table F-4 prints for its rows or the range given
+    to a :class:`RoadSurfaceCoefficients` of the caller's own, for a vehicle
+    category the surface corrects.
+    """
 
 
 class RoadVehicleCategory(Enum):
@@ -598,9 +613,11 @@ class RoadSurfaceCoefficients(RichDisplay):
         of ``"1"``, ``"2"``, ``"3"``, ``"4a"`` or ``"4b"``.
     :ivar speed_range_kmh: ``(v_min, v_max)`` over which the row is declared valid,
         in km/h, or ``None`` for the reference surface, which carries no range.
-        Carried for the reader, not enforced: Table F-4 prints these columns
-        without attaching a consequence to them, so refusing a speed outside
-        the range would be stricter than the method itself.
+        Table F-4 prints these columns, "Min speed at which it is valid" and
+        "Maximum speed at which it is valid", without attaching a consequence
+        to them, so a speed outside the range is not refused: the functions
+        that read the row warn with :class:`RoadEmissionWarning`, unless its
+        coefficients for the category are all zero and it corrects nothing.
     """
 
     name: str
@@ -780,6 +797,41 @@ def _require_category(
         )
 
 
+def _advise_surface_speed(
+    row: RoadSurfaceCoefficients, speeds_kmh: Mapping[RoadVehicleCode, float]
+) -> None:
+    """Warn once when a speed lies outside the range a surface declares.
+
+    A category whose row is all zeros (the two-wheelers of every surface, the
+    medium heavy and heavy vehicles of SMA-NL5 and SMA-NL8) has no correction to
+    extrapolate, so its speed is not asked. Neither is the reference surface,
+    which has no range.
+    """
+    if row.speed_range_kmh is None:
+        return
+    corrected = [
+        speed
+        for key, speed in speeds_kmh.items()
+        if np.any(np.abs(_bands(row.alpha[key])) > 0.0) or abs(row.beta[key]) > 0.0
+    ]
+    if not corrected:
+        return
+    left = FitRange("speeds of", *row.speed_range_kmh, "km/h").left_by(corrected)
+    if left:
+        warn_caller(
+            f"The road surface {row.name!r} is declared valid for {left}: "
+            "outside them its correction is an extrapolation.",
+            RoadEmissionWarning,
+        )
+
+
+def _unranged(row: RoadSurfaceCoefficients) -> RoadSurfaceCoefficients:
+    """The row without its speed range, for a term of a call that has asked it."""
+    return RoadSurfaceCoefficients(
+        name=row.name, alpha=row.alpha, beta=row.beta, speed_range_kmh=None
+    )
+
+
 def _surface_of(
     surface: RoadSurface | RoadSurfaceName | RoadSurfaceCoefficients,
     key: RoadVehicleCode,
@@ -919,6 +971,9 @@ def road_rolling_noise(
     :raises TypeError: if ``junction_distance``, ``speed_kmh``, ``studded_fraction``,
         ``studded_months`` or ``temperature_c`` is not a single number, ``category``
         is not a text, or ``surface`` is neither a text nor a road surface.
+    :warns RoadEmissionWarning: if the speed is outside the range the surface
+        is declared valid for, by Table F-4 or by the caller's own row, and the
+        row corrects the category.
     """
     key = _category_key(category)
     _require_category(key, coefficients)
@@ -949,7 +1004,9 @@ def road_rolling_noise(
     d_temp = coefficients.temperature_coefficient_db_per_k[key] * (
         ROAD_REFERENCE_TEMPERATURE_C - _finite(temperature_c, "temperature_c")
     )
-    return np.asarray(base + d_road + d_stud + d_acc + d_temp, dtype=np.float64)
+    power = np.asarray(base + d_road + d_stud + d_acc + d_temp, dtype=np.float64)
+    _advise_surface_speed(row, {key: float(speed_kmh)})
+    return power
 
 
 def road_propulsion_noise(
@@ -997,6 +1054,9 @@ def road_propulsion_noise(
     :raises TypeError: if ``junction_distance``, ``road_slope_percent`` or ``speed_kmh``
         is not a single number, ``category`` is not a text, or ``surface`` is neither
         a text nor a road surface.
+    :warns RoadEmissionWarning: if the speed is outside the range the surface
+        is declared valid for, by Table F-4 or by the caller's own row, and the
+        row corrects the category.
     """
     key = _category_key(category)
     _require_category(key, coefficients)
@@ -1017,7 +1077,9 @@ def road_propulsion_noise(
     d_grad = _gradient_correction(
         key, _finite(road_slope_percent, "road_slope_percent"), v
     )
-    return np.asarray(base + d_road + d_acc + d_grad, dtype=np.float64)
+    power = np.asarray(base + d_road + d_acc + d_grad, dtype=np.float64)
+    _advise_surface_speed(row, {key: float(speed_kmh)})
+    return power
 
 
 def _positive_speed(speed_kmh: float) -> float:
@@ -1069,23 +1131,30 @@ def road_vehicle_sound_power(
     :return: ``L_W,i,m`` over the eight octave bands, in dB re 1 pW.
     :raises ValueError: If an input is invalid.
     :raises TypeError: if ``category`` or ``surface`` is not a text.
+    :warns RoadEmissionWarning: if the speed is outside the range the surface
+        is declared valid for, by Table F-4 or by the caller's own row, and the
+        row corrects the category; once, for the two terms.
     """
     key = _category_key(category)
+    _require_category(key, coefficients)
+    row = _surface_of(surface, key)
+    unranged = _unranged(row)
     propulsion = road_propulsion_noise(
         key,
         speed_kmh,
-        surface=surface,
+        surface=unranged,
         road_slope_percent=road_slope_percent,
         junction_distance=junction_distance,
         junction_type=junction_type,
         coefficients=coefficients,
     )
     if key in ("4a", "4b"):
+        _advise_surface_speed(row, {key: float(speed_kmh)})
         return propulsion
     rolling = road_rolling_noise(
         key,
         speed_kmh,
-        surface=surface,
+        surface=unranged,
         temperature_c=temperature_c,
         studded_fraction=studded_fraction,
         studded_months=studded_months,
@@ -1093,7 +1162,9 @@ def road_vehicle_sound_power(
         junction_type=junction_type,
         coefficients=coefficients,
     )
-    return _combine_rolling_and_propulsion(key, rolling, propulsion)
+    power = _combine_rolling_and_propulsion(key, rolling, propulsion)
+    _advise_surface_speed(row, {key: float(speed_kmh)})
+    return power
 
 
 @dataclass(frozen=True)
@@ -1287,6 +1358,9 @@ def road_source_power(
     :raises ValueError: If the traffic is empty, repeats a category, or carries
         an invalid flow rate or speed.
     :raises TypeError: if ``surface`` is neither a text nor a road surface.
+    :warns RoadEmissionWarning: if a flow is slower or faster than the range
+        the surface is declared valid for, by Table F-4 or by the caller's own
+        row, and the row corrects its category; once for the whole traffic.
     """
     # The surface is read once, so a misspelt name is refused before any flow.
     row = (
@@ -1303,6 +1377,7 @@ def road_source_power(
         msg = "'traffic' must carry at most one flow per vehicle category."
         raise ValueError(msg)
 
+    unranged = _unranged(row)
     rolling, propulsion, vehicle, line = [], [], [], []
     for flow, key in zip(flows, keys, strict=True):
         q = _finite(flow.flow_rate, "flow_rate")
@@ -1313,7 +1388,7 @@ def road_source_power(
         lwr = road_rolling_noise(
             key,
             v,
-            surface=row,
+            surface=unranged,
             temperature_c=temperature_c,
             studded_fraction=flow.studded_fraction,
             studded_months=studded_months,
@@ -1324,7 +1399,7 @@ def road_source_power(
         lwp = road_propulsion_noise(
             key,
             v,
-            surface=row,
+            surface=unranged,
             road_slope_percent=road_slope_percent,
             junction_distance=junction_distance,
             junction_type=junction_type,
@@ -1343,7 +1418,7 @@ def road_source_power(
     # logarithm of the zero energy sum is silenced rather than warned about.
     with np.errstate(divide="ignore"):
         total = 10.0 * np.log10(np.sum(10.0 ** (line_power / 10.0), axis=0))
-    return RoadEmissionResult(
+    result = RoadEmissionResult(
         frequencies=np.asarray(ROAD_OCTAVE_BANDS_HZ, dtype=np.float64),
         categories=tuple(RoadVehicleCategory(key) for key in keys),
         rolling=np.asarray(rolling, dtype=np.float64),
@@ -1352,6 +1427,10 @@ def road_source_power(
         line_power=line_power,
         total_line_power=np.asarray(total, dtype=np.float64),
     )
+    _advise_surface_speed(
+        row, {key: float(flow.speed_kmh) for flow, key in zip(flows, keys, strict=True)}
+    )
+    return result
 
 
 @overload

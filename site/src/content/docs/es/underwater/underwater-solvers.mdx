@@ -1050,10 +1050,10 @@ de la página de propagación, así que la elección va de *rango de validez*, n
 de exactitud. La forma **UNESCO / Chen-Millero** por defecto (en la
 reformulación de Wong y Zhu de 1995) cubre de 0 a 40 °C, de 0 a 40 ppt y de 0
 a 1000 bar, la envolvente más amplia, y es el estándar internacional.
-**Del Grosso** (1974) queda restringida a 0-30 °C y 30-40 ppt, pero algunos
+**Del Grosso** (1974) queda restringida a 0-35 °C y 29-43 ppt, pero algunos
 autores la prefieren para trabajo de océano profundo dentro de ese dominio
 (buena parte de la literatura del canal SOFAR la usa). **Mackenzie** (1981)
-cambia presión por profundidad directamente (2-30 °C, 25-40 ppt, 0-8000 m),
+cambia presión por profundidad directamente (de −2 a 30 °C, 25-40 ppt, 0-8000 m),
 lo que la convierte en la opción cómoda cuando se dispone de una profundidad
 de ecosonda y no de una presión de CTD; las otras dos convierten profundidad a
 presión internamente mediante Leroy y Parthiot (1998). **Medwin** (1975) es una
@@ -1066,13 +1066,15 @@ cálculo mental y las comprobaciones a mano, no para un balance de sonar.
 **Absorción.** **Francois-Garrison** (1982) es la referencia y el valor por
 defecto: incorpora las relajaciones del ácido bórico, el sulfato de magnesio y
 el agua pura con sus dependencias completas de temperatura, salinidad,
-profundidad y pH implícito, y es fiable desde unos 100 Hz hasta 1 MHz. **Ainslie-McColm**
-(1998) es una simplificación deliberada de la misma física que se mantiene a
-menos de un 10 % de ella en ese rango; úsese cuando una fórmula legible
+profundidad y pH implícito, y es fiable de 200 Hz a 1 MHz: por debajo, una
+pérdida por dispersión de hasta 0,004 dB/km que la ecuación no incluye puede
+superar a su término de ácido bórico. **Ainslie-McColm** (1998) es una
+simplificación deliberada de la misma física que se mantiene a
+menos de un 10 % de ella entre 100 Hz y 1 MHz; úsese cuando una fórmula legible
 importe más que el último punto porcentual. **Thorp** (1967) depende solo de
 la frecuencia (lleva incorporada agua a 4 °C cerca de 1000 m) y es anterior a
-ambas; resérvese para estimaciones rápidas de baja frecuencia por debajo de
-unas decenas de kHz y para comparar con literatura antigua que la usó.
+ambas; resérvese para estimaciones rápidas de baja frecuencia por debajo de su
+límite de 50 kHz y para comparar con literatura antigua que la usó.
 
 **Ley de divergencia.** La divergencia esférica ($20\log_{10} R$) describe un
 frente de onda que se expande libremente en tres dimensiones, antes de que

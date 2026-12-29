@@ -1263,26 +1263,34 @@ def generate_shock_dose_measures(output_dir: str) -> None:
 def generate_hav_vwf_lifetime(output_dir: str) -> None:
     """ISO 5349-1 Annex C: years to a 10 % prevalence of white finger."""
     print("Generating hav_vwf_lifetime.png...")
+    import warnings
+
     from phonometry import vibration
 
     # Formula (C.1) over the exposure range a workplace assessment produces,
     # with the four tabulated points it interpolates between (Table C.1) and
     # the Directive's two thresholds read off the same curve.
     a8 = np.geomspace(1.0, 40.0, 400)
-    years = np.array([vibration.hav_vwf_lifetime_years(float(v)) for v in a8])
+    # The curve is drawn on past the 1 to 10 years of C.3, where the function
+    # warns, and those stretches are shaded as extrapolation below.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", vibration.HumanVibrationWarning)
+        years = np.array([vibration.hav_vwf_lifetime_years(float(v)) for v in a8])
+        thresholds = {v: vibration.hav_vwf_lifetime_years(v) for v in (2.5, 5.0)}
     table_a8 = np.array([26.0, 14.0, 7.0, 3.7])
     table_years = np.array([1.0, 2.0, 4.0, 8.0])
 
     _fig, ax = plt.subplots(figsize=(10, 6.4))
-    # Outside 1-8 years the curve is an extrapolation of Table C.1, not an
-    # interpolation of it: shade what the table does not underwrite.
+    # C.3 gives values from 1 year to 10 years, the solid part of the line of
+    # Figure C.1: shade what lies outside, where the curve is an extrapolation.
     wash = theme_fill(COLOR_MUTED, ax)
     ax.axhspan(0.3, 1.0, color=wash, zorder=0)
-    ax.axhspan(8.0, 60.0, color=wash, zorder=0)
+    ax.axhspan(10.0, 60.0, color=wash, zorder=0)
+    # Above the curve and short of the first threshold, so it covers neither.
     ax.text(
         1.15,
-        22.0,
-        "extrapolation beyond Table C.1",
+        44.0,
+        "extrapolation beyond C.3",
         fontsize=9,
         color=COLOR_FG,
         alpha=0.75,
@@ -1302,7 +1310,7 @@ def generate_hav_vwf_lifetime(output_dir: str) -> None:
     ax.text(
         1.15,
         0.80,
-        "extrapolation beyond Table C.1",
+        "extrapolation beyond C.3",
         fontsize=9,
         color=COLOR_FG,
         alpha=0.75,
@@ -1340,7 +1348,7 @@ def generate_hav_vwf_lifetime(output_dir: str) -> None:
         ax.text(
             value * 1.04,
             0.36,
-            f"{label} m/s²\n{vibration.hav_vwf_lifetime_years(value):.1f} years",
+            f"{label} m/s²\n{thresholds[value]:.1f} years",
             fontsize=9,
             color=colour,
             va="bottom",

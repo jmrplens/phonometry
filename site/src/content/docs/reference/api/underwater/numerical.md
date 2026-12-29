@@ -564,6 +564,7 @@ direct way to trade resolution for time.
 | Warning | When |
 | :--- | :--- |
 | NumericalPropagationWarning | when the source sits on a kink of the profile (Sect. 3.7.4's spurious horizontal jet), and when one marching step carries the steepest beam of the fan across more than a quarter of the water column, which is the pairing between `fan.max_angle_deg` and `range_step` that is easiest to get wrong. |
+| FluidWarning | if an `absorption` was asked for and the frequency, the source depth or the water lies outside the conditions of its model (see [`seawater_absorption`](/reference/api/underwater/closed-form/#seawater_absorption)). |
 
 ## GaussianBeamResult
 

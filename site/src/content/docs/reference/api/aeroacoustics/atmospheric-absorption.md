@@ -213,7 +213,9 @@ eight more, each within 0.014 dB/100 m of a rounding boundary.
 A.2 states the range the formula was measured over: from 2 °C to 30 °C (on
 the print the mark before the 2 is unclear and may be a minus sign) and
 from 30 % to 90 %. Its Tables 3 to 12 print the formula from -10 °C to
-40 °C and from 10 % to 100 %.
+40 °C and from 10 % to 100 %, "beyond the nominal range of validity of
+the formula" by the note to A.3. Outside the tables nothing printed stands
+behind the coefficient, and the call says so.
 
 **Parameters**
 
@@ -232,6 +234,12 @@ from 30 % to 90 %. Its Tables 3 to 12 print the formula from -10 °C to
 | :--- | :--- |
 | ValueError | for a band outside Table 2, a temperature at or below absolute zero, a humidity outside 0 % to 100 %, or an unknown interpolation. |
 | TypeError | if `eta_interpolation` is not a text, `relative_humidity_percent` or `temperature_c` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AtmosphericAbsorptionWarning | if the temperature is outside -10 °C to 40 °C or the humidity below 10 %, the weather ISO 3891 tabulates. |
 
 ## band_attenuation_arp5534
 
@@ -275,3 +283,9 @@ Annex B form leaves 57 of them up to 0.036 dB off.
 | :--- | :--- |
 | ValueError | If the inputs are invalid. |
 | TypeError | if `path_length_m` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AtmosphericAbsorptionWarning | for a frequency, a temperature, a humidity or a pressure outside the range of ISO 9613-1, as [`air_attenuation`](/reference/api/environment/air-absorption/#air_attenuation) warns. |

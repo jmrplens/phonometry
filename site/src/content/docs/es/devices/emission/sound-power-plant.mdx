@@ -422,7 +422,11 @@ no pasar ninguna: en 8 kHz da
 $0{,}5 \times 0{,}0148\sqrt{S_\mathrm{m}} \approx 0{,}0074\sqrt{S_\mathrm{m}}$ dB
 más en la potencia, 1,4 dB sobre los 36 800 m² del ejemplo. El tiempo
 atmosférico se pasa cuando difiere notablemente de 15 °C y 70 %, que es cuando
-lo pide la Tabla 3; la norma no pone número a «notablemente».
+lo pide la Tabla 3; la norma no pone número a «notablemente». ISO 3891 tabula la
+fórmula de −10 °C a 40 °C y del 10 % al 100 %, y un tiempo atmosférico fuera de
+esas tablas se responde con un `AtmosphericAbsorptionWarning`, uno solo, en la
+llamada que lo recibe, siempre que pida alguna banda de 63 Hz en adelante: la de
+31,5 Hz sola no lee ninguna fórmula y no da aviso.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/plant_air_absorption.svg" alt="Coeficiente de atenuación del aire en decibelios por kilómetro sobre las bandas de octava de 63 Hz a 8 kHz. Tres curvas del Anexo A de ISO 3891 suben desde casi cero en 63 Hz: a 15 grados Celsius y 70 % de humedad relativa hasta 25 dB/km en 4 kHz y 61 dB/km en 8 kHz; a 0 grados y 80 % hasta 45 y 104 dB/km; a 30 grados y 40 % cerca de la primera. Unas cruces grandes marcan la Tabla 3 de ISO 8297 tal como se imprime, sobre la curva de 15 grados hasta 2 kHz, un poco por encima en 4 kHz con 26 dB/km y muy por debajo en 8 kHz con 46 dB/km" width="100%" />
 

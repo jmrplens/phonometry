@@ -168,6 +168,12 @@ propulsion noise, a noisy one does not increase it.
 | ValueError | If an input is invalid. |
 | TypeError | if `junction_distance`, `road_slope_percent` or `speed_kmh` is not a single number, `category` is not a text, or `surface` is neither a text nor a road surface. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| RoadEmissionWarning | if the speed is outside the range the surface is declared valid for, by Table F-4 or by the caller's own row, and the row corrects the category. |
+
 ## ROAD_REFERENCE_SPEED_KMH
 
 *Constant* (`float`).
@@ -232,6 +238,12 @@ and their total power is the propulsion term alone (2.2.3).
 | ValueError | If an input is invalid. |
 | TypeError | if `junction_distance`, `speed_kmh`, `studded_fraction`, `studded_months` or `temperature_c` is not a single number, `category` is not a text, or `surface` is neither a text nor a road surface. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| RoadEmissionWarning | if the speed is outside the range the surface is declared valid for, by Table F-4 or by the caller's own row, and the row corrects the category. |
+
 ## ROAD_SOURCE_HEIGHT_M
 
 *Constant* (`float`).
@@ -289,6 +301,12 @@ temperature, the gradient, the studded-tyre season and the junction.
 | :--- | :--- |
 | ValueError | If the traffic is empty, repeats a category, or carries an invalid flow rate or speed. |
 | TypeError | if `surface` is neither a text nor a road surface. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| RoadEmissionWarning | if a flow is slower or faster than the range the surface is declared valid for, by Table F-4 or by the caller's own row, and the row corrects its category; once for the whole traffic. |
 
 ## road_surface_coefficients
 
@@ -362,6 +380,12 @@ propulsion term is the whole of it (2.2.3).
 | :--- | :--- |
 | ValueError | If an input is invalid. |
 | TypeError | if `category` or `surface` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| RoadEmissionWarning | if the speed is outside the range the surface is declared valid for, by Table F-4 or by the caller's own row, and the row corrects the category; once, for the two terms. |
 
 ## RoadEmissionCoefficients
 
@@ -460,6 +484,17 @@ Plot the per-metre line power spectrum and its category breakdown.
 | :--- | :--- |
 | `language` | The language of the labels: `"en"` or `"es"`. |
 
+## RoadEmissionWarning
+
+A road surface correction asked for at a speed its row is not valid at.
+
+Emitted by [`road_rolling_noise`](/reference/api/environment/cnossos-road/#road_rolling_noise), [`road_propulsion_noise`](/reference/api/environment/cnossos-road/#road_propulsion_noise),
+[`road_vehicle_sound_power`](/reference/api/environment/cnossos-road/#road_vehicle_sound_power) and [`road_source_power`](/reference/api/environment/cnossos-road/#road_source_power) when the
+average speed lies outside the `speed_range_kmh` of the surface, the
+minimum and maximum speed Table F-4 prints for its rows or the range given
+to a [`RoadSurfaceCoefficients`](/reference/api/environment/cnossos-road/#roadsurfacecoefficients) of the caller's own, for a vehicle
+category the surface corrects.
+
 ## RoadSurface
 
 ```python
@@ -489,7 +524,7 @@ One row of Table F-4: the acoustic signature of a road surface.
 | `name` | The surface description as printed in Table F-4. |
 | `alpha` | `alpha_i,m` per category, eight octave bands, in dB. Keyed by any of `"1"`, `"2"`, `"3"`, `"4a"` or `"4b"`. |
 | `beta` | `beta_m` per category (dimensionless speed coefficient). Keyed by any of `"1"`, `"2"`, `"3"`, `"4a"` or `"4b"`. |
-| `speed_range_kmh` | `(v_min, v_max)` over which the row is declared valid, in km/h, or `None` for the reference surface, which carries no range. Carried for the reader, not enforced: Table F-4 prints these columns without attaching a consequence to them, so refusing a speed outside the range would be stricter than the method itself. |
+| `speed_range_kmh` | `(v_min, v_max)` over which the row is declared valid, in km/h, or `None` for the reference surface, which carries no range. Table F-4 prints these columns, "Min speed at which it is valid" and "Maximum speed at which it is valid", without attaching a consequence to them, so a speed outside the range is not refused: the functions that read the row warn with [`RoadEmissionWarning`](/reference/api/environment/cnossos-road/#roademissionwarning), unless its coefficients for the category are all zero and it corrects nothing. |
 
 ## RoadTraffic
 

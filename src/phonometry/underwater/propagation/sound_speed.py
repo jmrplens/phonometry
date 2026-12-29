@@ -134,6 +134,9 @@ def sound_speed_profile(
     :raises ValueError: If the inputs are invalid.
     :raises TypeError: if ``model`` is not a text, or ``depths``, ``salinities`` or
         ``temperatures_c`` holds a text or a value that is not a real number.
+    :warns FluidWarning: if a point of the column lies outside the domain of the
+        chosen equation (see :func:`~phonometry.fluids.sea_water_sound_speed`),
+        once for the whole column.
     """
     z = real_array(depths, "depths")
     if z.ndim != 1 or z.size < _MIN_POLYLINE_NODES:

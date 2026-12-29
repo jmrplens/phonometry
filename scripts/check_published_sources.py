@@ -267,6 +267,13 @@ SOURCED: dict[tuple[str, str], str] = {
         "from"
     ),
     (
+        "fluids/water.py",
+        "_SOUND_SPEED_RANGES",
+    ): (
+        "Wong & Zhu (1995) p. 1733 for the range of the UNESCO sound-speed "
+        "equation, Etter (2003) Table 2.1 for those of the other three"
+    ),
+    (
         "simulation/elastic_fdtd.py",
         "ALUMINUM",
     ): (
@@ -533,6 +540,17 @@ SOURCED: dict[tuple[str, str], str] = {
         "underwater/bioacoustics/weighting.py",
         "_SOUTHALL_2019",
     ): "Southall et al. (2019) Table 5, the weighting-function parameters",
+    (
+        "underwater/propagation/closed_form.py",
+        "_FRANCOIS_GARRISON_RANGES",
+    ): "Francois & Garrison (1982) Table IV, the water their equation covers",
+    (
+        "underwater/propagation/closed_form.py",
+        "_FRANCOIS_GARRISON_HIGH_WATER",
+    ): (
+        "Francois & Garrison (1982) Part I p. 906, the wider water their "
+        "equation covers above 500 kHz"
+    ),
     (
         "underwater/propagation/weston_regimes.py",
         "WESTON_SEABEDS",

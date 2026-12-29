@@ -176,6 +176,13 @@ references:
     publisher: "Springer"
     doi: "10.1007/978-3-540-87662-5"
     note: "Los regímenes de propagación en aguas someras de Weston (sección 9.1.1.2, Ecuaciones 9.42 a 9.61 y Tabla 9.1), la fórmula de velocidad del sonido de Medwin (Ecuación 1.2) y los siete ejemplos numéricos de sonar resueltos de los capítulos 3 y 11 que fijan la sección de la ecuación del sonar."
+  - type: book
+    authors: ["Etter, P. C."]
+    year: 2003
+    title: "Underwater acoustic modeling and simulation"
+    edition: "3.ª ed."
+    publisher: "Spon Press"
+    note: "Los rangos de las ecuaciones de velocidad del sonido (Tabla 2.1), el límite de 50 kHz de la fórmula de Thorp (Ecuación 3.8) y las ecuaciones del sonar de la Tabla 10.2. ISBN 0-203-41765-8 (libro electrónico)."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -229,7 +236,15 @@ de esta (`"practical"`). El coeficiente de absorción de volumen $\alpha$ (dB/km
 procede de **Francois-Garrison** (`model="francois-garrison"`, 1982, el valor
 por defecto y la referencia), **Ainslie-McColm** (`"ainslie-mccolm"`, 1998) o
 **Thorp** (`"thorp"`, 1967, solo frecuencia); los dos primeros coinciden
-dentro de un ~10 % entre 100 Hz y 1 MHz.
+dentro de un ~10 % entre 100 Hz y 1 MHz. Cada uno declara el agua en la que
+vale, y una llamada fuera de ella devuelve la extrapolación con un
+`FluidWarning`: de −2 a 30 °C, salinidad de 30 a 41 y 5000 m para
+Francois-Garrison hasta 1 MHz, o, cuando todas las frecuencias pasan de
+500 kHz, donde domina el agua pura, un segundo rango menos salado y más profundo
+(de 0 a 30 °C, salinidad de 0 a 40, hasta 10 000 m), con el agua entera dentro de
+uno de los dos; de −6 a 35 °C, salinidad de 5 a 50, pH de
+7,7 a 8,3 y 7000 m para Ainslie-McColm hasta 1 MHz; y frecuencias por debajo de
+50 kHz para Thorp.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_propagation_loss.svg" alt="Pérdida de propagación submarina frente a la distancia a 10 kHz, con las contribuciones de divergencia geométrica y absorción de volumen dibujadas por separado, la pérdida creciente hacia abajo" width="82%" loading="eager" />
 
@@ -309,7 +324,8 @@ Francois-Garrison en toda la banda, que es lo que lo hace un sustituto legítimo
 Thorp no: va un 20 % alto por debajo de unos pocos cientos de hercios y se
 desploma por encima de ~60 kHz, porque es un ajuste solo en frecuencia con agua
 a 4 °C cerca de 1000 m cocido dentro y sin temperatura, salinidad ni
-profundidad que darle.*
+profundidad que darle. Vale por debajo de 50 kHz, así que la llamada que lo
+dibuja hasta 1 MHz avisa.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -486,6 +502,21 @@ $\partial c/\partial z \approx 0.016$ m/s por metro; está ajustada hasta unos
 1000 m en aguas someras y cálidas, y llevada a 5000 m se separa de las otras
 casi 6 m/s, que es el único desacuerdo grande de la familia y es por entero
 cuestión de usarla fuera de su dominio.
+
+| `model` | Temperatura | Salinidad | Profundidad o presión manométrica |
+| :--- | :--- | :--- | :--- |
+| `"unesco"` | de 0 a 40 °C | de 0 a 40 | de 0 a 1000 bar |
+| `"del_grosso"` | de 0 a 35 °C | de 29 a 43 | de 0 a 1000 kg/cm² |
+| `"mackenzie"` | de −2 a 30 °C | de 25 a 40 | de 0 a 8000 m |
+| `"medwin"` | de 0 a 35 °C | de 0 a 45 | de 0 a 1000 m |
+
+Fuera de su fila la ecuación sigue devolviendo un número, con un `FluidWarning`
+que dice qué se ha dejado atrás. El caso habitual es el agua polar por debajo de
+0 °C: la ecuación por defecto no está ajustada ahí y la de Mackenzie sí. La fila
+de Del Grosso es la que Etter (2003, Tabla 2.1) imprime para la ecuación. Algunas
+guías citan de 0 a 30 °C y de 30 a 40, los puntos con los que Wong y Zhu
+reajustaron sus coeficientes a la ITS-90, un cambio que movió la velocidad en
+0,017 m/s como mucho.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_sound_speed.svg" alt="Perfil de velocidad del sonido en agua de mar con la ecuación UNESCO: capa de mezcla cálida, termoclina, eje del canal sonoro en el mínimo y velocidad creciente con la presión en profundidad" width="60%" />
 
@@ -1128,6 +1159,14 @@ archivo S1 del artículo) con una diferencia de 0,01 dB como mucho, y en ella la
 cuatro clases de carga (graneleros, portacontenedores, petroleros y buques de
 transporte de vehículos) llevan una joroba adicional de baja frecuencia por
 debajo de 100 Hz.
+
+Wales & Heitmeyer es la media de 54 espectros medidos de buques mercantes entre
+30 Hz y 1200 Hz, así que sin `frequencies` responde en los dieciséis tercios de
+octava de 31,6 Hz a 1 kHz, mientras que los otros dos lo hacen de 10 Hz a
+31,6 kHz. Fuera de 30 Hz a 1200 Hz extrapola con un `ShipTrafficNoiseWarning`:
+su fórmula sigue subiendo al bajar la frecuencia, hasta 194,1 dB re 1 µPa²/Hz a
+10 Hz, donde RANDI da 159,5 dB y JOMOPANS-ECHO 145,6 dB para un buque de 100 m
+a 12 kt.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ship_traffic_noise.svg" alt="Espectros de nivel de fuente predichos por JOMOPANS-ECHO para un portacontenedores, un crucero y un remolcador, con los buques de carga que muestran una joroba de baja frecuencia por debajo de 100 Hz" width="82%" />
 

@@ -47,6 +47,7 @@ import reference_data as ref
 
 from phonometry import emission
 from phonometry.emission import sound_power_plant as spp
+from phonometry.environment import AtmosphericAbsorptionWarning
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "aircraft"))
 from iso3891_tables_data import FREQUENCIES_HZ, TABLE_9, TEMPERATURES_C
@@ -172,6 +173,38 @@ def test_air_absorption_at_8_khz_in_moist_air_is_lower_at_30_than_at_0_degc() ->
         [8000.0], temperature_c=30.0, relative_humidity_percent=90.0
     )
     assert warm[0] < cold[0]
+
+
+def test_the_31_5_hz_band_alone_takes_any_weather_without_a_warning() -> None:
+    # No formula is read for it, so nothing is extrapolated. A warning is an
+    # error in this suite, so the call is the check.
+    alpha = emission.plant_air_absorption_db_per_m(
+        [31.5], temperature_c=45.0, relative_humidity_percent=5.0
+    )
+    assert alpha[0] == pytest.approx(0.0, abs=0.0)
+
+
+@pytest.mark.parametrize("bands", [[31.5], [31.5, 1000.0]])
+@pytest.mark.parametrize(
+    ("temperature_c", "relative_humidity_percent", "named"),
+    [
+        (15.0, 101.0, "'relative_humidity_percent' must be within"),
+        (15.0, -1.0, "'relative_humidity_percent' must be within"),
+        (-273.15, 70.0, "'temperature_c' must be"),
+    ],
+)
+def test_a_weather_that_cannot_be_is_refused_for_every_band(
+    bands: list[float],
+    temperature_c: float,
+    relative_humidity_percent: float,
+    named: str,
+) -> None:
+    with pytest.raises(ValueError, match=named):
+        emission.plant_air_absorption_db_per_m(
+            bands,
+            temperature_c=temperature_c,
+            relative_humidity_percent=relative_humidity_percent,
+        )
 
 
 def test_half_a_weather_is_refused() -> None:
@@ -842,6 +875,24 @@ def test_weather_changes_only_the_air_term() -> None:
     np.testing.assert_allclose(
         delta, weather.air_absorption_term_db - table.air_absorption_term_db
     )
+
+
+def test_weather_outside_iso_3891_is_advised_by_the_call_that_receives_it() -> None:
+    # The tables of ISO 3891:1978, Annex A, start at -10 degC (printed p. 11).
+    contour = _contour()
+    levels = _levels(contour.positions_m.shape[0])
+    named = r"-10 to 40 degC \(asked for -15 degC\)"
+    with pytest.warns(AtmosphericAbsorptionWarning, match=named) as caught:
+        res = contour.sound_power(
+            levels,
+            frequencies=OCTAVES,
+            temperature_c=-15.0,
+            relative_humidity_percent=70.0,
+        )
+    assert len(caught) == 1
+    # A warning is an error in this suite, so reading the result is the check.
+    assert np.all(np.isfinite(res.sound_power_level))
+    assert math.isfinite(res.a_weighted_sound_power_level)
 
 
 def test_uncertainty_follows_the_distance_ratio() -> None:

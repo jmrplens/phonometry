@@ -629,6 +629,55 @@ def test_hav_vwf_lifetime_matches_table_c1() -> None:
     assert hv.hav_vwf_lifetime_years(7.0) == pytest.approx(4.0, abs=0.3)
     assert hv.hav_vwf_lifetime_years(3.7) == pytest.approx(8.0, abs=0.6)
     assert hv.hav_vwf_lifetime_years(14.0) == pytest.approx(2.0, abs=0.2)
+    # The first point of the table, 1 year at 26 m/s2, is inside: no warning.
+    assert hv.hav_vwf_lifetime_years(26.0) == pytest.approx(1.0, abs=0.1)
+
+
+@pytest.mark.parametrize(
+    ("a8", "named", "rare"),
+    [
+        (2.5, "a lifetime of 12 years, outside the 1 to 10 years", False),
+        (1.0, r"a lifetime of 31\.8 years, outside the 1 to 10 years", True),
+        (40.0, r"a lifetime of 0\.637 years, outside the 1 to 10 years", False),
+    ],
+)
+def test_hav_vwf_lifetime_outside_annex_c_warns_once(
+    a8: float, named: str, *, rare: bool
+) -> None:
+    # ISO 5349-1:2001, C.3 (printed p. 16): values "from 1 year to 10 years", past
+    # which Figure C.1 (printed p. 17) goes on as a dashed line. The note to C.2 (printed p. 15) puts rare symptoms below 2 m/s2.
+    with pytest.warns(hv.HumanVibrationWarning, match=named) as caught:
+        years = hv.hav_vwf_lifetime_years(a8)
+    (only,) = caught
+    assert ("symptoms are rare" in str(only.message)) is rare
+    assert years == pytest.approx(31.8 * a8**-1.06)
+
+
+def test_hav_vwf_lifetime_far_outside_annex_c_gives_its_own_warning_only() -> None:
+    # The lifetime is 2.6e300 years, which overflows when it is rounded to the
+    # nine decimals a limit is judged at.
+    with pytest.warns(hv.HumanVibrationWarning, match=r"2\.65e\+300 years") as caught:
+        years = hv.hav_vwf_lifetime_years(1e-282)
+    assert len(caught) == 1
+    assert years == pytest.approx(31.8 * 1e-282**-1.06)
+
+
+@pytest.mark.parametrize("a8", [1e-290, 1e-300, 5e-324])
+def test_hav_vwf_lifetime_past_the_largest_float_is_infinite(a8: float) -> None:
+    # The power overflows at the last two, which Python answers with an
+    # OverflowError, and the product at the first.
+    with pytest.warns(hv.HumanVibrationWarning, match="lifetime of inf years"):
+        years = hv.hav_vwf_lifetime_years(a8)
+    assert np.isposinf(years)
+
+
+def test_hav_vwf_lifetime_names_values_on_their_side_of_the_limits() -> None:
+    # Ten years and 2 m/s2 are what three and six significant digits would show.
+    ten_and_a_bit = (10.0001 / 31.8) ** (-1.0 / 1.06)
+    with pytest.warns(hv.HumanVibrationWarning, match=r"lifetime of 10\.0001 years"):
+        hv.hav_vwf_lifetime_years(ten_and_a_bit)
+    with pytest.warns(hv.HumanVibrationWarning, match=r"'a8' of 1\.9999999 m/s2"):
+        hv.hav_vwf_lifetime_years(1.9999999)
 
 
 # ---------------------------------------------------------------------------

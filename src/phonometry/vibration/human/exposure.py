@@ -66,6 +66,7 @@ from numpy.typing import NDArray
 from scipy import signal as sig
 
 from ..._internal.display import RichDisplay
+from ..._internal.fit_range import FitRange
 from ..._internal.frozen import OwnsArrays
 from ..._internal.resolve import SignalInput, resolve_fs, resolve_samples
 from ..._internal.types import as_float_or_array
@@ -177,6 +178,15 @@ WBV_ELV_VDV = 21.0
 #: Largest crest factor for which the basic (r.m.s.) evaluation method is
 #: adequate (ISO 2631-1:1997, 6.2.2); :func:`crest_factor` warns above it.
 _BASIC_METHOD_MAX_CREST_FACTOR = 9.0
+
+#: The lifetime exposures, in years, that ISO 5349-1:2001, C.3 (printed p. 16)
+#: gives values for. Figure C.1 (printed p. 17) draws its line solid over them
+#: and dashed beyond, to some 15 years at 2 m/s2.
+_VWF_LIFETIME = FitRange("a lifetime of", 1.0, 10.0, "years")
+#: The daily exposure ``A(8)`` below which the note to C.2 (printed p. 15) says
+#: the symptoms of the hand-arm vibration syndrome are rare, the low end of the
+#: exposures it does not say that of.
+_VWF_NOT_RARE = FitRange("a daily exposure of", 2.0, math.inf, "m/s2")
 
 _Q_BUTTERWORTH = 1.0 / math.sqrt(2.0)
 
@@ -1302,17 +1312,48 @@ def hav_vwf_lifetime_years(a8: float) -> float:
     that produces finger blanching in 10 % of an exposed group
     (informative Annex C).
 
+    C.3 gives the relation to interpolate between its values, which run from
+    1 year to 10 years (Table C.1 prints those at 1, 2, 4 and 8 years): daily
+    exposures from about 26 m/s2 down to 3 m/s2. Outside those years the
+    number is an extrapolation. Figure C.1 draws it as a dashed line past
+    10 years, down to 2 m/s2, and the exposure action value of Directive
+    2002/44/EC, 2.5 m/s2, lies on that part with its 12.0 years. The note
+    to C.2 adds that symptoms are rare below 2 m/s2 and unreported below
+    1 m/s2, so a lifetime read there predicts nothing the standard states.
+
     :param a8: Daily vibration exposure ``A(8)``, in m/s2 (> 0).
-    :return: The lifetime exposure duration :math:`D_\mathrm{y}`, in years.
+    :return: The lifetime exposure duration :math:`D_\mathrm{y}`, in years;
+        infinite for an exposure so near zero that a float does not hold it.
     :raises ValueError: if ``a8`` is not positive.
     :raises TypeError: if ``a8`` is not a single number.
+    :warns HumanVibrationWarning: if the lifetime falls outside 1 year to
+        10 years, the range C.3 gives values for.
     """
     require_scalar(a8, "a8")
     a = float(a8)
     if not math.isfinite(a) or a <= 0.0:
         msg = "'a8' must be a positive daily exposure."
         raise ValueError(msg)
-    return float(31.8 * a**-1.06)
+    try:
+        years = float(31.8 * a**-1.06)
+    except OverflowError:  # an exposure below about 1e-290 m/s2
+        years = math.inf
+    if not _VWF_LIFETIME.holds(years):
+        rare = (
+            ""
+            if _VWF_NOT_RARE.holds(a)
+            else " By the note to C.2 symptoms are rare below 2 m/s2 and unreported "
+            "below 1 m/s2."
+        )
+        warn_caller(
+            f"An 'a8' of {_VWF_NOT_RARE.written(a, 6)} gives a lifetime of "
+            f"{_VWF_LIFETIME.written(years, 3)}, outside "
+            f"the {_VWF_LIFETIME.low:g} to {_VWF_LIFETIME.high:g} years ISO 5349-1:2001, C.3 gives "
+            "values for: Formula (C.1) interpolates those, so this one is an "
+            f"extrapolation.{rare}",
+            HumanVibrationWarning,
+        )
+    return years
 
 
 # ---------------------------------------------------------------------------

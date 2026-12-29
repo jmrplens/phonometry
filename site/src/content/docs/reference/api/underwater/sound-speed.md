@@ -48,6 +48,12 @@ Evaluate a sound-speed profile over a depth column.
 | ValueError | If the inputs are invalid. |
 | TypeError | if `model` is not a text, or `depths`, `salinities` or `temperatures_c` holds a text or a value that is not a real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if a point of the column lies outside the domain of the chosen equation (see [`sea_water_sound_speed`](/reference/api/fluids/water/#sea_water_sound_speed)), once for the whole column. |
+
 ## SoundSpeedProfile
 
 ```python

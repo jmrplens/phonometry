@@ -818,14 +818,21 @@ def generate_seawater_absorption(output_dir: str) -> None:
     depart from the Francois-Garrison reference.
     """
     print("Generating seawater_absorption...")
-    from phonometry import underwater
+    import warnings
+
+    from phonometry import fluids, underwater
 
     freqs = np.logspace(1.0, 6.0, 500)
     kw = {"temperature_c": 10.0, "salinity": 35.0, "depth": 100.0}
-    alpha = {
-        m: np.asarray(underwater.seawater_absorption(freqs, model=m, **kw), dtype=float)
-        for m in ("francois-garrison", "ainslie-mccolm", "thorp")
-    }
+    # Thorp is drawn on past its 50 kHz to show what leaving it costs.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", fluids.FluidWarning)
+        alpha = {
+            m: np.asarray(
+                underwater.seawater_absorption(freqs, model=m, **kw), dtype=float
+            )
+            for m in ("francois-garrison", "ainslie-mccolm", "thorp")
+        }
 
     fig, (ax_a, ax_r) = plt.subplots(1, 2, figsize=(13.5, 5.4))
 
@@ -898,6 +905,8 @@ def generate_seawater_absorption(output_dir: str) -> None:
 def generate_sound_speed_models(output_dir: str) -> None:
     """The four sound-speed equations on one profile, and their spread."""
     print("Generating sound_speed_models...")
+    import warnings
+
     from phonometry import fluids, underwater
 
     depths = np.linspace(0.0, 5000.0, 251)
@@ -909,15 +918,18 @@ def generate_sound_speed_models(output_dir: str) -> None:
         "medwin",
     )
     colors = (COLOR_PRIMARY, COLOR_SECONDARY, COLOR_TERTIARY, "#8c8c8c")
-    profiles = {
-        m: np.asarray(
-            underwater.sound_speed_profile(
-                depths, temps, 35.0, model=m
-            ).speeds_of_sound,
-            dtype=float,
-        )
-        for m in models
-    }
+    # Medwin is drawn on past its 1000 m, the depths shaded below.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", fluids.FluidWarning)
+        profiles = {
+            m: np.asarray(
+                underwater.sound_speed_profile(
+                    depths, temps, 35.0, model=m
+                ).speeds_of_sound,
+                dtype=float,
+            )
+            for m in models
+        }
 
     fig, (ax_c, ax_d) = plt.subplots(1, 2, figsize=(13.0, 6.2))
     for m, color in zip(models, colors, strict=True):

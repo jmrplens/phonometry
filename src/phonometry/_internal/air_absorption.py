@@ -49,7 +49,12 @@ _PRESSURE_MAX = 200.0
 
 @published_by("phonometry.environment")
 class AtmosphericAbsorptionWarning(PhonometryWarning):
-    """Advisory for ISO 9613-1 inputs outside the tabulated/validity ranges."""
+    """Advisory for air outside the range its absorption is tabulated over.
+
+    Emitted for the inputs of ISO 9613-1 (and of SAE ARP 5534, which takes its
+    coefficient) outside the ranges that standard states, and for the weather
+    of SAE ARP 866A outside the tables of ISO 3891.
+    """
 
 
 def _exact_midband(frequencies: NDArray[np.float64]) -> NDArray[np.float64]:

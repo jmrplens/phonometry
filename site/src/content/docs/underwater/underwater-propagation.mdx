@@ -176,6 +176,13 @@ references:
     publisher: "Springer"
     doi: "10.1007/978-3-540-87662-5"
     note: "The Weston shallow-water propagation regimes (section 9.1.1.2, Equations 9.42 to 9.61 and Table 9.1), the Medwin sound-speed formula (Equation 1.2) and the seven numeric sonar worked examples of chapters 3 and 11 that pin the sonar-equation section."
+  - type: book
+    authors: ["Etter, P. C."]
+    year: 2003
+    title: "Underwater acoustic modeling and simulation"
+    edition: "3rd ed."
+    publisher: "Spon Press"
+    note: "The ranges of the sound-speed equations (Table 2.1), the limit of 50 kHz on the Thorp formula (Equation 3.8) and the sonar equations of Table 10.2. ISBN 0-203-41765-8 (e-book)."
 ---
 
 import Scope from '../../../components/Scope.astro';
@@ -223,7 +230,13 @@ volume absorption $\alpha$ (dB/km) comes
 from **Francois-Garrison** (`model="francois-garrison"`, 1982, the default and
 the reference), **Ainslie-McColm** (`"ainslie-mccolm"`, 1998) or **Thorp**
 (`"thorp"`, 1967, frequency-only); the first two agree to within ~10 % across
-100 Hz-1 MHz.
+100 Hz-1 MHz. Each states the water it holds in, and a call outside it returns
+the extrapolation with a `FluidWarning`: −2 to 30 °C, salinity 30 to 41 and
+5000 m for Francois-Garrison up to 1 MHz, or, when every frequency is above
+500 kHz, where the pure water dominates, a second range that is fresher and
+deeper (0 to 30 °C, salinity 0 to 40, down to 10 000 m), the water lying whole in
+one of the two; −6 to 35 °C, salinity 5 to 50, pH 7.7 to 8.3 and
+7000 m for Ainslie-McColm up to 1 MHz; and frequencies below 50 kHz for Thorp.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_propagation_loss.svg" alt="Underwater propagation loss versus range at 10 kHz with the geometrical-spreading and volume-absorption contributions drawn separately, loss increasing downward" width="82%" loading="eager" />
 
@@ -299,7 +312,8 @@ The absorption model matters less, and it is worth seeing how much less.
 whole band, which is what makes it a legitimate substitute. Thorp does not: it
 runs about 20 % high below a few hundred hertz and collapses above ~60 kHz,
 because it is a frequency-only fit with 4 °C water near 1000 m baked into it and
-no temperature, salinity or depth to give.*
+no temperature, salinity or depth to give. It is valid below 50 kHz, so the call
+that draws it up to 1 MHz warns.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -470,6 +484,20 @@ $\partial c/\partial z \approx 0.016$ m/s per metre; it is fitted to about
 nearly 6 m/s, which is the one large disagreement in the family and is entirely
 a matter of using it out of domain.
 
+| `model` | Temperature | Salinity | Depth or gauge pressure |
+| :--- | :--- | :--- | :--- |
+| `"unesco"` | 0 to 40 °C | 0 to 40 | 0 to 1000 bar |
+| `"del_grosso"` | 0 to 35 °C | 29 to 43 | 0 to 1000 kg/cm² |
+| `"mackenzie"` | −2 to 30 °C | 25 to 40 | 0 to 8000 m |
+| `"medwin"` | 0 to 35 °C | 0 to 45 | 0 to 1000 m |
+
+Outside its row an equation still returns a number, with a `FluidWarning` that
+names what was left. Polar water below 0 °C is the usual case: the default is not
+fitted there and Mackenzie is. The row of Del Grosso is the one Etter (2003,
+Table 2.1) prints for the equation. Some guides quote 0 to 30 °C and 30 to 40,
+the points Wong and Zhu took to refit its coefficients to ITS-90, which moved the
+speed by at most 0.017 m/s.
+
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_sound_speed.svg" alt="A sea-water sound-speed profile from the UNESCO equation: warm mixed layer, thermocline, a sound-channel axis at the minimum, and the speed rising with pressure at depth" width="60%" />
 
 *Temperature wins above the axis and pressure below it, and the turning point is
@@ -515,7 +543,7 @@ profile.plot()   # sound speed vs depth (needs matplotlib)
 panel is the useful one: Del Grosso and Mackenzie stay within 0.85 m/s of UNESCO
 over the whole column, and all four are within 0.52 m/s down to 1000 m. The one
 large departure is Medwin below its own validity limit, which is a domain error
-rather than a disagreement between models.*
+rather than a disagreement between models, and the call that draws it warns.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -1090,6 +1118,14 @@ implementation reproduces the authors' own reference calculator (File S1 of
 the paper) to within 0.01 dB, and in it the four cargo classes (bulkers,
 container ships, tankers and vehicle carriers) carry an extra low-frequency
 hump below 100 Hz.
+
+Wales & Heitmeyer is an average of 54 measured spectra of merchant ships from
+30 Hz to 1200 Hz, so without `frequencies` it answers the sixteen one-third
+octaves from 31.6 Hz to 1 kHz, where the other two answer from 10 Hz to 31.6 kHz.
+Asked outside 30 Hz to 1200 Hz it extrapolates with a `ShipTrafficNoiseWarning`:
+its formula keeps rising as the frequency falls, to 194.1 dB re 1 µPa²/Hz at
+10 Hz, where RANDI gives 159.5 dB and JOMOPANS-ECHO 145.6 dB for a ship of 100 m
+at 12 kt.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ship_traffic_noise.svg" alt="JOMOPANS-ECHO predicted source-level spectra for a container ship, a cruise ship and a tug, with cargo vessels showing a low-frequency hump below 100 Hz" width="82%" />
 

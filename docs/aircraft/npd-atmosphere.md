@@ -210,6 +210,12 @@ for reading in ("quadratic", "linear"):
 # quadratic [203.1], linear [204.4] dB over 25000 ft; Table D-3b prints 204.355
 ```
 
+ISO 3891 tabulates the attenuation from −10 °C to 40 °C and from 10 % to 100 %
+of relative humidity, already past the measurements the formula comes from, so
+outside those tables `attenuation_arp866a` extrapolates and says so with an
+`AtmosphericAbsorptionWarning`, the one `band_attenuation_arp5534` raises outside
+the ranges of its own coefficient.
+
 Two details of Annex A decide those numbers. Above 4 kHz the formula is
 evaluated at the lower edge of the band, not at its centre, because the steep
 fall of an aircraft spectrum puts most of a high band's energy at its lower end;

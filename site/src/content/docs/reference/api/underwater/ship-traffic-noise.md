@@ -18,7 +18,7 @@ implements three, selectable through `model`:
 * `"randi"`: the RANDI 3.1 semi-empirical model, an "average ship" baseline
   spectrum scaled by speed and length.
 * `"wales-heitmeyer"`: the Wales & Heitmeyer (2002) ensemble merchant-ship
-  spectrum (no speed/length dependence), valid 30 Hz-1200 Hz.
+  spectrum (no speed/length dependence), fitted from 30 Hz to 1200 Hz.
 
 All three return an equivalent-monopole source spectral-density level (dB re
 1 µPa²/Hz at 1 m, source depth 6 m) and the decidecade-band source level
@@ -31,7 +31,10 @@ authors' own Excel reference implementation, File S1): MacGillivray, A.;
 de Jong, C. (2021), "A Reference Spectrum Model for Estimating Source Levels of
 Marine Shipping Based on Automated Identification System Data", J. Mar. Sci.
 Eng. 9(4), 369, https://doi.org/10.3390/jmse9040369 (CC-BY), which also
-reproduces RANDI 3.1 [Breeding et al.] and Wales & Heitmeyer (2002).
+reproduces RANDI 3.1 [Breeding et al.] and Wales & Heitmeyer (2002). The range
+of the latter is the one its own paper states: Wales, S. C.; Heitmeyer, R. M.
+(2002), "An ensemble source spectra model for merchant ship-radiated noise",
+J. Acoust. Soc. Am. 111(3), printed p. 1211.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -58,7 +61,7 @@ Predicted underwater source-level spectrum of a ship.
 | `length_m` | Vessel length, in metres (used by `"jomopans-echo"` and `"randi"`; ignored by `"wales-heitmeyer"`). |
 | `vessel_class` | JOMOPANS-ECHO vessel class (see [`VESSEL_CLASSES`](/reference/api/underwater/ship-traffic-noise/#vessel_classes)); used only by `"jomopans-echo"`. One of `"bulker"`, `"containership"`, `"cruise"`, `"dredger"`, `"fishing"`, `"government/research"`, `"naval"`, `"other"`, `"passenger"`, `"recreational"`, `"tanker"`, `"tug"` or `"vehicle carrier"`. |
 | `model` | `"jomopans-echo"` (default), `"randi"` or `"wales-heitmeyer"`. |
-| `frequencies` | Frequencies, in Hz; defaults to the decidecade bands 10 Hz-31.5 kHz of the JOMOPANS-ECHO validation range. |
+| `frequencies` | Frequencies, in Hz; defaults to the decidecade bands 10 Hz-31.5 kHz of the JOMOPANS-ECHO validation range, and for `"wales-heitmeyer"` to the 16 of them from 31.6 Hz to 1 kHz, the ones inside the 30 Hz to 1200 Hz that model was fitted over. |
 
 **Returns:** A [`ShipTrafficSpectrum`](/reference/api/underwater/ship-traffic-noise/#shiptrafficspectrum).
 
@@ -68,6 +71,19 @@ Predicted underwater source-level spectrum of a ship.
 | :--- | :--- |
 | ValueError | If `model`/`vessel_class` is unknown or an input is invalid. |
 | TypeError | if `length_m` or `speed_kt` is not a single number, or `frequencies` holds a text or a value that is not a real number, or `model` or `vessel_class` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ShipTrafficNoiseWarning | if `"wales-heitmeyer"` is asked for a frequency outside 30 Hz to 1200 Hz. Its formula is a power law that keeps rising as the frequency falls: at 10 Hz it gives 194.1 dB re 1 µPa²/Hz, where `"randi"` gives 159.5 dB at 12 kn and 100 m. |
+
+## ShipTrafficNoiseWarning
+
+A ship source spectrum asked for outside the band its model was fitted over.
+
+Emitted by [`ship_source_spectrum`](/reference/api/underwater/ship-traffic-noise/#ship_source_spectrum) for the `"wales-heitmeyer"`
+model below 30 Hz or above 1200 Hz.
 
 ## ShipTrafficSpectrum
 

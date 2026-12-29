@@ -963,6 +963,8 @@ models of decreasing scope rather than three alternatives.
 - **Del Grosso, V. A. (1974).** New equation for the speed of sound in natural waters (with comparisons to other equations). *The Journal of the Acoustical Society of America*, *56*(4), 1084-1091. https://doi.org/10.1121/1.1903388
   The alternative pressure-based sound-speed equation.
   Cited by [Underwater sound propagation](../underwater/underwater-propagation.md).
+- **Etter, P. C. (2003).** *Underwater acoustic modeling and simulation* (3rd ed.). Spon Press.
+  Cited by [Underwater sound propagation](../underwater/underwater-propagation.md).
 - **Finneran, J. J. (2016).** [*Auditory weighting functions and TTS/PTS exposure functions for marine mammals exposed to underwater noise*](https://apps.dtic.mil/sti/citations/AD1026445) (Technical Report 3026). SSC Pacific.
   The band-pass weighting-function form and the audiogram equation that the NMFS and Southall criteria both adopt.
   Cited by [Marine-mammal noise exposure](../underwater/marine-mammal-exposure.md).

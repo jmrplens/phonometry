@@ -201,6 +201,12 @@ merit works for both sonar modes: the active figure of merit returned by
 | ValueError | If an input is invalid. |
 | TypeError | if `figure_of_merit`, `max_range` or `ph` is not a single number, or `n_points` is a flag, a text or an array where a count goes, or `law` or `model` is not a text. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| FluidWarning | if the frequency or the water lies outside the conditions of the absorption model (see [`seawater_absorption`](/reference/api/underwater/closed-form/#seawater_absorption)). |
+
 ## detection_range_from_curve
 
 ```python

@@ -31,6 +31,7 @@ from .ship_radiated_noise import (
 )
 from .ship_traffic_noise import (
     VESSEL_CLASSES,
+    ShipTrafficNoiseWarning,
     ShipTrafficSpectrum,
     ship_source_spectrum,
 )
@@ -40,6 +41,7 @@ __all__ = [
     "AmbientNoiseResult",
     "PileStrikeResult",
     "ShipSourceLevelResult",
+    "ShipTrafficNoiseWarning",
     "ShipTrafficSpectrum",
     "StrikeSELSpectrum",
     "cumulative_sel",

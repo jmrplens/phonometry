@@ -30,6 +30,7 @@ from iso3891_tables_data import (
 from phonometry.aircraft.atmospheric_absorption import (
     AircraftBandAttenuation,
     ARP866AAttenuation,
+    AtmosphericAbsorptionWarning,
     attenuation_arp866a,
     band_attenuation_arp5534,
 )
@@ -272,14 +273,52 @@ def test_arp866a_evaluates_table_2_frequencies() -> None:
 
 
 def test_arp866a_dry_air_leaves_the_first_term() -> None:
-    res = attenuation_arp866a(
-        [2000.0], temperature_c=20.0, relative_humidity_percent=0.0
-    )
+    # Dry air is under the 10 % the tables of the Annex start at.
+    with pytest.warns(AtmosphericAbsorptionWarning, match="10 to 100 %"):
+        res = attenuation_arp866a(
+            [2000.0], temperature_c=20.0, relative_humidity_percent=0.0
+        )
     assert float(res.delta[0]) == pytest.approx(0.0)
     assert float(res.eta[0]) == pytest.approx(0.0)
     assert float(res.coefficient_db_per_100m[0]) == pytest.approx(
         _iso3891_a2(2000.0, 20.0, 0.0, 0.0), rel=1e-12
     )
+
+
+@pytest.mark.parametrize(
+    ("temperature_c", "relative_humidity_percent", "named"),
+    [
+        (-11.0, 70.0, r"a temperature of -10 to 40 degC \(asked for -11 degC\)"),
+        (41.0, 70.0, r"a temperature of -10 to 40 degC \(asked for 41 degC\)"),
+        (15.0, 9.0, r"a relative humidity of 10 to 100 % \(asked for 9 %\)"),
+    ],
+)
+def test_arp866a_outside_the_tables_of_the_annex_warns_once(
+    temperature_c: float, relative_humidity_percent: float, named: str
+) -> None:
+    # ISO 3891:1978, Annex A: Tables 3 to 12 run from -10 degC to 40 degC and
+    # from 10 % to 100 % of relative humidity (printed p. 11 on).
+    with pytest.warns(AtmosphericAbsorptionWarning, match=named) as caught:
+        attenuation_arp866a(
+            [1000.0, 4000.0],
+            temperature_c=temperature_c,
+            relative_humidity_percent=relative_humidity_percent,
+        )
+    assert len(caught) == 1
+
+
+@pytest.mark.parametrize("temperature_c", [-10.0, 40.0])
+@pytest.mark.parametrize("relative_humidity_percent", [10.0, 100.0])
+def test_arp866a_at_the_corners_of_the_tables_is_silent(
+    temperature_c: float, relative_humidity_percent: float
+) -> None:
+    # A warning is an error in this suite, so the call is the check.
+    res = attenuation_arp866a(
+        [1000.0],
+        temperature_c=temperature_c,
+        relative_humidity_percent=relative_humidity_percent,
+    )
+    assert float(res.coefficient_db_per_100m[0]) > 0.0
 
 
 def test_arp866a_path_attenuation_shapes() -> None:

@@ -112,13 +112,15 @@ That ordering is the whole design rule: throttle far from the outlet, or
 balance the system with duct sizing instead.
 
 The table is interpolated linearly between its tabulated pressure ratios
-(1.5 to 6) and held flat outside them.
+(1.5 to 6) and held flat outside them, with an [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning): a
+ratio under 1.5 is charged the whole penalty of 1.5, 5 dB in the neck of an
+open damper, and a ratio over 6 only that of 6, less than it adds.
 
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
-| `pressure_ratio` | Damper pressure ratio, the total pressure drop across the damper divided by the pressure drop of the outlet itself. |
+| `pressure_ratio` | Damper pressure ratio, the total pressure drop across the damper divided by the pressure drop of the outlet itself (1.5 to 6 tabulated). |
 | `location` | Where the damper sits: `"diffuser_neck"` (in the neck of a linear diffuser), `"plenum_inlet"` (in the inlet of the plenum of a linear diffuser) or `"supply_duct"` (in the supply duct at least 1.5 m from the inlet plenum). |
 
 **Returns:** The level to add to the diffuser's rated sound power, dB.
@@ -129,6 +131,12 @@ The table is interpolated linearly between its tabulated pressure ratios
 | :--- | :--- |
 | ValueError | If `pressure_ratio` is not positive or `location` is unknown. |
 | TypeError | if `location` is not a text, or `pressure_ratio` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `pressure_ratio` is outside the table. |
 
 ## air_terminal_velocity_limit
 
@@ -356,7 +364,12 @@ replaces the other:
 * `method="bies"` (default) interpolates the ASHRAE look-up of Bies
   Table 8.14 over `log` diameter and `log` frequency, passing exactly
   through the tabulated `(diameter, octave band)` nodes. The table covers
-  63 Hz to 2 kHz and 150 mm to 1830 mm.
+  63 Hz to 2 kHz and 150 mm to 1830 mm and is held at its edges: below
+  63 Hz or under 150 mm the loss returned is lower than the real one, by
+  3.5 dB at 63 Hz for a 100 mm duct against the closed form, and past
+  1830 mm or 2 kHz it is higher, by less than the edge value itself.
+  [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) says when an edge has been held, except past
+  1830 mm or 2 kHz where the edge is already 0 dB.
 * `method="long"` evaluates Reynolds' closed form as given by Long
   (Eqs. 14.14-14.15), [`end_reflection_loss_closed_form`](/reference/api/noise_control/hvac/#end_reflection_loss_closed_form), which has no
   frequency or diameter range limit.
@@ -371,7 +384,7 @@ The two agree within a couple of decibels over the bands both cover.
 | `diameter_m` | Duct internal diameter `D`, m (use [`equivalent_diameter`](/reference/api/noise_control/hvac/#equivalent_diameter) for a rectangular duct of area `S`). |
 | `termination` | `"flush"` (duct flush with a wall/ceiling) or `"free"` (free space / suspended in the room). |
 | `method` | `"bies"` (Table 8.14 look-up), `"long"` (closed form) or `"vdi2081"` (VDI 2081 Part 1 Figure 28). |
-| `aspect_ratio` | **VDI 2081 only.** Nozzle length over height `m` (default 1, a square opening). Figure 28 is drawn from 1 to 30. |
+| `aspect_ratio` | **VDI 2081 only.** Nozzle length over height `m` (default 1, a square opening), the longer side over the shorter. Figure 28 is drawn from 1 to 30; its term for the slot is in proportion to `m`, so past 30 it adds a loss at high frequency that no curve of the figure shows, and a ratio given upside down, under 1, gets less than a square opening does. |
 | `max_reduction` | **VDI 2081 only.** Ceiling on the reduction, dB (default 15). Section 6.6 says the theoretical value is not reached because the duct walls radiate what the nozzle reflects, and the guideline's own worked example applies exactly this cap. `None` returns the uncapped closed form. |
 | `speed_of_sound` | Speed of sound `c`, m/s (used by the closed form; the table is indexed by frequency directly). |
 
@@ -382,6 +395,12 @@ The two agree within a couple of decibels over the bands both cover.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `method` is not a text, or `aspect_ratio`, `diameter_m`, `max_reduction` or `speed_of_sound` is not a single number, or `termination` is not a text, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `method="bies"` holds the edge of Table 8.14, or `aspect_ratio` is outside the 1 to 30 of Figure 28. |
 
 ## end_reflection_loss_closed_form
 
@@ -633,7 +652,7 @@ duty point, worth 0.1 dB at the optimum itself.
 | `fan_speed_rpm` | **VDI 2081 only.** Impeller speed `n`, min^-1. |
 | `specific_sound_power_level` | **VDI 2081 only.** The specific sound power level `L_\mathrm{WSM}`, dB. `None` (default) takes the representative value of the assembly, 34, 36 or 42 dB. Section 4.3.3 says a fan can sit up to 7 dB above its assembly average at the optimum duty point, so a manufacturer's own value belongs here. |
 | `n_blades` | **VDI 2081 only.** Number of impeller blades `z`, which places the blade-frequency allowance of Section 4.3.4 in the octave holding `n z / 60`. `None` (default) omits it. The allowance is nought for assemblies RR and T built to the state of the art and 4 dB for AM. |
-| `relative_flow` | **VDI 2081 only.** Duty as a fraction of the best efficiency point, `\dot{V} / \dot{V}_\mathrm{opt}` (default 1). |
+| `relative_flow` | **VDI 2081 only.** Duty as a fraction of the best efficiency point, `\dot{V} / \dot{V}_\mathrm{opt}` (default 1). Figures 13 and 14 are drawn from 0.5 to 1.5; outside it the cubic runs on by itself and reaches 16 dB (RR and AM) or 21 dB (T) at twice the best flow. |
 | `frequencies` | Octave-band centres, Hz; `None` (default) uses the eight octave bands from 63 Hz to 8 kHz. |
 
 **Returns:** An [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the band sound power level, dB re 1e-12 W.
@@ -643,6 +662,12 @@ duty point, worth 0.1 dB at the optimum itself.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `assembly`, `fan_type` or `model` is not a text, or `blade_frequency`, `fan_speed_rpm`, `fan_static_pressure_pa`, `fan_total_pressure_pa`, `n_blades`, `relative_flow`, `specific_sound_power_level` or `volume_flow` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `relative_efficiency_percent` is below the 50 % Table 13.6 is tabulated from, or `relative_flow` is outside the 0.5 to 1.5 of Figures 13 and 14. |
 
 ## flexible_duct_insertion_loss
 
@@ -666,6 +691,16 @@ space work as an improvised breakout silencer. The table is interpolated
 linearly over length and over log diameter; it stops at 4 kHz, so no 8 kHz
 value is returned.
 
+The table is held at its edges, and [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) says when it has
+been. A run under 0.9 m returns the loss of 0.9 m, which is too much: 8 dB
+at 500 Hz for a 0.3 m stub that would earn 2.7 dB in proportion to its
+length. A run over 3.7 m returns the loss of 3.7 m, which is too little. A
+duct wider than 406 mm returns the loss of 406 mm, and the table falls with
+the diameter there. A duct under 100 mm returns the loss of 100 mm, which
+may stand on either side of its own: from 127 mm to 100 mm at 1.8 m the
+table falls by 1 dB at 63 Hz and 250 Hz and rises by 1 dB at 4 kHz. ASHRAE recommends runs of 0.9 m to 1.8 m (*HVAC
+Applications Handbook*, 2019, Chapter 49, printed p. 49.23).
+
 **Parameters**
 
 | Name | Description |
@@ -681,6 +716,12 @@ value is returned.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `diameter_m` or `length` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If the diameter or the length is outside the table. |
 
 ## flow_noise_bend
 
@@ -747,8 +788,8 @@ $\lg St$ is not real below one.
 | `density` | Air density `rho`, kg/m3. |
 | `model` | `"ashrae"` (default, Bies) or `"vdi2081"`. |
 | `branch_diameter_m` | **VDI 2081 only.** Diameter of the branch duct `d_a`, m; for a bend, the duct's own diameter. |
-| `approach_velocity` | **VDI 2081 only.** Flow speed in the main duct ahead of the junction `v_h`, m/s. `None` (default) takes it equal to `flow_velocity`, which is the bend case. |
-| `rounding_ratio` | **VDI 2081 only.** Rounding radius over branch diameter `r / d_a`, which applies the correction of Figure 18. `None` (default) leaves it out altogether, which is how the guideline's own worked example treats a bend: Figure 18 is drawn for the rounding of a **junction**, and its curves all cross zero at `r / d_a = 0.15`, so passing 0 asks for a sharp-cornered junction and is worth over 6 dB rather than nothing. Figure 18 is drawn from 0 to 0.20. |
+| `approach_velocity` | **VDI 2081 only.** Flow speed in the main duct ahead of the junction `v_h`, m/s. `None` (default) takes it equal to `flow_velocity`, which is the bend case. The curves of Figure 17 run from `v_h / v_a` = 0.8 to 5. |
+| `rounding_ratio` | **VDI 2081 only.** Rounding radius over branch diameter `r / d_a`, which applies the correction of Figure 18. `None` (default) leaves it out altogether, which is how the guideline's own worked example treats a bend: Figure 18 is drawn for the rounding of a **junction**, and its curves all cross zero at `r / d_a = 0.15`, so passing 0 asks for a sharp-cornered junction and is worth over 6 dB rather than nothing. Figure 18 is drawn from 0 to 0.20; past it the correction goes on falling in a straight line, and at 0.5 it takes 10 to 13 dB more off the bands from 63 Hz to 250 Hz of a 160 mm branch at 4 m/s than at 0.20. |
 
 **Returns:** A [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the band sound power level, dB re 1e-12 W.
 
@@ -757,6 +798,12 @@ $\lg St$ is not real below one.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `model` is not a text, or `area`, `branch_diameter_m`, `density`, `flow_velocity`, `height_m` or `rounding_ratio` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `model="vdi2081"` is read at a velocity ratio outside the 0.8 to 5 of Figure 17 or a `rounding_ratio` outside the 0 to 0.20 of Figure 18. |
 
 ## flow_noise_straight_duct
 
@@ -945,7 +992,7 @@ relation.
 
 ## HVACWarning
 
-An HVAC input outside the span the table it feeds was tabulated from.
+An HVAC input outside the span its table or its regression was drawn from.
 
 ## lined_circular_duct_attenuation
 
@@ -965,19 +1012,32 @@ $R = (A + B t + C t^2 + D d + E d^2 + F d^3) l$, with the lining
 thickness `t` and the internal diameter `d` in inches and the length
 `l` in feet. It was developed for spiral ducts with a 12 kg/m3 fibreglass
 lining 25 mm to 76 mm thick behind a 25 per cent open perforated facing,
-over internal diameters from 150 mm to 1.5 m. Negative regression values
-are clipped to zero and, as for rectangular ducts, flanking limits the run
-to 40 dB. The unlined contribution is so small for circular ducts that Long
-ignores it.
+over internal diameters from 150 mm to 1.5 m (Long, printed p. 536).
+Outside those sizes the polynomial turns wherever its cubic and its
+parabola take it, and [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) says so: 3 m of duct with 50 mm
+of lining read 1 dB at 1 kHz at 1.5 m of diameter, 18 dB at 2 m and the
+40 dB limit at 2.5 m, and 0.6 m of diameter reads 20 dB at 500 Hz with
+76 mm of lining and nothing with 150 mm.
+
+The ASHRAE *HVAC Applications Handbook* (2019), Chapter 49, Tables 20 and
+21 (printed pp. 49.23 and 49.24), prints no round duct above 1520 mm either.
+Its rows under 305 mm and over 1220 mm come from its earlier editions, and
+this regression reads them. Those between are later measurements with a
+denser liner, of 64 kg/m3, and take out more: up to 25 dB more than this
+regression over 3 m, the most of it at 1 kHz and 2 kHz in the narrowest.
+
+Negative regression values are clipped to zero and, as for rectangular
+ducts, flanking limits the run to 40 dB. The unlined contribution is so
+small for circular ducts that Long ignores it.
 
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
 | `frequencies` | Octave-band centres, Hz; `None` uses the eight octave bands from 63 Hz to 8 kHz. |
-| `diameter_m` | Internal diameter `d`, m. |
+| `diameter_m` | Internal diameter `d`, m (150 mm to 1.5 m tested). |
 | `length` | Duct run length `l`, m. |
-| `lining_thickness_m` | Lining thickness `t`, m. |
+| `lining_thickness_m` | Lining thickness `t`, m (25 mm to 76 mm tested). |
 
 **Returns:** An [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the attenuation, dB.
 
@@ -986,6 +1046,12 @@ ignores it.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `diameter_m`, `length` or `lining_thickness_m` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If the diameter or the lining is outside the sizes Eq. 14.13 was developed from. |
 
 ## lined_rectangular_duct_attenuation
 
@@ -1007,7 +1073,18 @@ The Reynolds (1990) regression $R = B (P/S)^C t^D l$, with the duct
 perimeter `P` in feet, its area `S` in square feet, the lining
 thickness `t` in inches and the run length `l` in feet. It was fitted
 to 25 mm to 52 mm linings of 24 to 48 kg/m3 density over `P / S` from
-1.1667 to 6 ft^-1; linings thinner than 25 mm are generally ineffective.
+1.1667 to 6 ft^-1, and Long gives it as valid within those ranges
+(printed p. 535); linings thinner than 25 mm are generally ineffective.
+A square duct is inside from 200 mm to 1.04 m. Outside, the power law is
+extrapolated and [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) says so: 2 m of a 0.6 m square duct
+reads 21 dB at 500 Hz with a 52 mm lining and the 40 dB limit with a
+100 mm one, and from 1 kHz up the exponent `D` is nought, so a 5 mm
+lining is credited with the loss of a 25 mm one.
+
+The ASHRAE *HVAC Applications Handbook* (2019), Chapter 49, printed
+p. 49.21, agrees on the 25 mm minimum and adds that the loss does not vary
+exactly in proportion to the length, as this equation has it.
+
 The insertion loss is measured by substituting the lined section for an
 unlined one of the same face size, so the unlined attenuation may be added
 on top (`include_unlined=True`, which Long recommends for rectangular
@@ -1021,7 +1098,7 @@ ducts). Flanking limits the total to 40 dB.
 | `width_m` | Duct width, m. |
 | `height_m` | Duct height, m. |
 | `length` | Duct run length `l`, m. |
-| `lining_thickness_m` | Lining thickness `t`, m. |
+| `lining_thickness_m` | Lining thickness `t`, m (25 mm to 52 mm tested). |
 | `include_unlined` | Add the unlined-duct attenuation of [`unlined_rectangular_duct_attenuation`](/reference/api/noise_control/hvac/#unlined_rectangular_duct_attenuation), the side-wall contribution the insertion-loss measurement subtracts out. |
 
 **Returns:** An [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the attenuation, dB.
@@ -1031,6 +1108,12 @@ ducts). Flanking limits the total to 40 dB.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `height_m`, `length`, `lining_thickness_m` or `width_m` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If the perimeter over area or the lining is outside the range of Eq. 14.12. |
 
 ## octave_band_limits
 
@@ -1507,8 +1590,12 @@ total equals the loss of a single passage, and when they differ the leakiest
 airway dominates, exactly as a real unit does. The airway loss itself comes
 from the Reynolds (1990) lined-rectangular-duct regression of
 [`lined_rectangular_duct_attenuation`](/reference/api/noise_control/hvac/#lined_rectangular_duct_attenuation) (Long Eq. 14.12), so the same
-validity envelope applies: linings of 25 mm to 52 mm at 24 to 48 kg/m3 and
-a perimeter-to-area ratio of the airway between 1.1667 and 6 ft^-1.
+validity envelope applies: linings of 25 mm to 52 mm at 24 to 48 kg/m3,
+which is splitters of 50 mm to 104 mm, and a perimeter-to-area ratio of the
+airway between 1.1667 and 6 ft^-1, which a 600 mm high airway keeps from
+122 mm of width up. Many real units are outside it, with thicker splitters
+or narrower airways; [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) then says that the loss is an
+extrapolation.
 
 Published dynamic insertion loss (DIL) from the silencer manufacturer,
 measured with the design airflow and in the design direction, should be
@@ -1533,7 +1620,13 @@ noise is a separate quantity, [`silencer_self_noise`](/reference/api/noise_contr
 | Exception | When |
 | :--- | :--- |
 | ValueError | If any dimension is not positive, or if `airway_widths` is not a non-empty 1-D array. |
-| TypeError | if `splitter_thickness_m` is not a single number, or `airway_widths` or `frequencies` holds a text or a value that is not a real number. |
+| TypeError | if `height_m`, `length` or `splitter_thickness_m` is not a single number, or `airway_widths` or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If an airway or half the splitter is outside the range of Eq. 14.12, once for the whole unit. |
 
 ## unlined_circular_duct_attenuation
 
@@ -1567,7 +1660,7 @@ of this element, and it is why `diameter_m` is required there and not here.
 | :--- | :--- |
 | `frequencies` | Octave-band centres, Hz; `None` uses the eight octave bands from 63 Hz to 8 kHz. |
 | `length` | Duct run length, m. |
-| `diameter_m` | **VDI 2081 only.** Internal diameter, m, which selects the Table 5 row. The table stops at 1.00 m. |
+| `diameter_m` | **VDI 2081 only.** Internal diameter, m, which selects the Table 5 row. The table runs from 0.10 m to 1.00 m. |
 | `model` | `"ashrae"` (default, Long Table 14.1) or `"vdi2081"`. |
 
 **Returns:** An [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the attenuation, dB.
@@ -1576,7 +1669,14 @@ of this element, and it is why `diameter_m` is required there and not here.
 
 | Exception | When |
 | :--- | :--- |
+| ValueError | If `model="vdi2081"` and the diameter is missing or over the 1.00 m the table stops at. |
 | TypeError | if `model` is not a text, or `diameter_m` or `length` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `model="vdi2081"` and the diameter is under the 0.10 m Table 5 opens at; its first row is returned. |
 
 ## unlined_rectangular_duct_attenuation
 
@@ -1626,7 +1726,7 @@ they differ by less than a decibel per metre, the most at 63 Hz.
 | `height_m` | Duct height, m. |
 | `length` | Duct run length `l`, m. |
 | `wrapped` | The duct is externally wrapped with a fibreglass blanket, which doubles the 63 Hz to 250 Hz attenuation. |
-| `model` | `"ashrae"` (default, Reynolds) or `"vdi2081"` (Table 5, the largest side length selecting the row). |
+| `model` | `"ashrae"` (default, Reynolds) or `"vdi2081"` (Table 5, the largest side length selecting the row, from 0.10 m to 1.00 m). |
 
 **Returns:** An [`HVACSpectrumResult`](/reference/api/noise_control/hvac/#hvacspectrumresult) of the attenuation, dB.
 
@@ -1634,4 +1734,11 @@ they differ by less than a decibel per metre, the most at 63 Hz.
 
 | Exception | When |
 | :--- | :--- |
+| ValueError | If `model="vdi2081"` and the largest side is over the 1.00 m the table stops at. |
 | TypeError | if `model` is not a text, or `height_m`, `length` or `width_m` is not a single number, or `frequencies` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| HVACWarning | If `model="vdi2081"` and the largest side is under the 0.10 m Table 5 opens at; its first row is returned. |

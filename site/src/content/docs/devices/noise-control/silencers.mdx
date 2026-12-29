@@ -771,7 +771,7 @@ matters for selection:
 Those are three frequency-dependent claims, so here they are on one axis, every
 curve computed from the shipped models rather than sketched.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/silencer_selection.svg" alt="Attenuation from 40 Hz to 8 kHz for five devices. In blue, the reactive family: the 0.3 m expansion chamber, a broad hump reaching 6.5 dB with a zero at 572 Hz, and a Helmholtz branch tuned to 100 Hz, a spike a few hertz wide reaching 18 dB and nothing elsewhere. In green, 1.5 m of lined 36 by 24 inch duct with 25 mm and with 50 mm of lining, both rising through the mid bands to 12.6 and 13.6 dB and falling slowly above. In red, a five-airway splitter unit, from 10.7 dB at 63 Hz to 40 dB at 500 Hz and back to 12.1 dB at 8 kHz. A dotted vertical line at 891 Hz marks the first duct cut-on, beyond which the blue four-pole curves are not drawn" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/silencer_selection.svg" alt="Attenuation from 40 Hz to 8 kHz for five devices. In blue, the reactive family: the 0.3 m expansion chamber, a broad hump reaching 6.5 dB with a zero at 572 Hz, and a Helmholtz branch tuned to 100 Hz, a spike a few hertz wide reaching 18 dB and nothing elsewhere. In green, 1.5 m of lined 36 by 24 inch duct with 25 mm and with 50 mm of lining, both rising through the mid bands to 12.6 and 13.6 dB and falling slowly above. In red, a four-airway splitter unit, from 4.0 dB at 63 Hz to 30.3 dB at 1 kHz and back to 11.7 dB at 8 kHz. A dotted vertical line at 891 Hz marks the first duct cut-on, beyond which the blue four-pole curves are not drawn" width="88%" />
 
 *The selection rule, drawn. The resonator wins only where the tone is, and is
 transparent two semitones away. The chamber is worth a few decibels over a broad
@@ -779,8 +779,8 @@ low band and nothing at all at its own half-wave troughs. A practical lining
 does almost nothing at 63 Hz (1.2 dB for 25 mm over 1.5 m) and doubling the
 lining thickness buys 7 dB at 500 Hz and nothing above 1 kHz, because there the
 sound already beams down the open airway. Only the splitter, which narrows the
-airway and multiplies the lined perimeter, keeps 30 dB through the middle. The
-blue curves stop at 891 Hz because that is where their model does.*
+airway and multiplies the lined perimeter, keeps 26 to 30 dB from 500 Hz to
+2 kHz. The blue curves stop at 891 Hz because that is where their model does.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -808,8 +808,11 @@ The dissipative curves come from the installation models of the
 [HVAC methods](/devices/noise-control/noise-control/), not from this
 module: `hvac.lined_rectangular_duct_attenuation(bands, 36 in, 24 in, 1.5 m, t,
 include_unlined=True)` for the two linings, and
-`hvac.splitter_silencer_insertion_loss(bands, 24 in, 5 ft, [4 in] * 5, 8 in)`
-for the splitter unit.
+`hvac.splitter_silencer_insertion_loss(bands, 24 in, 5 ft, [0.125 m] * 4, 0.10 m)`
+for the splitter unit. The regression behind both was fitted to linings of 25 mm
+to 52 mm and to a perimeter over area of 1.1667 to 6 ft⁻¹, and every device drawn
+is inside those ranges; a narrower airway or a thicker splitter gets an
+`HVACWarning` with its number, because nothing measured stands behind it.
 
 phonometry models the reactive family in closed form on this page. The
 dissipative side enters at installation level, through the

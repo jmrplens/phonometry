@@ -3534,3 +3534,26 @@ median could come out negative, with the fractiles in the wrong order.
 
 Code that runs under `-W error` with listeners of more than 70 years has to
 filter the warning, or ask for the frequencies up to 2000 Hz only.
+
+## After 4.0: ducts outside the tested sizes in 4.2
+
+The tables and regressions of `noise_control.hvac` hold for the sizes their
+sources print. Up to 4.1.0 most of them took any size without a word. No value
+moves in 4.2; a call outside the span gives one `HVACWarning` that names the
+input, the span and what it does to the result, and code that turns warnings into
+errors now stops there.
+
+| What warns in 4.2 | The span |
+| --- | --- |
+| `lined_rectangular_duct_attenuation` and `splitter_silencer_insertion_loss` | a perimeter over area of 1.1667 to 6 ft⁻¹, linings of 25 mm to 52 mm, splitters of 50 mm to 104 mm |
+| `lined_circular_duct_attenuation` | diameters of 150 mm to 1.524 m, linings of 25 mm to 76.2 mm |
+| `flexible_duct_insertion_loss` | diameters of 100 mm to 406 mm, lengths of 0.9 m to 3.7 m |
+| `end_reflection_loss(method="bies")` | diameters of 150 mm to 1830 mm, bands of 63 Hz to 2 kHz |
+| `air_terminal_damper_correction` | pressure ratios of 1.5 to 6 |
+| `model="vdi2081"` of `fan_sound_power`, `flow_noise_bend` and the unlined ducts, and `method="vdi2081"` of `end_reflection_loss` | `relative_flow` of 0.5 to 1.5; a velocity ratio of 0.8 to 5 and a `rounding_ratio` up to 0.20; ducts of 0.10 m and over; an `aspect_ratio` of 1 to 30 |
+
+The one to look for is a lined circular duct over 1.5 m: at 2 m of diameter the
+extrapolated cubic reads 18.2 dB at 1 kHz over 3 m, where the largest duct ASHRAE
+prints takes 1 dB. The
+[duct path guide](/devices/noise-control/duct-path/) gives each span beside its
+function.

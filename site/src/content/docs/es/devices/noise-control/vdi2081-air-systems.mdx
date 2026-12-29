@@ -100,6 +100,13 @@ velocidad de punta y la circunferencia del rodete, así que
 $St = 60 f / (\pi n)$ depende solo de la velocidad de giro. Un nomograma que
 pida el tamaño del rodete está respondiendo a otra pregunta.
 
+Fuera del punto de diseño, `relative_flow` ($\dot{V}/\dot{V}_\mathrm{opt}$) suma
+la cúbica impresa junto a las Figuras 13 y 14, que están dibujadas de 0,5 a 1,5.
+Fuera de ese intervalo la llamada da un `HVACWarning` con lo que ha sumado la
+cúbica. Al doble del caudal de diseño son 16 dB a cada banda de un ventilador
+radial con álabes curvados hacia atrás (`"rr"`) o de uno axial (`"am"`), y 21 dB a
+cada banda de un rotor cilíndrico (`"t"`).
+
 Los dos modelos tampoco dan el nivel de la misma potencia. $L_{W4}$ es la
 potencia que entra solo en el conducto de descarga, y la ley de ASHRAE da la
 aspiración y la descarga juntas, así que resta 3 dB al nivel de ASHRAE antes de
@@ -114,7 +121,8 @@ directriz detrás.
   tamaño del conducto, con `unlined_rectangular_duct_attenuation` y
   `unlined_circular_duct_attenuation` y `model="vdi2081"`. Un conducto
   rectangular de chapa quita mucho más a 63 Hz que uno circular, porque lo que
-  cede son sus paredes.
+  cede son sus paredes. La tabla va de 0,10 m a 1,00 m: un conducto mayor se
+  rechaza y uno menor recibe la primera fila, con un `HVACWarning`.
 - **Codo** (apartado 6.2, Tabla 7): según el tamaño del propio codo, con
   `elbow_insertion_loss`. La tabla está impresa una sola vez, para un lado de
   1250 mm, y se desplaza por el eje de frecuencia para cualquier otro tamaño.
@@ -185,7 +193,10 @@ menudo no queda otra cosa que oír. La VDI 2081 lo da en forma cerrada.
   Strouhal construido con el diámetro del propio elemento y la velocidad que lo
   atraviesa, y las dos figuras declaran que solo valen por encima de $St = 1$,
   así que la biblioteca no da nivel por debajo en lugar de extrapolar una curva
-  que la directriz no dibuja.
+  que la directriz no dibuja. La Figura 17 está dibujada para relaciones de
+  velocidad de 0,8 a 5 y la Figura 18 para un radio de redondeo de hasta 0,20
+  veces el diámetro del ramal; más allá se sigue evaluando la ecuación impresa, y
+  un `HVACWarning` nombra la relación.
 - **El ruido propio de un silenciador de láminas paralelas** (Ecuación (49)), con
   `silencer_self_noise`, que depende de la velocidad en los huecos entre láminas
   y de la pérdida de carga. Es la razón de que un silenciador tenga un tamaño

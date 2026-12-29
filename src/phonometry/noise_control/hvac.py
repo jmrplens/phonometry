@@ -187,6 +187,10 @@ _OCTAVE_BANDS: NDArray[np.float64] = read_only(
 # _OCTAVE_BANDS that matches the target band.
 _HALF_OCTAVE = 0.5
 
+# How far a frequency may sit from a tabulated octave centre and still be that
+# band: 5 per cent, which takes the nominal 63/125/... and the exact 62.5/125/...
+_BAND_TOLERANCE = 1.05
+
 # Imperial-to-SI conversions. The Reynolds regressions and the ASHRAE fan
 # equation are unit-sensitive empirical fits stated in foot-pound units, so the
 # SI arguments of this module are converted before the published constants are
@@ -216,6 +220,9 @@ _END_REFLECTION_BANDS: NDArray[np.float64] = np.array(
 _END_REFLECTION_DIAMETERS_MM: NDArray[np.float64] = np.array(
     [150, 200, 250, 300, 400, 510, 610, 710, 810, 910, 1220, 1830], dtype=float
 )
+#: The first and last diameter of Bies 5e Table 8.14, PDF page 530 (printed
+#: p. 501), m.
+_END_REFLECTION_DIAMETER_M = (0.15, 1.83)
 _END_REFLECTION_FLUSH: NDArray[np.float64] = np.array(
     [
         [18, 12, 7, 3, 1, 0],
@@ -359,6 +366,9 @@ _VDI2081_ASSEMBLY: dict[str, tuple[float, float, float]] = {
 #: Equation (15) -- ``dL_W_Okt = -c1 - c2 (lg St + c3)^2``, both constants 5 dB.
 _VDI2081_SPECTRUM_C1 = 5.0
 _VDI2081_SPECTRUM_C2 = 5.0
+#: VDI 2081 Part 1 Figures 13 and 14, printed p. 25 -- the relative flow
+#: ``V/V_opt`` the two curves are drawn over.
+_VDI2081_RELATIVE_FLOW = (0.5, 1.5)
 #: Figure 13 -- the level allowance for a duty away from the best efficiency
 #: point, as a cubic in ``V/V_opt``, for assemblies RR and AM. Figure 14 gives
 #: the same for assembly T. Constant first, ascending powers after.
@@ -386,6 +396,14 @@ _VDI2081_STRAIGHT_DUCT: dict[str, tuple[tuple[float, tuple[float, ...]], ...]] =
         (1.00, (0.0, 0.0, 0.0, 0.05, 0.05, 0.05, 0.05, 0.05)),
     ),
 }
+#: VDI 2081 Part 1 Table 5, printed p. 37 -- the size its first row opens at, m.
+_VDI2081_STRAIGHT_DUCT_FLOOR = 0.10
+#: VDI 2081 Part 1 Figure 17, printed p. 29 -- the velocity ratios ``v_h/v_a``
+#: its curves are labelled with.
+_VDI2081_VELOCITY_RATIO = (0.8, 5.0)
+#: VDI 2081 Part 1 Figure 18, printed p. 29 -- the relative rounding radius
+#: ``r/d_a`` of its axis.
+_VDI2081_ROUNDING_RATIO = (0.0, 0.20)
 #: VDI 2081 Part 1 Table 7 -- level reduction of a 90 degree bend, dB, over the
 #: nine octaves 31.5 Hz to 8 kHz, for a side length of 1250 mm and a limit
 #: frequency in the 125 Hz octave. Section 6.2 shifts the whole row so that its
@@ -426,6 +444,9 @@ _VDI2081_SOLID_ANGLE: dict[str, float] = {
     "free": 4.0,
     "flush": 2.0,
 }
+#: VDI 2081 Part 1 Figure 28, printed p. 41 -- the nozzle length over height
+#: ``m`` its two bounding curves are drawn for.
+_VDI2081_ASPECT_RATIO = (1.0, 30.0)
 #: Section 6.6 -- the practical ceiling on the reduction, dB. The theoretical
 #: value is not reached because the duct walls radiate what the nozzle
 #: reflects; the guideline's worked example applies it as a flat 15 dB.
@@ -499,6 +520,29 @@ _LINED_ROUND_COEFFS: NDArray[np.float64] = np.array(
 _LINED_DUCT_LIMIT = 40.0
 
 # ---------------------------------------------------------------------------
+# The sizes the two regressions were fitted to. Long prints each length in both
+# units, one rounded from the other (2 in as 52 mm, 60 in as 1.5 m), and the
+# range runs to the outer of the two, so that a duct ordered in inches and the
+# same duct ordered in millimetres are both inside.
+# ---------------------------------------------------------------------------
+#: Long 2e §14.1, PDF page 536 (printed p. 535) -- the perimeter over area of
+#: Eq. 14.12, 1.1667 to 6 ft^-1. The first is a 4 ft by 3 ft duct, 7/6; the
+#: second an 8 in square one, which a metric catalogue calls 200 mm.
+_LINED_RECT_PS_PER_FT = (7.0 / 6.0, 4.0 * _M_PER_FT / 0.2)
+#: Long 2e §14.1, PDF page 536 (printed p. 535) -- the lining of Eq. 14.12, m:
+#: 1 to 2 in, printed 25 mm to 52 mm.
+_LINED_RECT_LINING_M = (0.025, 0.052)
+#: The splitters whose half is that lining, m: Bies 5e §8.10.5 calculates an
+#: airway as a duct lined with half the splitter.
+_SPLITTER_THICKNESS_M = (2.0 * 0.025, 2.0 * 0.052)
+#: Long 2e §14.1, PDF page 537 (printed p. 536) -- the internal diameter of the
+#: ducts Eq. 14.13 was developed from, m: 6 to 60 in, printed 0.15 to 1.5 m.
+_LINED_ROUND_DIAMETER_M = (0.15, 60.0 * _M_PER_IN)
+#: Long 2e §14.1, PDF page 537 (printed p. 536) -- the lining of Eq. 14.13, m:
+#: 1 to 3 in, printed 25 to 76 mm.
+_LINED_ROUND_LINING_M = (0.025, 3.0 * _M_PER_IN)
+
+# ---------------------------------------------------------------------------
 # Long 2e Table 14.4, PDF pages 539-540 (printed pp. 538-539) -- lined flexible
 # duct insertion loss, dB (ASHRAE, 1995).
 # Axis 0: internal diameter, in; axis 1: length, ft (ascending); axis 2: the
@@ -508,6 +552,12 @@ _FLEX_DIAMETERS_IN: NDArray[np.float64] = np.array(
     [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0, 16.0]
 )
 _FLEX_LENGTHS_FT: NDArray[np.float64] = np.array([3.0, 6.0, 9.0, 12.0])
+#: The edges of Long 2e Table 14.4, PDF pages 539-540 (printed pp. 538-539), m,
+#: each at the outer of the two units the table prints: 4 in / 100 mm to
+#: 16 in / 406 mm, and 3 ft / 0.9 m to 12 ft / 3.7 m.
+_FLEX_DIAMETER_M = (0.1, 16.0 * _M_PER_IN)
+#: See :data:`_FLEX_DIAMETER_M`: the lengths of the same table.
+_FLEX_LENGTH_M = (0.9, 3.7)
 _FLEX_BANDS: NDArray[np.float64] = read_only(
     np.array([63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0])
 )
@@ -603,6 +653,9 @@ _TERMINAL_VELOCITY_LIMIT: dict[str, dict[int, float]] = {
 # ---------------------------------------------------------------------------
 _DAMPER_PRESSURE_RATIOS: NDArray[np.float64] = np.array([1.5, 2.0, 2.5, 3.0, 4.0, 6.0])
 
+#: The first and last of those ratios.
+_DAMPER_RATIO_SPAN = (1.5, 6.0)
+
 #: ASHRAE (2019) HVAC Applications Handbook Chapter 49 Table 10, PDF page 899
 #: (printed p. 49.15) -- the decibels themselves, read against the ratios
 #: above. The citation is
@@ -648,13 +701,49 @@ def _octave_slots(
     f = _frequencies(frequencies)
     ratio = np.abs(np.log2(f[:, None] / bands[None, :]))
     idx = np.asarray(np.argmin(ratio, axis=1), dtype=np.intp)
-    if np.any(ratio[np.arange(f.size), idx] > np.log2(1.05)):
+    if np.any(ratio[np.arange(f.size), idx] > np.log2(_BAND_TOLERANCE)):
         msg = (
             "'frequencies' must be octave-band centres of "
             f"{bands.tolist()} Hz for this tabulated method."
         )
         raise ValueError(msg)
     return f, idx
+
+
+class HVACWarning(PhonometryWarning):
+    """An HVAC input outside the span its table or its regression was drawn from."""
+
+
+def _is_outside(value: float, span: tuple[float, float]) -> bool:
+    """Whether ``value`` lies outside ``span``, a value on either end being inside.
+
+    Settled on both sides, so that a size that is the limit in decimal is
+    inside whichever way the last bits of its conversion fall.
+    """
+    lower, upper = (float(settled(edge)) for edge in span)
+    return not lower <= float(settled(value)) <= upper
+
+
+#: How an advisory writes the diameter of a duct.
+_DIAMETER = "'diameter_m'"
+
+
+def _size_fault(name: str, value_m: float, span_m: tuple[float, float]) -> list[str]:
+    """What to say of the size ``name``, in metres, outside ``span_m``, or nothing."""
+    if not _is_outside(value_m, span_m):
+        return []
+    low, high = (edge * 1000.0 for edge in span_m)
+    return [f"{name} = {value_m * 1000.0:g} mm is outside {low:g} mm to {high:g} mm"]
+
+
+def _warn_outside(faults: list[str], consequence: str) -> None:
+    """Give one advisory for the call, naming every input that is outside.
+
+    :param faults: One clause per input, empty when everything is inside.
+    :param consequence: What the result is worth there, a whole sentence.
+    """
+    if faults:
+        warn_caller(f"{'; '.join(faults)}. {consequence}", HVACWarning)
 
 
 #: What an HVAC spectrum holds: "attenuation" (insertion loss/attenuation, dB)
@@ -791,6 +880,76 @@ class HVACSpectrumResult(OwnsArrays):
         )
 
 
+def _bies_end_reflection_faults(
+    frequencies: NDArray[np.float64], diameter_m: float, values: NDArray[np.float64]
+) -> list[str]:
+    """What Table 8.14 does not cover of a call, one clause per axis.
+
+    The loss falls with the diameter and with the frequency. Below the first
+    row or column the held value is therefore too low; past the last one it is
+    too high, unless it is already the 0 dB the loss tends to.
+    """
+    faults = _size_fault(_DIAMETER, diameter_m, _END_REFLECTION_DIAMETER_M)
+    wide = diameter_m > _END_REFLECTION_DIAMETER_M[1]
+    if wide and not np.any(values > 0.0):
+        faults = []
+    # An octave centre is matched within 5 per cent, as in _octave_slots, so
+    # the exact 62.5 Hz is the 63 Hz column.
+    lowest, highest = _END_REFLECTION_BANDS[0], _END_REFLECTION_BANDS[-1]
+    if np.min(frequencies) < lowest / _BAND_TOLERANCE:
+        faults.append(
+            f"'frequencies' go down to {np.min(frequencies):g} Hz, under the 63 Hz "
+            "of its first column"
+        )
+    held = frequencies[(frequencies > highest * _BAND_TOLERANCE) & (values > 0.0)]
+    if held.size:
+        faults.append(
+            f"'frequencies' go up to {np.max(held):g} Hz, over the 2 kHz of its "
+            "last column"
+        )
+    return faults
+
+
+def _bies_end_reflection(
+    frequencies: NumericArrayLike,
+    diameter_m: float,
+    *,
+    termination: str,
+    speed_of_sound: float,
+) -> HVACSpectrumResult:
+    """Bies Table 8.14, interpolated over log diameter and log frequency."""
+    f = _frequencies(frequencies)
+    d_mm = require_positive(diameter_m, "diameter_m") * 1000.0
+    if termination == "flush":
+        table = _END_REFLECTION_FLUSH
+    elif termination == "free":
+        table = _END_REFLECTION_FREE
+    else:
+        msg = "'termination' must be 'flush' or 'free'."
+        raise ValueError(msg)
+    require_positive(speed_of_sound, "speed_of_sound")
+
+    log_d = np.log(_END_REFLECTION_DIAMETERS_MM)
+    log_f_band = np.log(_END_REFLECTION_BANDS)
+    # Interpolate the table in log-diameter for each band, then in log-freq.
+    per_band = np.array(
+        [np.interp(np.log(d_mm), log_d, table[:, j]) for j in range(table.shape[1])]
+    )
+    values = np.interp(np.log(f), log_f_band, per_band)
+    _warn_outside(
+        _bies_end_reflection_faults(f, diameter_m, values),
+        "Bies Table 8.14 stops there and its edge is held, which reads low "
+        "under the smallest duct or the lowest band and high past the largest "
+        "or the highest; method='long' is a closed form with no such limit.",
+    )
+    return HVACSpectrumResult(
+        frequencies=f,
+        values=values,
+        quantity="attenuation",
+        label=f"End reflection ({termination}, D = {diameter_m * 1000:.0f} mm)",
+    )
+
+
 def end_reflection_loss(
     frequencies: NumericArrayLike,
     diameter_m: float,
@@ -810,7 +969,12 @@ def end_reflection_loss(
     * ``method="bies"`` (default) interpolates the ASHRAE look-up of Bies
       Table 8.14 over ``log`` diameter and ``log`` frequency, passing exactly
       through the tabulated ``(diameter, octave band)`` nodes. The table covers
-      63 Hz to 2 kHz and 150 mm to 1830 mm.
+      63 Hz to 2 kHz and 150 mm to 1830 mm and is held at its edges: below
+      63 Hz or under 150 mm the loss returned is lower than the real one, by
+      3.5 dB at 63 Hz for a 100 mm duct against the closed form, and past
+      1830 mm or 2 kHz it is higher, by less than the edge value itself.
+      :class:`HVACWarning` says when an edge has been held, except past
+      1830 mm or 2 kHz where the edge is already 0 dB.
     * ``method="long"`` evaluates Reynolds' closed form as given by Long
       (Eqs. 14.14-14.15), :func:`end_reflection_loss_closed_form`, which has no
       frequency or diameter range limit.
@@ -825,7 +989,11 @@ def end_reflection_loss(
     :param method: ``"bies"`` (Table 8.14 look-up), ``"long"`` (closed form)
         or ``"vdi2081"`` (VDI 2081 Part 1 Figure 28).
     :param aspect_ratio: **VDI 2081 only.** Nozzle length over height ``m``
-        (default 1, a square opening). Figure 28 is drawn from 1 to 30.
+        (default 1, a square opening), the longer side over the shorter.
+        Figure 28 is drawn from 1 to 30; its term for the slot is in
+        proportion to ``m``, so past 30 it adds a loss at high frequency that
+        no curve of the figure shows, and a ratio given upside down, under 1,
+        gets less than a square opening does.
     :param max_reduction: **VDI 2081 only.** Ceiling on the reduction,
         dB (default 15). Section 6.6 says the theoretical value is not reached
         because the duct walls radiate what the nozzle reflects, and the
@@ -838,6 +1006,8 @@ def end_reflection_loss(
         ``max_reduction`` or ``speed_of_sound`` is not a single number, or
         ``termination`` is not a text, or ``frequencies`` holds a text or a value that
         is not a real number.
+    :warns HVACWarning: If ``method="bies"`` holds the edge of Table 8.14, or
+        ``aspect_ratio`` is outside the 1 to 30 of Figure 28.
     """
     require_scalar(aspect_ratio, "aspect_ratio")
     require_scalar(max_reduction, "max_reduction")
@@ -852,16 +1022,29 @@ def end_reflection_loss(
             options = sorted(set(_VDI2081_SOLID_ANGLE))
             msg = f"'termination' must be one of {options} for method='vdi2081'."
             raise ValueError(msg)
+        slot = require_positive(aspect_ratio, "aspect_ratio")
         values = _vdi2081_end_reflection(
             bands,
             area=math.pi * bore**2 / 4.0,
             solid_angle_over_pi=angle_rad,
-            aspect_ratio=require_positive(aspect_ratio, "aspect_ratio"),
+            aspect_ratio=slot,
             speed_of_sound=require_positive(speed_of_sound, "speed_of_sound"),
         )
         if max_reduction is not None:
             values = np.minimum(
                 values, require_positive(max_reduction, "max_reduction")
+            )
+        if _is_outside(slot, _VDI2081_ASPECT_RATIO):
+            _warn_outside(
+                [
+                    f"'aspect_ratio' = {slot:g} is outside the 1 to 30 "
+                    "VDI 2081 Figure 28 is drawn for"
+                ],
+                "It is the longer side over the shorter, and the slot term is in "
+                "proportion to it: under 1 the sides are the wrong way round and "
+                "the term is smaller than that of a square opening, and past 30 "
+                "it adds a loss at high frequency that no curve of the figure "
+                "shows.",
             )
         return HVACSpectrumResult(
             frequencies=bands,
@@ -877,29 +1060,11 @@ def end_reflection_loss(
             termination=cast("Literal['flush', 'free']", termination),
             speed_of_sound=speed_of_sound,
         )
-    f = _frequencies(frequencies)
-    d_mm = require_positive(diameter_m, "diameter_m") * 1000.0
-    if termination == "flush":
-        table = _END_REFLECTION_FLUSH
-    elif termination == "free":
-        table = _END_REFLECTION_FREE
-    else:
-        msg = "'termination' must be 'flush' or 'free'."
-        raise ValueError(msg)
-    require_positive(speed_of_sound, "speed_of_sound")
-
-    log_d = np.log(_END_REFLECTION_DIAMETERS_MM)
-    log_f_band = np.log(_END_REFLECTION_BANDS)
-    # Interpolate the table in log-diameter for each band, then in log-freq.
-    per_band = np.array(
-        [np.interp(np.log(d_mm), log_d, table[:, j]) for j in range(table.shape[1])]
-    )
-    values = np.interp(np.log(f), log_f_band, per_band)
-    return HVACSpectrumResult(
-        frequencies=f,
-        values=values,
-        quantity="attenuation",
-        label=f"End reflection ({termination}, D = {diameter_m * 1000:.0f} mm)",
+    return _bies_end_reflection(
+        frequencies,
+        diameter_m,
+        termination=termination,
+        speed_of_sound=speed_of_sound,
     )
 
 
@@ -1313,7 +1478,8 @@ def flow_noise_bend(
         ``d_a``, m; for a bend, the duct's own diameter.
     :param approach_velocity: **VDI 2081 only.** Flow speed in the main duct
         ahead of the junction ``v_h``, m/s. ``None`` (default) takes it equal
-        to ``flow_velocity``, which is the bend case.
+        to ``flow_velocity``, which is the bend case. The curves of Figure 17
+        run from ``v_h / v_a`` = 0.8 to 5.
     :param rounding_ratio: **VDI 2081 only.** Rounding radius over branch
         diameter ``r / d_a``, which applies the correction of Figure 18.
         ``None`` (default) leaves it out altogether, which is how the
@@ -1321,13 +1487,18 @@ def flow_noise_bend(
         the rounding of a **junction**, and its curves all cross zero at
         ``r / d_a = 0.15``, so passing 0 asks for a sharp-cornered junction and
         is worth over 6 dB rather than nothing. Figure 18 is drawn from 0
-        to 0.20.
+        to 0.20; past it the correction goes on falling in a straight line,
+        and at 0.5 it takes 10 to 13 dB more off the bands from 63 Hz to 250 Hz
+        of a 160 mm branch at 4 m/s than at 0.20.
     :return: A :class:`HVACSpectrumResult` of the band sound power level,
         dB re 1e-12 W.
     :raises TypeError: if ``model`` is not a text, or ``area``, ``branch_diameter_m``,
         ``density``, ``flow_velocity``, ``height_m`` or ``rounding_ratio`` is not a
         single number, or ``frequencies`` holds a text or a value that is not a real
         number.
+    :warns HVACWarning: If ``model="vdi2081"`` is read at a velocity ratio
+        outside the 0.8 to 5 of Figure 17 or a ``rounding_ratio`` outside the
+        0 to 0.20 of Figure 18.
     """
     f = _frequencies(frequencies)
     u = require_positive(flow_velocity, "flow_velocity")
@@ -1339,18 +1510,26 @@ def flow_noise_bend(
                 "form does not take."
             )
             raise ValueError(msg)
-        approach = u if approach_velocity is None else approach_velocity
+        approach = require_positive(
+            u if approach_velocity is None else approach_velocity, "approach_velocity"
+        )
+        values = _vdi2081_branch_flow_noise(
+            f,
+            branch_diameter_m=require_positive(branch_diameter_m, "branch_diameter_m"),
+            branch_velocity=u,
+            approach_velocity=approach,
+            rounding_ratio=rounding_ratio,
+        )
+        _warn_outside(
+            _vdi2081_branch_faults(approach / u, rounding_ratio),
+            "The equation printed beside each figure is extrapolated there: a "
+            "wide rounding goes on taking decibels off in a straight line, and "
+            "the level goes on falling or rising with the velocity ratio beyond "
+            "the curves.",
+        )
         return HVACSpectrumResult(
             frequencies=f,
-            values=_vdi2081_branch_flow_noise(
-                f,
-                branch_diameter_m=require_positive(
-                    branch_diameter_m, "branch_diameter_m"
-                ),
-                branch_velocity=u,
-                approach_velocity=require_positive(approach, "approach_velocity"),
-                rounding_ratio=rounding_ratio,
-            ),
+            values=values,
             quantity="sound_power_level",
             label=f"Junction flow noise, VDI 2081 (v_a = {u:.1f} m/s)",
         )
@@ -1389,10 +1568,6 @@ def blade_passing_frequency(
     rpm = require_positive(rotational_speed_rpm, "rotational_speed_rpm")
     blades = require_count(n_blades, "n_blades")
     return rpm * blades / 60.0
-
-
-class HVACWarning(PhonometryWarning):
-    """An HVAC input outside the span the table it feeds was tabulated from."""
 
 
 #: The lowest relative efficiency Long Table 13.6 tabulates, in per cent.
@@ -1500,6 +1675,15 @@ def _vdi2081_fan_spectrum(
         passing = speed * blades / 60.0
         nearest = int(np.argmin(np.abs(np.log2(passing / bands))))
         spectrum[nearest] += blade_allowance
+    if _is_outside(ratio, _VDI2081_RELATIVE_FLOW):
+        _warn_outside(
+            [
+                f"'relative_flow' = {ratio:g} is outside the 0.5 to 1.5 VDI 2081 "
+                "Figures 13 and 14 are drawn for"
+            ],
+            f"The cubic beside the figure is extrapolated here and adds "
+            f"{off_duty:.1f} dB to every band.",
+        )
     return spectrum
 
 
@@ -1674,6 +1858,9 @@ def fan_sound_power(
         art and 4 dB for AM.
     :param relative_flow: **VDI 2081 only.** Duty as a fraction of the best
         efficiency point, ``\dot{V} / \dot{V}_\mathrm{opt}`` (default 1).
+        Figures 13 and 14 are drawn from 0.5 to 1.5; outside it the cubic runs
+        on by itself and reaches 16 dB (RR and AM) or 21 dB (T) at twice the
+        best flow.
     :param frequencies: Octave-band centres, Hz; ``None`` (default) uses the
         eight octave bands from 63 Hz to 8 kHz.
     :return: An :class:`HVACSpectrumResult` of the band sound power level,
@@ -1683,6 +1870,9 @@ def fan_sound_power(
         ``fan_total_pressure_pa``, ``n_blades``, ``relative_flow``,
         ``specific_sound_power_level`` or ``volume_flow`` is not a single number, or
         ``frequencies`` holds a text or a value that is not a real number.
+    :warns HVACWarning: If ``relative_efficiency_percent`` is below the 50 %
+        Table 13.6 is tabulated from, or ``relative_flow`` is outside the 0.5
+        to 1.5 of Figures 13 and 14.
     """
     if assembly is not None:
         require_choice(assembly, "assembly", ("rr", "t", "am"))
@@ -1935,6 +2125,27 @@ def _vdi2081_branch_flow_noise(
     )
 
 
+def _vdi2081_branch_faults(
+    velocity_ratio: float, rounding_ratio: float | None
+) -> list[str]:
+    """What Figures 17 and 18 do not draw of a junction, one clause per ratio."""
+    faults = []
+    if _is_outside(velocity_ratio, _VDI2081_VELOCITY_RATIO):
+        faults.append(
+            f"'approach_velocity' over 'flow_velocity' = {velocity_ratio:.3g} is "
+            "outside the 0.8 to 5 of VDI 2081 Figure 17"
+        )
+    if rounding_ratio is None:
+        return faults
+    rounding = require_non_negative(rounding_ratio, "rounding_ratio")
+    if _is_outside(rounding, _VDI2081_ROUNDING_RATIO):
+        faults.append(
+            f"'rounding_ratio' = {rounding:g} is outside the 0 to 0.20 of "
+            "VDI 2081 Figure 18"
+        )
+    return faults
+
+
 def _vdi2081_limit_frequency(shape: str, size: float, speed_of_sound: float) -> float:
     """Equation (33) or (34): the frequency below which only plane waves run.
 
@@ -2004,6 +2215,7 @@ def _vdi2081_straight_run(
 
     ``size`` is the largest clear side length of a rectangular duct or the
     internal diameter of a round one, which is what selects the table's row.
+    The first row opens at 0.10 m and serves anything narrower, with a warning.
     """
     require_scalar(size, "size")
     rows = _VDI2081_STRAIGHT_DUCT[shape]
@@ -2022,6 +2234,16 @@ def _vdi2081_straight_run(
         [min(int(round(math.log2(f / 63.0))), len(per_metre) - 1) for f in bands]
     )
     rates = np.take(np.array(per_metre), np.clip(slots, 0, len(per_metre) - 1))
+    _warn_outside(
+        _size_fault(
+            _DIAMETER
+            if shape == "circular"
+            else "The larger of 'width_m' and 'height_m'",
+            size,
+            (_VDI2081_STRAIGHT_DUCT_FLOOR, upper),
+        ),
+        "VDI 2081 Table 5 opens at 0.10 m, and its 0.10 m to 0.20 m row is returned.",
+    )
     return np.asarray(rates * length, dtype=np.float64)
 
 
@@ -2073,11 +2295,16 @@ def unlined_rectangular_duct_attenuation(
     :param wrapped: The duct is externally wrapped with a fibreglass blanket,
         which doubles the 63 Hz to 250 Hz attenuation.
     :param model: ``"ashrae"`` (default, Reynolds) or ``"vdi2081"``
-        (Table 5, the largest side length selecting the row).
+        (Table 5, the largest side length selecting the row, from 0.10 m to
+        1.00 m).
     :return: An :class:`HVACSpectrumResult` of the attenuation, dB.
+    :raises ValueError: If ``model="vdi2081"`` and the largest side is over the
+        1.00 m the table stops at.
     :raises TypeError: if ``model`` is not a text, or ``height_m``, ``length`` or
         ``width_m`` is not a single number, or ``frequencies`` holds a text or a value
         that is not a real number.
+    :warns HVACWarning: If ``model="vdi2081"`` and the largest side is under
+        the 0.10 m Table 5 opens at; its first row is returned.
     """
     require_scalar(width_m, "width_m")
     scheme = require_choice(model, "model", ("ashrae", "vdi2081"))
@@ -2153,12 +2380,16 @@ def unlined_circular_duct_attenuation(
         octave bands from 63 Hz to 8 kHz.
     :param length: Duct run length, m.
     :param diameter_m: **VDI 2081 only.** Internal diameter, m, which selects the
-        Table 5 row. The table stops at 1.00 m.
+        Table 5 row. The table runs from 0.10 m to 1.00 m.
     :param model: ``"ashrae"`` (default, Long Table 14.1) or ``"vdi2081"``.
     :return: An :class:`HVACSpectrumResult` of the attenuation, dB.
+    :raises ValueError: If ``model="vdi2081"`` and the diameter is missing or
+        over the 1.00 m the table stops at.
     :raises TypeError: if ``model`` is not a text, or ``diameter_m`` or ``length`` is
         not a single number, or ``frequencies`` holds a text or a value that is not a
         real number.
+    :warns HVACWarning: If ``model="vdi2081"`` and the diameter is under the
+        0.10 m Table 5 opens at; its first row is returned.
     """
     scheme = require_choice(model, "model", ("ashrae", "vdi2081"))
     if scheme == "vdi2081":
@@ -2193,6 +2424,40 @@ def unlined_circular_duct_attenuation(
     )
 
 
+def _lined_rectangular_loss(
+    slots: NDArray[np.intp],
+    *,
+    perimeter_over_area: float,
+    length: float,
+    lining_thickness_m: float,
+) -> NDArray[np.float64]:
+    """Long Eq. 14.12 in SI, ``P / S`` being in ft^-1, before the 40 dB limit."""
+    loss = (
+        _LINED_RECT_B[slots]
+        * perimeter_over_area ** _LINED_RECT_C[slots]
+        * (lining_thickness_m / _M_PER_IN) ** _LINED_RECT_D[slots]
+        * (length / _M_PER_FT)
+    )
+    return np.asarray(loss, dtype=np.float64)
+
+
+def _perimeter_fault(name: str, ratios: list[float]) -> list[str]:
+    """What to say of the ``P / S`` outside the range of Eq. 14.12, or nothing."""
+    outside = [ps for ps in ratios if _is_outside(ps, _LINED_RECT_PS_PER_FT)]
+    if not outside:
+        return []
+    listed = ", ".join(f"{ps:.3g}" for ps in dict.fromkeys(outside))
+    return [f"{name} give P/S = {listed} ft^-1, outside 1.1667 to 6 ft^-1"]
+
+
+#: What Eq. 14.12 is worth outside its ranges, for the two functions on it.
+_LINED_RECT_CONSEQUENCE = (
+    "Long gives Eq. 14.12 as valid within those ranges only, so the loss is an "
+    "extrapolation of its power law and can stand well above the real one, up "
+    "to the 40 dB limit."
+)
+
+
 def lined_rectangular_duct_attenuation(
     frequencies: NumericArrayLike | None,
     width_m: float,
@@ -2208,7 +2473,18 @@ def lined_rectangular_duct_attenuation(
     perimeter ``P`` in feet, its area ``S`` in square feet, the lining
     thickness ``t`` in inches and the run length ``l`` in feet. It was fitted
     to 25 mm to 52 mm linings of 24 to 48 kg/m3 density over ``P / S`` from
-    1.1667 to 6 ft^-1; linings thinner than 25 mm are generally ineffective.
+    1.1667 to 6 ft^-1, and Long gives it as valid within those ranges
+    (printed p. 535); linings thinner than 25 mm are generally ineffective.
+    A square duct is inside from 200 mm to 1.04 m. Outside, the power law is
+    extrapolated and :class:`HVACWarning` says so: 2 m of a 0.6 m square duct
+    reads 21 dB at 500 Hz with a 52 mm lining and the 40 dB limit with a
+    100 mm one, and from 1 kHz up the exponent ``D`` is nought, so a 5 mm
+    lining is credited with the loss of a 25 mm one.
+
+    The ASHRAE *HVAC Applications Handbook* (2019), Chapter 49, printed
+    p. 49.21, agrees on the 25 mm minimum and adds that the loss does not vary
+    exactly in proportion to the length, as this equation has it.
+
     The insertion loss is measured by substituting the lined section for an
     unlined one of the same face size, so the unlined attenuation may be added
     on top (``include_unlined=True``, which Long recommends for rectangular
@@ -2219,7 +2495,8 @@ def lined_rectangular_duct_attenuation(
     :param width_m: Duct width, m.
     :param height_m: Duct height, m.
     :param length: Duct run length ``l``, m.
-    :param lining_thickness_m: Lining thickness ``t``, m.
+    :param lining_thickness_m: Lining thickness ``t``, m (25 mm to 52 mm
+        tested).
     :param include_unlined: Add the unlined-duct attenuation of
         :func:`unlined_rectangular_duct_attenuation`, the side-wall
         contribution the insertion-loss measurement subtracts out.
@@ -2227,19 +2504,28 @@ def lined_rectangular_duct_attenuation(
     :raises TypeError: if ``height_m``, ``length``, ``lining_thickness_m`` or
         ``width_m`` is not a single number, or ``frequencies`` holds a text or a value
         that is not a real number.
+    :warns HVACWarning: If the perimeter over area or the lining is outside
+        the range of Eq. 14.12.
     """
     f, idx = _octave_slots(frequencies)
     ps = _perimeter_over_area(width_m, height_m)
-    ell = require_positive(length, "length") / _M_PER_FT
-    t_in = require_positive(lining_thickness_m, "lining_thickness_m") / _M_PER_IN
-    values = (
-        _LINED_RECT_B[idx] * ps ** _LINED_RECT_C[idx] * t_in ** _LINED_RECT_D[idx] * ell
+    lining = require_positive(lining_thickness_m, "lining_thickness_m")
+    values = _lined_rectangular_loss(
+        idx,
+        perimeter_over_area=ps,
+        length=require_positive(length, "length"),
+        lining_thickness_m=lining,
     )
     if include_unlined:
         values = (
             values
             + unlined_rectangular_duct_attenuation(f, width_m, height_m, length).values
         )
+    _warn_outside(
+        _perimeter_fault("'width_m' and 'height_m'", [ps])
+        + _size_fault("'lining_thickness_m'", lining, _LINED_RECT_LINING_M),
+        _LINED_RECT_CONSEQUENCE,
+    )
     return HVACSpectrumResult(
         frequencies=f,
         values=np.minimum(values, _LINED_DUCT_LIMIT),
@@ -2264,20 +2550,36 @@ def lined_circular_duct_attenuation(
     thickness ``t`` and the internal diameter ``d`` in inches and the length
     ``l`` in feet. It was developed for spiral ducts with a 12 kg/m3 fibreglass
     lining 25 mm to 76 mm thick behind a 25 per cent open perforated facing,
-    over internal diameters from 150 mm to 1.5 m. Negative regression values
-    are clipped to zero and, as for rectangular ducts, flanking limits the run
-    to 40 dB. The unlined contribution is so small for circular ducts that Long
-    ignores it.
+    over internal diameters from 150 mm to 1.5 m (Long, printed p. 536).
+    Outside those sizes the polynomial turns wherever its cubic and its
+    parabola take it, and :class:`HVACWarning` says so: 3 m of duct with 50 mm
+    of lining read 1 dB at 1 kHz at 1.5 m of diameter, 18 dB at 2 m and the
+    40 dB limit at 2.5 m, and 0.6 m of diameter reads 20 dB at 500 Hz with
+    76 mm of lining and nothing with 150 mm.
+
+    The ASHRAE *HVAC Applications Handbook* (2019), Chapter 49, Tables 20 and
+    21 (printed pp. 49.23 and 49.24), prints no round duct above 1520 mm either.
+    Its rows under 305 mm and over 1220 mm come from its earlier editions, and
+    this regression reads them. Those between are later measurements with a
+    denser liner, of 64 kg/m3, and take out more: up to 25 dB more than this
+    regression over 3 m, the most of it at 1 kHz and 2 kHz in the narrowest.
+
+    Negative regression values are clipped to zero and, as for rectangular
+    ducts, flanking limits the run to 40 dB. The unlined contribution is so
+    small for circular ducts that Long ignores it.
 
     :param frequencies: Octave-band centres, Hz; ``None`` uses the eight
         octave bands from 63 Hz to 8 kHz.
-    :param diameter_m: Internal diameter ``d``, m.
+    :param diameter_m: Internal diameter ``d``, m (150 mm to 1.5 m tested).
     :param length: Duct run length ``l``, m.
-    :param lining_thickness_m: Lining thickness ``t``, m.
+    :param lining_thickness_m: Lining thickness ``t``, m (25 mm to 76 mm
+        tested).
     :return: An :class:`HVACSpectrumResult` of the attenuation, dB.
     :raises TypeError: if ``diameter_m``, ``length`` or ``lining_thickness_m`` is not a
         single number, or ``frequencies`` holds a text or a value that is not a real
         number.
+    :warns HVACWarning: If the diameter or the lining is outside the sizes
+        Eq. 14.13 was developed from.
     """
     f, idx = _octave_slots(frequencies)
     d_in = require_positive(diameter_m, "diameter_m") / _M_PER_IN
@@ -2286,6 +2588,15 @@ def lined_circular_duct_attenuation(
     a, b, c, d, e, g = (_LINED_ROUND_COEFFS[idx, j] for j in range(6))
     rate = a + b * t_in + c * t_in**2 + d * d_in + e * d_in**2 + g * d_in**3
     values = np.clip(rate * ell, 0.0, _LINED_DUCT_LIMIT)
+    _warn_outside(
+        _size_fault(_DIAMETER, diameter_m, _LINED_ROUND_DIAMETER_M)
+        + _size_fault(
+            "'lining_thickness_m'", lining_thickness_m, _LINED_ROUND_LINING_M
+        ),
+        "Those are the sizes Long Eq. 14.13 was developed from: a cubic in the "
+        "diameter and a parabola in the lining, which turn outside them, so the "
+        "loss can read tens of decibels too high or nothing at all.",
+    )
     return HVACSpectrumResult(
         frequencies=f,
         values=values,
@@ -2314,6 +2625,16 @@ def flexible_duct_insertion_loss(
     linearly over length and over log diameter; it stops at 4 kHz, so no 8 kHz
     value is returned.
 
+    The table is held at its edges, and :class:`HVACWarning` says when it has
+    been. A run under 0.9 m returns the loss of 0.9 m, which is too much: 8 dB
+    at 500 Hz for a 0.3 m stub that would earn 2.7 dB in proportion to its
+    length. A run over 3.7 m returns the loss of 3.7 m, which is too little. A
+    duct wider than 406 mm returns the loss of 406 mm, and the table falls with
+    the diameter there. A duct under 100 mm returns the loss of 100 mm, which
+    may stand on either side of its own: from 127 mm to 100 mm at 1.8 m the
+    table falls by 1 dB at 63 Hz and 250 Hz and rises by 1 dB at 4 kHz. ASHRAE recommends runs of 0.9 m to 1.8 m (*HVAC
+    Applications Handbook*, 2019, Chapter 49, printed p. 49.23).
+
     :param frequencies: Octave-band centres, Hz, within 63 Hz to 4 kHz;
         ``None`` uses all seven tabulated bands.
     :param diameter_m: Internal diameter, m (100 mm to 406 mm tabulated).
@@ -2321,10 +2642,12 @@ def flexible_duct_insertion_loss(
     :return: An :class:`HVACSpectrumResult` of the insertion loss, dB.
     :raises TypeError: if ``diameter_m`` or ``length`` is not a single number, or
         ``frequencies`` holds a text or a value that is not a real number.
+    :warns HVACWarning: If the diameter or the length is outside the table.
     """
     f, idx = _octave_slots(frequencies, _FLEX_BANDS)
     d_in = require_positive(diameter_m, "diameter_m") / _M_PER_IN
-    ell_ft = require_positive(length, "length") / _M_PER_FT
+    run = require_positive(length, "length")
+    ell_ft = run / _M_PER_FT
     log_d = np.log(_FLEX_DIAMETERS_IN)
     # Interpolate over length first (linear), then over log diameter.
     per_diameter = np.array(
@@ -2338,6 +2661,16 @@ def flexible_duct_insertion_loss(
     )
     values = np.array(
         [np.interp(np.log(d_in), log_d, per_diameter[:, j]) for j in range(idx.size)]
+    )
+    faults = _size_fault(_DIAMETER, diameter_m, _FLEX_DIAMETER_M)
+    if _is_outside(run, _FLEX_LENGTH_M):
+        faults.append(f"'length' = {run:g} m is outside 0.9 m to 3.7 m")
+    _warn_outside(
+        faults,
+        "Long Table 14.4 stops there and its edge is held, so a shorter run or "
+        "a wider duct is credited with more than it takes out, a longer run with "
+        "less, and a narrower duct with the loss of 100 mm, which may be more or "
+        "less than its own.",
     )
     return HVACSpectrumResult(
         frequencies=f,
@@ -2622,8 +2955,12 @@ def splitter_silencer_insertion_loss(
     airway dominates, exactly as a real unit does. The airway loss itself comes
     from the Reynolds (1990) lined-rectangular-duct regression of
     :func:`lined_rectangular_duct_attenuation` (Long Eq. 14.12), so the same
-    validity envelope applies: linings of 25 mm to 52 mm at 24 to 48 kg/m3 and
-    a perimeter-to-area ratio of the airway between 1.1667 and 6 ft^-1.
+    validity envelope applies: linings of 25 mm to 52 mm at 24 to 48 kg/m3,
+    which is splitters of 50 mm to 104 mm, and a perimeter-to-area ratio of the
+    airway between 1.1667 and 6 ft^-1, which a 600 mm high airway keeps from
+    122 mm of width up. Many real units are outside it, with thicker splitters
+    or narrower airways; :class:`HVACWarning` then says that the loss is an
+    extrapolation.
 
     Published dynamic insertion loss (DIL) from the silencer manufacturer,
     measured with the design airflow and in the design direction, should be
@@ -2644,9 +2981,11 @@ def splitter_silencer_insertion_loss(
     :return: An :class:`HVACSpectrumResult` of the insertion loss, dB.
     :raises ValueError: If any dimension is not positive, or if
         ``airway_widths`` is not a non-empty 1-D array.
-    :raises TypeError: if ``splitter_thickness_m`` is not a single number, or
-        ``airway_widths`` or ``frequencies`` holds a text or a value that is not a real
-        number.
+    :raises TypeError: if ``height_m``, ``length`` or ``splitter_thickness_m`` is not a
+        single number, or ``airway_widths`` or ``frequencies`` holds a text or a value
+        that is not a real number.
+    :warns HVACWarning: If an airway or half the splitter is outside the range
+        of Eq. 14.12, once for the whole unit.
     """
     widths = np.atleast_1d(real_array(airway_widths, "airway_widths"))
     if widths.ndim != 1 or widths.size == 0:
@@ -2657,16 +2996,24 @@ def splitter_silencer_insertion_loss(
         raise ValueError(msg)
     thickness = require_positive(splitter_thickness_m, "splitter_thickness_m")
     liner = 0.5 * thickness
-    per_airway = np.array(
+    f, idx = _octave_slots(frequencies)
+    ratios = [_perimeter_over_area(float(width), height_m) for width in widths]
+    run = require_positive(length, "length")
+    per_airway = np.minimum(
         [
-            lined_rectangular_duct_attenuation(
-                frequencies, float(width), height_m, length, liner
-            ).values
-            for width in widths
-        ]
+            _lined_rectangular_loss(
+                idx, perimeter_over_area=ps, length=run, lining_thickness_m=liner
+            )
+            for ps in ratios
+        ],
+        _LINED_DUCT_LIMIT,
     )
     values = -10.0 * np.log10(np.mean(10.0 ** (-per_airway / 10.0), axis=0))
-    f, _ = _octave_slots(frequencies)
+    _warn_outside(
+        _perimeter_fault("'airway_widths' and 'height_m'", ratios)
+        + _size_fault("'splitter_thickness_m'", thickness, _SPLITTER_THICKNESS_M),
+        _LINED_RECT_CONSEQUENCE,
+    )
     return HVACSpectrumResult(
         frequencies=f,
         values=values,
@@ -2946,10 +3293,13 @@ def air_terminal_damper_correction(
     balance the system with duct sizing instead.
 
     The table is interpolated linearly between its tabulated pressure ratios
-    (1.5 to 6) and held flat outside them.
+    (1.5 to 6) and held flat outside them, with an :class:`HVACWarning`: a
+    ratio under 1.5 is charged the whole penalty of 1.5, 5 dB in the neck of an
+    open damper, and a ratio over 6 only that of 6, less than it adds.
 
     :param pressure_ratio: Damper pressure ratio, the total pressure drop across
-        the damper divided by the pressure drop of the outlet itself.
+        the damper divided by the pressure drop of the outlet itself (1.5 to 6
+        tabulated).
     :param location: Where the damper sits: ``"diffuser_neck"`` (in the neck of
         a linear diffuser), ``"plenum_inlet"`` (in the inlet of the plenum of a
         linear diffuser) or ``"supply_duct"`` (in the supply duct at least 1.5 m
@@ -2959,9 +3309,19 @@ def air_terminal_damper_correction(
         unknown.
     :raises TypeError: if ``location`` is not a text, or ``pressure_ratio`` is not a
         single number.
+    :warns HVACWarning: If ``pressure_ratio`` is outside the table.
     """
     ratio = require_positive(pressure_ratio, "pressure_ratio")
     key = require_choice(location, "location", tuple(_DAMPER_CORRECTION))
+    if _is_outside(ratio, _DAMPER_RATIO_SPAN):
+        _warn_outside(
+            [
+                f"'pressure_ratio' = {ratio:g} is outside the 1.5 to 6 of ASHRAE "
+                "Table 10"
+            ],
+            "Its edge is held: under 1.5 the penalty is that of 1.5, more than "
+            "the damper adds, and over 6 that of 6, less than it adds.",
+        )
     return float(np.interp(ratio, _DAMPER_PRESSURE_RATIOS, _DAMPER_CORRECTION[key]))
 
 

@@ -564,15 +564,15 @@ def test_splitter_silencer_identical_airways_equal_one_passage() -> None:
         frequencies=None,
         height_m=0.6,
         length=1.5,
-        airway_widths=0.1,
-        splitter_thickness_m=0.2,
+        airway_widths=0.125,
+        splitter_thickness_m=0.1,
     )
     four = hvac.splitter_silencer_insertion_loss(
         frequencies=None,
         height_m=0.6,
         length=1.5,
-        airway_widths=[0.1, 0.1, 0.1, 0.1],
-        splitter_thickness_m=0.2,
+        airway_widths=[0.125, 0.125, 0.125, 0.125],
+        splitter_thickness_m=0.1,
     )
     assert np.allclose(one.values, four.values)
 
@@ -582,25 +582,25 @@ def test_splitter_silencer_airway_is_a_lined_duct_of_half_the_splitter() -> None
         frequencies=None,
         height_m=0.6,
         length=1.5,
-        airway_widths=0.1,
-        splitter_thickness_m=0.2,
+        airway_widths=0.125,
+        splitter_thickness_m=0.1,
     )
-    duct = hvac.lined_rectangular_duct_attenuation(None, 0.1, 0.6, 1.5, 0.1)
+    duct = hvac.lined_rectangular_duct_attenuation(None, 0.125, 0.6, 1.5, 0.05)
     assert np.allclose(one.values, duct.values)
 
 
 def test_splitter_silencer_combines_by_eq_8_241() -> None:
-    widths = [0.1, 0.3]
+    widths = [0.125, 0.3]
     res = hvac.splitter_silencer_insertion_loss(
         frequencies=None,
         height_m=0.6,
         length=1.5,
         airway_widths=widths,
-        splitter_thickness_m=0.2,
+        splitter_thickness_m=0.1,
     )
     per_airway = np.array(
         [
-            hvac.lined_rectangular_duct_attenuation(None, w, 0.6, 1.5, 0.1).values
+            hvac.lined_rectangular_duct_attenuation(None, w, 0.6, 1.5, 0.05).values
             for w in widths
         ]
     )

@@ -2305,8 +2305,8 @@ def generate_silencer_selection(output_dir: str) -> None:
         frequencies=bands,
         height_m=24 * inch,
         length=5 * foot,
-        airway_widths=[4 * inch] * 5,
-        splitter_thickness_m=8 * inch,
+        airway_widths=[0.125] * 4,
+        splitter_thickness_m=0.10,
     )
     ax.semilogx(
         bands,
@@ -2316,12 +2316,12 @@ def generate_silencer_selection(output_dir: str) -> None:
         lw=2.0,
         marker="s",
         ms=5,
-        label="Dissipative: five-airway splitter unit, 5 ft",
+        label="Dissipative: four-airway splitter unit, 5 ft",
     )
     ax.axvline(limit, color=COLOR_PRIMARY, lw=1.6, ls=":")
     ax.text(
         limit * 1.10,
-        51.0,
+        38.5,
         f"first duct cut-on, {limit:.0f} Hz: the blue "
         "four-pole\ncurves stop applying beyond it; the "
         "dissipative\nregressions carry on",
@@ -2332,9 +2332,9 @@ def generate_silencer_selection(output_dir: str) -> None:
     ax.set_xlim(40.0, 8000.0)
     # Five entries of a legend, and the widest of them names a lining in
     # millimetres and a duct in inches, so the box reaches across most of the
-    # panel: the top has to clear the splitter unit's 500 Hz peak, which is
-    # under the middle of it.
-    ax.set_ylim(0.0, 54.0)
+    # panel: the top has to clear the 26 dB the splitter unit reads at 500 Hz,
+    # under the right end of it, and leave the note above its 30 dB peak at 1 kHz.
+    ax.set_ylim(0.0, 40.0)
     format_frequency_axis(ax, 40.0, 8000.0, language=_LANG)
     ax.set_xlabel(LABEL_FREQ_HZ)
     ax.set_ylabel("Attenuation [dB]")
@@ -3743,7 +3743,7 @@ def generate_duct_attenuation_elements(output_dir: str) -> None:
         frequencies=bands,
         height_m=24 * inch,
         length=5 * foot,
-        airway_widths=[0.10] * 5,
+        airway_widths=[0.125] * 4,
         splitter_thickness_m=0.10,
     )
     ax.semilogx(
@@ -3754,7 +3754,7 @@ def generate_duct_attenuation_elements(output_dir: str) -> None:
         lw=1.9,
         marker="o",
         ms=4,
-        label="Geometry-only model, 5 ft, 5 airways",
+        label="Geometry-only model, 5 ft, 4 airways",
     )
     ax.plot(
         [63.0, 125.0],
@@ -3767,9 +3767,9 @@ def generate_duct_attenuation_elements(output_dir: str) -> None:
         label="The unit Long's sheet specifies",
     )
     ax.annotate(
-        "10.2 dB and 12.4 dB of low-frequency\nperformance the model cannot see",
-        xy=(66.0, 11.0),
-        xytext=(150.0, 5.0),
+        "12.0 dB and 14.4 dB of low-frequency\nperformance the model cannot see",
+        xy=(66.0, 10.0),
+        xytext=(150.0, 3.0),
         fontsize="small",
         color=COLOR_SECONDARY,
         arrowprops={"arrowstyle": "->", "color": COLOR_SECONDARY, "lw": 1.0},

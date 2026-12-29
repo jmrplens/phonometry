@@ -51,7 +51,8 @@ def _reactive_silencer() -> ReactiveSilencerResult:
 
 
 def _hvac_spectrum() -> HVACSpectrumResult:
-    return noise_control.end_reflection_loss(_BANDS, 0.3)
+    # The closed form, since the table of the default method opens at 63 Hz.
+    return noise_control.end_reflection_loss(_BANDS, 0.3, method="long")
 
 
 def _duct_path() -> DuctPathResult:

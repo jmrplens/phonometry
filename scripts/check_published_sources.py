@@ -424,6 +424,30 @@ SOURCED: dict[tuple[str, str], str] = {
     ): "Norton & Karczub (2003) Table 7.1, twelve circular-duct eigenvalues",
     (
         "noise_control/hvac.py",
+        "_END_REFLECTION_DIAMETER_M",
+    ): "Bies 5e Table 8.14, its first and last duct diameter",
+    (
+        "noise_control/hvac.py",
+        "_FLEX_DIAMETER_M",
+    ): "Long 2e Table 14.4, its first and last diameter",
+    (
+        "noise_control/hvac.py",
+        "_LINED_RECT_LINING_M",
+    ): "Long 2e Section 14.1, the linings of Eq. 14.12",
+    (
+        "noise_control/hvac.py",
+        "_LINED_RECT_PS_PER_FT",
+    ): "Long 2e Section 14.1, the perimeter over area of Eq. 14.12",
+    (
+        "noise_control/hvac.py",
+        "_LINED_ROUND_DIAMETER_M",
+    ): "Long 2e Section 14.1, the diameters of Eq. 14.13",
+    (
+        "noise_control/hvac.py",
+        "_LINED_ROUND_LINING_M",
+    ): "Long 2e Section 14.1, the linings of Eq. 14.13",
+    (
+        "noise_control/hvac.py",
         "_DAMPER_CORRECTION",
     ): (
         "ASHRAE (2019) HVAC Applications Handbook Chapter 49 Table 10, the "

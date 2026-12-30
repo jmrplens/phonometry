@@ -37,7 +37,7 @@ Evaluate a sound-speed profile over a depth column.
 | `temperatures_c` | Temperature per depth, in °C (array or a scalar broadcast to every depth). |
 | `salinities` | Salinity per depth, in PSU (array or scalar). |
 | `model` | Sound-speed equation (see [`sea_water_sound_speed`](/reference/api/fluids/water/#sea_water_sound_speed)). One of `"unesco"`, `"del_grosso"`, `"mackenzie"` or `"medwin"`. |
-| `latitude` | Latitude for the depth→pressure conversion, in degrees. |
+| `latitude` | Latitude for the depth→pressure conversion, in degrees from -90 to 90, negative in the south. |
 
 **Returns:** A [`SoundSpeedProfile`](/reference/api/underwater/sound-speed/#soundspeedprofile).
 
@@ -45,8 +45,8 @@ Evaluate a sound-speed profile over a depth column.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the inputs are invalid. |
-| TypeError | if `model` is not a text, or `depths`, `salinities` or `temperatures_c` holds a text or a value that is not a real number. |
+| ValueError | If the inputs are invalid, a `latitude` outside -90 to 90 degrees among them. |
+| TypeError | if `model` is not a text, `latitude` is not a single number, or `depths`, `salinities` or `temperatures_c` holds a text or a value that is not a real number. |
 
 **Warns**
 

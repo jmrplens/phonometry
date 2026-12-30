@@ -19,11 +19,16 @@ from typing import TYPE_CHECKING, Any
 
 from .._internal.display import RichDisplay
 from .._internal.frozen import reduce_with_plain_rows
-from .._internal.validation import require_positive
+from .._internal.validation import require_finite, require_positive
 from .._internal.warnings import PhonometryWarning, published_by
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+
+#: The entries of :attr:`Fluid.composition` that are coordinates with a sign and
+#: not amounts: a latitude is negative in the south.
+_SIGNED_COORDINATES = frozenset({"latitude_deg"})
 
 
 @published_by("phonometry.fluids")
@@ -98,8 +103,8 @@ class Fluid(RichDisplay):
     :param temperature_c: Temperature, in degrees Celsius.
     :param static_pressure_pa: Absolute static pressure, in pascals.
     :param composition: What distinguishes this fluid from another at the same
-        temperature and pressure: the relative humidity of air, the salinity and
-        depth of sea water. Read it to know what was assumed.
+        temperature and pressure: the relative humidity of air, the salinity,
+        depth and latitude of sea water. Read it to know what was assumed.
     :param model: What produced the properties, named so a result can cite it.
         Usually a closed form, an annex or a fit. For a state that was read off
         a printed table rather than computed, it is that table, written as
@@ -143,17 +148,22 @@ class Fluid(RichDisplay):
         sound, a viscosity and every other quantity a fluid fixes is positive by
         what it is, and a NaN among them would otherwise travel the whole way to
         a result. A composition fraction may be zero, since dry air has no water
-        vapour, so those are only required to be finite and not negative.
+        vapour, so those are only required to be finite and not negative. A
+        latitude is no amount: it is negative in the south, and only has to be
+        finite.
 
-        :raises TypeError: if a value of ``properties`` is not a single number.
+        :raises TypeError: if a value of ``properties``, or a latitude in
+            ``composition``, is not a single number.
         :raises ValueError: if a value of ``properties`` is not positive and
-            finite, or a fraction of ``composition`` is not finite or is
-            negative.
+            finite, an entry of ``composition`` is not finite, or one other
+            than a latitude is negative.
         """
         for quantity, value in self.properties.items():
             require_positive(value, f"properties[{quantity!r}]")
         for constituent, fraction in self.composition.items():
-            if not math.isfinite(fraction) or fraction < 0.0:
+            if constituent in _SIGNED_COORDINATES:
+                require_finite(fraction, f"composition[{constituent!r}]")
+            elif not math.isfinite(fraction) or fraction < 0.0:
                 msg = (
                     f"'composition[{constituent!r}]' must be a finite fraction "
                     f"of nought or more."

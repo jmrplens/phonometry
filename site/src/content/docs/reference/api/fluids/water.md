@@ -64,7 +64,7 @@ and an offset of an atmosphere.
 | Name | Description |
 | :--- | :--- |
 | `depth_m` | Depth below the surface `z`, in metres (`>= 0`). |
-| `latitude_deg` | Latitude $\varphi$, in degrees (default 45). |
+| `latitude_deg` | Latitude $\varphi$, in degrees from -90 to 90, negative in the south (default 45). |
 
 **Returns:** Absolute static pressure, in pascals.
 
@@ -72,7 +72,7 @@ and an offset of an atmosphere.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the depth is negative or non-finite. |
+| ValueError | If the depth is negative or non-finite, or the latitude lies outside -90 to 90 degrees. |
 | TypeError | if `depth_m` or `latitude_deg` is not a single number. |
 
 ## depth_to_gauge_pressure_mpa
@@ -101,7 +101,7 @@ million and an offset of an atmosphere.
 | Name | Description |
 | :--- | :--- |
 | `depth_m` | Depth below the surface `Z`, in metres (`>= 0`). |
-| `latitude_deg` | Latitude $\varphi$, in degrees (default 45). |
+| `latitude_deg` | Latitude $\varphi$, in degrees from -90 to 90, negative in the south (default 45). |
 
 **Returns:** Gauge pressure, in megapascals.
 
@@ -109,7 +109,7 @@ million and an offset of an atmosphere.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the depth is negative or non-finite. |
+| ValueError | If the depth is negative or non-finite, or the latitude lies outside -90 to 90 degrees. |
 | TypeError | if `depth_m` or `latitude_deg` is not a single number. |
 
 ## sea_water
@@ -134,7 +134,7 @@ Sea water at one point of the ocean.
 | `temperature_c` | Temperature `T`, in degrees Celsius. |
 | `salinity_psu` | Practical salinity `S`, dimensionless (default 35, the salinity of the standard ocean). |
 | `depth_m` | Depth below the surface, in metres (default 0). |
-| `latitude_deg` | Latitude, in degrees, for the depth-to-pressure conversions (default 45). |
+| `latitude_deg` | Latitude, in degrees from -90 to 90, negative in the south, for the depth-to-pressure conversions (default 45). The fluid keeps it, with its sign, in `composition["latitude_deg"]`. |
 | `sound_speed_model` | Which of the four fits to use; see the module docstring. One of `"unesco"`, `"del_grosso"`, `"mackenzie"` or `"medwin"`. |
 
 **Returns:** The [`Fluid`](/reference/api/fluids/fluids/#fluid) at that point.
@@ -143,7 +143,8 @@ Sea water at one point of the ocean.
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `sound_speed_model` is not a text. |
+| ValueError | For a temperature at or below absolute zero, a negative salinity or depth, or a latitude outside -90 to 90 degrees. |
+| TypeError | if `sound_speed_model` is not a text, or one of the others is not a single number. |
 
 **Warns**
 
@@ -256,7 +257,7 @@ Speed of sound in sea water, in metres per second.
 | `salinity_psu` | Salinity `S`, in parts per thousand (PSU). |
 | `depth_m` | Depth below the surface, in metres (`>= 0`). |
 | `model` | `"unesco"` (default), `"del_grosso"`, `"mackenzie"` or `"medwin"`. |
-| `latitude_deg` | Latitude for the depth→pressure conversion, in degrees (used by `"unesco"` and `"del_grosso"`; default 45°). |
+| `latitude_deg` | Latitude for the depth→pressure conversion, in degrees from -90 to 90, negative in the south (used by `"unesco"` and `"del_grosso"`, checked for every model; default 45°). |
 
 **Returns:** The sound speed `c`, in m/s; a `float` when temperature, salinity and depth are all numbers; an array of their broadcast shape when one is a sequence or an array, a zero-dimensional one included.
 
@@ -264,7 +265,7 @@ Speed of sound in sea water, in metres per second.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If `model` is unknown or an input is non-finite. |
+| ValueError | If `model` is unknown, an input is non-finite, a salinity or a depth is negative, a temperature is at or below absolute zero, or the latitude lies outside -90 to 90 degrees. |
 | TypeError | if `model` is not a text, `latitude_deg` is not a single number, or `depth_m`, `salinity_psu` or `temperature_c` holds a text or a value that is not a real number. |
 
 **Warns**

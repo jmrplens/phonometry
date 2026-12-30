@@ -3660,3 +3660,17 @@ row it cannot hold: write it as JSON, or keep the rows with
 `not row.misprinted`. The
 [catalogue of absorption coefficients](https://phonometry.dev/reference/catalogues/absorption-coefficients/)
 links the evidence of each cell.
+
+## After 4.0: southern latitudes in 4.2.1
+
+The latitude of the sea-water functions sets the gravity that turns a depth into
+a pressure. No value moves for a latitude that exists.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| `fluids.sea_water` with a negative `latitude_deg` | a `ValueError` that called it a fraction | the fluid of the same latitude in the north, with the sign kept in `composition["latitude_deg"]` |
+| `fluids.sea_water`, `fluids.sea_water_sound_speed`, `fluids.depth_to_gauge_pressure_mpa` and `fluids.depth_to_absolute_pressure_pa` with a `latitude_deg` beyond 90°, and `underwater.sound_speed_profile` with such a `latitude` | 91° read as 89° | a `ValueError` that names the argument |
+| `fluids.sea_water_sound_speed` and `underwater.sound_speed_profile` with the Mackenzie or the Medwin model and a latitude that is not a finite number | the latitude ignored | an error that names it: `ValueError`, or `TypeError` for a text or an array |
+
+If you passed the absolute value of a southern latitude to get an answer, pass
+the latitude itself: the numbers are the same.

@@ -59,6 +59,7 @@ from phonometry._internal.validation import (
     require_finite_array,
     require_finite_fields,
     require_fraction,
+    require_latitude,
     require_non_negative,
     require_per_band,
     require_positive,
@@ -344,6 +345,7 @@ def test_a_complex_input_is_refused_rather_than_flattened(
         require_non_negative,
         require_fraction,
         require_above_absolute_zero,
+        require_latitude,
     ],
 )
 @pytest.mark.parametrize(
@@ -370,6 +372,25 @@ def test_a_scalar_guard_refuses_a_complex_number(
         guard(complex_number, "x")  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="no complex here"):
         require_real(complex_number, "no complex here")
+
+
+@pytest.mark.parametrize("latitude_deg", [-90.0, -1e-9, 0.0, 41, 90.0])
+def test_a_latitude_runs_from_pole_to_pole_and_keeps_its_sign(
+    latitude_deg: float,
+) -> None:
+    kept = require_latitude(latitude_deg, "x")
+    assert isinstance(kept, float)
+    assert kept == pytest.approx(latitude_deg)
+
+
+@pytest.mark.parametrize(
+    "latitude_deg", [-90.001, 90.001, float("nan"), float("inf"), float("-inf")]
+)
+def test_a_latitude_past_a_pole_is_refused(latitude_deg: float) -> None:
+    with pytest.raises(
+        ValueError, match="'x' must be a latitude from -90 to 90 degrees"
+    ):
+        require_latitude(latitude_deg, "x")
 
 
 def test_an_array_of_objects_that_holds_a_bytearray_holds_text() -> None:

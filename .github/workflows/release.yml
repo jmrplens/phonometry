@@ -586,7 +586,7 @@ jobs:
     needs: [preflight, publish]
     if: needs.preflight.outputs.skip != 'true' && github.event_name != 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Read access for the checkout of requirements-attestations.txt alone.
     permissions:
       contents: read
@@ -633,9 +633,26 @@ jobs:
           sparse-checkout: /requirements-attestations.txt
           sparse-checkout-cone-mode: false
 
+      #
+      # The index and the attestation can reach the CDN later than the files:
+      # only the messages of a file that is not served yet are asked again. A
+      # signature that does not verify fails at once.
       - name: Verify the PEP 740 attestation of the wheel on PyPI
         if: matrix.os == 'ubuntu-26.04' && matrix.python-version == '3.14'
+        env:
+          NOT_SERVED_YET: "Could not find the artifact|Provenance for file .* was not found|Error trying to get information|Error downloading file"
         run: |
           python -m pip install --no-cache-dir -r source/requirements-attestations.txt
-          python -m pypi_attestations verify pypi --repository https://github.com/jmrplens/phonometry \
-            "pypi:phonometry-$VERSION-py3-none-any.whl"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pypi_attestations verify pypi --repository https://github.com/jmrplens/phonometry \
+              "pypi:phonometry-$VERSION-py3-none-any.whl" 2>&1 | tee "$RUNNER_TEMP/verifier.txt"; then
+              exit 0
+            fi
+            if ! grep -qE "$NOT_SERVED_YET" "$RUNNER_TEMP/verifier.txt"; then
+              echo "::error::the attestation of phonometry $VERSION on PyPI does not verify"
+              exit 1
+            fi
+            [ "$attempt" = 10 ] || sleep 60
+          done
+          echo "::error::PyPI did not serve phonometry $VERSION and its attestation after ten attempts"
+          exit 1

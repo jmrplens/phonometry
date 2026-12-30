@@ -1508,19 +1508,17 @@ label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
   instead. The short windows of clause 7.3 spread a low tone over the lines
   above it, and those lines took the attenuation of their own frequency, which
   is smaller than that of the tone. Against the program published with the
-  standard, a free-field tone of 50 Hz at 90 dB read 22 % too loud, 3 phon, and
-  one of 6 kHz at 60 dB 5 %; steady tones at the frequencies of Table 1 from
-  50 Hz to 10 kHz now agree within 0.5 % in sone (0.07 phon). Between two rows
-  of the table the two differ in reading: the library reads the table linearly,
-  as ISO 532-2 does, and the program with a cubic spline over the logarithm of
-  frequency. A tone between rows reads, library minus program, up to
-  +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in a free field, +0.91 phon
-  at the eardrum and +0.55 phon in a diffuse field, both at 7.1 kHz, and a band
-  of noise from 6.3 kHz to 8 kHz +0.45 phon. Lines 80 dB below the strongest
-  one were dropped as well, audible or not; only those below the threshold of
-  hearing are now. The calibration of clause 7.3 is fitted again to 1 sone for
-  a steady tone of 1 kHz at 40 dB, and is now 3.30 dB in the terms of the
-  clause, for the 3.32 dB it states.
+  standard, a free-field tone of 50 Hz at 90 dB read 22 % too loud, 3 phon,
+  and one of 6 kHz at 60 dB 5 %; steady tones at the frequencies of Table 1
+  from 50 Hz to 10 kHz now agree within 0.5 % in sone (0.07 phon). Between two
+  rows of the table the two differ in reading: the library reads the table
+  linearly, as ISO 532-2 does, and the program with a cubic spline over the
+  logarithm of frequency. In a free field a tone between rows reads, library
+  minus program, up to +0.80 phon at 7.1 kHz and -1.32 phon at 13.2 kHz. Lines
+  80 dB below the strongest one were dropped as well, audible or not; only
+  those below the threshold of hearing are now. The calibration of clause 7.3
+  is fitted again to 1 sone for a steady tone of 1 kHz at 40 dB, and is now
+  3.30 dB in the terms of the clause, for the 3.32 dB it states.
 - **A one-third-octave band keeps its level in
   `loudness_moore_glasberg_from_third_octave`.** The bands were replaced by
   components on the multiples of 10 Hz (1 Hz up to 125 Hz), whose number did

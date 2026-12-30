@@ -167,6 +167,9 @@ _STIPA_COLUMNS = np.array(
         for pair in zip(_STIPA_F1, _STIPA_F2, strict=True)
     ]
 )
+# Samples of each block the modulation transform of a response is summed in
+# (_modulation_moments): its size moves the time, not the result.
+_MOMENT_BLOCK = 4096
 _STIPA_MOD_INDEX = 0.55  # Annex B: m = 0.55 per component, unchanged in Ed.5
 
 #: Recommended minimum STIPA recording length (IEC 60268-16 STIPA practice
@@ -1165,18 +1168,18 @@ def sti_from_impulse_response(
         msg = "An octave band of the impulse response has no energy."
         raise ValueError(msg)
 
-    t = np.arange(p_bands.shape[-1]) / fs
-    mtf = np.empty((_NUM_BANDS, _MOD_FREQS.size))
-    for j, fm in enumerate(_MOD_FREQS):
-        kernel = np.exp(-2j * np.pi * fm * t)
-        mtf[:, j] = np.abs(p_bands @ kernel) / denom
+    # The 14 frequencies of the matrix and the pairs of Table B.1 at their own,
+    # for stipa_ir: 6.25 Hz is the only one the matrix does not hold.
+    pair_frequencies = np.column_stack((_STIPA_F1, _STIPA_F2))
+    asked = np.union1d(_MOD_FREQS, pair_frequencies)
+    transfer = np.abs(_modulation_moments(p_bands, fs, asked)) / denom[:, np.newaxis]
+    mtf = transfer[:, np.searchsorted(asked, _MOD_FREQS)]
+    pairs = np.take_along_axis(
+        transfer, np.searchsorted(asked, pair_frequencies), axis=1
+    )
     result = _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
-    # The pairs of Table B.1 at their own frequencies, for stipa_ir, with the
-    # corrections the matrix took, which the call above has checked.
-    pairs = np.empty((_NUM_BANDS, 2))
-    for k, band in enumerate(p_bands):
-        for i, fm in enumerate((_STIPA_F1[k], _STIPA_F2[k])):
-            pairs[k, i] = np.abs(band @ np.exp(-2j * np.pi * fm * t)) / denom[k]
+    # The pairs take the corrections the matrix took, which the call above has
+    # checked.
     corrected, _, _ = _corrected_mtf(
         np.minimum(pairs, 1.0), _snr_vector(snr), levels, ambient
     )
@@ -1194,6 +1197,35 @@ def sti_from_impulse_response(
             STIWarning,
         )
     return result
+
+
+def _modulation_moments(
+    power: NDArray[np.float64], fs: float, frequencies: NDArray[np.float64]
+) -> NDArray[np.complex128]:
+    r"""The transform of each band of *power* at every one of *frequencies*.
+
+    :math:`\sum_n p[n]\, \mathrm{e}^{-j 2\pi f n/f_s}`, shape (bands,
+    frequencies). With :math:`n = N k + i` the exponential is the product of
+    one that depends on the place *i* in a block of *N* samples and one that
+    depends on the block *k*, so two short tables take the place of one
+    exponential as long as the record for each frequency. The factoring is
+    exact: nothing is decimated or left out, and the result is the sum itself
+    but for the rounding of its terms.
+    """
+    bands, samples = power.shape
+    blocks = math.ceil(samples / _MOMENT_BLOCK)
+    padded = np.zeros((bands, blocks * _MOMENT_BLOCK))
+    padded[:, :samples] = power
+    held = padded.reshape(bands * blocks, _MOMENT_BLOCK)
+    turn = -2j * np.pi * frequencies / fs
+    inside = np.exp(np.outer(np.arange(_MOMENT_BLOCK), turn))
+    starts = np.exp(np.outer(_MOMENT_BLOCK * np.arange(blocks), turn))
+    # Two real products: a complex one would first copy the bands as complex.
+    sums = held @ inside.real + 1j * (held @ inside.imag)
+    moments: NDArray[np.complex128] = np.einsum(
+        "bkf,kf->bf", sums.reshape(bands, blocks, frequencies.size), starts
+    )
+    return moments
 
 
 def _intensity_envelopes(

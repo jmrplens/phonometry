@@ -80,6 +80,7 @@ from phonometry.speech.sti import (
     _level_correction,
     _LevelCorrection,
     _masking_amdb,
+    _modulation_moments,
     _pair_attenuation,
     _pair_bands,
     _pair_sections,
@@ -218,6 +219,58 @@ def test_exponential_decay_matches_analytic_schroeder_mtf() -> None:
         stis.append(got)
     # Monotonic: longer reverberation always degrades intelligibility.
     assert all(a > b for a, b in pairwise(stis))
+
+
+@pytest.mark.parametrize("samples", [1, 4095, 4096, 4097, 12289, 100_003])
+@pytest.mark.parametrize("fs", [22500.0, 48000.0 / 1.001, 96000.0])
+def test_the_modulation_transform_of_a_decay_is_its_geometric_sum(
+    samples: int, fs: float
+) -> None:
+    """The transform of the squared bands, against a sum known in closed form.
+
+    A band whose power falls by the same factor r at each sample has the sum
+    (1 - z^N) / (1 - z) with z = r exp(-2 pi i f / fs). The lengths stand on
+    both sides of the 4096 samples the sum is taken in at a time, so a sample
+    lost, counted twice or turned by the angle of another block shows.
+    """
+    decays = np.array([0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0])
+    ratios = 10.0 ** (-6.0 / (decays * fs))
+    power = ratios[:, np.newaxis] ** np.arange(samples)
+    frequencies = np.append(_MOD_FREQS, 6.25)
+    turn = 2.0 * np.pi * frequencies / fs
+    z = np.outer(ratios, np.exp(-1j * turn))
+    last = np.outer(ratios**samples, np.exp(-1j * turn * samples))
+    np.testing.assert_allclose(
+        _modulation_moments(power, fs, frequencies),
+        (1.0 - last) / (1.0 - z),
+        rtol=1e-10,
+    )
+
+
+def test_a_response_takes_no_exponential_as_long_as_itself(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What makes the call quick, counted instead of timed.
+
+    One exponential with a value for every sample of the bands, for each of
+    the 14 frequencies of the matrix and the 14 of Table B.1, is more work
+    than filtering the bands. All the frequencies together evaluate fewer
+    values than the response has samples. The count is the same on every
+    machine, which a time is not; it has to be over zero, so that a sum
+    written without ``np.exp`` does not pass for a quick one.
+    """
+    evaluated: list[int] = []
+    exponential = np.exp
+
+    def counted(x: np.ndarray) -> np.ndarray:
+        values = exponential(x)
+        evaluated.append(np.size(values))
+        return values
+
+    ir = _decay_ir(1.0, FS)
+    monkeypatch.setattr(np, "exp", counted)
+    speech.sti_from_impulse_response(ir, FS)
+    assert 0 < sum(evaluated) < ir.size
 
 
 def test_snr_degradation_on_impulse_response() -> None:

@@ -140,11 +140,7 @@ def test_a_cut_delivers_what_its_two_sides_hold_over_the_whole(
         return float(np.sum(_decay.early_increments(part, kernel)))
 
     start = PRE - FS // 1000
-    increments = (
-        _decay.early_increments(x, kernel),
-        _decay.centre_increments(x, kernel, start),
-    )
-    cuts = _decay.band_cuts(x, kernel, start, increments)
+    cuts = _decay.CentredRecord(x, start).band(kernel).cuts()
     whole = energy(x[start:])
     before = 0.5 * (energy(x[:start]) + whole - energy(x))
     assert cuts.leak[0] / whole == pytest.approx(before / whole, abs=1e-6)

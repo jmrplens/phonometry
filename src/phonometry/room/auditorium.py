@@ -278,6 +278,11 @@ class _Response:
         return self.given.x
 
     @property
+    def measured(self) -> _decay.CentredRecord:
+        """Those samples with ``offset`` taken off, and the increments of their bands."""
+        return self.given.centred(self.offset)
+
+    @property
     def onset(self) -> _decay.Onset:
         """The start of the direct sound, and of the integrals, 1 ms earlier.
 
@@ -400,8 +405,9 @@ def _timed(
         covered, _ = _decay.recorded_stops(*source, None, time_reversed=True)
     given = _decay.GivenRecord(live, fs, onset)
     reading = _decay.recorded_reading(given, covered)
-    centred = x.copy()
-    centred[: live.size] -= reading.offset
+    centred = given.centred(reading.offset).x
+    if live.size < x.size:
+        centred = np.concatenate((centred, np.zeros(x.size - live.size)))
     return _Response(
         x=x,
         given=given,
@@ -676,24 +682,20 @@ def _analysed(
 def _cuts_of(
     response: _Response,
     kernel: NDArray[np.float64] | None,
-    increments: NDArray[np.float64],
+    ends: int,
 ) -> WindowCuts | None:
     """What the cuts of the windows of a response deliver into one of its bands.
 
     :param response: The record.
     :param kernel: The kernel of the band, or ``None`` for the broadband
         response.
-    :param increments: The increments of the early curve of the band
-        (:func:`phonometry.room._decay.early_increments`), up to where it is
-        read to end.
+    :param ends: One past the last sample the band is read to.
     :return: The cuts; ``None`` for the broadband response, which no filter
         spreads a cut in.
     """
     if kernel is None:
         return None
-    x, start = response.centred[: response.live.size], response.onset.start
-    centre = _decay.centre_increments(x, kernel, start)[: increments.size]
-    return _decay.band_cuts(x, kernel, start, (increments, centre))
+    return response.measured.band(kernel).cuts(ends)
 
 
 def _band_cuts(
@@ -723,16 +725,15 @@ def _band_cuts(
     kernel = _decay.band_kernel(bank, index)
     cuts: list[WindowCuts | None] = []
     for response, analysis in zip(responses, analyses, strict=True):
-        x, start = response.centred[: response.live.size], response.onset.start
-        increments = _decay.early_increments(x, kernel)
-        centre = _decay.centre_increments(x, kernel, start)
-        delivered = _decay.band_cuts(x, kernel, start, (increments, centre))
+        band = response.measured.band(kernel)
+        increments, delivered = band.early, band.cuts()
         ends = response.stop(bank, index)
         if analysis is not None and analysis.ends is not None:
             ends = analysis.ends
         if analysis is not None and analysis.later is not None:
-            increments = _decay.early_increments(x[: analysis.later.cut], kernel)
-        held = np.cumsum(increments[start:ends][::-1])[::-1]
+            part = response.given.cut_at(analysis.later.cut)
+            increments = part.centred(response.offset).band(kernel).early
+        held = np.cumsum(increments[response.onset.start : ends][::-1])[::-1]
         cuts.append(delivered.beside(np.asarray(held, dtype=np.float64)))
     return cuts
 
@@ -825,7 +826,7 @@ class _OtherSound:
         )
         if start is None or closes <= start:
             return None
-        x = response.centred[: response.live.size]
+        x = response.measured.x
         kernel = _decay.band_kernel(bank, index)
         tenth = _decay.samples_of_a_tenth(start - response.onset.start)
         before = _window_energy(x[start - tenth : start], kernel) / tenth
@@ -1119,12 +1120,12 @@ def _unsettled_in_a_window(
     if analysis is None or math.isfinite(analysis.integration.decay_constant):
         return False
     kernel = None if bank is None else _decay.band_kernel(bank, index)
-    x = response.centred[: response.live.size]
-    read = _decay.early_increments(x, kernel)[: response.stop(bank, index)]
+    measured = response.measured
+    read = measured.band(kernel).early[: response.stop(bank, index)]
     level = _unsettled_level(response, analysis, read[: analysis.ends])
     opens, closes = window
     return level > 0.0 and _moves_the_level(
-        level * (closes - opens), _window_energy(x[opens:closes], kernel)
+        level * (closes - opens), _window_energy(measured.x[opens:closes], kernel)
     )
 
 
@@ -1328,7 +1329,7 @@ def _open_integral(
     :return: The integral from each sample on.
     """
     kernel = None if bank is None else _decay.band_kernel(bank, index)
-    increments = _decay.early_increments(response.centred[: response.live.size], kernel)
+    increments = response.measured.band(kernel).early
     increments = increments[: response.stop(bank, index)]
     analysis = None
     if not response.ends_in_arrivals:
@@ -1344,7 +1345,7 @@ def _open_integral(
     if integral.left_out is not None:
         # Read of the record cut before its later sound, with the cuts of that.
         return integral
-    return integral.bounded_by(_cuts_of(response, kernel, increments))
+    return integral.bounded_by(_cuts_of(response, kernel, increments.size))
 
 
 def _closed_integral(

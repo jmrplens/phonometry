@@ -3324,10 +3324,31 @@ registros sueltos de ruido que decae con $T$ = 1 s el T20 del tercio de octava
 de 100 Hz se dispersa un 16 % y su T30 un 11 %, antes y después. Y todo lo
 que esta página recoge para la 4.0 sigue en pie.
 
-El análisis tarda unas seis veces lo que tardaba: una respuesta de 10 s a 48 kHz en 24
-bandas de tercio de octava tarda 4,4 s donde tardaba 0,7 s, 3 s en ocho bandas
-de octava tardan 0,5 s donde tardaban 0,09 s, y los dos casos usan menos
-memoria.
+En la 4.2.0 `room_parameters` tarda unas siete veces lo que en la 4.1.0,
+`early_lateral_energy_fraction` doce y `stage_support` hasta veinte. En la 4.2.1
+tardan alrededor del doble, cinco veces y de cinco a trece: en cada banda se
+buscan el ruido de fondo que cae, los sonidos posteriores y los cortes de las
+ventanas, y la 4.1.0 no los buscaba. En un núcleo y a 48 kHz:
+
+| Análisis | 4.1.0 | 4.2.0 | 4.2.1 |
+| --- | --- | --- | --- |
+| `room_parameters`, 3 s, ocho octavas | 0,06 s | 0,40 s | 0,14 s |
+| `room_parameters`, 3 s, 24 tercios de octava | 0,19 s | 1,29 s | 0,41 s |
+| `room_parameters`, 10 s, 24 tercios de octava | 0,61 s | 4,11 s | 1,09 s |
+| `decay_curve`, 3 s, una octava | 0,012 s | 0,060 s | 0,027 s |
+| `early_lateral_energy_fraction`, 3 s, ocho octavas | 0,06 s | 0,70 s | 0,30 s |
+| `stage_support`, 3 s, cuatro octavas | 0,014 s | 0,28 s | 0,19 s |
+
+Lo que hace a la 4.2.1 más rápida que la 4.2.0 no cambió ningún indicador ni
+ningún aviso en los registros con los que se comparó, y mueve los valores solo por
+redondeo. Ese redondeo es de alrededor de 1e-16 de la energía del registro entero.
+Los valores de las respuestas medidas de los datos de prueba se mueven alrededor de
+1e-9 dB como mucho, y lo que queda muy por debajo de la energía de su registro se
+mueve más: 2e-7 dB en una banda 100 dB por debajo de la más fuerte y 2e-3 dB en una
+150 dB por debajo, 4e-7 dB en una claridad de 170 dB y 2e-3 dB en una de 240 dB.
+Una claridad o un `truncation_level` de más de 300 dB, que solo alcanza una respuesta
+calculada sin ruido, no significa nada en ninguna de las dos versiones: puede
+moverse cuanto sea, y una claridad puede pasar a NaN o dejar de serlo.
 
 Nuevo en la 4.2 junto a esto: `room.decay_time` evalúa un decaimiento sobre
 cualquier rango (los 5 dB a 15 dB de la ISO 10848-1, los primeros 10 dB o

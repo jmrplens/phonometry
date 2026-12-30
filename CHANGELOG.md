@@ -17,17 +17,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ms and 450 ms. The peak memory falls by 35 % for 3 s and by 41 % for 60 s. No
   result changes beyond rounding: over 60 measured records and 8 synthetic ones
   no STI, index or modulation transfer value moved by more than 1e-14.
-- **Room parameters take about 40 % of the time they took.**
-  `room_parameters` takes about 0.4 of the processor time of 4.2.0 on a decay of 3
-  to 10 s, and 0.3 to 0.9 on the 59 measured responses of the test data, 0.4 in the
-  middle. The first analysis at a sample rate computes the filters as well and takes
-  up to 0.1 more. The auditorium measures take 0.3 to 1.0 of their time, about 0.55
-  in the middle. No value, flag or warning changes. A band is smoothed and its noise
-  read once, where each question asked of it read it again; what is asked of the
-  whole record is answered once for all its bands; the filters of the bands used
-  last, and their impulse responses, are kept for the next analysis, up to 32 MB of
-  them; and a steady sound is searched for in a decay curve only where one could fit
-  it better than a line. An analysis can hold 15 % more memory at its peak.
+- **Room parameters take about a third of the time they took.**
+  `room_parameters` takes 0.26 to 0.39 of the processor time of 4.2.0 on a record of
+  3 s or 10 s, and 0.2 to 0.8 on the 57 measured responses of the test data, a third
+  in the middle. The auditorium measures and `decay_curve` take 0.4 to 0.5, and 0.4
+  to 0.8 on measured responses, half in the middle; `stage_support` takes 0.4 on one
+  processor and 0.7 on another. The first analysis at a sample rate computes the
+  filters as well and takes up to 0.1 more. On one core and at 48 kHz:
+
+  | Analysis | 4.1.0 | 4.2.0 | Now |
+  | --- | ---: | ---: | ---: |
+  | `room_parameters`, 3 s, eight octaves | 0.06 s | 0.40 s | 0.14 s |
+  | `room_parameters`, 3 s, 24 one-third octaves | 0.19 s | 1.29 s | 0.41 s |
+  | `room_parameters`, 10 s, 24 one-third octaves | 0.61 s | 4.11 s | 1.09 s |
+  | `decay_curve`, 3 s, one octave | 0.012 s | 0.060 s | 0.027 s |
+  | `early_lateral_energy_fraction`, 3 s, eight octaves | 0.06 s | 0.70 s | 0.30 s |
+  | `stage_support`, 3 s, four octaves | 0.014 s | 0.28 s | 0.19 s |
+
+  That is still about twice the time of 4.1.0, five times in
+  `early_lateral_energy_fraction` and five to thirteen in `stage_support`: the
+  background that falls, the later sounds and the cuts of the windows are looked for
+  in every band, and 4.1.0 did not look for them.
+
+  A band is smoothed and its noise read once, where each question asked of it read
+  it again; what is asked of the whole record is answered once for all its bands;
+  the early curve and the centre time come from one transform of the record, which
+  bands of about the same width share; the filters of the bands used last, and their
+  impulse responses, are kept for the next analysis, up to 32 MB of them; and a
+  steady sound is searched for in a decay curve only where one could fit it better
+  than a line. An analysis can hold up to a third more memory at its peak, and up to
+  a half more in a record of 1 s or 2 s.
+
+  None of this changed a flag or a warning in the records it was compared on, and it
+  moves the values by rounding alone. That rounding is about 1e-16 of the energy of
+  the whole record. The values of the measured responses of the test data move by
+  about 1e-9 dB at most, and what lies far under the energy of its record moves by
+  more: 2e-7 dB in a band 100 dB under the loudest one and 2e-3 dB in one 150 dB
+  under it, 4e-7 dB in a clarity of 170 dB and 2e-3 dB in one of 240 dB. A clarity
+  or a `truncation_level` beyond 300 dB, which only a response computed with no
+  noise reaches, means nothing in either version: it can move by any amount, and a
+  clarity can become NaN or stop being it.
 
 ### Fixed
 

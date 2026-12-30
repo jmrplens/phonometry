@@ -3,12 +3,13 @@
 
 The cost of reading a record is the number of samples its bands are smoothed,
 filtered and turned into levels on, and that number is the same on every machine.
-A band is read once and a question about the whole record is answered once,
-whatever asks for them: these tests count both on one synthetic record, a decay of
+A band is read once, a question about the whole record is answered once, and the
+record is transformed once for the bands whose filters are of about one length,
+whatever asks for them: these tests count that on one synthetic record, a decay of
 1 s in 3 s with a background 60 dB down, and on the same one with a second sound in
-its last second, and fail where a rule added later reads them again. The questions
-of the record are counted each by itself, for one of them asked again in every band
-is lost in the sum of the others.
+its last second or a noise that lasts to its end, and fail where a rule added later
+reads them again. The questions of the record are counted each by itself, for one of
+them asked again in every band is lost in the sum of the others.
 
 The counts are taken through the private functions that do the work. Each is
 required to be over zero where the analysis cannot do without it, so that a
@@ -17,14 +18,17 @@ function renamed or no longer called fails the test and does not pass it for fre
 
 from __future__ import annotations
 
+import gc
 import threading
 import warnings
+import weakref
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, NamedTuple, TypedDict
 
 import numpy as np
 import pytest
+from scipy import fft, signal
 from signal_contract import assert_same
 
 from phonometry import room
@@ -63,6 +67,16 @@ def sounding_again(x: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.concatenate((x[:second], x[second:] + later))
 
 
+def ending_in_another_noise(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The same with a noise from 2 s on, 10 dB down, that lasts to the end.
+
+    Each band rises to it, and is read as that of the record cut before it.
+    """
+    second = 2 * FS
+    noise = 0.3 * np.random.default_rng(5).standard_normal(x.size - second)
+    return np.concatenate((x[:second], x[second:] + noise))
+
+
 class _CountedNumpy:
     """numpy, but for ``log10``, which adds the samples it is given."""
 
@@ -77,6 +91,44 @@ class _CountedNumpy:
     ) -> NDArray[np.float64]:
         self._done["levels"] += np.size(values)
         return np.asarray(np.log10(values, out=out))
+
+
+class _CountedTransforms:
+    """scipy.fft, but for its real transforms, which add the samples they are of."""
+
+    def __init__(self, done: Counter[str]) -> None:
+        self._done = done
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(fft, name)
+
+    def rfft(self, rows: NDArray[np.float64], size: int, axis: int = -1) -> object:
+        self._done["samples transformed"] += size * rows.size // rows.shape[axis]
+        return fft.rfft(rows, size, axis=axis)
+
+    def irfft(self, rows: NDArray[np.complex128], size: int, axis: int = -1) -> object:
+        self._done["samples transformed"] += size * rows.size // rows.shape[axis]
+        return fft.irfft(rows, size, axis=axis)
+
+
+class _CountedConvolutions:
+    """scipy.signal, but for the convolutions, which are counted if of a whole record.
+
+    The shortest of them, the free-field reference of the sound strength, is of 1.2 s.
+    The samples before the direct sound, and a window, are of 1 s at most.
+    """
+
+    def __init__(self, done: Counter[str]) -> None:
+        self._done = done
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(signal, name)
+
+    def oaconvolve(
+        self, x: NDArray[np.float64], kernel: NDArray[np.float64], mode: str
+    ) -> object:
+        self._done["convolutions of a whole record"] += x.size > FS
+        return signal.oaconvolve(x, kernel, mode=mode)
 
 
 @pytest.fixture
@@ -102,13 +154,16 @@ def done(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
     count(_shared.BandBank, "filter", "filterings")
     count(_shared, "OctaveFilterBank", "designs")
     monkeypatch.setattr(_decay, "np", _CountedNumpy(counted))
+    monkeypatch.setattr(_decay, "fft", _CountedTransforms(counted))
+    monkeypatch.setattr(_decay, "signal", _CountedConvolutions(counted))
     return counted
 
 
 #: What is counted, in the order of the limits of :data:`WORK`. The levels are the
-#: samples turned into dB for each sample of the record and band, and the filterings
-#: those of each band; the rest are of the whole call. Readings, questions,
-#: filterings and designs are limited to what they are; levels, lines and cells, which
+#: samples turned into dB for each sample of the record and band, the samples transformed
+#: are those of each sample and band too, and the filterings those of each band; the
+#: rest are of the whole call. Readings, questions, filterings, designs and convolutions
+#: are limited to what they are; levels, lines, cells and samples transformed, which
 #: follow the samples, to a tenth or more over it.
 KINDS = (
     "levels",
@@ -120,6 +175,8 @@ KINDS = (
     "cells searched for a fall",
     "filterings",
     "designs",
+    "samples transformed",
+    "convolutions of a whole record",
 )
 
 
@@ -145,48 +202,53 @@ WORK = {
     "room parameters in octaves": _Work(
         lambda x, _: room.room_parameters(x, FS, **OCTAVES),
         bands=8,
-        most=(4.0, 9, 2, 1, 1, 16, 270, 2, 1),
+        most=(4.0, 9, 2, 1, 1, 16, 270, 2, 1, 4.6, 0),
     ),
     "room parameters in thirds": _Work(
         lambda x, _: room.room_parameters(x, FS, **THIRDS),
         bands=24,
-        most=(4.0, 25, 2, 1, 1, 44, 520, 2, 1),
+        most=(4.0, 25, 2, 1, 1, 44, 520, 2, 1, 4.7, 0),
     ),
     "room parameters, broadband": _Work(
         lambda x, _: room.room_parameters(x, FS, limits=None),
         bands=1,
-        most=(6.0, 2, 2, 1, 1, 4, 0, 0, 0),
+        most=(6.0, 2, 2, 1, 1, 4, 0, 0, 0, 0, 0),
     ),
     "room parameters of a record that sounds again": _Work(
         lambda x, _: room.room_parameters(sounding_again(x), FS, **OCTAVES),
         bands=8,
-        most=(4.0, 18, 3, 2, 2, 39, 350, 3, 1),
+        most=(4.0, 18, 3, 2, 2, 39, 350, 3, 1, 7.8, 0),
+    ),
+    "room parameters of a record that ends in another noise": _Work(
+        lambda x, _: room.room_parameters(ending_in_another_noise(x), FS, **OCTAVES),
+        bands=8,
+        most=(14.0, 26, 10, 8, 9, 42, 440, 5, 1, 7.7, 0),
     ),
     "sound strength": _Work(
         lambda x, _: room.sound_strength(x, x[: round(1.2 * FS)], FS, **OCTAVES),
         bands=8,
-        most=(4.0, 18, 4, 2, 2, 27, 670, 2, 2),
+        most=(4.0, 18, 4, 2, 2, 27, 670, 2, 2, 6.5, 0),
     ),
     "lateral energy fraction": _Work(
         lambda x, y: room.early_lateral_energy_fraction(y, x, FS, **OCTAVES),
         bands=8,
-        most=(5.0, 19, 5, 3, 3, 32, 530, 3, 1),
+        most=(5.0, 19, 5, 3, 3, 32, 530, 3, 1, 9.2, 0),
     ),
     "interaural cross-correlation": _Work(
         lambda x, y: room.interaural_cross_correlation(x, y, FS, **OCTAVES),
         bands=8,
-        most=(5.0, 20, 6, 4, 4, 34, 530, 3, 1),
+        most=(5.0, 20, 6, 4, 4, 34, 530, 3, 1, 9.2, 0),
     ),
     "stage support": _Work(
         lambda x, _: room.stage_support(x, FS),
         bands=4,
-        most=(4.0, 5, 2, 1, 1, 12, 140, 2, 1),
+        most=(4.0, 5, 2, 1, 1, 12, 140, 2, 1, 4.8, 0),
     ),
 }
 
 
 @pytest.mark.parametrize("name", list(WORK))
-@pytest.mark.filterwarnings("ignore:The response sounds again")
+@pytest.mark.filterwarnings("ignore:The response sounds again", "ignore:.*band rises")
 def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> None:
     """The second call, with the filters of the first at hand, does no more than this."""
     work = WORK[name]
@@ -200,6 +262,7 @@ def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> Non
     least |= {"band readings": work.bands, "designs": most["designs"]}
     did = {kind: float(done[kind]) for kind in KINDS}
     did["levels"] /= x.size * work.bands
+    did["samples transformed"] /= x.size * work.bands
     did["filterings"] /= work.bands
     outside = {
         kind: (least[kind], count, most[kind])
@@ -207,6 +270,84 @@ def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> Non
         if not least[kind] <= count <= most[kind]
     }
     assert not outside
+
+
+#: What holds the samples of a record, their transform and the products of its bands.
+OF_A_RECORD = {"GivenRecord", "CentredRecord", "BandIncrements", "_RecordTransform"}
+
+
+@pytest.mark.parametrize("name", list(WORK))
+@pytest.mark.filterwarnings("ignore:The response sounds again", "ignore:.*band rises")
+def test_nothing_of_a_record_outlives_its_analysis(name: str) -> None:
+    """What the analysis keeps of a record goes when it ends, with no collector.
+
+    A record that its own increments point back to would stay until the garbage
+    collector passes, with several times its size of arrays.
+    """
+    assert all(hasattr(_decay, kind) for kind in OF_A_RECORD)
+    x = decaying(1.0, 3.0)
+    gc.collect()
+    gc.disable()
+    try:
+        WORK[name].analysis(x, 0.4 * np.roll(x, 5) + 0.1 * x)
+        kinds = {type(each).__name__ for each in gc.get_objects()}
+    finally:
+        gc.enable()
+    assert not kinds & OF_A_RECORD
+
+
+class _Held:
+    """How many of some objects were made, and the most of them alive at once."""
+
+    def __init__(self) -> None:
+        self._alive: list[weakref.ref[object]] = []
+        self.made = 0
+        self.most = 0
+
+    def add(self, thing: object) -> None:
+        """One more, just made."""
+        self._alive = [each for each in self._alive if each() is not None]
+        self._alive.append(weakref.ref(thing))
+        self.made += 1
+        self.most = max(self.most, len(self._alive))
+
+
+@pytest.mark.filterwarnings("ignore:.*band rises")
+def test_a_part_of_a_record_goes_when_the_next_is_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bands cut each at a sample of its own hold the arrays of one part at a time.
+
+    Each of the eight octaves of a record that ends in another noise is read as the
+    record cut at one or two samples of its own. The transforms of all those parts
+    held together would take five times the memory of the analysis. Beside the whole
+    record there are the part being read and the one before it, which the reading
+    lets go of. The transforms, which take the most, are never those of two at once:
+    the record lets go of its own while a part is read, and the part when it is.
+    """
+    records, transforms = _Held(), _Held()
+    centred, transform = _decay.CentredRecord, fft.rfft
+
+    def followed(x: NDArray[np.float64], start: int) -> _decay.CentredRecord:
+        record = centred(x, start)
+        records.add(record)
+        return record
+
+    def followed_transform(
+        rows: NDArray[np.float64], size: int, axis: int = -1
+    ) -> NDArray[np.complex128]:
+        spectra = np.asarray(transform(rows, size, axis=axis))
+        if rows.ndim == 2:
+            transforms.add(spectra)
+        return spectra
+
+    monkeypatch.setattr(_decay, "CentredRecord", followed)
+    monkeypatch.setattr(fft, "rfft", followed_transform)
+    room.room_parameters(ending_in_another_noise(decaying(1.0, 3.0)), FS, **OCTAVES)
+    assert records.made > 8
+    assert records.most <= 3
+    assert transforms.made > 8
+    assert transforms.most == 1
 
 
 #: The analyses that filter a response into bands, asked for one of 8 kHz and up

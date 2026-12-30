@@ -6359,8 +6359,7 @@ def test_the_cuts_of_an_open_window_are_those_of_the_record_it_was_read_on() -> 
     assert before.cuts is not None
     np.testing.assert_allclose(read.cuts.whole, before.cuts.whole, rtol=1e-12)
     kernel = _decay.band_kernel(bank, 0)
-    held = _decay.early_increments(response.centred[: response.live.size], kernel)
-    whole = auditorium._cuts_of(response, kernel, held).whole
+    whole = auditorium._cuts_of(response, kernel, response.live.size).whole
     np.testing.assert_allclose(whole / read.cuts.whole, 1.0057, atol=2e-4)
 
 
@@ -6645,7 +6644,8 @@ def readings_that_end_at(
         decay_constant=10.0 if met else math.nan,
     )
     return _decay._TwoReadings(
-        centred=held * math.sqrt(2.0) * tone(2000.0),
+        source=_decay.CentredRecord(held * math.sqrt(2.0) * tone(2000.0), 0),
+        size=held.size,
         fs=fs,
         onset=onset,
         bank=bank,

@@ -29,7 +29,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
 from figures import schematics
 
-pytestmark = pytest.mark.pinned_stack
+pytestmark = [
+    pytest.mark.pinned_stack,
+    # The collection below reads the figure of this test, not the worker's heap.
+    pytest.mark.usefixtures("collected_cycles"),
+]
 
 
 def test_a_closed_figure_takes_its_wavefronts_with_it() -> None:

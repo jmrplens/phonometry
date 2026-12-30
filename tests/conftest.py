@@ -7,6 +7,7 @@ from pathlib import Path
 from types import ModuleType
 
 import guard_caches
+import own_cycles
 import pinned_stack
 import pytest
 
@@ -165,6 +166,17 @@ def figure_theme() -> Iterator[ModuleType]:
         finally:
             i18n.set_lang("en")
             theme.set_theme(dark=False)
+
+
+@pytest.fixture
+def collected_cycles() -> Iterator[None]:
+    """Collect the reference cycles the test leaves before it ends, and no older one.
+
+    For a test that builds what only the garbage collector frees and what
+    warns when it is freed, an animation above all (``own_cycles.py``).
+    """
+    with own_cycles.collecting_own_cycles():
+        yield
 
 
 @pytest.fixture(autouse=True)

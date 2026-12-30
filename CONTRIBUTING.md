@@ -224,9 +224,12 @@ on import is an error whatever mark it carries. Which modules carry the mark is
 `--without-whole-tree` leaves out the tests that read the repository whole,
 the guards, censuses and generators run over the package, the scripts, the
 documentation, the site and the committed figures: what they judge is the
-repository's own text, which no dependency floor changes, and the test matrix
-runs them. The numba job leaves them out for the same reason. Which tests
-carry the `whole_tree` mark, and how the suite holds a new one to it, is
+repository's own text, which no dependency floor changes, and the Linux legs
+of the test matrix run them. The numba job leaves them out for the same
+reason, and so do the macOS legs and two of the three Windows ones: the text
+is the same on every system, and the Windows leg on 3.13 runs them for the
+faults of paths and encodings only Windows shows. Which tests carry the
+`whole_tree` mark, and how the suite holds a new one to it, is
 [T26](docs/contributing/tests.md#t26).
 
 The NumPy floor is also why a guard asks a value its rank before it reads it

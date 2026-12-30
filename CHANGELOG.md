@@ -59,6 +59,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
     down to a filter that leaves the table, comes from the end of the tone: the
     loudness of the program swells while a tone of 1 s fades in 100 ms. A tone
     held at 20 Hz reads 0.9 % under it.
+- **The noise under a sweep no longer reads as a decay.** `impulse_response`
+  took the lower end of a sweep's range from its spectrum, which does not show
+  it in a sweep of about 1 s from 20 Hz and shows it too low in one of a few
+  seconds, so the noise under the first frequency was divided by next to nothing
+  (ISO 18233:2006, B.5). Where that noise rises towards the low frequencies the
+  broadband response read it as a decay: a room of 1.00 s read T20 3.58 s after
+  a 1 s sweep, and one of 2.51 s read T30 5.80 s after a 3 s sweep, both flagged
+  valid. The first frequency of an exponential sweep is now read from its
+  frequency over time, and what comes back from under it falls as through a
+  high-pass of fourth order there. Silence before or after the sweep does not
+  hide it, nor does the noise a captured reference holds in that silence down
+  from 45 dB under the level of the sweep. Of 384 readings of T20 and T30 after
+  sweeps of 0.5 s to 1.2 s, 173 were given as valid and 55 of those were over 5 %
+  off; now 260 are, and none is over 1.1 % off.
+
+  What moves: the response under the first frequency of every exponential sweep.
+  From that frequency up not a bin does, with fades of up to 30 % of the sweep.
+  Nor does any for a noise or MLS reference, a linear sweep, two sweeps in a row,
+  a sweep of an octave or less shorter than some 15 periods of its first
+  frequency, a shaped sweep that plays its first octaves lower than the rest of
+  it asks, `edge_fraction=0` or `method="farina"`. A shaped sweep of that kind of
+  1 s or less may be too short to be told, and the lowest one-third octaves it
+  plays then come back low: use `edge_fraction=0` with it. An offset in the
+  recording costs an exponential sweep nothing any more (the 63 Hz octave of a
+  5 s sweep keeps 125 dB of range with 1 % of offset, where it kept 91 dB), and
+  the array of a 30 s sweep, taken without its result, is no longer read as
+  sounding again at its end, which gave a T30 up to 59 % long.
+
+  What it costs: the limit of the range rings, so the bands next to it move after
+  a short sweep as they did after a long one. In the 31.5 Hz octave, after 1 s of
+  sweep from 20 Hz with little noise, C80 lies 1.7 dB from the room's on average
+  and up to 4 dB, and EDT 7 % and up to 16 %, where they lay 0.2 dB and 0.1 %
+  from it; in the 63 Hz octave, 0.2 dB and 0.6 %. Two EDT of twelve rooms are over
+  5 % off there and given as valid. T20 and T30 stay within 2 %. Read EDT and the
+  energy ratios in bands whose lower edge lies an octave above the first
+  frequency or more.
 
 ## [4.2.0] - 2026-12-29
 

@@ -2689,10 +2689,10 @@ def test_impulses_limited_to_the_sweep_read_no_decay_time(
     """Impulses by the default division are arrivals over their own floor.
 
     Limited to the sweep's range, the impulses ring on after the last of
-    them, 114 dB under the peak 10 ms after it where the plain division
-    leaves 134 dB, and the pair and the triple alike read no decay time in
-    any octave or broadband: no decay is told from that background and the
-    arrivals are named. By the plain division the triple is read as a decay
+    them, 74 dB and 71 dB under the peak 10 ms after it where the plain
+    division leaves 134 dB, and the pair and the triple alike read no decay
+    time in any octave or broadband: no decay is told from that background and
+    the arrivals are named. By the plain division the triple is read as a decay
     (the known limit below).
     """
     ir = exact_impulses(arrivals, edge_fraction=0.05)

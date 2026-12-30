@@ -2144,11 +2144,12 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   end of the record, and so is a band whose level fades slowly instead. The end
   of such a tail can also be taken for a later sound. A band shown to hold that
   sound is read as the record cut before it, and to a fall of its background
-  before that cut; every other band is read to the end of the record. One bare
-  array of four, after a sweep of 30 s with 2 s of silence, is such a record,
-  and two of its seven octaves read a T30 13 % and 59 % long, flagged valid.
-  Hand over the result of `impulse_response()` itself, or cut such a record by
-  hand where its edit begins.
+  before that cut; every other band is read to the end of the record. A bare
+  array whose noise was enhanced under its sweep, by `edge_fraction=0` or a plain
+  division made elsewhere, is such a record: after a sweep of 30 s with 2 s of
+  silence, the 4 kHz octave of three such arrays in four reads a T30 59 % to 68 %
+  long, flagged valid. Hand over the result of `impulse_response()` itself, or
+  cut such a record by hand where its edit begins.
 - **A slower part the record does not follow into its noise.** The line of a
   decay of two slopes is drawn again only where the record shows the slower
   part 10 dB under the noise before its last tenth begins. The decay above,

@@ -3674,3 +3674,33 @@ a pressure. No value moves for a latitude that exists.
 
 If you passed the absolute value of a southern latitude to get an answer, pass
 the latitude itself: the numbers are the same.
+
+## After 4.0: the lower end of a sweep in 4.2.1
+
+4.2 took the end of a sweep's range from its spectrum, which does not show it
+in a short sweep and shows it too low in one of a few seconds. The noise under
+the first frequency was then divided by next to nothing, and where it rises
+towards the low frequencies the broadband response read it as a decay. 4.2.1
+takes the first frequency of an exponential sweep from the time, and what comes
+back from under it falls as through a high-pass of fourth order there. From
+that frequency up not a bin moves, with fades of up to 30 % of the sweep. Nor
+does any with a noise or MLS reference, a linear sweep, two sweeps in a row, a
+sweep of an octave or less shorter than some 15 periods of its first frequency,
+a shaped sweep that plays its first octaves lower than the rest of it asks,
+`edge_fraction=0` or `method="farina"`. The exception is a shaped sweep of that
+kind of 1 s or less, which may be too short to be told: the lowest one-third
+octaves it plays then come back low, and `edge_fraction=0` reads them as before.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Broadband T20 of a room of 1 s after a 1 s sweep from 20 Hz, with noise falling as $1/f^2$ 20 dB under it | 3.58 s, flagged valid, and no T30 | 1.00 s, and T30 1.00 s |
+| T20 and T30 of 192 such takes in four rooms of 0.6 s to 1.7 s, sweeps of 0.5 s to 1.2 s and noise falling as $1/f$ or $1/f^2$ 20 dB or 30 dB under | 173 of 384 valid, 55 of them more than 5 % off, up to 4.1 times the room's | 260 valid, none more than 1.1 % off |
+| The same with a reference captured with noise 60 dB under the sweep, 0.5 s of it after the sweep | T20 3.58 s in the first take, flagged valid | 1.00 s |
+| The same in a room of 2.5 s after a 3 s sweep, with the noise 5 dB under | T20 3.21 s and T30 5.80 s, flagged valid | 2.52 s and 2.51 s |
+| `np.asarray(result)` after a sweep of 30 s, 2 s of silence and white noise 30 dB under | one array in four taken to sound again at its end, with a T30 up to 59 % long, flagged valid | every octave within 3 % |
+| The same after a 6 s sweep in a room of 1 s, 1.6 s recorded after it | T30 3.8 s in the 8 kHz octave, flagged valid | 1.02 s. With 1 s recorded after it, 1.72 s: give the room functions the result itself |
+| A recording on an offset of 1 % of its peak, after a 5 s sweep | 91 dB of range in the 63 Hz octave | 125 dB, as with no offset |
+| A 6 s sweep from 20 Hz played back to itself | not a bin down at 17 Hz, 23 dB at 10 Hz | 18 dB and 60 dB down; the peak goes from 0.7988 to 0.7986 |
+| C80 of the bands next to the start, in rooms of 0.3 s to 2.5 s with little noise, for the limit of the range rings; C50, D50 and Ts move with it | in the 31.5 Hz octave 0.2 dB from the room's on average after a sweep of 1 s, 1.0 dB after 3 s and 1.5 dB after 10 s | 1.7 dB, 1.7 dB and 1.8 dB, and up to 4 dB; 0.2 dB in the 63 Hz octave and 0.1 dB in the 125 Hz one. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 1.6 dB to 2.1 dB and up to 7 dB, where it was 0.4 dB at most on average. Start the sweep an octave under the lowest band edge you read |
+| EDT of the same bands | in the 31.5 Hz octave 0.1 % from the room's on average after a sweep of 1 s, 4 % after 3 s and 6 % after 10 s | 7 %, 6 % and 7 %, and up to 16 %, 17 % and 19 %: two or three rooms in twelve read it more than 5 % off and flagged valid, where none, none and two did. 0.6 % in the 63 Hz octave. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 9 % to 25 % on average and up to twice the room's, none flagged valid; in the 50 Hz one 3 %, with one room in twelve 17 % off and flagged valid. T20 and T30 stay within 2.2 % |
+| The broadband tail after a 15 s sweep in a room of 0.5 s | 108.2 dB under the peak | 105.2 dB |

@@ -191,13 +191,15 @@ def test_sweep_snr_improves_3db_per_doubling() -> None:
     f1, f2, noise_amp = 20.0, 20000.0, 2e-3
 
     def snr_for(seconds: float) -> float:
+        # The division is linear in the recording, so what the noise brings is
+        # the difference from the noise-free response, whose band limits ring.
         x = room.sweep_signal(FS, f1, f2, seconds)
         noise = rng.standard_normal(x.size) * noise_amp
-        ir = room.impulse_response(x + noise, x, FS, length=x.size)
-        peak = np.abs(ir).max()
+        ir = np.asarray(room.impulse_response(x + noise, x, FS, length=x.size))
+        clean = np.asarray(room.impulse_response(x, x, FS, length=x.size))
         lo, hi = ir.size // 4, 3 * ir.size // 4
-        floor = np.sqrt(np.mean(ir[lo:hi] ** 2))
-        return 20.0 * np.log10(peak / floor)
+        floor = np.sqrt(np.mean((ir - clean)[lo:hi] ** 2))
+        return 20.0 * np.log10(np.abs(ir).max() / floor)
 
     snr_1 = snr_for(1.0)
     snr_2 = snr_for(2.0)
@@ -545,7 +547,10 @@ def test_impulse_response_asarray_matches_untrimmed_math(
     default the denominator is guarded outside the reference's range, found
     here again with plain sums, bin by bin (``_range_written_out``). Of the
     120 000 bins of a 2 s sweep from 20 Hz to 20 kHz the range runs from bin
-    102 to bin 94 297; a shaped sweep from 50 Hz to 5 kHz in 0.5 s rising
+    102 to bin 94 297, and from its first frequency up, bin 100, the response
+    is that of the guarded division (what lies under it is held further,
+    ``test_what_lies_under_the_first_frequency_of_a_sweep_falls_away``); a
+    shaped sweep from 50 Hz to 5 kHz in 0.5 s rising
     12 dB per octave keeps bins 96 to 10 917 and one falling 12 dB per
     octave bins 102 to 10 851, so the slope bound reads both slopes and
     stops at the bin that halves the energy, near either end.
@@ -574,10 +579,14 @@ def test_impulse_response_asarray_matches_untrimmed_math(
     guarded[:lower] = np.maximum(power[:lower], power[lower : middle + 1].min())
     guarded[upper:] = np.maximum(power[upper:], power[middle:upper].min())
     written = np.fft.irfft(spec_y * np.conj(spec_x) / (guarded + reg), n=n)
-    got = np.asarray(room.impulse_response(rec, played, FS))
-    assert np.allclose(
-        got, written[: rec.size], rtol=0.0, atol=1e-9 * np.max(np.abs(written))
-    )
+    got = np.asarray(room.impulse_response(rec, played, FS, return_full=True))
+    if reference == "sweep":
+        below = math.ceil(20.0 * n / FS)
+        spectra = np.fft.rfft(got), np.fft.rfft(written)
+        for spectrum in spectra:
+            spectrum[:below] = 0.0
+        got, written = (np.fft.irfft(spectrum, n=n) for spectrum in spectra)
+    assert np.allclose(got, written, rtol=0.0, atol=1e-9 * np.max(np.abs(written)))
 
 
 def test_room_parameters_accepts_result_object() -> None:
@@ -588,7 +597,7 @@ def test_room_parameters_accepts_result_object() -> None:
     separate arrivals, which read no decay time. The result reads its
     broadband response up to about the lag ``len(recorded) - len(sweep) +
     1``, where the recording stops holding the whole sweep (ISO 18233:2006,
-    B.2), and its decay times as the array cut there, to a part in 10**9: it
+    B.2), and its decay times as the array cut there, to a part in 10**6: it
     reads the few samples more that the fade of the sweep leaves under
     -60 dB. Past that lag the deconvolution holds the response to a part of
     the sweep only.
@@ -603,10 +612,10 @@ def test_room_parameters_accepts_result_object() -> None:
     from_array = room.room_parameters(held, FS, limits=None)
     assert from_result.t30 == pytest.approx(0.2, rel=0.02)
     assert np.asarray(from_result.edt) == pytest.approx(
-        np.asarray(from_array.edt), rel=1e-9
+        np.asarray(from_array.edt), rel=1e-6
     )
     assert np.asarray(from_result.t30) == pytest.approx(
-        np.asarray(from_array.t30), rel=1e-9
+        np.asarray(from_array.t30), rel=1e-6
     )
 
 
@@ -705,7 +714,7 @@ def test_the_noise_below_the_sweep_is_not_enhanced_by_the_division() -> None:
     peak, the tail from 1.5 s to 1.9 s reads -70.6 dB broadband by the plain
     division (``edge_fraction=0``), which let a frequency the sweep left
     empty rise by up to 1 / (2 sqrt(1e-6)), 54 dB over the strongest one;
-    -108.2 dB by the default division and -123.4 dB by the Farina filter.
+    -105.2 dB by the default division and -123.4 dB by the Farina filter.
     From 88 Hz to 11.3 kHz the three read -127.0, -126.8 and -126.7 dB.
     """
     sweep = room.sweep_signal(FS, 20.0, 20000.0, 15.0)
@@ -753,6 +762,7 @@ def test_bare_impulses_come_back_exact_only_with_no_regularisation() -> None:
 
     ``edge_fraction=0`` takes off the limit at the ends of the sweep's range
     and leaves the regularisation, which reads the direct sound 1.7 dB low;
+    the limit itself rings 72 dB under the direct sound 10 ms after the last;
     with ``regularization=0`` too, on a recording with no noise, every sample
     is exact.
     """
@@ -768,7 +778,7 @@ def test_bare_impulses_come_back_exact_only_with_no_regularisation() -> None:
 
     after = slice(3100 + FS // 100, 3120 + FS // 100)
     for options, direct, ringing in (
-        ({}, 0.799, -80.7),
+        ({}, 0.799, -72.3),
         ({"edge_fraction": 0.0}, 0.827, -135.9),
     ):
         response = read(**options)
@@ -891,10 +901,10 @@ def test_the_default_sweep_keeps_what_it_plays() -> None:
 
     From 20 Hz to 18.5 kHz the transfer function is the plain division's,
     and no one-third octave from 25 Hz to 16 kHz moves by 0.01 dB. Outside,
-    the fades come back weighted by the sweep's own spectrum: 0.12 dB down
-    at 16.9 Hz and 23.1 dB at 10 Hz; 0.10 dB at 18 869 Hz, 2.99 dB at
-    19 050 Hz and 20.4 dB at 19.5 kHz. The loopback peak is 0.7988, for
-    0.8256 by the plain division.
+    the lower fade comes back 5.5 dB down at 19 Hz and 60 dB at 10 Hz, and
+    the upper one weighted by the sweep's own spectrum: 0.10 dB down at
+    18 869 Hz, 2.99 dB at 19 050 Hz and 20.4 dB at 19.5 kHz. The loopback
+    peak is 0.7986, for 0.8256 by the plain division.
     """
     reference = room.sweep_signal(FS, 20.0, 20000.0, 6.0)
     default = _loopback(reference)
@@ -919,7 +929,7 @@ def test_the_default_sweep_keeps_what_it_plays() -> None:
     assert abs(at(18500.0)) < 0.1
     assert at(10.0) < -3.0
     assert at(19500.0) < -3.0
-    assert default[0] == pytest.approx(0.7988, abs=5e-4)
+    assert default[0] == pytest.approx(0.7986, abs=5e-4)
     assert plain[0] == pytest.approx(0.8256, abs=5e-4)
 
 
@@ -1129,7 +1139,7 @@ def test_noise_outside_the_sweep_no_longer_reads_as_a_decay(
         (2.5, 6.0, 3.0, "white", 20, 1066, 1),
     ],
 )
-def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
+def test_the_whole_output_reads_the_t30_of_the_part_recorded_whole(
     t60: float,
     seconds: float,
     silence: float,
@@ -1138,21 +1148,17 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     seed: int,
     band: int,
 ) -> None:
-    """Declared loss: a T30 the plain division gives on the whole output.
+    """The end of the output, where it is no longer linear, does not lose a T30.
 
-    Past its last ``len(recorded) - len(sweep) + 1`` samples the output is no
-    longer linear in the recording: its noise falls away there, and a cleaner
-    division shows more of that fall. The 125 Hz octave of a 15 s sweep with
-    pink noise 30 dB under reads T30 1.012 s by the plain division, whose
-    noise hides the end of the output, and 'sounds again' at 11.208 s by the
-    default one. The 250 Hz octave of a 6 s sweep with white noise 20 dB under
-    reads 2.484 s by the first and 2.470 s by the second, both valid: its
-    decay curve starts 46.9 dB over that end. Read up to where the response is linear,
-    both are read by the default division, 1.012 s and 2.470 s, for 1.006 s
-    and 2.454 s noise-free. The result itself, each band read as far as the
-    recording holds what the sweep played in it, reads both, the second
-    2.469 s: its decay curve starts 46.7 dB over its noise in the 11.1 s it
-    is read to, of the 45 dB ISO 3382-1:2009, 5.3.2 asks of a T30.
+    Past its last ``len(recorded) - len(sweep) + 1`` samples the output holds
+    the response to a part of the sweep only, and its noise falls away. The
+    noise under 20 Hz, held there, does not stand over that end: the 125 Hz
+    octave of a 15 s sweep with pink noise 30 dB under it reads 1.012 s, for
+    1.006 s noise-free. The 250 Hz octave of a 6 s sweep with white noise 20 dB
+    under, whose decay curve starts 46.9 dB over that end, reads 2.470 s for
+    2.454 s. So do the array cut where the response is linear and the result
+    itself, each band read as far as the recording holds what the sweep played
+    in it.
     """
     recorded, sweep, cut = _take(t60, seconds, silence, colour, under, seed)
 
@@ -1170,7 +1176,7 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     default = np.asarray(room.impulse_response(recorded, sweep, FS))
     plain = np.asarray(room.impulse_response(recorded, sweep, FS, edge_fraction=0.0))
     assert t30(plain) == (pytest.approx(noise_free, rel=0.015), True)
-    assert t30(default)[1] is (band == 1)
+    assert t30(default) == (pytest.approx(noise_free, rel=0.01), True)
     assert t30(default[:cut]) == (pytest.approx(noise_free, rel=0.01), True)
     result = room.impulse_response(recorded, sweep, FS)
     assert t30(result) == (pytest.approx(noise_free, rel=0.01), True)
@@ -1181,25 +1187,283 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
 _SHORT_SWEEP = (1.0, 1.0, 1.6, "brown", 20, 1610)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit. A sweep from 20 Hz of about 1 s has no lower edge, and noise "
-        "that rises towards the low frequencies is divided by what little it plays "
-        "there: of 144 takes with sweeps of 0.5 s to 1.2 s, 36 hold a broadband T20 "
-        "or T30 over 5 % off that reads as valid with nothing said, all of them with "
-        "1 / f^2 noise, and none of 24 with sweeps of 2 s or 6 s does. This one "
-        "reads T20 3.581 s for 0.997 s, and the plain division 3.496 s."
-    ),
-)
-def test_a_sweep_too_short_for_a_lower_edge_reads_its_broadband_decay() -> None:
-    """The broadband T20 of a room measured with a sweep of 1 s from 20 Hz."""
-    recorded, sweep, _ = _take(*_SHORT_SWEEP)
+def _assert_valid_times_within(
+    read: room.RoomAcousticsResult, room_itself: room.RoomAcousticsResult, share: float
+) -> None:
+    """T20 is given as valid, and no valid T20 or T30 is further than ``share`` off."""
+    assert bool(read.t20_valid[0])
+    for name in ("t20", "t30"):
+        if getattr(read, f"{name}_valid")[0]:
+            assert float(getattr(read, name)[0]) == pytest.approx(
+                float(getattr(room_itself, name)[0]), rel=share
+            )
+
+
+@pytest.mark.parametrize("seed", [1610, 1611, 1612])
+@pytest.mark.parametrize("seconds", [0.5, 0.8, 1.0, 1.2])
+def test_a_sweep_too_short_for_a_lower_edge_reads_its_broadband_decay(
+    seconds: float, seed: int
+) -> None:
+    """The broadband decay of a room measured with a sweep of about 1 s from 20 Hz.
+
+    The spectrum of such a sweep does not show where it starts, but its frequency
+    over time does. The oracle is the same room without noise, 0.997 s and
+    0.998 s: T20 and T30 are given as valid within 1 % of it, with nothing said.
+    The plain division, which divides the noise under 20 Hz by what little the
+    sweep plays there, reads the first draw at 3.50 s after 1 s of sweep.
+    """
+    recorded, sweep, _ = _take(1.0, seconds, 1.6, "brown", 20, seed)
     noise_free, _ = _broadband_times(_room(1.0, 1, length=4.0))
+    read, advisories = _broadband_times(room.impulse_response(recorded, sweep, FS))
+    assert advisories == []
+    assert bool(read.t30_valid[0])
+    _assert_valid_times_within(read, noise_free, 0.01)
+
+
+@pytest.mark.parametrize(
+    ("t60", "seconds", "under", "seed"),
+    [(2.5, 1.5, 10, 7102), (2.5, 3.0, 5, 7100), (1.0, 4.0, 5, 7100)],
+)
+def test_loud_noise_under_a_longer_sweep_reads_no_decay(
+    t60: float, seconds: float, under: float, seed: int
+) -> None:
+    """Noise 5 dB and 10 dB under sweeps of 1.5 s to 4 s, whose spectrum shows an edge.
+
+    The oracle is the room without noise: a T20 given as valid and every valid
+    T30 lie within 1 % of it.
+    """
+    recorded, sweep, _ = _take(t60, seconds, 1.6, "brown", under, seed)
+    noise_free, _ = _broadband_times(_room(t60, 1, length=4.0))
     read, _ = _broadband_times(room.impulse_response(recorded, sweep, FS))
-    assert not read.t20_valid[0] or read.t20[0] == pytest.approx(
-        noise_free.t20[0], rel=0.05
+    _assert_valid_times_within(read, noise_free, 0.01)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "under", "offset"),
+    [
+        (0.5, 0.0, None, 0.0),
+        (0.0, 1.0, None, 0.0),
+        (0.0, 1.0, 80.0, 0.0),
+        (0.0, 0.5, 60.0, 0.0),
+        (0.1, 0.1, 60.0, 0.0),
+        (0.15, 0.0, 60.0, 0.0),
+        (0.5, 0.5, 45.0, 0.0),
+        (0.2, 0.2, None, 0.0011),
+        (0.0, 0.0, None, 0.01),
+    ],
+)
+def test_a_captured_reference_shows_where_its_sweep_starts(
+    before: float, after: float, under: float | None, offset: float
+) -> None:
+    """The reference with silence beside its sweep, a recorder's noise or an offset.
+
+    A reference is often handed as it was played or captured. With 0.1 s to 1 s
+    of silence before the sweep (and before the recording) or after it, white
+    noise 80 dB to 45 dB under the sweep over the whole of it, or an offset of
+    0.11 % of the peak over that silence and of 1 % over the sweep alone, T20 and
+    T30 read within 1 % of the room without noise.
+    """
+    recorded, sweep, _ = _take(*_SHORT_SWEEP)
+    quiet = np.zeros(round(before * FS))
+    reference = np.concatenate([quiet, sweep, np.zeros(round(after * FS))]) + offset
+    if under is not None:
+        level = 10 ** (-under / 20) * np.sqrt(np.mean(sweep**2))
+        reference += level * np.random.default_rng(4).standard_normal(reference.size)
+    recorded = np.concatenate([quiet, recorded])
+    noise_free, _ = _broadband_times(_room(1.0, 1, length=4.0))
+    read, _ = _broadband_times(room.impulse_response(recorded, reference, FS))
+    assert bool(read.t30_valid[0])
+    _assert_valid_times_within(read, noise_free, 0.01)
+
+
+@pytest.mark.parametrize("fraction", [0.02, 0.05])
+@pytest.mark.parametrize(
+    ("f1", "f2", "seconds", "fade", "downwards"),
+    [
+        (20.0, 20000.0, 1.0, 0.01, False),
+        (20.0, 20000.0, 1.0, 0.01, True),
+        (20.0, 20000.0, 0.15, 0.01, False),
+        (20.0, 20000.0, 0.5, 0.1, False),
+        (20.0, 24000.0, 1.0, 0.0, False),
+        (20.0, 20000.0, 1.0, 0.05, True),
+        (100.0, 10000.0, 0.2, 0.01, False),
+        (20.0, 20000.0, 5.0, 0.01, False),
+        (20.0, 20000.0, 15.0, 0.01, False),
+    ],
+)
+def test_what_lies_under_the_first_frequency_of_a_sweep_falls_away(
+    f1: float,
+    f2: float,
+    seconds: float,
+    fade: float,
+    fraction: float,
+    *,
+    downwards: bool,
+) -> None:
+    """Under the sweep, a high-pass of fourth order; from its start up, nothing.
+
+    A loopback. From the first frequency to where the upper fade begins the
+    transfer function is the plain division's to a part in 10**9, with no fade
+    or fades of 1 % to 10 % of the sweep. An octave under the first one it lies 24 dB or more under
+    it, what a high-pass of fourth order takes there, and two octaves under it
+    48 dB, whatever the length of the sweep, its direction and ``edge_fraction``.
+    """
+    reference = np.asarray(room.sweep_signal(FS, f1, f2, seconds, fade=fade))
+    if downwards:
+        reference = reference[::-1].copy()
+    default = np.fft.rfft(_loopback(reference, edge_fraction=fraction))
+    plain = np.fft.rfft(_loopback(reference, edge_fraction=0.0))
+    frequencies = np.fft.rfftfreq(2 * reference.size + FS - 1, 1.0 / FS)
+    kept = (frequencies >= f1) & (frequencies <= f2 * (f1 / f2) ** (1.2 * fade))
+    assert np.allclose(default[kept], plain[kept], rtol=1e-9, atol=0.0)
+    for octaves, under in ((1, 24.0), (2, 48.0)):
+        beyond = frequencies <= f1 / 2.0**octaves
+        assert np.max(np.abs(default[beyond])) < 10.0 ** (-under / 20.0)
+
+
+def test_the_response_under_a_sweep_falls_by_24_db_per_octave() -> None:
+    """The high-pass is of fourth order, whatever the sweep plays under its start.
+
+    What comes back of a frequency is what the recording holds there, times what
+    the sweep plays there, over the divisor. The spectrum of the loopback over the
+    power of the sweep is therefore one over the divisor: under 20 Hz it falls by
+    24 dB per octave in amplitude, from what the sweep plays at 20 Hz. Written
+    here from the two spectra, at 10 Hz, 5 Hz and 2.5 Hz; the start is read up to
+    1.5 % low and the bins are 0.2 Hz wide, which is 0.6 dB and 0.4 dB.
+    """
+    reference = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, 2.0))
+    response = np.abs(np.fft.rfft(_loopback(reference)))
+    size = 2 * reference.size + FS - 1
+    power = np.abs(np.fft.rfft(reference, size)) ** 2
+    bins = np.round(np.array([20.0, 10.0, 5.0, 2.5]) * size / FS).astype(int)
+    level = 20.0 * np.log10(response[bins] / power[bins])
+    frequency = bins * FS / size
+    expected = -20.0 * np.log10(power[bins[0]]) + 80.0 * np.log10(frequency / 20.0)
+    assert np.allclose(level[1:], expected[1:], rtol=0.0, atol=1.2)
+    fall = np.diff(level[1:]) / np.diff(np.log2(frequency[1:]))
+    assert np.allclose(fall, 24.08, rtol=0.0, atol=0.05)
+
+
+@pytest.mark.parametrize(
+    ("duration", "corner", "cut"),
+    [(0.5, 50.0, 15.0), (1.0, 32.0, 12.0), (3.0, 32.0, 15.0)],
+)
+def test_a_shaped_sweep_with_a_cut_at_the_bottom_keeps_the_bands_it_plays(
+    duration: float, corner: float, cut: float
+) -> None:
+    """Pink from 20 Hz to 20 kHz, and ``cut`` dB lower under ``corner``.
+
+    Such a sweep follows the law of an exponential one but in its first
+    milliseconds, which it spends on the octaves it cuts. Those are octaves it
+    means to play: a loopback reads the one-third octaves from 25 Hz to 125 Hz as
+    the plain division does.
+    """
+    low, high = corner / math.sqrt(2.0), corner * math.sqrt(2.0)
+
+    def pink(frequency: float) -> float:
+        return -10.0 * math.log10(frequency / 20.0)
+
+    points = [(20.0, -cut), (low, pink(low) - cut), (high, pink(high))]
+    reference = _shaped([*points, (20000.0, pink(20000.0))], duration)
+    thirds = _covered(20.0, 141.0)
+    default = _band_levels(_loopback(reference), thirds)
+    plain = _band_levels(_loopback(reference, edge_fraction=0.0), thirds)
+    assert np.max(np.abs(default - plain)) < 0.1
+
+
+def test_silence_with_loud_noise_is_not_taken_for_a_part_of_the_sweep() -> None:
+    """0.2 s of silence on both sides of a sweep of 1 s, with noise 45 dB under it.
+
+    Read with that silence in it, the sweep would start at 5 Hz and end over half
+    the sampling rate, which no sweep does. It starts at 20 Hz: what comes back of
+    a loopback from 5 Hz to 10 Hz lies 24 dB or more under what the plain division
+    gives there, and from 22 Hz to 89 Hz nothing moves.
+    """
+    sweep = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, 1.0))
+    quiet = np.zeros(FS // 5)
+    reference = np.concatenate([quiet, sweep, quiet])
+    level = 10 ** (-45 / 20) * np.sqrt(np.mean(sweep**2))
+    reference += level * np.random.default_rng(7).standard_normal(reference.size)
+    bands = [(5.0, 10.0), (22.0, 45.0), (45.0, 89.0)]
+    default = _band_levels(_loopback(reference), bands)
+    moved = default - _band_levels(_loopback(reference, edge_fraction=0.0), bands)
+    assert moved[0] < -24.0
+    assert np.max(np.abs(moved[1:])) < 0.01
+
+
+@pytest.mark.parametrize("excitation", ["linear", "quadratic", "twice"])
+def test_a_sweep_that_is_not_exponential_keeps_the_bands_it_plays(
+    excitation: str,
+) -> None:
+    """A linear sweep, a quadratic one and two exponential ones in a row.
+
+    Their frequency does not go over time as that of one exponential sweep, so
+    none is held as one: the one-third octaves from 25 Hz to 12.5 kHz of a
+    loopback read as the plain division does.
+    """
+    time = np.arange(2 * FS) / FS
+    if excitation == "twice":
+        reference = np.tile(np.asarray(room.sweep_signal(FS, 20.0, 20000.0, 1.0)), 2)
+    else:
+        reference = signal.chirp(time, 20.0, 2.0, 20000.0, method=excitation)
+    thirds = _covered(22.0, 15000.0)
+    default = _band_levels(_loopback(reference), thirds)
+    plain = _band_levels(_loopback(reference, edge_fraction=0.0), thirds)
+    assert np.max(np.abs(default - plain)) < 0.01
+
+
+@pytest.mark.parametrize("excitation", ["impulse", "burst", "brown noise"])
+def test_an_excitation_with_no_frequency_over_time_is_divided_as_it_is(
+    excitation: str,
+) -> None:
+    """A single sample, 3 ms of noise and a noise whose phase runs backwards at times.
+
+    None is a sweep, and nothing of them is held: the default division gives the
+    response of the system, two arrivals, as the plain one does, with no warning.
+    """
+    rng = np.random.default_rng(3)
+    if excitation == "impulse":
+        reference = np.zeros(FS // 10)
+        reference[0] = 1.0
+    elif excitation == "burst":
+        reference = rng.standard_normal(150)
+    else:
+        reference = np.cumsum(rng.standard_normal(FS))
+    system = np.zeros(400)
+    system[[0, 300]] = 1.0, 0.5
+    recorded = signal.fftconvolve(reference, system)
+    default = np.asarray(room.impulse_response(recorded, reference, FS))
+    plain = np.asarray(
+        room.impulse_response(recorded, reference, FS, edge_fraction=0.0)
     )
+    assert np.allclose(default, plain, rtol=0.0, atol=1e-9)
+
+
+@pytest.mark.parametrize("t60", [0.6, 1.2])
+def test_the_bands_next_to_the_start_of_a_sweep_hear_its_limit_ring(
+    t60: float,
+) -> None:
+    """Declared cost: EDT and C80 next to the first frequency of a sweep of 1 s.
+
+    The oracle is the room itself, read with no measurement. In the 31.5 Hz octave,
+    whose lower edge is 22.4 Hz, C80 lies within 4.2 dB and EDT within 17 % of it,
+    and T20 and T30 within 2 %. In the 63 Hz octave, whose lower edge lies an octave
+    over the first frequency, C80 lies within 0.5 dB and EDT within 3 %.
+    """
+    response = _room(t60, 1, length=4.0)
+    recorded, sweep, _ = _take(t60, 1.0, 2.0, "white", 60, 11)
+    limits = (31.5, 125.0)
+    read = room.room_parameters(
+        room.impulse_response(recorded, sweep, FS), FS, limits=limits
+    )
+    itself = room.room_parameters(response, FS, limits=limits)
+    c80 = np.abs(np.asarray(read.c80) - np.asarray(itself.c80))
+    edt = np.abs(np.asarray(read.edt) / np.asarray(itself.edt) - 1.0)
+    assert np.all(c80[:2] < [4.2, 0.5])
+    assert np.all(edt[:2] < [0.17, 0.03])
+    for name in ("t20", "t30"):
+        ratio = np.asarray(getattr(read, name)) / np.asarray(getattr(itself, name))
+        assert np.all(np.abs(ratio - 1.0) < 0.02)
 
 
 def test_the_farina_filter_reads_the_broadband_decay_of_a_short_sweep() -> None:
@@ -1261,7 +1525,7 @@ def test_the_octaves_of_a_sweep_too_short_for_a_lower_edge_read_their_decay(
 def test_sweeps_of_a_few_seconds_read_their_decay(
     seconds: float, colour: str, under: float, draw: int
 ) -> None:
-    """Sweeps of 2, 3 and 4 s fall away below their start, so it is an edge.
+    """Sweeps of 2, 3 and 4 s, whose spectrum falls away below their start.
 
     T = 1 s, silence 1.6 T. The default division reads every broadband T20
     valid within 1 % and every T30 within 2 % of the noise-free 0.997 /
@@ -1487,9 +1751,14 @@ def test_a_step_in_the_reference_is_an_edge() -> None:
     Around 500 Hz, more than three octaves of the range below it: 12 dB up
     is read as by the plain division, 20 dB up reads as the end of the
     range, the eight one-third octaves from 63 Hz to 316 Hz 39 dB low and
-    those from 794 Hz as before.
+    those from 794 Hz as before. A pink sweep with the 12 dB step crosses
+    the octaves below it in the first 6 % of its length and then follows the
+    law of an exponential sweep from 400 Hz: what it plays below keeps its
+    one-third octaves as well.
     """
     assert np.max(np.abs(_moved(_stepped(500.0, 12.0)))) < 0.01
+    pink = [(50.0, 0.0), (445.0, -9.5), (561.0, 1.5), (5000.0, -8.0)]
+    assert np.max(np.abs(_moved(_shaped(pink)))) < 0.01
     high = _moved(_stepped(500.0, 20.0))
     assert np.all(high[:8] < -30.0)
     assert np.max(np.abs(high[11:])) < 0.01
@@ -1550,28 +1819,6 @@ def test_the_skirt_of_a_steep_filter_is_an_edge(order: int, *, edge: bool) -> No
         assert np.all(moved[:4] < -15.0)
     else:
         assert np.max(np.abs(moved)) < 0.01
-
-
-@pytest.mark.parametrize(
-    ("edge_fraction", "duration", "found"),
-    [(0.05, 1.5, True), (0.02, 1.5, False), (0.02, 2.5, True), (0.05, 1.0, False)],
-)
-def test_a_smaller_fraction_needs_a_longer_sweep(
-    edge_fraction: float, duration: float, *, found: bool
-) -> None:
-    """The lower edge of a sweep from 20 Hz: found from 1.3 s by default, from 2 s with 0.02.
-
-    Where it is found, the energy of the loopback from 2 Hz to 10 Hz reads
-    more than 3 dB under the plain division (9.35 dB with 0.05 and a 1.5 s
-    sweep, 20.96 dB with 0.02 and 2.5 s); where it is not, it is the plain
-    division's.
-    """
-    reference = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, duration))
-    guarded = _loopback(reference, edge_fraction=edge_fraction)
-    plain = _loopback(reference, edge_fraction=0.0)
-    below = [(2.0, 10.0)]
-    moved = float((_band_levels(guarded, below) - _band_levels(plain, below))[0])
-    assert (moved < -3.0) if found else (abs(moved) < 0.01)
 
 
 def test_a_smaller_fraction_misses_a_fade_into_the_nyquist_frequency() -> None:
@@ -1640,10 +1887,10 @@ def test_an_offset_in_the_recording_is_taken_off_with_remove_dc(method: str) -> 
     A 5 s sweep from 20 Hz to 20 kHz, a room of T = 1 s, an offset of 1 % of
     the recording's peak. The offset does not deconvolve into an offset but
     into the offset through the inverse filter (Novak et al. 2015, A.2.3):
-    by the default division the 63 Hz octave keeps 91 dB of range, for 128 dB
-    with no offset (57 dB and no T30 by the plain division). With
-    ``remove_dc=True`` every octave from 63 Hz to 8 kHz reads its offset-free
-    range, or more, by either method.
+    the 63 Hz octave keeps 57 dB of range and no T30 by the plain division, for
+    125 dB with no offset. The default division does not divide by the sweep at
+    0 Hz and loses nothing. With ``remove_dc=True`` every octave from 63 Hz to
+    8 kHz reads its offset-free range, or more, by either method.
     """
     sweep = room.sweep_signal(FS, 20.0, 20000.0, 5.0)
     clean, offset, n = _offset_take(sweep)
@@ -1658,7 +1905,11 @@ def test_an_offset_in_the_recording_is_taken_off_with_remove_dc(method: str) -> 
     offset_free = ranges(clean)
     assert np.all(ranges(offset, remove_dc=True) >= offset_free - 1.0)
     if method == "spectral":
-        assert ranges(offset)[0] < offset_free[0] - 20.0
+        assert np.all(ranges(offset) >= offset_free - 1.0)
+        plain = ranges(offset, edge_fraction=0.0)
+        assert plain[0] < offset_free[0] - 20.0
+        cured = ranges(offset, edge_fraction=0.0, remove_dc=True)
+        assert cured[0] > plain[0] + 20.0
 
 
 def test_an_offset_under_a_noise_reference_is_taken_off_with_remove_dc() -> None:

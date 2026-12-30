@@ -63,12 +63,13 @@ decay curves; that step belongs to downstream room-acoustics modules.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, overload
 
 import numpy as np
-from scipy import signal
+from scipy import fft, signal
 
 from .._internal.frozen import OwnsArrays, read_only
 from .._internal.resolve import (
@@ -127,6 +128,77 @@ _FARINA_MAX_TRAILING_ZEROS = 8
 #: end-pinning, Mueller & Massarani 2001, Sec. 4.2): at 0.5 the two fades
 #: together would cover the whole signal and leave no un-faded sweep.
 _MAX_FADE_FRACTION = 0.5
+
+#: Where the silence before and after an excitation may end, as fractions of its
+#: peak: 60 dB, 40 dB and 30 dB under it, tried in that order. The later ones are
+#: for a reference captured with noise, or an offset, in its silence, and read
+#: its sweep with white, pink or brown noise from 45 dB under it down.
+_EXCITATION_SILENCES = (1e-3, 1e-2, 3e-2)
+
+#: The stretches of equal length the frequency of an excitation is read in, and
+#: those at each end, 15 %, that its law is not fitted on: a fade and the ends
+#: of the analytic signal blur the frequency there.
+_SWEEP_STRETCHES = 200
+_SWEEP_END_STRETCHES = 30
+
+#: How far the median stretch of an exponential sweep may lie from its law, as a
+#: fraction of the logarithm of the frequencies it spans. Sweeps that play 5
+#: periods of their first frequency or more lie within 0.0044, those of 10
+#: periods within 0.0030 through a band-pass of fourth order too, and those of
+#: 200 within 0.0017 with noise 20 dB under. A sweep whose spectrum falls by 2.8
+#: or 3.2 dB per octave and not by 3 dB lies at 0.007 and over, a linear one at
+#: 0.036.
+_SWEEP_LAW_MISFIT = 5e-3
+
+#: How far over half the sampling rate a sweep that ends there may be read to
+#: reach, as a fraction of it: the error of the reading.
+_SWEEP_TOP_SLACK = 0.01
+
+#: Of the envelope of a sweep: where a fade is half over, and where it has hardly
+#: begun. The cycles of the sweep are counted from the first.
+_FADE_HALF = 0.5
+_FADE_FOOT = 0.1
+
+#: A half-Hann fade, whose envelope goes as the square of a sine, starts this
+#: many times the time from its foot to its half before its half.
+_FADE_REACH = math.asin(math.sqrt(_FADE_HALF)) / (
+    math.asin(math.sqrt(_FADE_HALF)) - math.asin(math.sqrt(_FADE_FOOT))
+)
+
+#: The first samples of an analytic signal, whose phase may jump half a turn
+#: where the sine was cut and not faded.
+_ANALYTIC_JUMP = 4
+
+#: How many cycles a sweep may lack, at the end its first frequency is played
+#: at, of those its law gives there. Of 2720 sweeps of 0.2 s to 10 s, faded up
+#: to 30 %, those as generated, with an offset of 1 % or with noise 40 dB under
+#: lack 0.05 at most, those with noise 20 dB under 0.10. Of 4995 shaped sweeps,
+#: most with a step or a slope in their first octaves, 146 lack less, and in 22
+#: of those, all of 1 s or less, a one-third octave they mean to play comes back
+#: more than 0.1 dB low.
+_SWEEP_MISSING_CYCLES = 0.1
+
+#: How many cycles may stray from the law at that end, over all that was kept of
+#: it, before the silence is looked for again closer to the peak. Without noise
+#: a sweep strays by 0.50 at most, where the sine was cut at full level.
+_SWEEP_STRAY_CYCLES = 0.5
+
+#: How far under the frequency its law gives at its start a sweep is taken to
+#: start, as a fraction of the logarithm of the frequencies it spans: 1.4 % for
+#: 20 Hz to 20 kHz. Without noise the start is read within 0.02 octave of the
+#: true one, high or low, and with this margin no bin inside the range moves in
+#: sweeps of 0.25 s to 15 s with fades of up to 30 % at each end.
+_SWEEP_START_MARGIN = 2e-3
+
+#: The order of the high-pass the division amounts to under the first frequency
+#: of a sweep. Of 48 readings of T20 and T30 with each of nine noises, whose
+#: power rises towards 0 Hz as 1 / f^2, 1 / f^4 or 1 / f^6 and stands from 20 dB
+#: under the recording to 10 dB over it, a level floor gives up to 12 as valid
+#: that are over 5 % off, and the first order 2, with noise steeper than 1 / f^2
+#: and louder than the recording; orders 2, 3, 4 and 6 none. With the fourth what
+#: comes back falls towards 0 Hz for any noise up to 1 / f^8, and it rings 2 dB
+#: more than the second.
+_HIGH_PASS_ORDER = 4
 
 #: Minimum retained sample count for the frequency-domain shaped-sweep
 #: synthesis -- the smallest signal its doubled FFT block (n_fft = next
@@ -528,6 +600,151 @@ def _reference_range(
     return n_below, top, middle
 
 
+class _SweepLaw(NamedTuple):
+    """The law an exponential sweep is read to follow.
+
+    The lowest and the highest frequency, in cycles per sample, and two counts
+    of cycles at the end the lowest is played at: those the sweep lacks of what
+    the law gives from the half of its fade on, and those that stray from it
+    over all that was kept.
+    """
+
+    lowest: float
+    highest: float
+    missing: float
+    stray: float
+
+
+def _law_above(reference: NDArray[np.float64], silence: float) -> _SweepLaw | None:
+    """The law of the reference between its first and last sample over ``silence``.
+
+    ``silence`` is a fraction of its peak. The frequency is read from the phase
+    of the analytic signal, and the law is the straight line its logarithm goes
+    as over the middle 70 %; ``None`` where it does not go as one, or where the
+    line ends over half the sampling rate, which no sweep reaches and silence
+    taken for a part of it does.
+
+    The line is continued to where the sweep starts. That is the first sample
+    kept, or before it by as much of a half-Hann fade as was left out with the
+    silence, which the envelope tells: such a fade starts ``_FADE_REACH`` times
+    the time from its foot to its half before its half.
+    """
+    level = np.abs(reference)
+    loud = np.flatnonzero(level > silence * float(level.max()))
+    if loud.size < 2 * _SWEEP_STRETCHES:
+        return None
+    swept = reference[loud[0] : loud[-1] + 1]
+    analytic = signal.hilbert(swept, fft.next_fast_len(swept.size))[: swept.size]
+    cycles = np.unwrap(np.angle(analytic)) / (2.0 * np.pi)
+    envelope = np.abs(analytic)
+    left_out = int(loud[0])
+    if 2.0 * cycles[swept.size // 2] > cycles[0] + cycles[-1]:
+        # More cycles in the first half than in the second: a downward sweep,
+        # read from its end.
+        cycles, envelope = -cycles[::-1], envelope[::-1]
+        left_out = reference.size - 1 - int(loud[-1])
+    ends = np.linspace(0, swept.size - 1, _SWEEP_STRETCHES + 1).astype(np.intp)
+    read = slice(_SWEEP_END_STRETCHES, _SWEEP_STRETCHES - _SWEEP_END_STRETCHES)
+    frequency = (np.diff(cycles[ends]) / np.diff(ends))[read]
+    if not np.all(frequency > 0.0):
+        return None
+    times = (0.5 * (ends[1:] + ends[:-1]))[read]
+    logarithm = np.log(frequency)
+    offset, slope = (
+        float(value) for value in np.polynomial.polynomial.polyfit(times, logarithm, 1)
+    )
+    span = slope * (swept.size - 1)
+    misfit = float(np.median(np.abs(logarithm - (offset + slope * times))))
+    highest = math.exp(offset + span)
+    if misfit >= _SWEEP_LAW_MISFIT * span or highest > 0.5 * (1.0 + _SWEEP_TOP_SLACK):
+        return None
+    first = int(ends[_SWEEP_END_STRETCHES])
+    full = float(np.median(envelope[first : ends[-_SWEEP_END_STRETCHES - 1]]))
+    half = _first_over(envelope[:first], _FADE_HALF * full, _ANALYTIC_JUMP)
+    foot = min(_first_over(envelope[:first], _FADE_FOOT * full, 0), half)
+    faded = min(max(_FADE_REACH * (half - foot) - half, 0.0), left_out)
+    # The cycles from each sample to the first one the law was fitted from, by
+    # the law and as played.
+    line = np.exp(offset + slope * np.arange(first + 1)) / slope
+    missing = (line[-1] - line) - (cycles[first] - cycles[: first + 1])
+    return _SweepLaw(
+        lowest=math.exp(offset - slope * faded),
+        highest=highest,
+        missing=float(missing[half]),
+        stray=abs(float(missing[0])),
+    )
+
+
+def _first_over(envelope: NDArray[np.float64], level: float, start: int) -> int:
+    """The first sample from ``start`` over ``level``, or the length without one."""
+    over = np.flatnonzero(envelope[start:] > level)
+    return start + int(over[0]) if over.size else envelope.size
+
+
+def _exponential_law(reference: NDArray[np.float64]) -> _SweepLaw | None:
+    """The law of an exponential sweep, up or down; ``None`` for anything else.
+
+    The spectrum of a short sweep does not show where it starts: one of 1 s from
+    20 Hz falls away below it so slowly that no edge is seen. The time does, once
+    the silence on both sides is taken off (:func:`_law_above`). Silence that
+    holds noise is told by the cycles it adds, which are none the law gives, and
+    is looked for again closer to the peak.
+
+    A noise, an MLS, a linear sweep over more than about a third of an octave and
+    two sweeps in a row follow no such law, and a sweep of one octave shows it
+    only from about 15 periods of its first frequency on. Neither does a shaped
+    sweep that plays its first octaves at a lower level than the law asks: it
+    spends less time on them, so it lacks cycles there, and a start read off the
+    law would lie over frequencies it means to play. That told every such sweep
+    of 3 s and 10 s that was tried; in one of 1 s or less the lower octaves may
+    be too few cycles to tell.
+    """
+    found = []
+    for silence in _EXCITATION_SILENCES:
+        law = _law_above(reference, silence)
+        if law is None:
+            continue
+        found.append(law)
+        if law.stray < _SWEEP_STRAY_CYCLES:
+            break
+    if not found:
+        return None
+    best = min(found, key=lambda law: law.stray)
+    return best if best.missing < _SWEEP_MISSING_CYCLES else None
+
+
+def _held_under_a_sweep(
+    guarded: NDArray[np.float64],
+    power: NDArray[np.float64],
+    reference: NDArray[np.float64],
+    size: int,
+) -> NDArray[np.float64]:
+    """``guarded`` raised under the first frequency of an exponential sweep.
+
+    ``size`` is the length of the transform ``power`` was taken with. Nothing a
+    sweep plays under its first frequency measures the system, so of what comes
+    back from there no more is kept than a high-pass of fourth order at that
+    frequency lets through: the floor of the power is what the sweep plays at
+    it, and rises as the fourth power of the distance under it, by which the
+    amplitude of the response falls. The two meet there, so the spectrum of the
+    response has no step, which would ring for seconds. From that frequency up
+    not a bin moves, with a fade of up to 30 % of the sweep.
+
+    ``guarded`` as it stands for a reference that is no exponential sweep
+    (:func:`_exponential_law`).
+    """
+    law = _exponential_law(reference)
+    if law is None:
+        return guarded
+    corner = law.lowest * size * (law.lowest / law.highest) ** _SWEEP_START_MARGIN
+    bins = np.arange(math.ceil(corner))
+    distance = corner / np.maximum(bins, 0.5)
+    floor = float(power[bins.size]) * distance**_HIGH_PASS_ORDER
+    held = guarded.copy()
+    held[: bins.size] = np.maximum(guarded[: bins.size], floor)
+    return held
+
+
 def _guarded_power(
     power: NDArray[np.float64], edge_fraction: float
 ) -> NDArray[np.float64]:
@@ -584,6 +801,11 @@ def _guarded_power(
     a noise or MLS reference, which has no fall at its ends, is divided as
     before but at 0 Hz where it plays next to nothing there, as an MLS
     always does and a noise draw rarely.
+
+    Under the first frequency of an exponential sweep that floor is too low,
+    6 dB to 10 dB under what a sweep of 1 s to 15 s from 20 Hz to 20 kHz plays
+    at it, and
+    :func:`_held_under_a_sweep` raises it.
     """
     lower, upper, middle = _reference_range(power, edge_fraction)
     guarded = power.copy()
@@ -591,6 +813,25 @@ def _guarded_power(
         guarded[:lower] = np.maximum(power[:lower], power[lower : middle + 1].min())
     if upper < power.size:
         guarded[upper:] = np.maximum(power[upper:], power[middle:upper].min())
+    return guarded
+
+
+def _spectral_divisor(
+    power: NDArray[np.float64],
+    reference: NDArray[np.float64],
+    size: int,
+    edge_fraction: float,
+) -> NDArray[np.float64]:
+    """What the spectral division divides by, before the Tikhonov term.
+
+    ``power``, the power spectrum of ``reference`` by a transform of ``size``
+    samples, held outside the reference's range (:func:`_guarded_power`) and
+    under the first frequency of an exponential sweep
+    (:func:`_held_under_a_sweep`); held nowhere with ``edge_fraction=0``.
+    """
+    guarded = _guarded_power(power, edge_fraction)
+    if edge_fraction > 0.0:
+        return _held_under_a_sweep(guarded, power, reference, size)
     return guarded
 
 
@@ -712,7 +953,8 @@ def impulse_response(
         :math:`H = Y \overline{X} / (\max(\lvert X \rvert^2, m) + \text{reg})`
         (Figure B.3, default), where :math:`m` is zero inside the
         reference's range and, outside it, the least the reference plays
-        inside the range on that side (``edge_fraction``); or ``"farina"``
+        inside the range on that side, or more under the first frequency of
+        an exponential sweep (``edge_fraction``); or ``"farina"``
         for convolution with the analytic inverse filter (Figure B.2). The
         Farina method requires ``f_range`` and the **exact-length, unpadded**
         excitation sweep as ``reference`` (it rebuilds the inverse filter from
@@ -746,8 +988,7 @@ def impulse_response(
         noise draw that plays next to nothing there; a sweep with emphasis,
         however steep its slope, keeps its range, and the one-third octaves it
         covers move by 0.03 dB at most; a 6 s sweep of :func:`sweep_signal`
-        from 20 Hz to 20 kHz keeps every frequency from 17 Hz to 18.8 kHz, and
-        a longer one starts higher (18.5 Hz at 15 s, 19.3 Hz at 30 s). What
+        from 20 Hz to 20 kHz keeps every frequency from 20 Hz to 18.8 kHz. What
         lies outside comes back weighted by the reference's own spectrum and
         not equalised: a band inside a fade reads low (an exponential sweep
         that ends exactly on the upper edge of a one-third-octave band reads
@@ -760,21 +1001,39 @@ def impulse_response(
         within a third of an octave, from about 13 dB, and from less when
         little of the range lies beyond it (7 dB with a third of an octave);
         0.02 reads rises of 18 dB and falls of 24 dB per octave, and no longer
-        finds the fade of a sweep into the Nyquist frequency nor the lower
-        edge of a sweep from 20 Hz shorter than 2 s. A sweep too short to fall
-        away below its start (20 Hz in about 1 s) has no lower edge and is
-        divided as before: under noise that rises towards the low frequencies
-        its broadband response can read a long decay time as valid (T20 3.58 s
-        for 1.00 s, with noise falling as 1/f^2 20 dB under the sweep), while
-        the octaves from 63 Hz read right, and ``method="farina"`` reads
-        1.00 s broadband. So is one that fades in over several octaves (a
-        linear sweep from 20 Hz faded over its first 200 Hz), whose fade is a
-        slope. Default 0.05.
+        finds the fade of a sweep into the Nyquist frequency.
+
+        An exponential sweep, up or down, is held besides under the first
+        frequency it plays, whatever fraction over 0 is given. That frequency
+        is read from the time and not from the spectrum, where a short sweep
+        falls away so slowly that no edge is seen. Silence before or after
+        the sweep does not hide it, nor does the noise a captured reference
+        holds in that silence while it stays 45 dB or more under the level of
+        the sweep; trim one with more. What comes back from under it falls as
+        through a high-pass of fourth order there, so noise that rises towards
+        the low frequencies does not read as a decay: with a sweep of 1 s from
+        20 Hz and noise falling as 1/f^2 20 dB under it, a room of 1.00 s reads
+        a broadband T20 of 1.00 s, and 3.50 s by the plain division. The end of
+        the range rings, which moves EDT, C50, C80, D50 and Ts in the bands
+        next to it: after a sweep of 1 s from 20 Hz, C80 in the 31.5 Hz octave
+        lies 1.7 dB from the room's on average and up to 4 dB, and EDT 7 % and
+        up to 16 %. Read those five in bands whose lower edge lies an octave
+        above the first frequency or more; T20 and T30 stay within 2 % there.
+        Not held so are a noise, an MLS, a linear sweep, two sweeps in a row, a
+        sweep of an octave or less shorter than some 15 periods of its first
+        frequency, and a shaped sweep that plays its first octaves lower than
+        the rest of it asks. One of these last of 1 s or less may be too short
+        to be told, and the lowest one-third octaves it plays then come back
+        low: pass 0 for it. A linear sweep that
+        fades in over several octaves (from 20 Hz, over its first 200 Hz) has
+        no lower edge at all, for its fade is a slope. Default 0.05.
     :param remove_dc: Subtract the mean of the recording before
         deconvolving, with either method. An offset does not deconvolve into
         an offset but into the offset through the inverse filter, a
         low-frequency artefact along the whole response (Novak et al. 2015,
-        Sec. A.2.3). Default False: the mean of a recording is also what the
+        Sec. A.2.3). An exponential sweep is not divided by at 0 Hz
+        (``edge_fraction``), so it is for the Farina filter and for the other
+        references. Default False: the mean of a recording is also what the
         system passes at 0 Hz, so taking it off a take with no offset changes
         it where the reference reaches 0 Hz and the system passes it.
     :param length: Number of samples of the causal IR to return. Defaults to
@@ -822,7 +1081,8 @@ def impulse_response(
         spec_y = np.fft.rfft(rec, n=n)
         power = np.abs(spec_x) ** 2
         reg = regularization * float(power.max()) if power.size else 0.0
-        h_spec = spec_y * np.conj(spec_x) / (_guarded_power(power, edge_fraction) + reg)
+        divisor = _spectral_divisor(power, ref, n, edge_fraction)
+        h_spec = spec_y * np.conj(spec_x) / (divisor + reg)
         full = np.fft.irfft(h_spec, n=n)
     elif method == "farina":
         if fs is None:

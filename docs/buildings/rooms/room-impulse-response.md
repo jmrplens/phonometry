@@ -90,8 +90,8 @@ H = \frac{Y\ \overline{X}}{\max\left(|X|^2, m\right) + \varepsilon},
 $$
 
 where $m$ is zero inside the range the sweep plays and, outside it, the least
-the sweep plays inside that range on the same side, and $\varepsilon$ is a
-small Tikhonov term.
+the sweep plays inside that range on the same side, or more under the first
+frequency of an exponential sweep, and $\varepsilon$ is a small Tikhonov term.
 
 The deconvolution *divides* by the reference spectrum, so wherever the sweep
 put next to nothing there is next to nothing to divide by, and dividing anyway
@@ -114,6 +114,21 @@ such fall and are divided as before, but for the 0 Hz bin of an MLS or of a
 noise draw that plays next to nothing there. Inside the range not a frequency
 changes; `edge_fraction=0` gives the plain division back.
 
+The spectrum of a short sweep does not show where it starts: one of 1 s from
+20 Hz falls away below it so slowly that no edge is seen. Its frequency over
+time does, so an exponential sweep, up or down, long or short, is recognised by
+it, and what comes back from under its first frequency falls as through a
+high-pass of fourth order there: 24 dB at the octave below, at least. Silence
+before and after the sweep is left out, and so is the noise a captured reference
+holds in that silence, down from 45 dB under the level of the sweep: trim to the
+sweep a reference with more. A noise, an MLS, a linear sweep, two sweeps in a
+row, a sweep of an octave or less shorter than some 15 periods of its first
+frequency, and a shaped sweep that plays its first octaves lower than the rest
+of it asks, are left with the edge their spectrum shows. A shaped sweep of that
+kind of 1 s or less may be too short to be told from an exponential one, and the
+lowest one-third octaves it plays then come back low: use `edge_fraction=0` with
+it.
+
 That is why the sweep starts **below** the lowest band to be analysed and ends
 **above** the highest (typically 20 Hz to 20 kHz for a room analysed from
 125 Hz to 4 kHz): the analysis filters need energy across their skirts as well
@@ -127,29 +142,34 @@ about 18 dB per octave that starts inside it, or a step in level within a third
 of an octave, from about 13 dB, and from less when little of the range lies
 beyond it (7 dB with a third of an octave). `edge_fraction=0.02` reads rises of
 18 dB and falls of 24 dB per octave, and no longer finds the fade of a sweep
-into the Nyquist frequency nor the lower edge of a sweep from 20 Hz shorter
-than 2 s. Raise `regularization` only when the loudspeaker genuinely cannot
-reproduce a band inside the sweep's range, and record the value used, because
-it changes the result.
+into the Nyquist frequency. Raise `regularization` only when the loudspeaker
+genuinely cannot reproduce a band inside the sweep's range, and record the
+value used, because it changes the result.
 
 The plain division raises a frequency the sweep left empty by up to
 $1/(2\sqrt{\varepsilon})$ over the strongest one, 54 dB at the default `1e-6`,
 and the background noise of a room is strongest exactly there, under 20 Hz. On
 a 15 s sweep from 20 Hz through a decay of $T = 0.5$ s, with brownian noise
 60 dB under the recording, the broadband tail of the response from 1.5 s to
-1.9 s stands 70.6 dB under its peak by the plain division, 108.2 dB by the
+1.9 s stands 70.6 dB under its peak by the plain division, 105.2 dB by the
 default one and 123.4 dB by the Farina filter. Filtered from 88 Hz to
 11.3 kHz the three agree within 0.3 dB, so nothing read in octave or
-one-third-octave bands inside the sweep changes. One case keeps the plain
-division: a sweep too short to fall away below its start (about 1 s from
-20 Hz) has no lower edge, so the noise below its start is still enhanced in
-the broadband tail. With noise that rises towards the low frequencies that tail
-can read as a decay: after a 1 s sweep in a room of $T$ = 1 s, with noise
-falling as $1/f^2$ 20 dB under it, the broadband T20 came out at 3.58 s,
-flagged valid. The octaves from 63 Hz up read right in the same take, and so
-does `method="farina"`, 1.00 s broadband. Before reading the broadband response of such a sweep
-(its start, its noise floor, its tail), filter it to the band you swept or use
-`method="farina"`.
+one-third-octave bands inside the sweep changes. With noise that rises towards
+the low frequencies that tail can read as a decay: after a 1 s sweep in a room
+of $T$ = 1 s, with noise falling as $1/f^2$ 20 dB under it, the broadband T20
+of the plain division is 3.50 s, flagged valid, and 1.00 s by the default one
+and by `method="farina"`.
+
+The limit of the range rings, as that of any band-pass does, and what rings
+crosses the 50 ms and 80 ms at which the energy ratios divide the response, and
+bends the first 10 dB of the decay, which EDT is read from. With a sweep from
+20 Hz, in rooms of 0.3 s to 2.5 s, C80 in the 63 Hz octave lies 0.2 dB from the
+room's on average and EDT 0.6 %; in the 31.5 Hz octave, whose lower half lies
+next to the limit, C80 lies 1.7 dB from it and up to 4 dB, and EDT 7 % and up to
+19 %, and in the one-third octaves from 25 Hz to 40 Hz they lie further still. Read
+EDT, C50, C80, D50 and Ts in bands whose lower edge lies an octave or more above
+the first frequency of the sweep; T20 and T30 stay within 2 % in the octave
+bands down to it.
 
 ```python
 import numpy as np
@@ -178,7 +198,7 @@ def tail_db(ir):
             for x in (ir, signal.sosfiltfilt(band, ir))]
 
 print(tail_db(room.impulse_response(recorded, sweep, fs, edge_fraction=0.0)))  # [-70.6, -127.0]
-print(tail_db(room.impulse_response(recorded, sweep, fs)))                     # [-108.2, -126.8]
+print(tail_db(room.impulse_response(recorded, sweep, fs)))                     # [-105.2, -126.7]
 print(tail_db(room.impulse_response(recorded, sweep, fs, method="farina",
                                     f_range=(20.0, 20000.0))))                 # [-123.4, -126.7]
 ```
@@ -451,21 +471,20 @@ t = np.arange(int(1.6 * fs)) / fs
 system = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / 1.0)   # T = 1 s
 system[0] = 10.0                                                    # the direct sound
 sweep = room.sweep_signal(fs, 20.0, 20000.0, 6.0)
-recorded = fftconvolve(sweep, system)                               # 1.6 s after the sweep
+recorded = fftconvolve(sweep, system)[: sweep.size + fs]            # 1 s after the sweep
 recorded += 10 ** (-30 / 20) * np.std(recorded[: sweep.size]) * rng.standard_normal(recorded.size)
 
 ir = room.impulse_response(recorded, sweep, fs)
-print(round((ir.n_recorded_samples - ir.reference.size) / fs, 2))  # 1.6
+print(round((ir.n_recorded_samples - ir.reference.size) / fs, 2))  # 1.0
 read = room.room_parameters(ir, fs, limits=(125.0, 8000.0))
 bare = room.room_parameters(np.asarray(ir), fs, limits=(125.0, 8000.0))
 print(np.round(read.t30, 2), bool(read.t30_valid.all()))   # [1.01 1.01 0.99 1.02 1.01 1.   1.  ] True
-print(np.round(bare.t30, 2), bool(bare.t30_valid.all()))   # [1.02 1.04 1.05 1.1  1.32 2.9  3.8 ] True
+print(np.round(bare.t30, 2), bool(bare.t30_valid.all()))   # [1.01 1.02 1.   1.03 1.02 1.01 1.72] True
 ```
 
-The end of this bare array is taken for a later sound, with a
-`RoomAcousticsWarning`, and its 8 kHz T30 is read from the tail of the
-deconvolution: 3.8 s for a room of 1 s, flagged valid. Give the room functions the result
-itself, and record long enough after the sweep for the decay to reach its
+The 8 kHz T30 of this bare array is read from the tail of the deconvolution:
+1.72 s for a room of 1 s, flagged valid, with no advisory. Give the room
+functions the result itself, and record long enough after the sweep for the decay to reach its
 background in every band you read, the highest ones, played last, above
 all. The broadband response
 is read only as far as the recording runs after the reference, so its T20 and
@@ -516,10 +535,13 @@ preamplifier, does not deconvolve into an offset but into the offset through
 the inverse filter: a low-frequency artefact along the whole response (Novak
 et al. 2015, A.2.3), which takes the low octaves' dynamic range with it.
 `remove_dc=True` subtracts the mean of the recording before either method
-deconvolves. A 5 s sweep from 20 Hz through a room of $T = 1$ s, with an
-offset of 1 % of the recording's peak, keeps 91 dB of range in the 63 Hz
-octave by the default division (57 dB and no T30 with `edge_fraction=0`), 128 dB
-with no offset and 133 dB once `remove_dc` has taken the mean off:
+deconvolves. An exponential sweep does not need it with the default method,
+which does not divide by the sweep at 0 Hz: after 5 s of sweep from 20 Hz
+through a room of $T = 1$ s, with an offset of 1 % of the recording's peak, the
+63 Hz octave keeps the 125 dB of range it has with no offset, and 57 dB and no
+T30 with `edge_fraction=0`. The Farina filter leaves it 121 dB for 138 dB. A
+noise reference, and a linear sweep, do play 0 Hz or next to it, and there the
+offset takes half of the range:
 
 ```python
 import warnings
@@ -533,19 +555,19 @@ t = np.arange(int(2.5 * fs)) / fs
 system = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / 1.0)   # T = 1 s
 system[0] = 30.0
 system /= np.max(np.abs(system))
-sweep = room.sweep_signal(fs, 20.0, 20000.0, 5.0)
-recorded = signal.fftconvolve(sweep, system)[: sweep.size + t.size]
+noise = 0.3 * np.random.default_rng(5).standard_normal(5 * fs)    # the reference
+recorded = signal.fftconvolve(noise, system)[: noise.size + t.size]
 recorded += 1e-5 * np.std(recorded) * rng.standard_normal(recorded.size)
 offset = recorded + 0.01 * np.max(np.abs(recorded))               # 1 % of the peak
 
 def range_63(take, **options):
-    ir = np.asarray(room.impulse_response(take, sweep, fs, **options))[: t.size]
+    ir = np.asarray(room.impulse_response(take, noise, fs, **options))[: t.size]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", room.RoomAcousticsWarning)
         result = room.room_parameters(ir, fs, limits=(63.0, 125.0))
     return round(float(result.dynamic_range[0]))
 
-print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 128 91 133
+print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 101 53 93
 ```
 
 It is not the default because the mean of a recording is also what the system
@@ -597,7 +619,7 @@ plt.xlabel("Time [s]"); plt.ylabel("Level re peak [dB]")
 
 The system of that snippet is three bare impulses, and it comes back limited to
 the sweep's range, as the Farina filter returns it: 10 ms after the last
-impulse the response still rings 81 dB under its peak. `edge_fraction=0` takes
+impulse the response still rings 72 dB under its peak. `edge_fraction=0` takes
 that limit off, and the response then rings 136 dB under its peak there, but
 the regularisation still shapes the ends of the range and the direct sound
 reads 0.83 for 1. With `regularization=0` as well, which only a recording

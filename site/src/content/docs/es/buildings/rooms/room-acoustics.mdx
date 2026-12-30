@@ -2288,11 +2288,13 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   así también se puede tomar por un sonido posterior. Una banda en la que se ve
   ese sonido se lee como el registro cortado antes de él, y hasta la bajada de
   su fondo si la hay antes de ese corte; las demás se leen hasta el final del
-  registro. Le pasa a uno de cuatro arrays sin más tras un barrido de 30 s con
-  2 s de silencio, y dos de sus siete octavas dan un T30 un 13 % y un 59 %
-  largo, marcado como válido. Entrega el propio resultado de
-  `impulse_response()`, o corta a mano un registro así donde empieza su
-  edición.
+  registro. Le pasa a un array sin más cuyo ruido quedó realzado por debajo de
+  su barrido, con `edge_fraction=0` o con una división simple hecha en otro
+  programa: tras un barrido de 30 s con 2 s de silencio, la octava de 4 kHz de
+  tres de cada cuatro arrays así da un T30 entre un 59 % y un 68 % largo, marcado
+  como válido.
+  Entrega el propio resultado de `impulse_response()`, o corta a mano un registro
+  así donde empieza su edición.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
   un decaimiento de dos pendientes solo se traza otra vez donde el registro
   muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece

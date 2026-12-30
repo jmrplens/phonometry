@@ -278,15 +278,16 @@ OF_A_RECORD = {"GivenRecord", "CentredRecord", "BandIncrements", "_RecordTransfo
 
 @pytest.mark.parametrize("name", list(WORK))
 @pytest.mark.filterwarnings("ignore:The response sounds again", "ignore:.*band rises")
+@pytest.mark.usefixtures("collected_cycles")
 def test_nothing_of_a_record_outlives_its_analysis(name: str) -> None:
     """What the analysis keeps of a record goes when it ends, with no collector.
 
     A record that its own increments point back to would stay until the garbage
-    collector passes, with several times its size of arrays.
+    collector passes, with several times its size of arrays. The fixture sets aside
+    what other tests left, so the objects listed are those of this analysis.
     """
     assert all(hasattr(_decay, kind) for kind in OF_A_RECORD)
     x = decaying(1.0, 3.0)
-    gc.collect()
     gc.disable()
     try:
         WORK[name].analysis(x, 0.4 * np.roll(x, 5) + 0.1 * x)

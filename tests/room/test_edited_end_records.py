@@ -737,10 +737,10 @@ def test_the_offset_of_an_edited_end_is_that_of_the_record_before_it(
     edited = gate(x, 6.5, 40.0)
     found = verdict(edited)
     assert found.faded == pytest.approx(6.0, abs=1e-3)
-    live = edited[: _decay.live_length(edited)]
-    assert _decay.read_offset(
-        given, found, _decay.background_offset(given)
-    ) == pytest.approx(dc, rel=0.02)
+    gated = _decay.GivenRecord(edited[: _decay.live_length(edited)], FS, onset)
+    whole = _decay.background_offset(gated)
+    assert abs(whole) < 0.02 * dc
+    assert _decay.read_offset(gated, found, whole) == pytest.approx(dc, rel=0.02)
     result, _ = measured(edited, decay_filtering)
     reference, _ = measured(x, decay_filtering)
     assert_reads_as(result, reference, 0.002, edt_atol=1e-4)

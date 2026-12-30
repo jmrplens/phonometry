@@ -141,12 +141,17 @@ reproduces the Eyring reverberation time of the room (Kuttruff Equation
 response per band, each a train of impulses weighted with that band's
 absorption and not a band-limited signal: analyse each with
 `limits=None`, since a band filter would only pass the share of its
-impulses that falls in the band. Every impulse is positive, so the RIR holds
-most of its energy under the lowest octaves, where a loudspeaker plays
-nothing: before analysing a broadband RIR in low bands take that part out,
-with a high-pass filter at 20 Hz, or
-[`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) can withhold their EDT, C50, C80
-and D50.
+impulses that falls in the band.
+
+Every impulse is positive, so the RIR holds most of its energy under the
+lowest octaves, where a loudspeaker plays nothing, and a broadband RIR
+analysed in low bands reads the EDT, C50, C80 and D50 of that part, or none.
+With `max_order` at its default of 20 or more, and at least twice the
+longest side of the room over the shortest, take that part out before the
+analysis with a high-pass filter at 20 Hz. With fewer orders read the RIR as
+it is, from the 500 Hz octave up: the filter fills the silences between the
+arrivals, which are then no longer told from a decay into noise, and C50 and
+C80 can come out more than 10 dB off in octaves as high as 8 kHz.
 
 **Parameters**
 

@@ -640,8 +640,12 @@ Una respuesta calculada puede contener igual de poco. Las llegadas de
 mismo signo, así que contiene la mayor parte de su energía por debajo de las
 octavas más bajas, donde un altavoz no emite nada. De 34 salas así, de 5 m a 14
 m, 23 no dan EDT en 63 Hz y 15 no dan C80, y tres no dan EDT en 125 Hz. Todas
-dan $T_\mathrm{S}$. Un filtro paso alto a 20 Hz antes del análisis [los
-devuelve](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
+dan $T_\mathrm{S}$. Con el `max_order` por defecto, 20, o más, y al menos el doble
+del lado más largo de la sala entre el más corto, un filtro paso alto a 20 Hz
+antes del análisis [devuelve el C80, y el EDT si los órdenes cubren su
+decaimiento](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
+Con menos órdenes, ese mismo filtro estropea $C_{50}$ y $C_{80}$ hasta 8 kHz: lee la
+respuesta tal cual, desde la octava de 500 Hz hacia arriba.
 
 ### Leer EDT, T20 y T30 unos frente a otros
 

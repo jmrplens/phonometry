@@ -30,9 +30,11 @@ with the band filter itself and sum squares.
 from __future__ import annotations
 
 import math
+from contextlib import nullcontext
 
 import numpy as np
 import pytest
+from scipy import signal
 
 from phonometry import room
 from phonometry.room._decay import (
@@ -56,6 +58,8 @@ OCTAVES = ((250.0, 4000.0), 1)
 THIRDS = ((400.0, 2500.0), 3)
 BANKS = [OCTAVES, THIRDS]
 BANK_IDS = ["octaves", "one-third octaves"]
+#: The eight octaves from 63 Hz to 8 kHz.
+WIDE = (63.0, 8000.0)
 FILTERINGS = ["time_reversed", "forward"]
 
 
@@ -381,6 +385,159 @@ def test_an_image_source_response_reads_its_own_energy_ratios(
                     name,
                     index,
                 )
+
+
+def _through_the_filter(response: np.ndarray) -> np.ndarray:
+    """A response through the high-pass filter of the image-source guide."""
+    high_pass = signal.butter(2, 20.0, "high", fs=FS, output="sos")
+    return np.asarray(signal.sosfilt(high_pass, response), dtype=np.float64)
+
+
+def _distances(
+    read: room.RoomAcousticsResult, response: np.ndarray, bank: BandBank
+) -> np.ndarray:
+    """How far C50 and C80 stand from the energies of the filtered response, in dB.
+
+    One row for C50 and one for C80, a column for each band, NaN where the value
+    is withheld. The energies are those of the two sides of each limit, each put
+    through the band filter alone (A.3.4). Half a second of zeros lets the
+    high-pass filter, which falls 60 dB in 78 ms, give its whole answer to the
+    last arrival.
+    """
+    whole = _through_the_filter(np.concatenate([response, np.zeros(FS // 2)]))
+    power = response * response
+    onset = int(np.flatnonzero(power >= 0.01 * power.max())[0])
+    start = max(onset - FS // 1000, 0)
+    distances = np.empty((2, bank.n_bands))
+    for index in range(bank.n_bands):
+        g = _band_impulse(bank, index)
+        for row, clarity, limit in ((0, read.c50, 0.05), (1, read.c80, 0.08)):
+            stop = onset + round(limit * FS)
+            early, late = (
+                float(np.sum(signal.fftconvolve(side, g) ** 2))
+                for side in (whole[start:stop], whole[stop:])
+            )
+            exact = 10.0 * math.log10(early / late)
+            distances[row, index] = abs(float(clarity[index]) - exact)
+    return distances
+
+
+#: Dimensions, source, receiver and absorption of a room.
+Geometry = tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+    float,
+]
+
+#: The room of the image-source guide, a small room and a corridor.
+GUIDE_ROOM: Geometry = ((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12)
+SMALL_ROOM: Geometry = ((4.5, 3.5, 2.6), (1.2, 1.0, 1.5), (3.2, 2.4, 1.2), 0.3)
+CORRIDOR: Geometry = ((50.0, 2.5, 3.0), (7.5, 1.0, 1.5), (30.0, 1.6, 1.2), 0.1)
+
+
+@pytest.mark.parametrize(
+    ("case", "order", "advisory"),
+    [
+        (GUIDE_ROOM, 30, "The 63 Hz band decays 2"),
+        (SMALL_ROOM, 20, None),
+        (CORRIDOR, 40, "The response sounds again"),
+    ],
+    ids=["the room of the guide", "0.27 s at the default order", "a corridor"],
+)
+def test_a_response_of_enough_orders_is_read_through_a_high_pass_filter(
+    case: Geometry, order: int, advisory: str | None
+) -> None:
+    """The filter of the image-source guide gives a response its low bands.
+
+    The arrivals all have one sign, so what the response holds under 44 Hz
+    reaches the 63 Hz octave through the cuts of its windows. At order 20 or
+    more, and at least twice the longest side of the room over the shortest,
+    C50 and C80 read through a filter at 20 Hz are those of the energies in the
+    eight octaves from 63 Hz to 8 kHz, however short the response is.
+    """
+    longest, shortest = max(case[0]), min(case[0])
+    assert order >= max(20.0, 2.0 * longest / shortest)
+    response = room.image_source_rir(*case, fs=FS, max_order=order).ir
+    filtered = _through_the_filter(response)
+    warned = (
+        pytest.warns(room.RoomAcousticsWarning, match=advisory)
+        if advisory
+        else nullcontext()
+    )
+    with warned:
+        read = room.room_parameters(filtered, FS, limits=WIDE)
+    assert np.max(_distances(read, response, BandBank(FS, WIDE, 1))) < 0.1
+
+
+def test_a_short_response_of_many_orders_needs_the_filter() -> None:
+    """At the default order a small room of 0.27 s reads its low bands wrong.
+
+    As it comes the 63 Hz octave gives no C50 and a C80 5 dB off, and the
+    125 Hz octave a C50 2 dB off: the length of a response does not say that it
+    can be read without the filter.
+    """
+    response = room.image_source_rir(*SMALL_ROOM, fs=FS).ir
+    assert response.size < FS // 2
+    limits = (63.0, 125.0)
+    with pytest.warns(room.RoomAcousticsWarning, match="The 63 Hz band holds too"):
+        raw = room.room_parameters(response, FS, limits=limits)
+    (c50_63, c50_125), (c80_63, _) = _distances(raw, response, BandBank(FS, limits, 1))
+    assert math.isnan(c50_63)
+    assert c80_63 > 4.0
+    assert c50_125 > 1.5
+
+
+@pytest.mark.parametrize(
+    ("case", "order"),
+    [(GUIDE_ROOM, 5), (CORRIDOR, 8)],
+    ids=["0.10 s at order 5", "a corridor, 1.23 s at order 8"],
+)
+def test_a_response_of_a_few_orders_is_read_as_it_is_from_500_hz(
+    case: Geometry, order: int
+) -> None:
+    """With no filter C50 and C80 stand within 1 dB, 500 Hz to 8 kHz.
+
+    Long or short: the arrivals are told by the silence between them.
+    """
+    response = room.image_source_rir(*case, fs=FS, max_order=order).ir
+    limits = (500.0, 8000.0)
+    raw = room.room_parameters(response, FS, limits=limits)
+    assert np.max(_distances(raw, response, BandBank(FS, limits, 1))) < 1.0
+
+
+def test_the_high_pass_filter_spoils_a_short_response_of_a_few_orders() -> None:
+    """The filter fills the silences the arrivals are told by.
+
+    At order 5 the last arrival of the room of the guide comes at 0.10 s, and
+    the 500 Hz octave, far over the 20 Hz of the filter, reads a C80 of 14.9 dB
+    where the energies on each side of 80 ms give 24.2 dB.
+    """
+    response = room.image_source_rir(*GUIDE_ROOM, fs=FS, max_order=5).ir
+    limits = (500.0, 1000.0)
+    filtered = _through_the_filter(response)
+    with pytest.warns(room.RoomAcousticsWarning, match="The 500 Hz band decays 16 dB"):
+        read = room.room_parameters(filtered, FS, limits=limits)
+    assert np.max(_distances(read, response, BandBank(FS, limits, 1))) > 9.0
+
+
+def test_the_high_pass_filter_spoils_a_long_response_of_a_few_orders() -> None:
+    """A long response is no sign of enough orders for the filter.
+
+    At order 8 the last arrival of the corridor comes at 1.23 s, among those
+    that run along its length alone. The filtered response reads a C80 4.4 dB
+    over its energies at 500 Hz, and 3.1 dB at 1 kHz.
+    """
+    response = room.image_source_rir(*CORRIDOR, fs=FS, max_order=8).ir
+    assert response.size > FS
+    limits = (500.0, 1000.0)
+    filtered = _through_the_filter(response)
+    with (
+        pytest.warns(room.RoomAcousticsWarning, match="The response sounds again"),
+        pytest.warns(room.RoomAcousticsWarning, match="Hz band ends in a later sound"),
+    ):
+        read = room.room_parameters(filtered, FS, limits=limits)
+    assert np.min(_distances(read, response, BandBank(FS, limits, 1))[1]) > 3.0
 
 
 def test_an_image_source_response_keeps_its_decay_times() -> None:

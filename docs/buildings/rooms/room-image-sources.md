@@ -454,6 +454,53 @@ print(low.edt.round(2))                      # [1.67 1.22 1.  ] s
 print(low.c80.round(1))                      # [ 0.6 -0.5  4.1] dB
 ```
 
+**The filter needs enough orders: the default `max_order` of 20 or more, and at
+least twice the longest side of the room over the shortest.** The analysis tells
+separate arrivals by the digital silence between them
+([how](room-acoustics.md#how-much-decay-range-the-noise-floor-allows)),
+and the filter rings through those silences. With few orders, or in a corridor,
+where the last arrivals run along its length alone and stand far apart, the
+bands then look like a decay that ends in a background. The arrivals under that
+background are left out, and the values go wrong in the high octaves too, not
+only in the low ones:
+
+```python
+few = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
+                            0.12, fs=48000, max_order=5)
+filtered = signal.sosfilt(high_pass, few.ir)
+for response in (few.ir, filtered):
+    print(room.room_parameters(response, few.fs, limits=(500.0, 4000.0)).c80.round(1))
+# [24.7 25.9 24.4 25.5] dB, as it is
+# [14.9 23.4 24.4 23.8] dB, filtered
+```
+
+The energies of the 500 Hz octave before and after 80 ms, summed by hand with
+the filter in place, give 24.2 dB. Over 507 rooms from cubes to corridors, at
+orders 2 to 8, one in five of the $C_{50}$ and $C_{80}$ of the filtered responses
+is more than 1 dB off, by up to 95 dB. A long response is no sign of enough
+orders: in a corridor of 50 × 2.5 × 3 m at order 8 the last arrival comes at
+1.2 s, and $C_{80}$ at 250 Hz reads 6.4 dB too high. By the second condition that
+corridor asks for order 40. In 720 rooms that meet both conditions no value from
+500 Hz up is 1 dB off, and below it fewer than one in 250 are: at order 20, in
+rooms under 8 m, where order 40 puts them right.
+
+**With fewer orders, read the response as it is, from the 500 Hz octave up.** The
+$C_{50}$ and $C_{80}$ are then within 1 dB in 99 values of 100, and the rest are of
+small rooms, most of them in the 500 Hz octave. Below it almost one in five is
+off, and the filter does not give a response of a few orders its low bands, for
+it sets them itself: at orders 3 to 5 the $C_{50}$ of the 63 Hz octave moves by up
+to 7 dB between a filter of the second order and one of the fourth. Raise
+`max_order` for those bands. Zeros after the response are no way round: with a
+`duration_s` of 1 s the filtered response above reads a T20 of 0.14 s at 500 Hz,
+flagged valid, out of arrivals that stop at 0.1 s.
+
+**The EDT needs the orders of a T30.** Where `max_order` cuts the decay, as in a
+live room or a corridor, the filtered response can give its $C_{50}$ and $C_{80}$
+and no EDT, as in one octave of six over those 720 rooms: a room of
+9 × 7.6 × 5.7 m whose walls absorb 0.03 reads none in any octave at order 20. The
+one it reads without the filter is no better, 1.6 s at 1 kHz where order 160
+gives 7.1 s. Raise `max_order` until the EDT stops moving.
+
 ## 2. Steady-state room field
 
 When a source of constant sound power runs in a room, the level settles to the

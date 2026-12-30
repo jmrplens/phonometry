@@ -144,8 +144,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   filter fills the silences between the arrivals, and C50 and C80 then come out
   wrong up to 8 kHz: C80 at 500 Hz reads 14.9 dB for 24.7 dB in the room of the
   guide at order 5, and in a long corridor the error can reach tens of decibels.
-  If you filtered such a response, compute its C50, C80 and EDT again: without the
-  filter from the 500 Hz octave up, or with more orders.
+  If you filtered such a response, compute its C50 and C80 again, without the
+  filter from the 500 Hz octave up or with more orders. For its EDT raise
+  `max_order` until it stops moving: reading it without the filter does not give
+  back the arrivals the cut left out.
 
 ## [4.2.0] - 2026-12-29
 

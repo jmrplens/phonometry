@@ -626,10 +626,12 @@ def image_source_rir(
     analysed in low bands reads the EDT, C50, C80 and D50 of that part, or none.
     With ``max_order`` at its default of 20 or more, and at least twice the
     longest side of the room over the shortest, take that part out before the
-    analysis with a high-pass filter at 20 Hz. With fewer orders read the RIR as
-    it is, from the 500 Hz octave up: the filter fills the silences between the
-    arrivals, which are then no longer told from a decay into noise, and C50 and
-    C80 can come out more than 10 dB off in octaves as high as 8 kHz.
+    analysis with a high-pass filter at 20 Hz. With fewer orders read C50 and C80
+    from the RIR as it is, from the 500 Hz octave up: the filter fills the
+    silences between the arrivals, which are then no longer told from a decay
+    into noise, and C50 and C80 can come out more than 10 dB off in octaves as
+    high as 8 kHz. The EDT needs orders that cover its decay, filtered or not:
+    raise ``max_order`` until it stops moving.
 
     :param dimensions: Room lengths ``(Lx, Ly, Lz)``, m.
     :param source: Source position ``(x, y, z)``, m, strictly inside the room.

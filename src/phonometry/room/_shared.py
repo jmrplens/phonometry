@@ -13,10 +13,14 @@ found once as well, in :mod:`phonometry.room._decay`.
 from __future__ import annotations
 
 import math
+import threading
+from collections import OrderedDict
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
+from .._internal.frozen import read_only
 from .._internal.resolve import apply_calibration
 from .._internal.utils import _typesignal
 from .._internal.validation import (
@@ -27,6 +31,8 @@ from .._internal.validation import (
 from ..filters import OctaveFilterBank, nominal_frequencies
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Hashable
+
     from numpy.typing import NDArray
 
     from .._internal.signal import Signal
@@ -158,6 +164,71 @@ def analysis_bandwidths(
 _ONE_BAND = 1e-3
 
 
+@lru_cache(maxsize=256, typed=True)
+def _one_band_bank(fs: float, fraction: float, centre: float) -> OctaveFilterBank:
+    """The bank of one band of a series, designed once for the analyses that ask it.
+
+    Without state from one call to the next. Only the bank of one band is kept: that
+    of a set of limits warns of the bands the rate cannot hold when it is designed,
+    and has to at every call.
+
+    :param fs: Sample rate in Hz.
+    :param fraction: Bandwidth fraction of the series.
+    :param centre: Exact mid-band frequency of the band, in Hz.
+    """
+    # The limits fall inside the one band: the nearest centres of the
+    # narrowest series the bank builds are 2.9 % away.
+    return OctaveFilterBank(
+        fs=fs,
+        fraction=fraction,
+        order=6,
+        limits=[centre * (1.0 - _ONE_BAND), centre * (1.0 + _ONE_BAND)],
+    )
+
+
+class ArrayCache:
+    """Read-only arrays computed once and kept, the ones used last, up to a size.
+
+    ``functools.lru_cache`` bounds how many results it keeps and not what they hold,
+    and arrays of one kind can differ a thousand times in length. Several threads can
+    ask at once: an array two of them miss together is computed twice and kept once.
+    """
+
+    def __init__(self, limit_bytes: int) -> None:
+        """Keep nothing yet.
+
+        :param limit_bytes: The most the arrays kept hold together.
+        """
+        self._limit = limit_bytes
+        self._held = 0
+        self._arrays: OrderedDict[Hashable, NDArray[np.float64]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(
+        self, key: Hashable, compute: Callable[[], NDArray[np.float64]]
+    ) -> NDArray[np.float64]:
+        """The array of a key, computed where it is not kept.
+
+        :param key: What the array depends on, all of it.
+        :param compute: What computes it.
+        :return: The array, read-only.
+        """
+        with self._lock:
+            kept = self._arrays.get(key)
+            if kept is not None:
+                self._arrays.move_to_end(key)
+                return kept
+        found = read_only(compute())
+        with self._lock:
+            if key not in self._arrays and found.nbytes <= self._limit:
+                self._arrays[key] = found
+                self._held += found.nbytes
+            while self._held > self._limit:
+                _, dropped = self._arrays.popitem(last=False)
+                self._held -= dropped.nbytes
+        return found
+
+
 class BandBank:
     """The fractional-octave bands of an analysis, filtered one band at a time.
 
@@ -197,7 +268,9 @@ class BandBank:
         bank = OctaveFilterBank(
             fs=fs, fraction=fraction, order=6, limits=[limits[0], limits[1]]
         )
-        self.fs = fs
+        # A file of numpy hands a rate over in an array with no dimension. The filter
+        # of a band is kept by its rate, which has to be a number for that.
+        self.fs = fs if np.isscalar(fs) else np.asarray(fs)[()]
         self.fraction = bank.fraction
         self.frequencies = np.asarray(bank.frequencies, dtype=np.float64)
         self.labels = bank.labels
@@ -221,14 +294,8 @@ class BandBank:
     def _bank(self, index: int) -> OctaveFilterBank:
         bank = self._banks[index]
         if bank is None:
-            # The limits fall inside the one band: the nearest centres of the
-            # narrowest series the bank builds are 2.9 % away.
-            centre = float(self.frequencies[index])
-            bank = OctaveFilterBank(
-                fs=self.fs,
-                fraction=self.fraction,
-                order=6,
-                limits=[centre * (1.0 - _ONE_BAND), centre * (1.0 + _ONE_BAND)],
+            bank = _one_band_bank(
+                self.fs, self.fraction, float(self.frequencies[index])
             )
             self._banks[index] = bank
         return bank

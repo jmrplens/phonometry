@@ -1021,7 +1021,7 @@ def test_the_cuts_of_a_closed_window_are_read_up_to_where_its_band_ends() -> Non
     response = auditorium._response(x, FS, PRE / FS)
     bank = auditorium._bands(FS, (1000.0, 1001.0), 1)
     assert bank is not None
-    analysis = auditorium._analysed(response, FS, bank, 0)
+    analysis = auditorium._analysed(response, bank, 0)
     assert analysis is not None
     assert analysis.ends is not None
     assert analysis.ends < x.size - FS // 2

@@ -4,8 +4,10 @@
 Phase 0 of the 2026-07 overhaul (quality/performance plan). Three modes:
 
 * default        -- time each hotspot case on fixed synthetic inputs and print
-                    a table (best of N ``timeit`` repeats). Not wired into CI;
-                    the tables are pasted into performance-PR descriptions.
+                    a table (best of N ``timeit`` repeats), then the analyses of
+                    a room response in a second one, which are timed only. Not
+                    wired into CI; the tables are pasted into performance-PR
+                    descriptions.
 * ``--golden``   -- recompute every case and rewrite ``tests/golden_data.py``
                     with the exact current outputs. Run ONLY when a numeric
                     change is intended and reviewed; the golden test suite
@@ -25,6 +27,7 @@ import argparse
 import sys
 import time
 import timeit
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -270,14 +273,83 @@ CASES: dict[str, Callable[[], np.ndarray]] = {
 
 
 # ---------------------------------------------------------------------------
+# Room responses: timed only
+# ---------------------------------------------------------------------------
+
+
+@cache
+def room_response() -> tuple[np.ndarray, float]:
+    """A 3 s response: noise that decays 60 dB in 1 s, from 20 ms on, over a floor.
+
+    Drawn from a seeded generator, unlike the inputs above: a decay of a room is
+    noise, and the work an analysis does on it depends on its scatter.
+    """
+    fs = 48000.0
+    rng = np.random.default_rng(11)
+    size, first = round(3.0 * fs), round(0.02 * fs)
+    t = np.arange(size - first) / fs
+    ir = 1e-3 * rng.standard_normal(size)
+    ir[first:] += 10.0 ** (-3.0 * t) * rng.standard_normal(t.size)
+    ir[first] += 6.0
+    return ir, fs
+
+
+def run_room_parameters() -> np.ndarray:
+    import phonometry as ph
+
+    ir, fs = room_response()
+    return np.asarray(ph.room.room_parameters(ir, fs, limits=(63.0, 8000.0)).t30)
+
+
+def run_room_parameters_in_thirds() -> np.ndarray:
+    import phonometry as ph
+
+    ir, fs = room_response()
+    result = ph.room.room_parameters(ir, fs, limits=(50.0, 10000.0), fraction=3)
+    return np.asarray(result.t30)
+
+
+def run_sound_strength() -> np.ndarray:
+    import phonometry as ph
+
+    ir, fs = room_response()
+    reference = ir[: round(1.2 * fs)]
+    result = ph.room.sound_strength(ir, reference, fs, limits=(63.0, 8000.0))
+    return np.asarray(result.strength)
+
+
+def run_sti_from_impulse_response() -> np.ndarray:
+    import phonometry as ph
+
+    ir, fs = room_response()
+    return np.asarray(ph.speech.sti_from_impulse_response(ir, fs).sti)
+
+
+#: Timed and not frozen: ``CASES`` and the golden data hold the same names, and
+#: these values are held to their standards by the tests of their own domains.
+TIMED_CASES: dict[str, Callable[[], np.ndarray]] = {
+    "room_parameters_octaves_3s": run_room_parameters,
+    "room_parameters_thirds_3s": run_room_parameters_in_thirds,
+    "sound_strength_octaves_3s": run_sound_strength,
+    "sti_from_ir_3s": run_sti_from_impulse_response,
+}
+
+
+# ---------------------------------------------------------------------------
 # Modes
 # ---------------------------------------------------------------------------
 
 
 def _bench() -> None:
+    _time_cases(CASES)
+    print()
+    _time_cases(TIMED_CASES)
+
+
+def _time_cases(cases: dict[str, Callable[[], np.ndarray]]) -> None:
     print(f"{'case':<30} {'best [ms]':>12} {'runs':>6}   output")
     print("-" * 72)
-    for name, fn in CASES.items():
+    for name, fn in cases.items():
         fn()  # warm-up (imports, caches)
         t0 = time.perf_counter()
         out = fn()

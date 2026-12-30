@@ -1485,11 +1485,14 @@ _OWN_LEVEL_SHOWN: Mapping[_decay.OwnLevel, str] = MappingProxyType(
 class _Record:
     """A response ready for its bands: the live samples, the onset, the bank.
 
+    ``given`` is the record as it was given, cut at its live length and timed
+    from its direct sound, and answers what is asked of it as a whole once for
+    all its bands (:class:`phonometry.room._decay.GivenRecord`).
     ``size`` counts the samples given, the digital silence after the last
     non-zero one included. ``offset`` is the constant offset of the
     background the record ends in, taken from every sample whose energy is
-    measured (:func:`phonometry.room._decay.background_offset`); ``x`` stays
-    as it was given. ``verdict`` is what its broadband response says of its
+    measured (:func:`phonometry.room._decay.background_offset`); ``given``
+    stays as it was. ``verdict`` is what its broadband response says of its
     decay (:func:`phonometry.room._decay.record_verdict`), read once for all
     its bands; ``causes`` gathers, band by band, what it took away.
 
@@ -1504,10 +1507,8 @@ class _Record:
     the samples the recording runs after its reference ends.
     """
 
-    x: NDArray[np.float64]
+    given: _decay.GivenRecord
     size: int
-    fs: float
-    onset: _decay.Onset
     offset: float
     verdict: _decay.Verdict
     bank: BandBank | None
@@ -1520,9 +1521,24 @@ class _Record:
     after_reference: int = 0
 
     @property
-    def part(self) -> NDArray[np.float64]:
-        """The samples read as a whole: the record, or the part recorded whole."""
-        return self.x if self.covered is None else self.x[: self.covered]
+    def x(self) -> NDArray[np.float64]:
+        """The samples of the record."""
+        return self.given.x
+
+    @property
+    def fs(self) -> float:
+        """Sample rate in Hz."""
+        return self.given.fs
+
+    @property
+    def onset(self) -> _decay.Onset:
+        """Where the direct sound starts."""
+        return self.given.onset
+
+    @property
+    def part(self) -> _decay.GivenRecord:
+        """What is read as a whole: the record, or the part recorded whole."""
+        return self.given if self.covered is None else self.given.cut_at(self.covered)
 
     def stop(self, index: int) -> int | None:
         """One past the last sample a band is read to; ``None`` for the whole record."""
@@ -1552,8 +1568,8 @@ class _Record:
 
     @property
     def ends_over_its_background(self) -> bool:
-        """Whether it does (:func:`phonometry.room._decay.ends_over_its_background`)."""
-        return _decay.ends_over_its_background(self.part, self.fs, self.onset)
+        """Whether it does, read as a whole (:class:`phonometry.room._decay.GivenRecord`)."""
+        return self.part.ends_over_its_background
 
     @property
     def followed_by_silence(self) -> bool:
@@ -1562,10 +1578,8 @@ class _Record:
 
     def cut_ends_over_its_background(self, cut: int) -> bool:
         """The same of the record cut at a sample, where a band of it is read to end."""
-        part = self.x[:cut]
-        return _decay.ends_over_its_background(
-            part[: _decay.live_length(part)], self.fs, self.onset
-        )
+        live = _decay.live_length(self.x[:cut])
+        return self.given.cut_at(live).ends_over_its_background
 
     def analyse(
         self,
@@ -1576,9 +1590,7 @@ class _Record:
     ) -> _decay.BandDecay:
         stop = self.stop(index)
         return _decay.analyse_band(
-            self.x,
-            self.fs,
-            self.onset,
+            self.given,
             self.bank,
             index,
             time_reversed=self.time_reversed,
@@ -2037,7 +2049,7 @@ class _Record:
             return
         index = int(np.flatnonzero(lineless)[0])
         label, above = self.label(index), f"{dynamic_range[index]:.0f}"
-        if not _decay.ends_in_its_background(self.part, self.fs, self.onset):
+        if not self.part.ends_in_its_background:
             self._warn_unknown_background(lineless, dynamic_range, bound)
             return
         if floor_noise[index] > 0.0:
@@ -2465,7 +2477,7 @@ def _cut_caution(
     :param buried: Whether the band is read as lying in its noise.
     :param over: Whether the cut record ends over the background it holds before
         its direct sound, so that what the band ends at there is not shown to be
-        noise (:func:`phonometry.room._decay.ends_over_its_background`).
+        noise (:attr:`phonometry.room._decay.GivenRecord.ends_over_its_background`).
     :param met: Whether the decay of the band meets a level there
         (:attr:`phonometry.room._decay.LaterSound.met`); one that meets none has
         none to doubt.
@@ -2558,12 +2570,11 @@ def _record(
         after = max(found - 1, 0)
         covered = _decay.read_lag(found, x, onset)
         stops = tuple(max(lag, onset.index + 1) for lag in lags)
-    reading = _decay.recorded_reading(x, fs, onset, covered)
+    given = _decay.GivenRecord(x, fs, onset)
+    reading = _decay.recorded_reading(given, covered)
     return _Record(
-        x=x,
+        given=given,
         size=size,
-        fs=fs,
-        onset=onset,
         offset=reading.offset,
         verdict=reading.verdict,
         bank=bank,

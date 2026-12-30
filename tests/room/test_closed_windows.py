@@ -191,7 +191,7 @@ def analysed(
     """A record as the auditorium measures take it, its bands and one of them."""
     response = auditorium._response(x, FS)
     bank = auditorium._bands(FS, limits, 1)
-    band = auditorium._analysed(response, FS, bank, index)
+    band = auditorium._analysed(response, bank, index)
     assert bank is not None
     assert band is not None
     return response, bank, band
@@ -266,9 +266,7 @@ def test_what_shows_the_sound_of_each_band_is_the_cut_or_the_background_it_met()
         response, bank, band = analysed(x, LOW_OCTAVES, index)
         points.append(
             _decay.another_sound_from(
-                response.live,
-                FS,
-                response.onset,
+                response.given,
                 bank,
                 index,
                 offset=response.offset,
@@ -292,7 +290,7 @@ def test_what_shows_the_sound_of_each_band_is_the_cut_or_the_background_it_met()
     tenth = round(0.1 * (met - response.onset.start))
     energy = auditorium._window_energy(x[met - tenth : met], sound.kernel)
     assert sound.before == pytest.approx(energy / tenth, rel=1e-9)
-    broadband = auditorium._analysed(response, FS, None, 0)
+    broadband = auditorium._analysed(response, None, 0)
     assert broadband is not None
     unasked = auditorium._OtherSound.of(response, FS, None, 0, broadband, x.size)
     assert unasked is None

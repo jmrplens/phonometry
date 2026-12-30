@@ -192,7 +192,7 @@ def test_what_a_band_holds_after_its_noise_is_held_to_one_decibel_both_ways(
     squares = np.concatenate([squares, np.ones(827)])
     record = np.sqrt(squares)
     analysis = _decay.analyse_band(
-        record, 1000.0, _decay.broadband_onset(record, 1000.0)
+        _decay.GivenRecord(record, 1000.0, _decay.broadband_onset(record, 1000.0))
     )
     assert analysis.integration.meeting in {123, 124}
     assert analysis.integration.noise == pytest.approx(1.0, rel=1e-12)

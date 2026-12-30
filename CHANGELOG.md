@@ -17,6 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ms and 450 ms. The peak memory falls by 35 % for 3 s and by 41 % for 60 s. No
   result changes beyond rounding: over 60 measured records and 8 synthetic ones
   no STI, index or modulation transfer value moved by more than 1e-14.
+- **Room parameters take about 40 % of the time they took.**
+  `room_parameters` takes about 0.4 of the processor time of 4.2.0 on a decay of 3
+  to 10 s, and 0.3 to 0.9 on the 59 measured responses of the test data, 0.4 in the
+  middle. The first analysis at a sample rate computes the filters as well and takes
+  up to 0.1 more. The auditorium measures take 0.3 to 1.0 of their time, about 0.55
+  in the middle. No value, flag or warning changes. A band is smoothed and its noise
+  read once, where each question asked of it read it again; what is asked of the
+  whole record is answered once for all its bands; the filters of the bands used
+  last, and their impulse responses, are kept for the next analysis, up to 32 MB of
+  them; and a steady sound is searched for in a decay curve only where one could fit
+  it better than a line. An analysis can hold 15 % more memory at its peak.
 
 ### Fixed
 

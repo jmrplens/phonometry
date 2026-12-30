@@ -68,6 +68,16 @@ chain stage by stage (band powers, line-pair amplitudes and the HSA-based
 specific loudness of every band) to about 2e-6 relative and gives the same
 0.99579; with 1e-12 in that one place, this chain reads 0.99376 too.
 
+Formula (158) is why so little matters so much. It takes the distance between
+the centre of gravity and the dominant rate to the power 0.43461, and for a
+sound modulated at a single rate that distance is zero but for epsilon_0:
+there the power has an infinite slope. Without the epsilon the signal reads
+0.99585, so the miss is the text's. Moving that distance by 2e-6 Hz, 1e-5 Hz
+or 2e-5 Hz in every band and block gives 0.99806, 1.00030 or 1.00186, so a
+program that holds the centre of gravity to no better than a
+hundred-thousandth of a hertz can read 1 without being any closer to the text,
+and one that takes the epsilon of single precision, 1.19e-7, reads 0.85354.
+
 The level convention follows Clause 7/9 as established for the roughness
 metric: the stated 60 dB is the overall RMS level of the modulated signal,
 not the carrier level.
@@ -1068,6 +1078,10 @@ def fluctuation_strength_ecma(
     the tabulated c_F of Formula (163) it reads 0.99579 vacil_HMS once the
     90th percentile settles, by a 12 s signal: 0.42 % low, outside the
     0.25 % footnote 47 allows the constant, as the text prints the chain.
+    The value hangs on the distance between two modulation rates that are
+    the same here, which Formula (158) takes to the power 0.43461: an error
+    of 1e-5 Hz in it gives 1.00030, so a program that reads 1 is no
+    closer to the text for it.
     """
     require_choice(field, "field", ("free", "diffuse"))
     fs = resolve_fs(x, fs, name="x")

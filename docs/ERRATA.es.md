@@ -1802,8 +1802,32 @@ dos ediciones con las mismas entradas y en el mismo orden.
   la misma señal, dentro de la nota, y atribuye las diferencias a
   «interpretational uncertainty in Sections 9.1.5 to 9.1.8»: el programa
   comercial calibra y el texto no, así que los dos difieren en un paso que el
-  impreso no muestra. Verificado en la página 49 del PDF (p. 39 impresa) y en
-  la página 60 del PDF (p. 50 impresa) de ECMA-418-2:2025 (4.ª edición).
+  impreso no muestra.
+  La Fórmula (158) es donde un apartamiento pequeño mueve más el resultado.
+  Eleva a 0,43461 la distancia entre el centro de gravedad de las tasas de
+  modulación y la tasa dominante; con una señal modulada a una sola tasa esa
+  distancia es cero salvo por $\varepsilon_0$, y ahí la potencia tiene pendiente
+  infinita. La biblioteca, con la misma señal de 12 s y ese único paso cambiado
+  en todas las bandas y bloques:
+
+  | Cambio en la Fórmula (158) | $F$ en $\text{vacil}_\text{HMS}$ |
+  |---|---|
+  | ninguno, $\varepsilon_0 = 2{,}2 \cdot 10^{-16}$ | 0,99579 |
+  | sin $\varepsilon_0$ | 0,99585 |
+  | $\varepsilon_0 = 10^{-15}$ | 0,99574 |
+  | $\varepsilon_0 = 10^{-14}$ | 0,99556 |
+  | $\varepsilon_0 = 10^{-12}$ | 0,99376 |
+  | $\varepsilon_0 = 1{,}19 \cdot 10^{-7}$, precisión simple | 0,85354 |
+  | distancia $2 \cdot 10^{-6}\ \text{Hz}$ mayor | 0,99806 |
+  | distancia $10^{-5}\ \text{Hz}$ mayor | 1,00030 |
+  | distancia $2 \cdot 10^{-5}\ \text{Hz}$ mayor | 1,00186 |
+
+  Sin el épsilon el fallo sigue siendo del 0,42 %, así que es del texto. Un
+  error de una cienmilésima de hercio en el centro de gravedad basta para llevar
+  la señal a 1, así que un programa que calibra no está por eso más cerca del
+  texto. No se sabe si es esa la razón por la que calibra el programa comercial.
+  Verificado en la página 49 del PDF (p. 39 impresa) y en la página 60 del PDF
+  (p. 50 impresa) de ECMA-418-2:2025 (4.ª edición).
 - **Comportamiento de la biblioteca:** mantiene el $c_F$ impreso y da a la
   señal de calibración $0{,}99579\ \text{vacil}_\text{HMS}$. La fila de
   conformidad «ECMA-418-2:2025 Clause 9» la compara con la versión de

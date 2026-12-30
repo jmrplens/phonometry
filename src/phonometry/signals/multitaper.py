@@ -472,10 +472,8 @@ def multitaper_psd(
     if adaptive:
         d = _adaptive_multitaper_weights(sk, eigenvalues, power / fs_v)
     else:
-        # Eigenvalue-weighted average, cited in the docstring as P&W
-        # Eq. 369a; the equation number is pending verification against
-        # the book (source copy not yet acquired). The formula itself is
-        # Thomson's standard lambda_k-weighted eigenspectrum average.
+        # Eigenvalue-weighted average: P&W Eq. 369a (PDF page 397, folio 369),
+        # each eigenspectrum by its lambda_k over the sum of the lambda_k.
         d = eigenvalues[:, np.newaxis] * np.ones_like(sk)
     weights = d / np.sum(d, axis=0)
     psd = np.sum(weights * sk, axis=0)

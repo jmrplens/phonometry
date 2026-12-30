@@ -6,7 +6,14 @@ at 1 kHz (920-1080 Hz) with 60 dB overall level -> S = 1.00 acum, and every
 other test signal carries the same loudness (4 sone). Targets from
 Table A.2 (p. 11) with critical-band edges from Tabelle A.1 (p. 10);
 permitted deviation 5 % or 0.05 acum.
+
+The mean distance to the targets is pinned too. No page prints it: it follows
+from the unit, which clause 5.2 fixes on the reference sound alone, and is the
+library's own figure, held so that it cannot drift unseen inside the
+tolerance.
 """
+
+import functools
 
 import numpy as np
 import pytest
@@ -18,6 +25,9 @@ from phonometry.psychoacoustics import (
     sharpness_din_from_specific,
 )
 from phonometry.psychoacoustics.quality.sharpness import _reference_sound
+
+# The tests of the 41 noises share their sharpness, half a second of work each.
+pytestmark = pytest.mark.xdist_group("din-45692-noises")
 
 FS = 48000
 
@@ -96,6 +106,12 @@ def _level_for_4_sone(f_lo: float, f_hi: float) -> float:
     return (lo + hi) / 2
 
 
+@functools.cache
+def _sharpness_at_4_sone(f_lo: float, f_hi: float) -> float:
+    level = _level_for_4_sone(f_lo, f_hi)
+    return sharpness_din(_narrowband(f_lo, f_hi, level), FS)
+
+
 def test_reference_signal_is_one_acum() -> None:
     """Clause 6: the standard test signal gives exactly 1.00 acum."""
     s = sharpness_din(_reference_sound(), FS)
@@ -114,8 +130,7 @@ def test_table_a2_targets(fc: float, f_lo: float, f_hi: float, target: float) ->
     """Table A.2 target sharpness for critical-band-wide noises at 4 sone,
     within the clause 6 tolerance (5 % or 0.05 acum).
     """
-    level = _level_for_4_sone(f_lo, f_hi)
-    s = sharpness_din(_narrowband(f_lo, f_hi, level), FS)
+    s = _sharpness_at_4_sone(f_lo, f_hi)
     tol = max(0.05, 0.05 * target)
     assert abs(s - target) <= tol, f"{fc} Hz: S={s:.3f} vs {target} (tol {tol:.3f})"
 
@@ -125,12 +140,40 @@ def test_table_a3_targets(f_lo: float, target: float) -> None:
     """Table A.3 target sharpness for broadband noises (fu .. 10 kHz) at
     4 sone, within the clause 6 tolerance (5 % or 0.05 acum).
     """
-    level = _level_for_4_sone(f_lo, 10000.0)
-    s = sharpness_din(_narrowband(f_lo, 10000.0, level), FS)
+    s = _sharpness_at_4_sone(f_lo, 10000.0)
     tol = max(0.05, 0.05 * target)
     assert abs(s - target) <= tol, (
         f"fu={f_lo} Hz: S={s:.3f} vs {target} (tol {tol:.3f})"
     )
+
+
+def test_the_noises_read_low_by_the_anchor_of_the_unit() -> None:
+    """The 40 noises besides the reference read 2.4 % under their targets.
+
+    Clause 5.2 gives the constant k by the reference sound, which has to read
+    1 acum, and the other targets of Tables A.2 and A.3, set in listening tests
+    (clause 6), ask for one 2.4 % larger. The mean of the 40 is pinned within
+    0.2 %, with the reference at 1.00: k = 0.11, the factor Annex B prints for
+    its two variants, would take the mean to -0.6 % and the reference to 1.02.
+
+    The distance is one of scale and not of frequency: the critical bands up to
+    1 kHz read as low as those above it, within 0.3 %.
+    """
+    noises = [(f_lo, f_hi, target) for _, f_lo, f_hi, target in A2_CASES]
+    noises += [(f_lo, 10000.0, target) for f_lo, target in A3_CASES]
+    distance = {
+        (f_lo, f_hi): _sharpness_at_4_sone(f_lo, f_hi) / target - 1.0
+        for f_lo, f_hi, target in noises
+    }
+    assert len(distance) == 41
+
+    assert distance.pop((920.0, 1080.0)) == pytest.approx(0.0, abs=0.005)
+    assert np.mean(list(distance.values())) == pytest.approx(-0.024, abs=0.002)
+
+    bands = [(f_lo, f_hi) for _, f_lo, f_hi, _ in A2_CASES]
+    low = [distance[band] for band in bands if band[1] <= 920.0]
+    high = [distance[band] for band in bands if band[0] >= 1080.0]
+    assert np.mean(low) == pytest.approx(np.mean(high), abs=0.003)
 
 
 def test_higher_frequency_is_sharper() -> None:

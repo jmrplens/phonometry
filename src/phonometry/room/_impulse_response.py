@@ -141,6 +141,15 @@ _EXCITATION_SILENCES = (1e-3, 1e-2, 3e-2)
 _SWEEP_STRETCHES = 200
 _SWEEP_END_STRETCHES = 30
 
+#: The stretches from each end the half of a fade is looked for in, 30 %. The
+#: longest fade a sweep takes is just under half of it (``_MAX_FADE_FRACTION``),
+#: so its half lies within the first quarter.
+_SWEEP_FADE_STRETCHES = 60
+
+#: The stretches to each side of the middle its level is read in, 5 %: no fade
+#: reaches the middle.
+_SWEEP_MIDDLE_STRETCHES = 10
+
 #: How far the median stretch of an exponential sweep may lie from its law, as a
 #: fraction of the logarithm of the frequencies it spans. Sweeps that play 5
 #: periods of their first frequency or more lie within 0.0044, those of 10
@@ -187,7 +196,7 @@ _SWEEP_STRAY_CYCLES = 0.5
 #: start, as a fraction of the logarithm of the frequencies it spans: 1.4 % for
 #: 20 Hz to 20 kHz. Without noise the start is read within 0.02 octave of the
 #: true one, high or low, and with this margin no bin inside the range moves in
-#: sweeps of 0.25 s to 15 s with fades of up to 30 % at each end.
+#: sweeps of 0.25 s to 15 s with fades of any length the sweep takes.
 _SWEEP_START_MARGIN = 2e-3
 
 #: The order of the high-pass the division amounts to under the first frequency
@@ -659,9 +668,21 @@ def _law_above(reference: NDArray[np.float64], silence: float) -> _SweepLaw | No
     if misfit >= _SWEEP_LAW_MISFIT * span or highest > 0.5 * (1.0 + _SWEEP_TOP_SLACK):
         return None
     first = int(ends[_SWEEP_END_STRETCHES])
-    full = float(np.median(envelope[first : ends[-_SWEEP_END_STRETCHES - 1]]))
-    half = _first_over(envelope[:first], _FADE_HALF * full, _ANALYTIC_JUMP)
-    foot = min(_first_over(envelope[:first], _FADE_FOOT * full, 0), half)
+    middle = _SWEEP_STRETCHES // 2
+    full = float(
+        np.median(
+            envelope[
+                ends[middle - _SWEEP_MIDDLE_STRETCHES] : ends[
+                    middle + _SWEEP_MIDDLE_STRETCHES
+                ]
+            ]
+        )
+    )
+    reach = envelope[: int(ends[_SWEEP_FADE_STRETCHES])]
+    half = _first_over(reach, _FADE_HALF * full, _ANALYTIC_JUMP)
+    if half == reach.size:
+        return None
+    foot = min(_first_over(reach, _FADE_FOOT * full, 0), half)
     faded = min(max(_FADE_REACH * (half - foot) - half, 0.0), left_out)
     # The cycles from each sample to the first one the law was fitted from, by
     # the law and as played.
@@ -670,7 +691,7 @@ def _law_above(reference: NDArray[np.float64], silence: float) -> _SweepLaw | No
     return _SweepLaw(
         lowest=math.exp(offset - slope * faded),
         highest=highest,
-        missing=float(missing[half]),
+        missing=float(missing[half if half < first else 0]),
         stray=abs(float(missing[0])),
     )
 
@@ -728,7 +749,7 @@ def _held_under_a_sweep(
     it, and rises as the fourth power of the distance under it, by which the
     amplitude of the response falls. The two meet there, so the spectrum of the
     response has no step, which would ring for seconds. From that frequency up
-    not a bin moves, with a fade of up to 30 % of the sweep.
+    not a bin moves, whatever the fade of the sweep.
 
     ``guarded`` as it stands for a reference that is no exponential sweep
     (:func:`_exponential_law`).

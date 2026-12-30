@@ -23,7 +23,7 @@ import pytest
 from scipy import signal
 
 from phonometry import room
-from phonometry.room import ImpulseResponseWarning
+from phonometry.room import ImpulseResponseWarning, _impulse_response
 from phonometry.room._impulse_response import _MLS_TAPS
 
 FS = 48000
@@ -1304,9 +1304,10 @@ def test_what_lies_under_the_first_frequency_of_a_sweep_falls_away(
 
     A loopback. From the first frequency to where the upper fade begins the
     transfer function is the plain division's to a part in 10**9, with no fade
-    or fades of 1 % to 10 % of the sweep. An octave under the first one it lies 24 dB or more under
-    it, what a high-pass of fourth order takes there, and two octaves under it
-    48 dB, whatever the length of the sweep, its direction and ``edge_fraction``.
+    or fades of 1 % to 10 % of the sweep. An octave under the first one it lies
+    24 dB or more under it, what a high-pass of fourth order takes there, and two
+    octaves under it 48 dB, whatever the length of the sweep, its direction and
+    ``edge_fraction``.
     """
     reference = np.asarray(room.sweep_signal(FS, f1, f2, seconds, fade=fade))
     if downwards:
@@ -1319,6 +1320,32 @@ def test_what_lies_under_the_first_frequency_of_a_sweep_falls_away(
     for octaves, under in ((1, 24.0), (2, 48.0)):
         beyond = frequencies <= f1 / 2.0**octaves
         assert np.max(np.abs(default[beyond])) < 10.0 ** (-under / 20.0)
+
+
+@pytest.mark.parametrize("fade", [0.2, 0.3, 0.35, 0.45, 0.49])
+@pytest.mark.parametrize("seconds", [1.0, 3.0])
+def test_the_first_frequency_of_a_sweep_is_read_through_any_fade(
+    seconds: float, fade: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The slope under a sweep starts at its first frequency, however long its fade.
+
+    A fade may take just under half of the sweep at each end, so it is half over
+    as late as a quarter of the way in. Looked for in the first 15 % only, the
+    start of a sweep with a fade of 35 % or more was read 1 Hz to 1.5 Hz high.
+    The default ``edge_fraction`` hides it, for the range of so slow a fade ends
+    higher still; with 1e-3 the slope took up to 10 dB off 20 Hz. Not a bin from
+    there up differs from what the range of the spectrum alone gives.
+    """
+    reference = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, seconds, fade=fade))
+    law = _impulse_response._exponential_law(reference)
+    assert law is not None
+    assert law.lowest * FS == pytest.approx(20.0, rel=5e-3)
+    held = np.fft.rfft(_loopback(reference, edge_fraction=1e-3))
+    monkeypatch.setattr(_impulse_response, "_exponential_law", lambda _: None)
+    ranged = np.fft.rfft(_loopback(reference, edge_fraction=1e-3))
+    frequencies = np.fft.rfftfreq(2 * reference.size + FS - 1, 1.0 / FS)
+    kept = frequencies >= 20.0
+    assert np.allclose(held[kept], ranged[kept], rtol=1e-9, atol=1e-12)
 
 
 def test_the_response_under_a_sweep_falls_by_24_db_per_octave() -> None:

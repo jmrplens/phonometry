@@ -75,7 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   off; now 260 are, and none is over 1.1 % off.
 
   What moves: the response under the first frequency of every exponential sweep.
-  From that frequency up not a bin does, with fades of up to 30 % of the sweep.
+  From that frequency up not a bin does, whatever the fade of the sweep.
   Nor does any for a noise or MLS reference, a linear sweep, two sweeps in a row,
   a sweep of an octave or less shorter than some 15 periods of its first
   frequency, a shaped sweep that plays its first octaves lower than the rest of

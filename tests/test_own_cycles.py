@@ -21,9 +21,11 @@ if TYPE_CHECKING:
 
 _TESTS = Path(__file__).resolve().parent
 
-#: The two modules that may collect with nothing set aside: the one that sets
-#: the older objects aside, and this one, which checks that it does.
-_MAY_COLLECT = {"own_cycles.py", "test_own_cycles.py"}
+#: The modules that may collect outside the fixture, each with its reason.
+_MAY_COLLECT: dict[str, str] = {
+    "tests/own_cycles.py": "it sets the older objects aside itself before it collects",
+    "tests/test_own_cycles.py": "it checks which objects a collection reads",
+}
 
 
 class _Node:
@@ -180,11 +182,19 @@ def test_a_collection_of_the_whole_heap_is_found(source: str, lines: list[int]) 
 @pytest.mark.whole_tree
 def test_no_test_collects_the_whole_heap_of_its_worker() -> None:
     """A plain ``gc.collect()`` took minutes of a run once a worker had run the guards."""
-    found = [
-        f"{path.relative_to(_TESTS.parent).as_posix()}:{line}"
+    lines = {
+        path.relative_to(_TESTS.parent).as_posix(): _whole_heap_collections(
+            path.read_text(encoding="utf-8")
+        )
         for path in sorted(_TESTS.rglob("*.py"))
-        if path.name not in _MAY_COLLECT
-        for line in _whole_heap_collections(path.read_text(encoding="utf-8"))
+    }
+    stale = [name for name in _MAY_COLLECT if not lines.get(name)]
+    assert not stale, f"exempted, and nothing left there to exempt: {stale}"
+    found = [
+        f"{name}:{line}"
+        for name, at in lines.items()
+        if name not in _MAY_COLLECT
+        for line in at
     ]
     assert not found, (
         "a gc.collect() that reads every object the worker holds: put the module "

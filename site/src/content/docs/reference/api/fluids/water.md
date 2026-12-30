@@ -144,7 +144,7 @@ Sea water at one point of the ocean.
 | Exception | When |
 | :--- | :--- |
 | ValueError | For a temperature at or below absolute zero, a negative salinity or depth, or a latitude outside -90 to 90 degrees. |
-| TypeError | if `sound_speed_model` is not a text, or one of the others is not a single number. |
+| TypeError | if `sound_speed_model` is not a text, or `temperature_c`, `salinity_psu`, `depth_m` or `latitude_deg` is not a single number. |
 
 **Warns**
 

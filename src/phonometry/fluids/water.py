@@ -655,8 +655,9 @@ def sea_water(
     :return: The :class:`~phonometry.fluids.Fluid` at that point.
     :raises ValueError: For a temperature at or below absolute zero, a negative
         salinity or depth, or a latitude outside -90 to 90 degrees.
-    :raises TypeError: if ``sound_speed_model`` is not a text, or one of the
-        others is not a single number.
+    :raises TypeError: if ``sound_speed_model`` is not a text, or
+        ``temperature_c``, ``salinity_psu``, ``depth_m`` or ``latitude_deg`` is not
+        a single number.
     :warns FluidWarning: if the point lies outside the domain of the chosen
         sound-speed equation (see :func:`sea_water_sound_speed`).
 

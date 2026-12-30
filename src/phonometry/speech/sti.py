@@ -1211,6 +1211,12 @@ def _modulation_moments(
     exponential as long as the record for each frequency. The factoring is
     exact: nothing is decimated or left out, and the result is the sum itself
     but for the rounding of its terms.
+
+    :param power: The squared samples of each band, shape (bands, samples), in
+        the square of the unit of the response.
+    :param fs: Sample rate in Hz.
+    :param frequencies: The modulation frequencies :math:`f` in Hz.
+    :return: The sums, in the unit of *power*.
     """
     bands, samples = power.shape
     blocks = math.ceil(samples / _MOMENT_BLOCK)

@@ -189,6 +189,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `decay_filtering="forward"`, every other decay time by less than 1 %, and none is
   lost. In one-third octaves the same two gain twelve decay times over both filterings,
   the largest move is 3.6 %, and none is lost.
+- **A record cut early no longer reads G, L_pE and L_J high.** A band is continued
+  past its end along the line fitted to its decay (ISO 3382-1:2009, 5.3.3), and
+  `room_parameters` leaves that tail out of C50, C80, D50 and Ts where the band has
+  decayed less than 15 dB. `sound_strength`, `sound_pressure_exposure_level` and
+  `late_lateral_sound_level` kept it, with no word of it in the last two: a lecture
+  hall cut 0.6 s after its direct sound read L_pE 5.6 dB high and L_J 7.5 dB high in
+  the 500 Hz octave. They leave it out now, and C80 and the levels come from one
+  curve. In 1134 octaves of synthetic decays of 1 s to 4 s, whole and cut at 0.3 s to
+  1 s, 64 read L_pE more than 0.3 dB high, up to 3.1 dB, and 39 read L_J more than
+  1 dB high, up to 8.2 dB; none does now. In 58 measured responses cut at 0.3 s to
+  1.2 s, 68 and 99 of 2000 octaves read more than 0.5 dB over the whole recording; now
+  none and one do. In other synthetic decays, over a background only 25 dB under their
+  start, L_J of a cut record still reads up to 1.3 dB high in octaves.
+
+  Of 2325 measured responses read whole, 34 move in L_pE in octaves or one-third
+  octaves, all of them down, by up to 8.1 dB: in two halls measured on a grid of
+  receivers, four 125 Hz octaves lay 5.5 dB to 10.2 dB over the median of the
+  receivers around them, and now lie 0.8 dB to 3.0 dB over it.
+
+  Such a level still lacks what the record does not hold, and a band whose tail
+  happened to be right reads lower without it: 276 of those L_J are more than 1 dB
+  low, where 268 were. Nothing moves in a band whose tail lies 15 dB or more under its
+  energy, nor in one of a response deconvolved from a sweep and read to where its
+  recording stops holding it, which keeps its tail. That tail is uncertain where the
+  band holds few decibels before the stop: with sweeps stopped 0.05 s to 0.2 s after
+  their end, such levels lay up to 1.8 dB over the room in octaves and 4.7 dB in
+  one-third octaves, and nearer to it in the mean than with no tail.
+- **A flat line is no decay in a record that ends in its background.** A lateral
+  response recorded whole, whose decay starts 14 dB over its noise, can give an octave
+  a line so flat that it meets nothing within the record: `late_lateral_sound_level`
+  read such octaves up to 5.6 dB high, with the noise of the whole record and a tail
+  in them. They are read as a band with no decay to fit, and lie within 0.5 dB of the
+  room: the noise is taken off them, unless the band is shown to decay to its end over
+  the background before the direct sound, and then it keeps its samples.
+- **`sound_strength` counts the bands whose direct sound hid that the record cuts them
+  short.** Where the direct sound stands 30 dB over a decay cut sooner, its own fall
+  passed for the 30 dB of ISO 3382-1:2009, A.2.1. Of 1296 octaves of decays of 1 s to 4 s cut at 0.3 s to 1 s, with half a
+  second of background before the direct sound, 116 read more than 1 dB low and the
+  `AuditoriumWarning` left 73 of them out of its count; now it counts them all. With
+  nothing before the direct sound it left out 274 of 344, and 11 records had no
+  warning at all; now it leaves out 20 of 345, and every record is warned of.
 
 ## [4.2.0] - 2026-12-29
 

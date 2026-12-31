@@ -445,8 +445,9 @@ _MIN_LINE_FALL_DB = 0.5
 #: from them outweighs what was measured. The 1 kHz octave of a 1 s decay cut
 #: 0.3 s after its direct sound, 8 dB down, read C80 1.26 dB and Ts 138 ms
 #: with the tail, for the 3.28 dB and 71 ms of the whole record, and reads
-#: 3.49 dB and 66 ms without it. Decay times and the early decay time keep
-#: the tail.
+#: 3.49 dB and 66 ms without it. G, L_pE and L_J are integrals of the same
+#: curve and are read the same way (:func:`tail_outweighs`). Decay times and
+#: the early decay time keep the tail.
 _TAIL_READ_BELOW_DB = _LINE_START_BELOW_PEAK_DB + _LATE_RATE_SPAN_DB
 
 #: A band with no decay line lies in its noise only where it meets that noise
@@ -9209,11 +9210,7 @@ def _band_curves(
         centre[: setup.ends],
         integration,
         recorded=recorded,
-        # A band read to a stop its reference sets with no noise met has
-        # its line drawn down to the stop (integrate): its tail continues
-        # the whole decay it holds, and is kept.
-        shallow=reading.kind == "decay"
-        and not (record.stopped_short and not integration.seen),
+        kind=reading.kind,
     )
     floor = _early_floor(curve, integration, record, reading, later)
     if recorded and record.given.ends_over_its_background:
@@ -9238,6 +9235,33 @@ def _band_curves(
     )
 
 
+def tail_outweighs(
+    curve: EarlyCurve,
+    integration: Integration,
+    kind: VerdictKind,
+    *,
+    stopped_short: bool,
+) -> bool:
+    """Whether the tail a band is given outweighs what the band holds.
+
+    Asked of the early curve with its tail, truncated less than
+    :data:`_TAIL_READ_BELOW_DB` under its energy, in a band of a record that holds
+    one decay (:attr:`BandDecay.kind`): its line was fitted 10 dB over a noise it
+    met or over the level of the last tenth of the record. A band read to a stop its
+    reference sets with no noise met has its line drawn down to that stop
+    (:func:`integrate`): its tail continues the whole decay it holds, and is kept.
+
+    :param curve: That curve.
+    :param integration: The backward integral of the band.
+    :param kind: What the integral was read as.
+    :param stopped_short: Whether the band is read to a stop its reference sets.
+    :return: Whether its energies are to be read without that tail.
+    """
+    if kind != "decay" or (stopped_short and not integration.seen):
+        return False
+    return bool(settled(curve.truncation_level) > -_TAIL_READ_BELOW_DB)
+
+
 def _early_curves(
     record: _BandRecord,
     increments: NDArray[np.float64],
@@ -9245,14 +9269,13 @@ def _early_curves(
     integration: Integration,
     *,
     recorded: bool,
-    shallow: bool,
+    kind: VerdictKind,
 ) -> tuple[EarlyCurve, EarlyCurve, EarlyCurve | None]:
     """The early curve the early decay time reads, and the one the energies read.
 
-    Where ``shallow``, a band whose early curve is truncated less than
-    :data:`_TAIL_READ_BELOW_DB` under its energy has its energies read from
-    the same curve without its tail. Where its line had not met the noise
-    either, nothing was taken off them, and a third curve says what they would
+    A band whose tail outweighs what it holds (:func:`tail_outweighs`) has its
+    energies read from the same curve without that tail. Where its line had not met
+    the noise either, nothing was taken off them, and a third curve says what they would
     be if the level of the last tenth of the band were its noise: that power
     taken off every sample up to the same end (:func:`_buried_curve`). No
     measure reads it.
@@ -9264,10 +9287,7 @@ def _early_curves(
     :param integration: The backward integral of the band.
     :param recorded: Whether its energies are those of the samples it holds
         (:attr:`BandDecay.recorded`).
-    :param shallow: Whether such a tail is left out: in a band of a record
-        that holds one decay (:attr:`Verdict.kind`), whose line was fitted
-        10 dB over a noise it met or over the level of the last tenth of the
-        record, and not drawn down to a stop short of it (:func:`integrate`).
+    :param kind: What the integral of the band was read as (:attr:`Verdict.kind`).
     :return: Both curves, and the third or ``None``.
     """
     fs, onset = record.fs, record.onset
@@ -9276,7 +9296,9 @@ def _early_curves(
         curve = _whole_early_curve(curve, record.centred, fs, record.bank, record.index)
         return curve, curve, None
     if not recorded:
-        if not (shallow and settled(curve.truncation_level) > -_TAIL_READ_BELOW_DB):
+        if not tail_outweighs(
+            curve, integration, kind, stopped_short=record.stopped_short
+        ):
             return curve, curve, None
         # Under 15 dB of decay the tail would outweigh what was measured.
         energies = early_curve(

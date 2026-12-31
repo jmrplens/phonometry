@@ -138,13 +138,39 @@ Ecuación (3) imprime para esta misma integral y que
 misma respuesta. Una respuesta sintética sin suelo de ruido medible se
 integra entera, así que para ella no se mueve nada.
 
+Una cola solo merece añadirse donde la recta que la sostiene ha visto bastante
+decaimiento. Con menos de 15 dB no se añade ninguna, como `room_parameters` no
+la añade a C50, C80, D50 y $T_\mathrm{S}$, y el nivel es el de las muestras que
+contiene la banda. Un aula cortada 0,6 s después de su sonido directo da un
+$L_{pE}$ a menos de 0,2 dB del de la grabación entera en las octavas de 125 Hz a
+4 kHz; con la cola, la octava de 500 Hz salía 5,6 dB alta. A ese nivel le falta lo
+que el registro no contiene: un decaimiento de 4 s cortado a los 0,3 s ha caído
+4,5 dB y le falta un tercio de su energía, 1,9 dB.
+
+Una banda de una respuesta deconvolucionada con `impulse_response`, que se detiene
+donde la grabación deja de contener el barrido en ella, conserva su cola. Una que
+contiene pocos decibelios de su decaimiento antes de esa parada es incierta por ella.
+En 54 grabaciones sintéticas, de barridos de 1,5 s a 6 s detenidas de 0,05 s a 0,2 s
+después de su final en salas de 1,2 s a 5 s, esas octavas quedaron hasta 1,8 dB por
+encima de la sala y esos tercios de octava hasta 4,7 dB. Aun así quedan más cerca de
+ella que sin cola: a 0,4 dB frente a 0,9 dB, en valor eficaz sobre las octavas.
+Sigue grabando después del barrido tanto como suene la sala y ninguna banda se
+detiene antes de tiempo.
+
 Queda una cosa que conviene decir en voz alta, y `sound_strength` la dice
 con un `AuditoriumWarning`: una respuesta de sala que decae menos de 30 dB
 antes de llegar a su suelo de ruido o al final del registro, corta del punto
 al que A.2.1 pide que llegue la integral. El aviso nombra la más baja de esas
-bandas y dice cuántas son. `sound_pressure_exposure_level` no lo da, porque
+bandas y dice cuántas son. El sonido directo puede quedar 30 dB por encima de un
+decaimiento que el registro corta antes, y esa banda se cuenta también cuando lo que
+el registro contiene después del sonido directo es más decaimiento y vale más de
+1 dB. Un registro que empieza en su sonido directo no tiene fondo del que
+distinguirlo, y su banda se cuenta cuando se demuestra que sigue cayendo: de 345
+octavas de decaimientos de 1 s a 4 s que un corte de 0,3 s a 1 s dejaba más de 1 dB
+bajas, 20 quedaron sin contar, y con medio segundo de fondo antes del sonido
+directo, ninguna. Ese aviso no llega a `sound_pressure_exposure_level`, que
 también lee respuestas de campo libre: una capilla cortada 0,51 s después de su
-sonido directo da un $L_{pE}$ entre 1,2 dB y 4,5 dB bajo en las octavas de
+sonido directo da un $L_{pE}$ entre 1,4 dB y 4,5 dB bajo en las octavas de
 125 Hz a 1 kHz sin decir nada. Una referencia cortada poco después
 de su llegada ya no es un problema aparte: cada registro se filtra con
 silencio detrás, así que el filtro de banda termina de sonar dentro de la
@@ -203,7 +229,9 @@ fondo que había antes del sonido directo. Si no, su nivel contiene el sonido, y
 un `AuditoriumWarning` lo dice.
 
 A cualquier otra banda sin decaimiento que ajustar se le pregunta entonces en
-qué acaba. El nivel en el que acaba se distingue de su fondo cuando supera el
+qué acaba, y también a una que cayó menos de 15 dB por una recta que no llegó a
+ningún ruido en un registro que termina en su fondo: una recta tan plana no es un
+decaimiento. El nivel en el que acaba se distingue de su fondo cuando supera el
 doble del nivel que la banda contiene antes del sonido directo, demostrado con
 un 99 % de confianza según lo que se dispersan dos niveles leídos en tramos tan
 cortos. A partir de ahí hay tres casos:

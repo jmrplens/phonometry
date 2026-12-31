@@ -2117,11 +2117,14 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   before its noise floor or the end of the record leaves more of that
   integral to an extrapolated tail than the ratio can bear. The warning
   names the lowest such band, and a `truncation_level` above −30 dB marks
-  every one of them; there is no number to rescue. Under 15 dB no tail is
+  every one of them; there is no number to rescue. A level under −30 dB is not
+  proof of the opposite: a direct sound 30 dB over a decay that the record cuts
+  sooner falls that far by itself, and `sound_strength` counts such bands. Under 15 dB no tail is
   added at all: a line through less than that, from 5 dB under the peak, is
   too short to carry a tail that holds a tenth or more of the energy, and
   C, D and $T_\mathrm{S}$ are read from the samples up to the noise floor or
-  the end of the record, as 5.3.3 reads a decay up to its point $t_1$.
+  the end of the record, as 5.3.3 reads a decay up to its point $t_1$. The
+  levels $G$, $L_{pE}$ and $L_J$ are read the same way.
   A band whose line met the noise is read to there, less that noise. One
   whose line had not met it where the record ends is read to the end with
   nothing taken off, and can lack the rest of its decay or hold its noise.

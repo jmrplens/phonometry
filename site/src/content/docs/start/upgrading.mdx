@@ -3754,3 +3754,39 @@ held is too loud for the decay to pass under it, the band reads none, and the wa
 names it. Where the decay does pass under it, the value is read, and is flagged not
 valid if the band has too little range over that noise: two of those 3024 that were
 valid and right are so now, both within 5 %.
+
+## After 4.0: no tail under 15 dB in the levels in 4.2.1
+
+ISO 3382-1:2009, 5.3.3 lets a decay be continued past the end of its band along the
+line fitted to it. 4.2 left that tail out of C50, C80, D50 and $T_\mathrm{S}$ of a
+band that had decayed less than 15 dB, and kept it in `sound_strength`,
+`sound_pressure_exposure_level` and `late_lateral_sound_level`, where it could hold
+most of the level and nothing was said of it. 4.2.1 leaves it out there too: a
+record cut early reads $G$, $L_{pE}$ and $L_J$ from the samples it holds, low by what
+the record lacks. In synthetic octaves $G$ and $L_{pE}$ lie at most 0.3 dB over the
+room, and $L_J$ 0.6 dB, but for a background only 25 dB under the start of the decay,
+where $L_J$ still reads up to 1.3 dB over it. A band of a response `impulse_response`
+deconvolved, read to where its recording stops holding the sweep, keeps its tail, and
+its level does not move: the tail of one that holds few decibels before that stop is
+uncertain, and left such levels up to 1.8 dB over the room in octaves and 4.7 dB in
+one-third octaves, though nearer to it in the mean than with no tail.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| $L_{pE}$ of 27 synthetic decays of 1 s, 2 s and 4 s, whole and cut 0.3 s to 1 s after the direct sound, in the octaves from 125 Hz to 4 kHz, 1134 bands | 64 more than 0.3 dB high, up to 3.1 dB | none, 0.1 dB at most |
+| $L_J$ of the same | 39 more than 1 dB high, up to 8.2 dB | none, 0.6 dB at most |
+| C80 rebuilt from $L_{pE}$ and $L_J$ against `room_parameters`, in the same bands | 191 more than 0.2 dB apart, up to 7.6 dB | two, up to 0.6 dB |
+| $L_{pE}$ of 58 measured responses cut 0.3 s to 1.2 s after the direct sound against the whole recording, in the octaves from 63 Hz to 8 kHz | 68 of 2000 more than 0.5 dB high, up to 6.8 dB | none, 0.1 dB at most |
+| $L_J$ of the same | 99 more than 0.5 dB high, up to 9.2 dB | one, 1.2 dB |
+| A lecture hall cut 0.6 s after its direct sound (BRAS, CR4), 500 Hz octave | $L_{pE}$ 5.6 dB and $L_J$ 7.5 dB high | 0.1 dB and 0.2 dB low |
+| $L_J$ of a lateral response recorded whole, its decay starting 14 dB over its background, where the line of an octave came out flat | up to 5.6 dB high | within 0.5 dB in those octaves |
+| $L_{pE}$ of 2325 measured responses read whole, in octaves and one-third octaves | four 125 Hz octaves of two halls measured on a grid of receivers (Isophonics) 5.5 dB to 10.2 dB over the median of the receivers around them | 0.8 dB to 3.0 dB over it. 34 responses move, all of them down, 13 bands by more than 1 dB |
+| Octaves more than 1 dB low that the warning of `sound_strength` did not count, of 1296 in decays of 1 s to 4 s cut at 0.3 s to 1 s, with 0.5 s of background before the direct sound | 73 of 116 | none of 116 |
+| The same with nothing before the direct sound | 274 of 344 | 20 of 345 |
+
+A band whose tail happened to be right reads lower without it: in the 58 measured
+responses cut the same way, 276 values of $L_J$ are now more than 1 dB low, where 268
+were. `sound_strength` counts the bands it can tell to end before 30 dB of decay, for
+which it needs some background before the direct sound or a fall it can show, and
+$L_{pE}$ and $L_J$ alone say nothing of them. Nothing moves in a band whose tail
+lies 15 dB or more under its energy.

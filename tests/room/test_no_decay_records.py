@@ -2690,8 +2690,7 @@ def test_impulses_limited_to_the_sweep_read_no_decay_time(
     them, 74 dB and 71 dB under the peak 10 ms after it where the plain
     division leaves 134 dB, and the pair and the triple alike read no decay
     time in any octave or broadband: no decay is told from that background and
-    the arrivals are named. By the plain division the triple is read as a decay
-    (the known limit below).
+    the arrivals are named.
     """
     ir = exact_impulses(arrivals, edge_fraction=0.05)
     for analysis in (OCTAVES, BROADBAND):
@@ -2703,29 +2702,181 @@ def test_impulses_limited_to_the_sweep_read_no_decay_time(
         )
 
 
+@pytest.mark.parametrize(
+    ("arrivals", "advisory"),
+    [
+        ([(100, 1.0), (2000, 0.4), (5000, 0.3)], ARRIVALS),
+        ([(100, 1.0), (2000, 0.7), (9000, 0.5), (20000, 0.4)], "sounds again"),
+        ([(100, 1.0), (4900, 0.5)], ARRIVALS),
+        ([(100, 1.0), (18772, 0.69)], "sounds again"),
+    ],
+    ids=["three", "four", "two 0.1 s apart", "two 0.39 s apart"],
+)
+def test_numerically_exact_impulses_read_no_decay_time(
+    arrivals: list[tuple[int, float]], advisory: str
+) -> None:
+    """What the plain division leaves after impulses falls, and is no decay.
+
+    Three impulses 39.6 ms and 62.5 ms apart, four up to 0.41 s apart and two,
+    deconvolved with no noise. What the arithmetic leaves after the last lies
+    150 dB and more under the peak, some 96 dB over where the record ends, and
+    falls. Taken for the decay of the record, it gave the three a broadband T20
+    of 0.96 s and the four T20 of 3.7 s to 3.9 s and EDT of 3.2 s, flagged valid.
+    A system of a few impulses has no reverberation, and no decay time is read.
+
+    Its clarity and its centre time are those of the impulses: with E the square
+    of the height of each, C80 is 10 lg of the E before 80 ms over the E after
+    it, and Ts the mean of their times weighted by E (ISO 3382-1:2009, A.10 and
+    A.13).
+    """
+    ir = exact_impulses(arrivals)
+    first = arrivals[0][0]
+    at = np.array([(sample - first) / FS for sample, _ in arrivals])
+    held = np.array([height**2 for _, height in arrivals])
+    late = float(np.sum(held[at > 0.08]))
+    clarity = 10.0 * math.log10(float(np.sum(held[at <= 0.08])) / late)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(ir, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, advisory), advisories
+        np.testing.assert_allclose(result.c80, clarity, atol=0.05)
+        np.testing.assert_allclose(
+            result.ts, np.sum(held * at) / np.sum(held), atol=3e-4
+        )
+
+
+@pytest.mark.parametrize("after_s", [0.0, 0.5], ids=["to its end", "with silence"])
+@pytest.mark.parametrize("before", [0, 4800], ids=["at once", "after 0.1 s"])
+def test_a_computed_decay_reads_the_same_with_no_floor_under_it(
+    before: int, after_s: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The 140 dB decide what a record holds, and take nothing off a decay.
+
+    A direct sound and a decay of T = 0.3 s that falls 400 dB in 2 s, computed
+    with no noise, with and without silence before and after it. Its times, its
+    levels and its energy ratios are to the last bit those of the same
+    analysis with nothing said to be left by the arithmetic, and T30 is the
+    0.3 s it was made with.
+    """
+    response = slow_decay(0.3, 2.0, seed=23)
+    response[0] = 4.0 * float(np.max(np.abs(response)))
+    x = np.concatenate([np.zeros(before), response, np.zeros(round(after_s * FS))])
+    floored = [analysed(x, analysis) for analysis in (OCTAVES, BROADBAND)]
+    monkeypatch.setattr(_decay, "_ARITHMETIC_UNDER_PEAK_DB", math.inf)
+    for (result, advisories), analysis in zip(
+        floored, (OCTAVES, BROADBAND), strict=True
+    ):
+        bare, said_bare = analysed(x, analysis)
+        assert_same(result, bare)
+        assert advisories == said_bare
+        assert np.all(result.t30_valid)
+        np.testing.assert_allclose(result.t30, 0.3, rtol=0.05)
+
+
+def high_passed(ir: np.ndarray, *, twice: bool = False) -> np.ndarray:
+    """A response through the second-order 20 Hz high-pass a computed one asks for."""
+    sections = signal.butter(2, 20.0, "highpass", fs=FS, output="sos")
+    if twice:
+        return np.asarray(signal.sosfiltfilt(sections, ir))
+    return np.asarray(signal.sosfilt(sections, ir))
+
+
+def uneven_room() -> np.ndarray:
+    """A room of 9.1 m by 9 m by 3.9 m with two hard walls, and 2 s of silence."""
+    ir = room.image_source_rir(
+        (9.1, 9.0, 3.9),
+        (3.9, 2.2, 2.8),
+        (7.5, 2.3, 1.0),
+        [0.03, 0.03, 0.82, 0.63, 0.48, 0.73],
+        fs=FS,
+        max_order=40,
+    ).ir
+    return high_passed(np.concatenate([ir.ravel(), np.zeros(2 * FS)]))
+
+
+def low_room() -> np.ndarray:
+    """A room of 12 m by 9.5 m by 3 m under an absorbent ceiling, over 2 s."""
+    ir = room.image_source_rir(
+        (12.0, 9.5, 3.0),
+        (3.0, 2.5, 1.5),
+        (9.0, 6.0, 1.2),
+        [0.05, 0.05, 0.05, 0.05, 0.07, 0.9],
+        fs=FS,
+        max_order=15,
+        duration_s=2.0,
+    ).ir
+    return high_passed(ir.ravel(), twice=True)
+
+
+def absorbent_room() -> np.ndarray:
+    """A room of 15.8 m by 15.7 m by 3.1 m, one hard wall, and 1 s of silence."""
+    ir = room.image_source_rir(
+        (15.8, 15.7, 3.1),
+        (9.4, 9.3, 2.4),
+        (5.9, 10.1, 1.6),
+        [0.01, 0.9, 0.99, 0.99, 0.99, 0.9],
+        fs=FS,
+        max_order=25,
+    ).ir
+    return high_passed(np.concatenate([ir.ravel(), np.zeros(FS)]))
+
+
+@pytest.mark.parametrize(
+    ("computed", "analysis", "filtering"),
+    [
+        pytest.param(
+            uneven_room, ((1500.0, 1700.0), 3), "forward", id="last orders held"
+        ),
+        pytest.param(
+            low_room, ((125.0, 8000.0), 1), "time_reversed", id="where it stops"
+        ),
+        pytest.param(absorbent_room, BROADBAND, "time_reversed", id="late images"),
+    ],
+)
+def test_a_room_computed_without_noise_keeps_its_own_decay(
+    computed: Callable[[], np.ndarray],
+    analysis: tuple[Any, int],
+    filtering: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What ends a computed room is not a background it held, nor a later sound.
+
+    Image sources through the high-pass their range starts at, all of them far
+    under 140 dB down where the record ends. The reverberation the last orders
+    leave stands 24 dB to 33 dB down for 0.8 s in the one-third octave at
+    1.6 kHz of the first room: taken for a background, its T20 and T30 were lost
+    and C80 read 11.9 dB for the 10.4 dB that the same samples give integrated
+    through a Butterworth band of the test's own. The record of the second,
+    read over a background 140 dB under its peak, stopped earlier, and its
+    octaves at 1 kHz and 2 kHz lost EDT, T20 and T30. The last images of the
+    third stand apart 100 dB down, 0.76 s after its direct sound, and were named
+    a later sound. All read as with nothing said to be left by the arithmetic.
+    """
+    x = computed()
+    limits, fraction = analysis
+    read, advisories = analysed(x, analysis, decay_filtering=filtering)
+    monkeypatch.setattr(_decay, "_ARITHMETIC_UNDER_PEAK_DB", math.inf)
+    bare, said_bare = analysed(x, analysis, decay_filtering=filtering)
+    assert_same(read, bare)
+    assert advisories == said_bare
+    assert not said(advisories, "sounds again")
+    assert np.all(read.t20_valid)
+    if fraction == 3:
+        edge = 2.0 ** (1.0 / 6.0)
+        centre = float(read.frequencies[0])
+        band = signal.butter(
+            3, (centre / edge, centre * edge), "bandpass", fs=FS, output="sos"
+        )
+        power = signal.sosfilt(band, x) ** 2
+        direct = int(np.argmax(np.abs(x) > 0.1 * np.max(np.abs(x))))
+        split = direct + round(0.08 * FS)
+        own = 10.0 * math.log10(np.sum(power[direct:split]) / np.sum(power[split:]))
+        np.testing.assert_allclose(read.c80, own, atol=0.3)
+
+
 # ---------------------------------------------------------------------------
 # What the analysis cannot tell
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit. Three impulses of 1.0, 0.4 and 0.3, 39.6 ms and 62.5 ms "
-        "apart, deconvolved with no noise read broadband T20 0.962 s, flagged "
-        "valid, and EDT 20.87 s and T30 0.933 s, not flagged valid (990 and "
-        "365 permille; T30 336 to 447 in the octaves): the three are set aside as "
-        "arrivals, and what the deconvolution leaves after the third, 150 dB "
-        "under them and 96 dB over where the record ends, falls like a decay. "
-        "Over a background 80 dB or 120 dB under the peak they are read as "
-        "arrivals."
-    ),
-)
-def test_numerically_exact_impulses_read_no_decay_time() -> None:
-    ir = exact_impulses([(100, 1.0), (2000, 0.4), (5000, 0.3)])
-    for analysis in (OCTAVES, BROADBAND):
-        result, _ = analysed(ir, analysis)
-        assert np.all(np.isnan(decay_times(result)))
 
 
 def reverberation_in_a_band(

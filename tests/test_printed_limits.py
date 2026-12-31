@@ -672,6 +672,12 @@ _STILL_DECAYING_RECORD = (
     "the line of a band met is read as the band's own decay, and no result "
     "reports it"
 )
+_READ_OVER_THE_ARITHMETIC = (
+    "whether a record was read over a background raised above what the "
+    "arithmetic of a computation leaves, a branch the reader took on samples "
+    "the verdict does not hold; it chooses whether the record is cut where it "
+    "sounds again, and no result reports it"
+)
 _CUT_RECORD_MEETS_ITS_NOISE = (
     "whether the decay of the band meets its background on the record cut at "
     "its first later sound, a fact of that record the witness does not hold; it "
@@ -817,6 +823,7 @@ _STATED_FLAGS = {
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room._decay.LaterSound.met": _CUT_RECORD_MEETS_ITS_NOISE,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,
+    "phonometry.room._decay.Verdict.over_arithmetic": _READ_OVER_THE_ARITHMETIC,
     "phonometry.room._decay.Verdict.still_decays": _STILL_DECAYING_RECORD,
     "phonometry.room.acoustics.DecayTimeResult.decay_range_is_lower_bound": (
         _NOISE_NEVER_MET

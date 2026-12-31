@@ -819,8 +819,10 @@ level of at least four cells, of up to 64 from where the line of its
 decay stands 10 dB over the noise the record ends in, that falls by 5 dB;
 or, of up to 64 from its maximum on, a steady level of eight that falls
 by 10 dB, with the decay 10 dB or more under it at the fall, 35 dB or more
-under that maximum, or 15 dB and scattered no more than noise. That
-reaches the noise of a one-third octave of a response deconvolved linearly
+under that maximum, or 15 dB and scattered no more than noise, or 15 dB in
+a band that goes on to 140 dB or more under its maximum, unless the level
+can be the slower part of the decay.
+That reaches the noise of a one-third octave of a response deconvolved linearly
 from a sweep and given as an array (ISO 18233:2006, B.5). In a record that
 stops over its background or sounds again, each band is asked the same of
 itself, and is read to the fall only where its decay lies 10 dB or more

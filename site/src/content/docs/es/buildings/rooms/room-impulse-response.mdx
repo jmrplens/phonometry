@@ -551,6 +551,28 @@ Una referencia que no es un barrido, como un ruido, reproduce todas las bandas
 hasta su final, así que la grabación tiene que guardar tras ella el
 decaimiento entero.
 
+Un fichero guarda las muestras y no la referencia. Guarda con él el barrido que
+reprodujiste y cuántas muestras grabaste, y vuelve a construir el resultado antes de
+analizarlo:
+
+```python
+stored = np.asarray(ir)                                       # las muestras de un fichero
+rebuilt = room.ImpulseResponseResult(stored, fs, "spectral", reference=sweep,
+                                     n_recorded_samples=recorded.size)
+again = room.room_parameters(rebuilt, fs, limits=(125.0, 8000.0))
+print(np.array_equal(again.t30, read.t30))                 # True
+```
+
+Importa sobre todo tras un barrido largo en una sala ruidosa. Tras 30 s de barrido con
+un ruido 5 dB por debajo y 2 s de silencio, el array de una sala de 1 s escrito en un
+fichero de 24 bits da un T20 25, 41 y 58 veces demasiado largo a 8 kHz, 4 kHz y 2 kHz,
+marcado válido. Construido de nuevo desde ese mismo fichero, se lee como el resultado.
+Las octavas altas de un array que conserva toda su precisión, en 64 bits o en coma
+flotante de 32 bits, siguen hasta más de 140 dB por debajo de su pico y se leen hasta
+donde baja ese ruido, si la grabación siguió lo bastante tras el barrido: con 1 s
+todavía puede dar en 8 kHz tiempos hasta 24 veces demasiado largos. Vuelve a construir
+el resultado en ambos casos.
+
 **Las dos excitaciones.** El barrido exponencial desplaza su energía hacia
 frecuencias altas a lo largo de toda la señal, mientras que la MLS es una
 secuencia de dos niveles con espectro plano, visible como la magnitud
@@ -692,7 +714,9 @@ rango del barrido, como lo devuelve el filtro de Farina: 10 ms después del
 debajo de su pico, pero la regularización sigue dando forma a los extremos del
 rango y el sonido directo se lee 0,83 en lugar de 1. Con `regularization=0`
 además, que solo admite una grabación sin ruido, los impulsos vuelven
-numéricamente exactos.
+numéricamente exactos. Las funciones de sala toman por aritmética lo que cualquiera de
+las dos divisiones deja muy por debajo del pico, y no leen en ello ningún tiempo de
+decaimiento.
 
 Una cosa que esta respuesta *no* es: la respuesta al impulso de la sala. Lo que
 devuelve la deconvolución es la respuesta de **altavoz, sala y micrófono en

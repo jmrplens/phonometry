@@ -380,8 +380,21 @@ _LEVEL_DRIFT_DB = 3.0
 
 #: Read from the peak, the level stands this far under it, the least decay
 #: range a decay time is read over (ISO 3382-1:2009, 4.2.1), or its cells
-#: scatter no more than noise of the band's width does.
+#: scatter no more than noise of the band's width does, or the band goes on to
+#: what the arithmetic of a deconvolution leaves (:data:`_ARITHMETIC_UNDER_PEAK_DB`).
 _LEVEL_UNDER_PEAK_DB = 35.0
+
+#: What lies this many decibels under the peak of a smoothed response is taken for
+#: what the arithmetic of a computation left there. The 24 bits of a converter span
+#: 138.5 dB from one step to full scale; a filtered band holds only its share of their
+#: rounding, and those of a file of 24 bits can end some decibels lower, 140 dB to
+#: 144 dB under their peak in eight responses of the MIT survey. A computation goes on
+#: further down: after the last impulse of a system deconvolved without noise the
+#: residue lies 150 dB and more under the peak and falls, and the octaves of a linear
+#: deconvolution of a sweep from 1 kHz up end some 145 dB to 250 dB under theirs once
+#: the recording holds nothing of what the sweep played in them. It decides what a
+#: record or a band is asked, and is taken off nothing.
+_ARITHMETIC_UNDER_PEAK_DB = 140.0
 
 #: Variance of a least-squares line through k levels where it is continued k
 #: cells past their middle, over that of their mean: 1 for the mean and 12 for
@@ -2100,6 +2113,17 @@ def _band_sounds_again(
     return None
 
 
+def _arithmetic_under(peak: float, margin_db: float = 0.0) -> float:
+    """The power under which what a response holds is taken for a computation's.
+
+    :param peak: The peak of the smoothed response, in power.
+    :param margin_db: Decibels to stand over it.
+    :return: The power :data:`_ARITHMETIC_UNDER_PEAK_DB` under the peak, and
+        ``margin_db`` over that.
+    """
+    return peak * math.pow(10.0, (margin_db - _ARITHMETIC_UNDER_PEAK_DB) / 10.0)
+
+
 #: Half tenths of a record between the level it holds and the end that lies
 #: under it: the fall of an edited end takes a tenth at most
 #: (:func:`_under_its_background`).
@@ -2537,10 +2561,18 @@ def _background_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | N
     that falls by :data:`_LEVEL_FALL_DB` or more, stands
     :data:`_LEVEL_UNDER_PEAK_DB` or more under the peak, or
     :data:`_TAIL_READ_BELOW_DB` or more and scatters as noise does, and under
-    which the decay lies (:func:`_decay_is_under`). The largest fall is taken. In a
-    record that stops or sounds again, which is not known to hold one decay alone, a
-    level that can be the decay's own (:func:`_is_its_own_decay`) is passed over
-    both times.
+    which the decay lies (:func:`_decay_is_under`). The scatter is not asked of a
+    band that ends in what the arithmetic of a deconvolution leaves
+    (:func:`_arithmetic_under`), for the noise of a long sweep can already be on its
+    way down where it is met. The largest fall is taken.
+
+    A level that can be the decay's own (:func:`_is_its_own_decay`) is passed over
+    both times where the record stops or sounds again, which is not known to hold
+    one decay alone, and the second time where only that end lets a level that
+    scatters be taken: a response computed by image sources ends in arithmetic too,
+    and what its last orders leave, 15 dB to 35 dB down, is its reverberation. The
+    scatter is then asked of the other levels of the band, which can be shorter parts
+    of the same one.
 
     Not reached, and read as before: a level that falls in steps or by less,
     one that stood for too few cells or is not steady, a fall inside the last
@@ -2560,13 +2592,12 @@ def _background_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | N
     :param bandwidth: Its bandwidth in Hz.
     :return: The signal up to the fall, or ``None`` where it does not fall.
     """
-    band, start = squared.band, squared.span.start
-    smoothed, window, fs = band.smoothed, band.window, band.fs
-    line = band.line
+    band, line = squared.band, squared.band.line
     if line is not None:
         slope, intercept = line
         t1 = (_level_db(band.noise) - intercept) / slope
-        first = max(math.ceil((t1 + _LATE_RATE_SPAN_DB / slope) * fs - 0.5 * window), 0)
+        late = (t1 + _LATE_RATE_SPAN_DB / slope) * band.fs
+        first = max(math.ceil(late - 0.5 * band.window), 0)
         near = _held_levels(
             band,
             bandwidth,
@@ -2578,11 +2609,27 @@ def _background_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | N
         short = _read_to_a_background(squared, near)
         if short is not None:
             return short
+    return _steady_level_falls(squared, bandwidth)
+
+
+def _steady_level_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | None:
+    """A band read to where a steady level it held from its peak on falls.
+
+    The second question of :func:`_background_falls`, which says what is asked of the
+    level.
+
+    :param squared: The squared band signal, read as its record ends.
+    :param bandwidth: Its bandwidth in Hz.
+    :return: The signal up to the fall, or ``None`` where no such level falls.
+    """
+    band, start = squared.band, squared.span.start
+    smoothed, window = band.smoothed, band.window
     last = min(band.span.stop - band.span.start - window, smoothed.size - 1)
     if last <= 0:
         return None
     first = int(np.argmax(smoothed[: last + 1]))
     peak_db = _level_db(float(smoothed[first]))
+    ends_in_arithmetic = band.noise <= _arithmetic_under(float(smoothed[first]))
     one_decay = squared.verdict.kind == "decay"
     for held in _held_levels(
         band,
@@ -2593,14 +2640,17 @@ def _background_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | N
         steady=True,
     ):
         under = peak_db - held.level
+        near = under < _LEVEL_UNDER_PEAK_DB
         if under < _TAIL_READ_BELOW_DB or (
-            under < _LEVEL_UNDER_PEAK_DB and not held.as_noise
+            near and not (held.as_noise or ends_in_arithmetic)
         ):
             continue
         short = squared.read_to(start + held.sample)
-        if _decay_is_under(short.band) and (
-            one_decay or not _is_its_own_decay(held, short.band)
-        ):
+        if (near or not one_decay) and _is_its_own_decay(held, short.band):
+            # A shorter part of the same level is no more a background than it is.
+            ends_in_arithmetic = False
+            continue
+        if _decay_is_under(short.band):
             return short
     return None
 
@@ -3190,6 +3240,10 @@ class Verdict:
     :ivar still_decays: For a record of one decay that ends over the background
         it holds before its direct sound, whether its broadband response still
         decays where the record ends (:func:`_still_decays`).
+    :ivar over_arithmetic: Whether the record holds arrivals, or sounds again, only
+        over a background raised above what the arithmetic of a computation leaves
+        (:func:`_asked_over_the_arithmetic`). It is then not cut where it sounds
+        again, and its bands are integrated whole.
     """
 
     steadiness: float = -math.inf
@@ -3209,6 +3263,7 @@ class Verdict:
     before: Verdict | None = None
     faded: float = math.nan
     still_decays: bool = False
+    over_arithmetic: bool = False
 
     @property
     def kind(self) -> VerdictKind:
@@ -3309,6 +3364,10 @@ class Verdict:
         Of a record whose sound stops: the band lacks nothing of its decay there.
         """
         return replace(self, lacking=-math.inf, stops=math.nan)
+
+    def of_a_computation(self) -> Self:
+        """The same reading, taken over what the arithmetic of a computation leaves."""
+        return replace(self, over_arithmetic=True)
 
     def cut_before(self, before: Verdict) -> Self:
         """The same reading with that of the record cut where it sounds again."""
@@ -4516,6 +4575,10 @@ def record_verdict(record: GivenRecord, offset: float = 0.0) -> Verdict:
     which every band then ends at (:attr:`Verdict.faded`,
     :func:`integrate`), and what follows reads that cut record.
 
+    A record that reads as one decay, or as one that stops, over a last tenth that
+    only a computation reaches is asked again over a background raised to there
+    (:func:`_asked_over_the_arithmetic`).
+
     A record that sounds again is read a second time, cut where it does
     (:attr:`Verdict.before`): a band whose decay meets its background before
     that point is then read as 5.3.3 reads it, up to its own t1
@@ -4551,7 +4614,11 @@ def record_verdict(record: GivenRecord, offset: float = 0.0) -> Verdict:
         cut = record.cut_at(kept)
     # Each record cut where it sounds again, down to one that does not.
     chain = [found]
-    while chain[-1].kind == "resounds" and len(chain) <= _MAX_LATER_SOUNDS:
+    while (
+        chain[-1].kind == "resounds"
+        and not chain[-1].over_arithmetic
+        and len(chain) <= _MAX_LATER_SOUNDS
+    ):
         stop = onset.index + round(chain[-1].resumes * fs)
         if not onset.index + 2 < stop < cut.x.size:
             break
@@ -4799,7 +4866,8 @@ class _Broadband:
     :ivar levels: The levels of that mean in dB (:func:`_levels_of`), which every
         line is drawn through.
     :ivar window: Samples of the smoothing window.
-    :ivar noise: The background noise of 5.3.3, the mean of the last tenth.
+    :ivar noise: The background noise of 5.3.3, the mean of the last tenth, or the
+        level it is read over in its place (:meth:`over`).
     :ivar parts: The stretches above that background (:func:`_sound_parts`).
     :ivar falls: How long each of them falls (:func:`_fall`).
     :ivar octave: The octaves of the record, each filtered when it is
@@ -4818,6 +4886,22 @@ class _Broadband:
     parts: list[_Part]
     falls: list[int]
     octave: _MidOctave
+
+    def over(self, noise: float) -> Self:
+        """The same response with its stretches found over another background.
+
+        :param noise: The power of that background.
+        """
+        parts = _sound_parts(
+            self.smoothed,
+            self.segment,
+            self.window,
+            self.fs,
+            noise,
+            self.segment.size - samples_of_a_tenth(self.segment.size),
+        )
+        falls = [_fall(part, self.levels, noise) for part in parts]
+        return replace(self, noise=noise, parts=parts, falls=falls)
 
     def held_fall(self, part: _Part) -> int:
         """Samples over which a stretch falls after it last holds its level."""
@@ -4908,7 +4992,52 @@ def _broadband_verdict(record: GivenRecord, offset: float) -> Verdict:
     steadiness = _broadband_steadiness(response)
     if steadiness > 0.0:
         return Verdict(steadiness=steadiness)
-    return _sounds_verdict(record, response, steadiness)
+    found = _sounds_verdict(record, response, steadiness)
+    return _asked_over_the_arithmetic(record, response, found)
+
+
+def _asked_over_the_arithmetic(
+    record: GivenRecord, response: _Broadband, found: Verdict
+) -> Verdict:
+    """What a record holds over what the arithmetic of a computation leaves.
+
+    A few impulses deconvolved without noise leave a residue after them that falls,
+    far over the last tenth of the record: over that tenth it reads as their decay.
+    A record that reads as one decay, whether it stops or not, is therefore asked
+    again over a background :data:`~phonometry.room._shared.TRUST_MARGIN_DB` over
+    that of :func:`_arithmetic_under`, 130 dB under its peak: the skirt of an impulse
+    limited to the range of its sweep is that far down 10 ms to 20 ms after it, and
+    over a lower background it falls as a decay would.
+
+    Two readings are taken from there. Separate arrivals, and a later sound where what
+    comes before it is an arrival: its line falls
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB` or more within the smoothing
+    window, as a decay of T = 60 ms or less does. The skirt of an impulse falls 55 dB
+    to 71 dB in it, and the reverberation of a computed room 1 dB to 2 dB, whose last
+    images can stand apart over the raised background and are no later sound. Such a
+    record is not cut where it sounds again: it holds arrivals before and after, and
+    C, D and Ts are those of all of them. Where its sound stops is not taken from
+    there, for every band is integrated to that sample, and a decay computed without
+    noise is to keep all of it.
+
+    :param record: The record as it was given.
+    :param response: Its broadband response, over the noise of its last tenth.
+    :param found: What it says there.
+    :return: The verdict over the raised background where it is one of those two, and
+        *found* otherwise.
+    """
+    if found.kind not in {"decay", "stopped"}:
+        return found
+    raised = _arithmetic_under(float(np.max(response.smoothed)), TRUST_MARGIN_DB)
+    if response.noise >= raised:
+        return found
+    asked = _sounds_verdict(record, response.over(raised), found.steadiness)
+    within = float(settled(asked.decay_slope * response.window / response.fs))
+    if asked.kind == "arrivals" or (
+        asked.kind == "resounds" and within <= -TRUST_MARGIN_DB
+    ):
+        return asked.of_a_computation()
+    return found
 
 
 def _silence_verdict(
@@ -4956,8 +5085,6 @@ def _broadband(
     tail = samples_of_a_tenth(segment.size)
     noise = float(np.mean(segment[-tail:]))
     smoothed = _smoothed(segment, window)
-    levels = _levels_of(smoothed)
-    parts = _sound_parts(smoothed, segment, window, fs, noise, segment.size - tail)
     return _Broadband(
         held=held,
         fs=fs,
@@ -4965,13 +5092,13 @@ def _broadband(
         background=background,
         segment=segment,
         smoothed=smoothed,
-        levels=levels,
+        levels=_levels_of(smoothed),
         window=window,
         noise=noise,
-        parts=parts,
-        falls=[_fall(part, levels, noise) for part in parts],
+        parts=[],
+        falls=[],
         octave=_MidOctave(held, fs, onset, window),
-    )
+    ).over(noise)
 
 
 def _broadband_steadiness(response: _Broadband) -> float:

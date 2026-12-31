@@ -3821,3 +3821,30 @@ A resonance near the edge of the octave, as one of $Q$ = 12 at 800 Hz, two, as t
 $Q$ = 24 at 1 kHz and 2 kHz, one that rings for much longer than that of $Q$ = 24, as one
 of $Q$ = 36 over a background 80 dB down, or one of $Q$ = 12 or more over a background
 90 dB down still make a hall sound again.
+
+## After 4.0: what the arithmetic leaves is no decay in 4.2.1
+
+A computed response goes on falling where a recording stops, and what the arithmetic
+leaves there can look like a decay. 4.2.1 takes what lies 140 dB or more under the peak
+for that: the 24 bits of a converter span 138.5 dB from one step to full scale, and a
+filtered band of a 24-bit file can end a few decibels lower. Two readings change with it.
+
+- The residue that impulses deconvolved without noise leave after them gives no decay
+  time. Their C80, D50 and Ts do not change.
+- A band of the bare array of a long sweep that goes on down to there has as its
+  background the level it held before, also where that level stands less than 35 dB
+  under the peak and is already falling, as the noise of a loud room is in the upper
+  octaves. The band is read to where that level falls, integrals included, so its EDT,
+  C50, C80, D50 and Ts change with its T20 and T30.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Three impulses 40 ms and 62 ms apart, deconvolved with `edge_fraction=0` and no noise | broadband T20 0.96 s, flagged valid; octaves 0.66 s to 0.95 s, four of six flagged valid | no decay time, with the warning of separate arrivals |
+| Four impulses up to 0.41 s apart, the same way | broadband EDT 3.2 s and T20 3.9 s, flagged valid, with no warning | no decay time; the warning says that the response sounds again |
+| `np.asarray` of the result of `impulse_response` for a room of 1 s, sweeps of 12 s, 20 s and 30 s with noise 0 dB to 20 dB under them and 2 s of silence, octaves from 125 Hz to 8 kHz, 30 arrays | 55 T20 and T30 more than 5 % off, up to 69 times the room's, flagged valid | 2, by 5 % and 7 %, and 218 flagged valid and right where 214 were |
+| One of those arrays, 12 s of sweep with noise 5 dB under it, at 8 kHz, where the room reads EDT 1.00 s, C80 2.96 dB, D50 0.49 and Ts 72 ms | EDT 15.3 s, C80 0.96 dB, D50 0.41 and Ts 351 ms | EDT 1.03 s, C80 2.81 dB, D50 0.48 and Ts 75 ms |
+| The same takes with 1 s of silence | 143 T20 and T30 more than 5 % off, flagged valid | 39, 36 of them at 8 kHz after the sweeps of 20 s and 30 s, up to 24 times the room's: hand over the result itself, or build it again from its file |
+| An array of 24 bits or fewer, a sweep of 30 s with noise 5 dB under it | T20 up to 58 times the room's, flagged valid | the same |
+
+A decay computed without noise, by `image_source_rir`, as a decaying noise or by a
+deconvolution, reads the same values, flags and warnings, whatever its range.

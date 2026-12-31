@@ -238,7 +238,9 @@ maneras:
 - desde el máximo de la banda, un nivel estable de al menos ocho celdas que baja
   10 dB o más. El decaimiento tiene que quedar en la bajada 10 dB o más por
   debajo de él, y el nivel 35 dB o más por debajo del máximo, o 15 dB y sin
-  dispersarse más que el ruido.
+  dispersarse más que el ruido. En una banda que sigue hasta 140 dB o más por debajo
+  de su máximo bastan 15 dB para un nivel que se disperse más, salvo que pueda ser la
+  parte más lenta del decaimiento.
 
 Un decaimiento de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo
 de él que es 10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s
@@ -1987,15 +1989,22 @@ print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
 print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
-Algunos registros se siguen leyendo mal. Tres impulsos deconvolucionados de
-un barrido sin ningún ruido dan en banda ancha un T20 de 0,96 s, marcado
-válido, y un EDT de 20,9 s y un T30 de 0,93 s que no lo están (990 ‰ y 365 ‰). Los impulsos mismos se
-apartan como llegadas; lo que la deconvolución deja tras el tercero,
-150 dB por debajo de ellos y 96 dB por encima de donde acaba el registro,
-cae como un decaimiento. Dos impulsos así, que en 4.1.0 daban un EDT de
-18,2 s, se leen como llegadas separadas, y también los tres con un fondo
-80 dB bajo su pico. Una sola llegada vista a
-través de un filtro de banda se lee también como un decaimiento: un sonido
+Una respuesta calculada sigue cayendo donde una grabación se detiene. Lo que queda
+140 dB o más por debajo de su pico se toma por lo que dejó la aritmética: los 24 bits
+de un convertidor abarcan 138,5 dB desde un escalón hasta el fondo de escala, y una
+banda filtrada de un fichero de 24 bits puede acabar unos pocos decibelios más abajo. A
+una respuesta así se le vuelve a preguntar qué contiene sobre un fondo 130 dB por debajo
+de su pico. Tres impulsos deconvolucionados de un barrido sin ningún ruido se leen
+entonces como llegadas separadas, y cuatro separados hasta 0,41 s como un registro que
+vuelve a sonar, sin ningún tiempo de decaimiento. Lo que la deconvolución deja tras el
+último, 150 dB y más por debajo del pico y unos 96 dB por encima de donde acaba el
+registro, cae como un decaimiento: la 4.2.0 leía ahí un T20 de banda ancha de 0,96 s en
+los tres y de 3,85 s en los cuatro, marcado válido. C80, D50 y Ts son los de los
+impulsos, como antes, y un decaimiento calculado sin ruido se lee como se leía, por
+mucho que caiga.
+
+Algunos registros se siguen leyendo mal. Una sola llegada vista a
+través de un filtro de banda se lee como un decaimiento: un sonido
 directo plano durante un máximo de 11 ms antes de un decaimiento de $T$ = 1 s da
 en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,02 s y 0,05 s,
 marcados válidos donde su recta deja 300 ‰ o menos. Una llegada, o una respuesta que sobresale demasiado
@@ -2331,14 +2340,31 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   silencio y un ruido 30 dB por debajo, la octava de 4 kHz de tres de cada cuatro
   arrays así daba en la 4.2.0 un T30 entre un 23 % y un 73 % largo, marcado como
   válido, y ahora todas las octavas de 63 Hz a 8 kHz de los cuatro lo dan a menos
-  de un 2 %. Lo que sigue mal es la respuesta de banda ancha, que se lee hasta el
+  de un 2 %. Tras un barrido largo con mucho ruido ese nivel puede quedar solo de 15 dB
+  a 35 dB por debajo del pico de la banda y estar ya bajando, como lo hace un
+  decaimiento lento. Donde el array sigue hasta 140 dB o más por debajo de ese pico es
+  un fondo, salvo que pueda ser la parte más lenta del decaimiento, y la banda se lee,
+  integrales incluidas, hasta donde baja. Tras barridos de 12 s,
+  20 s y 30 s, con 2 s de silencio y un ruido desde 20 dB por debajo del barrido hasta
+  igual de fuerte que él, 55 T20 y T30 de 30 arrays así salían en la 4.2.0 desde un 5 %
+  hasta 69 veces demasiado largos, marcados válidos; ahora son dos, ambos a 250 Hz, en
+  un 5 % y un 7 %. Lo que sigue mal es la respuesta de banda ancha, que se lee hasta el
   final del registro, y una banda que no muestra la bajada: una cuyo nivel se va
-  apagando despacio, o una banda grave o estrecha que lo mantuvo durante muy pocas
-  celdas.
+  apagando despacio o baja más de 3 dB antes de ella, una banda grave o estrecha que lo
+  mantuvo durante muy pocas celdas, una cuyo ruido queda a menos de 15 dB por debajo de
+  su pico, una que lo mantuvo menos de lo que su decaimiento tarda en bajar 60 dB, como
+  la octava de 8 kHz de una sala de 2 s tras 12 s de barrido con un ruido igual de fuerte
+  (de 4 a 6 veces demasiado largo), o una de un array redondeado a 24 bits o menos, que rara vez baja hasta tan
+  lejos. De las mismas tomas con solo 1 s de silencio, 39 T20 y T30
+  siguen con más de un 5 % de error y marcados válidos, donde la 4.2.0 daba 143: 36 a
+  8 kHz tras los barridos de 20 s y 30 s, hasta 24 veces los de la sala. Un array de
+  24 bits de un barrido de 30 s con un ruido 5 dB por debajo da un T20 hasta 58 veces
+  demasiado largo, como en la 4.2.0.
   Un ruido que se mantiene 0,4 s tras un decaimiento de 1 s, 40 dB por debajo,
   todavía deja en la octava de 63 Hz un T30 el doble de largo, marcado como
-  válido. Entrega el propio resultado de `impulse_response()`, o corta a mano un
-  registro así donde empieza su edición.
+  válido. Entrega el propio resultado de `impulse_response()`, o
+  [vuelve a construirlo desde su fichero](/es/buildings/rooms/room-impulse-response/#que-leen-las-funciones-de-sala-de-un-barrido-deconvolucionado),
+  o corta a mano un registro así donde empieza su edición.
 - **Un ruido que se mantiene tras el decaimiento, en las bandas graves y en banda
   ancha.** En 216 decaimientos sintéticos de 0,6 s y 2 s, con un ruido que entra 40 dB,
   50 dB o 60 dB por debajo, mantiene su nivel y se detiene, 2 de los 2223 T20 y T30

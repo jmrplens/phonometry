@@ -138,19 +138,31 @@ def _whole_heap_collections(source: str) -> list[int]:
     """The lines of *source* whose collection may read the worker's whole heap.
 
     One in a fixture always may, since nothing says that the older objects
-    are set aside when it runs; one elsewhere does unless the module asks for
-    ``collected_cycles``.
+    are set aside when it runs, and so does one that runs as the module is
+    imported, before any fixture. One in another function does unless the
+    module asks for ``collected_cycles``.
     """
     tree = ast.parse(source)
     calls = _collections(tree)
     if _asks_for_collected_cycles(tree):
-        inside = {
-            id(child)
+        functions = [
+            node
             for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        ]
+        covered = {
+            id(child)
+            for node in functions
+            if not _is_fixture(node)
+            for statement in node.body
+            for child in ast.walk(statement)
+        } - {
+            id(child)
+            for node in functions
             if _is_fixture(node)
             for child in ast.walk(node)
         }
-        calls = [call for call in calls if id(call) in inside]
+        calls = [call for call in calls if id(call) not in covered]
     return sorted(call.lineno for call in calls)
 
 
@@ -169,6 +181,9 @@ _TEST = "def test_it():\n    gc.collect()\n"
         # The mark covers what the tests of the module ask for, not a fixture.
         ("import gc\n" + _MARK + _TEST, []),
         ("import gc\n" + _MARK + _FIXTURE, [6]),
+        # Nor what runs as the module is imported, a default value included.
+        ("import gc\n" + _MARK + "gc.collect()\n", [3]),
+        ("import gc\n" + _MARK + "def f(n=gc.collect()):\n    gc.collect()\n", [3]),
         # A mark that asks for another fixture sets nothing aside.
         ("import gc\npytestmark = pytest.mark.usefixtures('other')\n" + _TEST, [4]),
         # Another object's collect is no collection of garbage.

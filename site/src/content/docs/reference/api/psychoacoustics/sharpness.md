@@ -17,6 +17,18 @@ provided as alternative methods with the literal factor 0.11 printed in
 Formulas (B.1)/(B.2); with it the reference sound lands near, not exactly
 at, 1.00 acum (~0.96 Aures / ~1.02 von Bismarck through this front-end).
 
+**The test noises read 2.4 % low.**  Tables A.2 and A.3 give the target
+sharpness of 41 noises of 4 sone, and one of them is the reference sound.  The
+other 40 read 0.5 % to 3.5 % under their targets, 2.4 % on average, all within
+the 5 % or 0.05 acum of clause 6.  The cause is the unit and not the pattern of
+loudness.  Clause 5.2 has the constant `k` bring the reference sound to
+1 acum, which takes 0.1079 here, and the other 40 targets, set in listening
+tests (clause 6), ask for 0.1106 on average: the 1.00 acum of the 1 kHz band
+stands 3 % under the middle of its two neighbours in Table A.2, 0.93 and 1.13.
+It does not follow the frequency, for the critical band at 570 Hz reads 2.4 %
+low and the one at 8.5 kHz 2.2 %.  With 0.1106 the reference sound would read
+1.025 acum, so the library keeps the constant the clause defines.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## sharpness_din
@@ -39,11 +51,12 @@ method (the DIN 45631 basis named by DIN 45692); the sharpness is its
 g(z)-weighted first moment, normalized so the reference sound of
 clause 6 (critical-band-wide noise, 1 kHz, 60 dB) gives 1.00 acum.
 Verification tolerance per clause 6: 5 % or 0.05 acum against the
-Table A.2/A.3 target values. A small, systematic negative bias grows
-with centre frequency for narrowband stimuli (about -0.03 acum at
-2.5 kHz to -0.15 acum at 8.5 kHz, from the specific-loudness upper-slope
-handling near the 24 Bark edge); it stays within the 5 % / 0.05 acum
-tolerance and is a known DIN 45692 implementation property.
+target values of Tables A.2 and A.3, which all 41 noises hold. The 40
+besides the reference read 0.5 % to 3.5 % low, 2.4 % on average
+(-0.03 acum at 2.5 kHz, -0.15 acum at 8.5 kHz), because clause 5.2 fixes
+the unit on the reference sound alone: it takes a constant of 0.1079,
+where the other targets, set in listening tests, ask for 0.1106 on
+average.
 
 **Parameters**
 

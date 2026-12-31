@@ -129,8 +129,22 @@ s_aures = psychoacoustics.sharpness_din(x, fs, method="aures")        # Annex B 
 print(f"S = {s:.2f} acum  (Aures {s_aures:.2f} acum)")                # 1.03 acum (Aures 1.23)
 ```
 
-CI verifies the Table A.2 target values (0.38 acum at 250 Hz up to
-2.82 acum at 4 kHz) within the standard's 5 % / 0.05 acum tolerance.
+CI verifies all 41 target values of Tables A.2 and A.3, from the 0.38 acum of
+the critical band at 250 Hz to the 8.55 acum of the one at 10.5 kHz, within the
+5 % or 0.05 acum the standard allows.
+
+**The test noises read 2.4 % low, and the unit is why.** The reference sound is
+one of those 41 noises. The other 40 read 0.5 % to 3.5 % under their targets,
+2.4 % on average: 1.9 % in the critical bands and 3.0 % in the broadband noises.
+It does not follow the frequency: the critical band at 570 Hz reads 2.4 % low
+and the one at 8.5 kHz 2.2 %. Clause 5.2 has $k$ bring the reference sound alone
+to 1 acum, which takes 0.1079. The other targets come from listening tests
+(clause 6) and ask for a $k$ of 0.1106 on average, because the 1.00 acum of the
+1 kHz band stands 3 % under the middle of its neighbours in Table A.2, 0.93 and
+1.13. That $k$ is inside the window of the clause, but it would give the
+reference sound 1.025 acum, so the library keeps the one that defines the unit.
+Two programs that anchor $k$ on different sounds can differ by those 2 % or 3 %
+on the same recording.
 
 **Sharpness is a position, not a level.** Both the numerator and the
 denominator of $S$ contain $N'(z)$, so the level cancels: what the ratio
@@ -512,6 +526,16 @@ text prints $\epsilon_0$, the machine epsilon. In the weak bands that pulls
 the centre of gravity off the dominant rate, the bandwidth weighting rises
 and $F$ falls by 0.2 %; with $10^{-12}$ in that one place this implementation
 reads 0.99376 as well.
+
+So little matters so much because Formula (158) takes the distance between the
+centre of gravity and the dominant rate to the power 0.43461. A sound modulated
+at a single rate has no such distance, and there the power has an infinite
+slope: an error of $10^{-5}$ Hz in it gives 1.00030 vacil_HMS, and the epsilon
+of single precision 0.85354. A program that gives the reference sound exactly 1
+is no closer to the text for it, and two that follow it can differ by some
+tenths of a per cent on a sound of one steady modulation. The
+[errata entry](https://phonometry.dev/reference/errata/ecma-418/#ecma-418-22025-4th-edition-clause-9111-formula-163-the-calibration-factor-cf-misses-the-calibration-it-is-defined-to-give)
+has the figures.
 
 A signal whose single value $F$ exceeds 0.2 vacil_HMS,
 `psychoacoustics.PROMINENT_FLUCTUATION_STRENGTH_VACIL_HMS`, has a *prominent*

@@ -279,6 +279,30 @@ These are the 12 entries of the [errata registry](/reference/errata/) on ECMA-41
   to "interpretational uncertainty in Sections 9.1.5 to 9.1.8": the
   commercial program calibrates and the text does not, so the two differ in a
   step the print does not show.
+  Formula (158) is where a small departure moves the result most. It takes the
+  distance between the centre of gravity of the modulation rates and the
+  dominant one to the power 0.43461; for a signal modulated at a single rate
+  that distance is zero but for $\varepsilon_0$, and there the power has an
+  infinite slope. The library, on the same 12 s signal, with that one step
+  changed in every band and block:
+
+  | Change in Formula (158) | $F$ in $\text{vacil}_\text{HMS}$ |
+  |---|---|
+  | none, $\varepsilon_0 = 2.2 \cdot 10^{-16}$ | 0.99579 |
+  | no $\varepsilon_0$ | 0.99585 |
+  | $\varepsilon_0 = 10^{-15}$ | 0.99574 |
+  | $\varepsilon_0 = 10^{-14}$ | 0.99556 |
+  | $\varepsilon_0 = 10^{-12}$ | 0.99376 |
+  | $\varepsilon_0 = 1.19 \cdot 10^{-7}$, single precision | 0.85354 |
+  | distance longer by $2 \cdot 10^{-6}\ \text{Hz}$ | 0.99806 |
+  | distance longer by $10^{-5}\ \text{Hz}$ | 1.00030 |
+  | distance longer by $2 \cdot 10^{-5}\ \text{Hz}$ | 1.00186 |
+
+  Without the epsilon the miss is still 0.42 %, so it belongs to the text. An
+  error of a hundred-thousandth of a hertz in the centre of gravity is enough
+  to bring the signal to 1, so a program that calibrates is no closer to the
+  text for it. Whether the commercial program does so for that reason is not
+  known.
   Verified on PDF page 49 (printed p. 39) and PDF page 60 (printed p. 50) of
   ECMA-418-2:2025 (4th edition).
 - **Library behaviour:** keeps the printed $c_F$ and gives the calibration

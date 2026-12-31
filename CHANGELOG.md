@@ -34,6 +34,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   to 90 degrees, by the name each gives the argument. The sound speeds of
   Mackenzie and Medwin, which read the depth and not the pressure, ask it too,
   and no longer let a NaN through. No value moves for a latitude that exists.
+- **Three limits of the psychoacoustic metrics are documented with their right
+  cause and size.** No result changes.
+  - `sharpness_din` reads the 40 test noises of DIN 45692 besides the reference
+    2.4 % under their targets on average, 0.5 % to 3.5 %, within the 5 % the
+    standard allows. The docstring gave as the cause the upper slope of the
+    loudness pattern near 24 Bark. It is the unit: clause 5.2 fixes the constant
+    on the reference sound alone, 0.1079, and the other targets ask for 0.1106.
+    The theory page also said that the Aures and von Bismarck variants read
+    1 acum for the reference sound; with the factor their formulas print they
+    read 0.96 and 1.02.
+  - `fluctuation_strength_ecma` gives the calibration signal of ECMA-418-2
+    0.99579 vacil_HMS for 1. The guide and the errata registry say how much hangs
+    on Formula (158): an error of 1e-5 Hz in the centre of gravity of the
+    modulation rates gives 1.00030, so a program that reads 1 is no closer to
+    the text for it.
+  - The differences between `loudness_moore_glasberg_time` and the program of ISO
+    532-3 between the rows of Table 1 carry the level they were measured at,
+    +0.78 phon at 7.1 kHz and 50 dB and -1.46 phon at 13.2 kHz and 30 dB in a free
+    field, with their range from 30 dB to 90 dB, and the guide adds one of
+    +1.09 phon at 15.5 kHz and 70 dB. At the rows the two agree within 0.5 % in
+    sone from 50 dB up, and within about 1 % at 30 dB. The 5.2 % the library
+    reads under that program at 20 Hz and 100 dB, which the notes of 4.2.0 put
+    down to a filter that leaves the table, comes from the end of the tone: the
+    loudness of the program swells while a tone of 1 s fades in 100 ms. A tone
+    held at 20 Hz reads 0.9 % under it.
 
 ## [4.2.0] - 2026-12-29
 
@@ -1542,9 +1567,9 @@ label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
   rows of the table the two differ in reading: the library reads the table
   linearly, as ISO 532-2 does, and the program with a cubic spline over the
   logarithm of frequency. In a free field a tone between rows reads, library
-  minus program, up to +0.80 phon at 7.1 kHz and -1.32 phon at 13.2 kHz. Lines
-  80 dB below the strongest one were dropped as well, audible or not; only
-  those below the threshold of hearing are now. The calibration of clause 7.3
+  minus program, +0.80 phon at 7.1 kHz and 50 dB, and -1.32 phon at 13.2 kHz and
+  30 dB. Lines 80 dB below the strongest one were dropped as well, audible or not;
+  only those below the threshold of hearing are now. The calibration of clause 7.3
   is fitted again to 1 sone for a steady tone of 1 kHz at 40 dB, and is now
   3.30 dB in the terms of the clause, for the 3.32 dB it states.
 - **A one-third-octave band keeps its level in

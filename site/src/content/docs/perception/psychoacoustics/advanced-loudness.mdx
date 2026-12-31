@@ -609,17 +609,41 @@ reading, the one `loudness_moore_glasberg()` uses on the same table. The
 program published with ISO 532-3, which Annex A calls its reference
 implementation, reads the rows with a cubic spline over the logarithm of
 frequency instead. At the rows the two agree, steady tones from 50 Hz to
-10 kHz within 0.5 % in sone. Between them a pure tone reads, library minus
-program, up to +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in a free
-field, +0.91 phon at 7.1 kHz and +0.70 phon at 2.24 kHz at the eardrum,
-and +0.55 phon at 7.1 kHz and +0.36 phon at 1.79 kHz in a diffuse field; a band
-of noise from 6.3 kHz to 8 kHz reads +0.45 phon. Clause 8 states 2.8 phon.
+10 kHz within 0.5 % in sone from 50 dB up and within about 1 % at 30 dB. Between
+them a pure tone reads otherwise, library minus program. This table has the
+tones where the two filters stand furthest apart above 100 Hz, each way, and one
+more of each field, read every 10 dB:
+
+| Field | Tone | Difference | From 30 dB to 90 dB |
+| :--- | :--- | :--- | :--- |
+| Free | 7.1 kHz at 50 dB | +0.78 phon | +0.66 to +0.78 phon |
+| Free | 13.2 kHz at 30 dB | -1.46 phon | -1.46 to -1.12 phon |
+| Free | 15.5 kHz at 70 dB | +1.09 phon | +1.06 to +1.09 phon, from 50 dB |
+| Eardrum | 2.24 kHz at 50 dB | +0.70 phon | +0.67 to +0.70 phon |
+| Eardrum | 7.1 kHz at 50 dB | +0.91 phon | +0.83 to +0.92 phon |
+| Eardrum | 13.4 kHz at 30 dB | -0.45 phon | -0.45 to -0.38 phon |
+| Diffuse | 1.79 kHz at 40 dB | +0.36 phon | +0.33 to +0.36 phon |
+| Diffuse | 6.9 kHz at 50 dB | +0.61 phon | +0.50 to +0.61 phon |
+| Diffuse | 13.4 kHz at 30 dB | -0.57 phon | -0.57 to -0.41 phon |
+
+The tone of 15.5 kHz lies past the 15 kHz where the analysis of clause 7.3 ends,
+so both read only what the window spreads below that limit. A band of noise from
+6.3 kHz to 8 kHz at 60 dB reads +0.45 phon in a free field. Clause 8 states an
+uncertainty of 2.8 phon.
 
 Below 100 Hz the rows of Table 1 stand 5 to 20 Hz apart, and the corners of the
 straight lines between them are sharper than the 128 ms of the filter follow:
 a filter designed on those lines missed the row of 25 Hz by 0.27 dB. There the
-filter is designed again until it passes through every row, so a tone of 25 Hz
-at 90 dB reads 0.31 % below the program, where it read 3.7 % below it.
+filter is designed again until it passes through every row, and a tone held at
+20 Hz or 25 Hz reads within 1 % of the program in sone. The end of the tone adds
+to that. The program's filter falls steeply below 20 Hz, and its loudness swells
+while so low a tone fades, which the peak of the long-term loudness keeps. In
+tones of 1 s with rise and fall times of 100 ms, one of 25 Hz at 90 dB peaks
+0.31 % below the program, where it peaked 3.7 % below it, and one of 20 Hz at
+100 dB peaks 5.2 % below it, 0.63 phon; in tones of 2 s with times of 0.5 s they
+peak 0.9 % above it and 0.7 % below it. Between those two rows the spline of the
+program stands above the straight line, and a tone of 21 Hz at 90 dB peaks
+1.0 phon below the program with the short times and 0.7 phon with the long ones.
 
 Table 5 of ISO 532-3 prints rows too and no rule between them;
 `loudness_moore_glasberg_time()` reads them with a monotone cubic in phon over

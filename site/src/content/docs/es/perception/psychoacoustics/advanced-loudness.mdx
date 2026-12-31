@@ -628,19 +628,44 @@ biblioteca toma esa lectura, la misma que usa `loudness_moore_glasberg()` con
 la misma tabla. El programa publicado con ISO 532-3, que el Anexo A llama
 implementación de referencia, lee en cambio las filas con un spline cúbico
 sobre el logaritmo de la frecuencia. En las filas los dos coinciden, tonos
-estacionarios de 50 Hz a 10 kHz a menos del 0,5 % en sonios. Entre ellas un
-tono puro lee, biblioteca menos programa, hasta +0,78 fonios a 7,1 kHz
-y -1,46 fonios a 13,2 kHz en campo libre, +0,91 fonios a 7,1 kHz y +0,70 fonios
-a 2,24 kHz en el tímpano, y +0,55 fonios a 7,1 kHz y +0,36 fonios a 1,79 kHz en
-campo difuso; una banda de ruido de 6,3 kHz a 8 kHz lee +0,45 fonios. El
-apartado 8 declara 2,8 fonios.
+estacionarios de 50 Hz a 10 kHz a menos del 0,5 % en sonios desde 50 dB y a
+menos de un 1 % aproximadamente a 30 dB. Entre ellas un tono puro lee otra cosa,
+biblioteca menos programa. Esta tabla tiene los tonos donde los dos filtros más
+se separan por encima de 100 Hz, en cada sentido, y uno más de cada campo, leídos
+cada 10 dB:
+
+| Campo | Tono | Diferencia | De 30 dB a 90 dB |
+| :--- | :--- | :--- | :--- |
+| Libre | 7,1 kHz a 50 dB | +0,78 fonios | de +0,66 a +0,78 fonios |
+| Libre | 13,2 kHz a 30 dB | -1,46 fonios | de -1,46 a -1,12 fonios |
+| Libre | 15,5 kHz a 70 dB | +1,09 fonios | de +1,06 a +1,09 fonios, desde 50 dB |
+| Tímpano | 2,24 kHz a 50 dB | +0,70 fonios | de +0,67 a +0,70 fonios |
+| Tímpano | 7,1 kHz a 50 dB | +0,91 fonios | de +0,83 a +0,92 fonios |
+| Tímpano | 13,4 kHz a 30 dB | -0,45 fonios | de -0,45 a -0,38 fonios |
+| Difuso | 1,79 kHz a 40 dB | +0,36 fonios | de +0,33 a +0,36 fonios |
+| Difuso | 6,9 kHz a 50 dB | +0,61 fonios | de +0,50 a +0,61 fonios |
+| Difuso | 13,4 kHz a 30 dB | -0,57 fonios | de -0,57 a -0,41 fonios |
+
+El tono de 15,5 kHz queda más allá de los 15 kHz donde acaba el análisis del
+apartado 7.3, así que los dos leen solo lo que la ventana extiende por debajo de
+ese límite. Una banda de ruido de 6,3 kHz a 8 kHz a 60 dB lee +0,45 fonios en
+campo libre. El apartado 8 declara una incertidumbre de 2,8 fonios.
 
 Por debajo de 100 Hz las filas de la Tabla 1 distan de 5 a 20 Hz, y las
 esquinas de las rectas entre ellas son más agudas de lo que siguen los 128 ms
 del filtro: un filtro diseñado sobre esas rectas se desviaba 0,27 dB en la fila
-de 25 Hz. Ahí el filtro se diseña de nuevo hasta que pasa por cada fila, de
-modo que un tono de 25 Hz a 90 dB queda un 0,31 % por debajo del programa,
-cuando leía un 3,7 % por debajo.
+de 25 Hz. Ahí el filtro se diseña de nuevo hasta que pasa por cada fila, y un
+tono sostenido a 20 Hz o a 25 Hz queda a menos de un 1 % del programa en sonios.
+A eso se suma el final del tono. El filtro del programa cae con fuerza por
+debajo de 20 Hz, y su sonoridad crece mientras un tono tan grave se apaga, lo que
+el máximo de la sonoridad a largo plazo conserva. En tonos de 1 s con tiempos de
+subida y bajada de 100 ms, el máximo de uno de 25 Hz a 90 dB queda un 0,31 % por
+debajo del programa, cuando quedaba un 3,7 % por debajo, y el de uno de 20 Hz a
+100 dB un 5,2 % por debajo, 0,63 fonios; en tonos de 2 s con tiempos de 0,5 s
+quedan un 0,9 % por encima y un 0,7 % por debajo. Entre esas dos filas el spline
+del programa va por encima de la recta, y el máximo de un tono de 21 Hz a 90 dB
+queda 1,0 fonios por debajo del programa con los tiempos cortos y 0,7 fonios con
+los largos.
 
 La Tabla 5 de ISO 532-3 también imprime filas y ninguna regla entre ellas;
 `loudness_moore_glasberg_time()` las lee con una cúbica monótona del fonio

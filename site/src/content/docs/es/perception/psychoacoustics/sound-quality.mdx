@@ -174,9 +174,23 @@ s_aures = psychoacoustics.sharpness_din(x, fs, method="aures")        # variante
 print(f"S = {s:.2f} acum  (Aures {s_aures:.2f} acum)")                # 1.03 acum (Aures 1.23)
 ```
 
-CI verifica los valores objetivo de la Tabla A.2 (desde 0,38 acum a 250 Hz
-hasta 2,82 acum a 4 kHz) dentro de la tolerancia del 5 % / 0,05 acum de la
-norma.
+CI verifica los 41 valores objetivo de las Tablas A.2 y A.3, desde los 0,38 acum
+de la banda crítica de 250 Hz hasta los 8,55 acum de la de 10,5 kHz, dentro del
+5 % o los 0,05 acum que admite la norma.
+
+**Los ruidos de prueba dan un 2,4 % de menos, y la causa es la unidad.** El
+sonido de referencia es uno de esos 41 ruidos. Los otros 40 quedan entre un 0,5
+% y un 3,5 % por debajo de su objetivo, un 2,4 % de media: un 1,9 % en las
+bandas críticas y un 3,0 % en los ruidos de banda ancha. No depende de la
+frecuencia: la banda crítica de 570 Hz da un 2,4 % de menos y la de 8,5 kHz, un
+2,2 %. El apartado 5.2 hace que $k$ lleve a 1 acum solo el sonido de referencia,
+lo que pide 0,1079. Los demás objetivos salen de ensayos de audición (apartado
+6) y piden una $k$ de 0,1106 de media, porque el 1,00 acum de la banda de 1 kHz
+está un 3 % por debajo del punto medio de sus vecinas en la Tabla A.2, 0,93 y
+1,13. Esa $k$ cabe en la ventana del apartado, pero daría 1,025 acum al sonido
+de referencia, así que la biblioteca mantiene la que define la unidad. Dos
+programas que anclen $k$ a sonidos distintos pueden diferir en ese 2 % o 3 % con
+la misma grabación.
 
 **La agudeza es una posición, no un nivel.** Tanto el numerador como el
 denominador de $S$ contienen $N'(z)$, así que el nivel se cancela: lo que
@@ -588,6 +602,16 @@ $10^{-12}$ a la suma de las amplitudes, donde el texto imprime $\epsilon_0$, el
 gravedad de la tasa dominante, la ponderación de ancho de banda sube y $F$
 baja un 0,2 %; con $10^{-12}$ en ese único sitio, esta implementación también
 da 0,99376.
+
+Tan poco cambia tanto porque la fórmula (158) eleva a 0,43461 la distancia entre
+el centro de gravedad y la tasa dominante. Un sonido modulado a una sola tasa no
+tiene esa distancia, y ahí la potencia tiene pendiente infinita: un error de
+$10^{-5}$ Hz en ella da 1,00030 vacil_HMS, y el épsilon de la precisión simple,
+0,85354. Un programa que dé exactamente 1 al sonido de referencia no está por eso
+más cerca del texto, y dos que lo sigan pueden diferir en algunas décimas de
+porcentaje con un sonido de una sola modulación estable. La
+[entrada de erratas](/es/reference/errata/ecma-418/#ecma-418-2-2025-4-edicion-apartado-9-1-11-formula-163-el-factor-de-calibracion-c-f-no-da-la-calibracion-para-la-que-se-define)
+tiene las cifras.
 
 Una señal cuyo valor único $F$
 supera 0,2 vacil_HMS, `psychoacoustics.PROMINENT_FLUCTUATION_STRENGTH_VACIL_HMS`,

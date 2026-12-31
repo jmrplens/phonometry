@@ -48,18 +48,24 @@ table linearly in decibels over linear frequency, and the library takes that
 reading.  The program published with the standard, which Annex A calls its
 reference implementation, reads the rows with a cubic spline over the
 logarithm of frequency.  At the rows the two agree, steady tones from 50 Hz
-to 10 kHz within 0.5 % in sone; between them a pure tone reads, library minus
-program, up to +0.78 phon at 7.1 kHz and -1.46 phon at 13.2 kHz in the free
-field, +0.91 phon at the eardrum and +0.55 phon in the diffuse field, both at
-7.1 kHz, and a band of noise from 6.3 kHz to 8 kHz +0.45 phon; clause 8
-states 2.8 phon.  Below 100 Hz, where the rows stand 5 to 20 Hz apart and the
-corners of the straight lines between them are sharper than the 128 ms of the
-filter follow, the filter is designed again until it passes through each
-row.  Table 5 is read between its rows by a monotone cubic in phon over lg N,
-so that a 1 kHz tone reads its own level, as clause 7.10 defines the table:
-within 0.09 phon from 5 dB to 120 dB, where straight lines between the rows
-missed it by up to 0.23 phon; a louder tone reads the 120 phon of the last
-row.  The program published with the standard converts
+to 10 kHz within 0.5 % in sone from 50 dB up and within about 1 % at 30 dB.
+Between them a pure tone reads, library minus program, in the free field +0.78
+phon at 7.1 kHz and 50 dB, -1.46 phon at 13.2 kHz and 30 dB and +1.09 phon at
+15.5 kHz and 70 dB; at the eardrum +0.91 phon at 7.1 kHz and 50 dB; in the
+diffuse field +0.61 phon at 6.9 kHz and 50 dB; and a band of noise from 6.3 kHz
+to 8 kHz at 60 dB, in the free field, +0.45 phon.  Clause 8 states an
+uncertainty of 2.8 phon.  Below 100 Hz, where the rows stand 5 to 20 Hz apart
+and the corners of the straight lines between them are sharper than the 128 ms
+of the filter follow, the filter is designed again until it passes through each
+row.  A tone held at 20 Hz or 25 Hz then reads within 1 % of the program, but
+the loudness of the program swells while such a tone fades, because its filter
+falls steeply below 20 Hz: with rise and fall times of 100 ms, a tone of 1 s at
+20 Hz and 100 dB peaks 5.2 % below it, 0.63 phon, and one at 25 Hz and 90 dB
+0.31 % below it.  Table 5 is read between its rows by a monotone
+cubic in phon over lg N, so that a 1 kHz tone reads its own level, as clause
+7.10 defines the table: within 0.09 phon from 5 dB to 120 dB, where straight
+lines between the rows missed it by up to 0.23 phon; a louder tone reads the
+120 phon of the last row.  The program published with the standard converts
 with a finer table of its own, so no level the standard prints was read on
 straight lines through the rows.  ``loudness_moore_glasberg`` keeps straight
 lines through Table 5 of ISO 532-2, whose Annex B, the worked example of that
@@ -923,13 +929,15 @@ def _ear_filter(
     use on the same table.  The program published with ISO 532-3, which
     Annex A calls its reference implementation, reads the rows with a cubic
     spline over the logarithm of frequency instead.  At the rows the two
-    agree, steady tones from 50 Hz to 10 kHz within 0.5 % in sone (0.07 phon);
-    between them a pure tone, library minus program, reads up to
-    +0.78 phon (+9.8 %) at 7.1 kHz and -1.46 phon (-18.7 %) at 13.2 kHz in the
-    free field, +0.91 phon at 7.1 kHz and +0.70 phon at 2.24 kHz at the
-    eardrum, and +0.55 phon at 7.1 kHz and +0.36 phon at 1.79 kHz in the
-    diffuse field, and a band of noise from 6.3 to 8 kHz +0.45 phon.  Clause 8
-    states 2.8 phon.
+    agree, steady tones from 50 Hz to 10 kHz within 0.5 % in sone (0.1 phon)
+    from 50 dB up, and within about 1 % at 30 dB; between them a pure tone,
+    library minus program, reads in the free field +0.78 phon (+5.9 %) at
+    7.1 kHz and 50 dB, -1.46 phon (-18.7 %) at 13.2 kHz and 30 dB and
+    +1.09 phon (+13.3 %) at 15.5 kHz and 70 dB; at the eardrum, at 50 dB,
+    +0.91 phon at 7.1 kHz and +0.70 phon at 2.24 kHz; in the diffuse field
+    +0.61 phon at 6.9 kHz and 50 dB and +0.36 phon at 1.79 kHz and 40 dB; and
+    a band of noise from 6.3 to 8 kHz at 60 dB, in the free field, +0.45 phon.
+    Clause 8 states 2.8 phon.
 
     Below 100 Hz the rows of Table 1 stand 5 to 20 Hz apart, and the corners
     of the straight lines between them are sharper than 128 ms follow: the
@@ -939,12 +947,18 @@ def _ear_filter(
     within 1e-6 dB, the rows of ``transfer`` with those of Table 1.  Between
     the rows of Table 1 the filter then leaves the straight line by up to
     0.38 dB (25 to 31.5 Hz), where the first design left it by up to 0.35 dB;
-    nothing from 100 Hz up moves.  Against the program a tone of 25 Hz at
-    90 dB reads 0.31 % below it, where it read 3.7 % below; one of 20 Hz at
-    100 dB goes from 0.95 % to 5.2 % below it, because the program's filter
-    leaves the table there: it falls steeply below its first row and stands
-    0.37 dB above the straight line at 22.5 Hz, which the first design's miss
-    of 0.35 dB at 20 Hz imitated by accident.
+    nothing from 100 Hz up moves.  The program's filter stands within 0.06 dB
+    of the table at those rows, and while a tone holds the short-term loudness
+    is 0.9 % below the program at 20 Hz and 100 dB and 1.0 % above it at 25 Hz
+    and 90 dB.  The peak long-term loudness adds what the end of the tone does:
+    the program's filter falls steeply below 20 Hz, and its short-term loudness
+    swells while the tone fades.  With tones of 1 s and rise and fall times of
+    100 ms, the one of 25 Hz peaks 0.31 % below the program, where it peaked
+    3.7 % below, and the one of 20 Hz goes from 0.95 % to 5.2 % below it: the
+    first design read the row of 20 Hz 0.35 dB too high, which made up for the
+    swell by accident.  With times of 0.5 s that tone is 0.7 % below.  Between
+    the two rows the program's filter stands up to 0.46 dB above this one, at
+    21 Hz.
 
     Rows of ``transfer`` that 128 ms cannot resolve, such as a ripple of a few
     decibels every 5 Hz or a dip a few hertz wide, cannot all hold.  The

@@ -873,18 +873,17 @@ _CUT_NOTE = {
 }
 _STRAIGHT_NOTE = {
     "en": (
-        "c Decay curve too far from a straight line for a reverberation time: "
-        "non-linearity (ISO 3382-2:2008, B.2) over 300 ‰, a level of this "
-        "library, asked of an EDT only where it is over twice the T20 of its "
-        "band; ISO 3382-1:2009, Clause 6 asks for approximately a straight "
-        "line."
+        "c Decay curve too far from a straight line (ISO 3382-1:2009, Clause 6), "
+        "by levels of this library: non-linearity (ISO 3382-2:2008, B.2) over "
+        "300 ‰, for EDT only over twice the T20 of its band; EDT over three "
+        "times T20; or T20 over 1.25 times T30, beyond their scatter."
     ),
     "es": (
-        "c Curva de caída demasiado lejos de una recta para un tiempo de "
-        "reverberación: no linealidad (ISO 3382-2:2008, B.2) de más de 300 ‰, "
-        "nivel de esta biblioteca, que a un EDT solo se le pide donde supera "
-        "el doble del T20 de su banda; la ISO 3382-1:2009, apartado 6, pide "
-        "aproximadamente una recta."
+        "c Curva de caída demasiado lejos de una recta (ISO 3382-1:2009, "
+        "apartado 6), según niveles de esta biblioteca: no linealidad "
+        "(ISO 3382-2:2008, B.2) de más de 300 ‰, en EDT solo si supera el doble "
+        "del T20 de su banda; EDT de más del triple de T20; o T20 de más de "
+        "1,25 veces T30, más allá de su dispersión."
     ),
 }
 _LETTERS_NOTE = {
@@ -1381,7 +1380,7 @@ def test_fiche_marks_a_curve_no_straight_line_stands_for(
 def test_fiche_marks_an_early_decay_over_twice_t20_on_a_bent_line(
     tmp_path: Path, language: Language
 ) -> None:
-    """An EDT of 9.47 s beside a T20 of 2.48 s carries the letter "c".
+    """An EDT of 6.47 s beside a T20 of 2.48 s carries the letter "c".
 
     The one of 2 kHz, on a line as bent, is under twice its T20 and prints bare,
     and so does every one of the same result without the line of its early fits,
@@ -1392,7 +1391,7 @@ def test_fiche_marks_an_early_decay_over_twice_t20_on_a_bent_line(
         _synthetic_result(
             np.array([500.0, 2000.0, 4000.0]),
             t30=np.array([2.24, 2.3, 2.35]),
-            edt=np.array([9.47, 4.6, 12.53]),
+            edt=np.array([6.47, 4.6, 7.53]),
         ),
         t20=np.array([2.48, 2.5, 2.69]),
         nonlinearity_edt=np.array([359.0, 400.0, 361.0]),
@@ -1410,6 +1409,35 @@ def test_fiche_marks_an_early_decay_over_twice_t20_on_a_bent_line(
     assert "ξ" not in text
     unasked = dataclasses.replace(res, nonlinearity_edt=None)
     assert _validity_marks(unasked)["edt"] == [""] * 3
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_the_times_no_decay_has_together(
+    tmp_path: Path, language: Language
+) -> None:
+    """The letter "c" beside a T20 and a T30 that cannot be of one decay, and an EDT.
+
+    At 500 Hz T20 is 1.6 times T30, where four deviations of the ratio are 0.24,
+    and at 2 kHz EDT is 3.6 times T20. None of the lines leaves over 300 permille,
+    so that the letter is all that says why the three are not valid.
+    """
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _synthetic_result(
+            np.array([500.0, 1000.0, 2000.0]),
+            t30=np.array([1.51, 1.53, 1.55]),
+            edt=np.array([1.61, 1.63, 5.65]),
+        ),
+        t20=np.array([2.42, 1.54, 1.57]),
+        bandwidth=np.array([353.6, 707.1, 1414.2]),
+    )
+    assert not np.any([res.t20_valid[0], res.t30_valid[0], res.edt_valid[2]])
+    marks = _validity_marks(res)
+    assert marks == {"edt": ["", "", "c"], "t20": ["c", "", ""], "t30": ["c", "", ""]}
+    text = _fiche_text(res, tmp_path / "together.pdf", language)
+    for value in (res.t20[0], res.t30[0], res.edt[2]):
+        assert f" {format_number(value, language, decimals=2)}c " in text
+    assert _STRAIGHT_NOTE[language] in text
 
 
 def test_a_reading_of_the_cuts_of_the_window_has_a_footnote_of_its_own() -> None:

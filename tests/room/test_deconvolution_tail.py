@@ -1328,7 +1328,8 @@ def test_the_bands_of_a_1_s_sweep_stopped_with_its_recording() -> None:
     for 0.992 s and 1.099 s, 1.006 s and 1.009 s), and from 500 Hz up values
     8 % to 80 % short; EDT at 500 Hz and 1 kHz within 2 % (0.937 s and
     0.917 s for 0.943 s and 0.936 s), and from 2 kHz up 7 % to 57 % short;
-    every one flagged valid.
+    all flagged valid but the T20 and T30 of 8 kHz, 0.255 s and 0.198 s, which
+    fall faster further down than one decay does.
     """
     response = _room(1.0, 1)
     sweep = _sweep(1.0)
@@ -1348,7 +1349,7 @@ def test_the_bands_of_a_1_s_sweep_stopped_with_its_recording() -> None:
     for name in ("t20", "t30"):
         valid = getattr(array, f"{name}_valid")
         deviation = _deviation(getattr(array, name), getattr(clean, name))
-        assert np.all(valid[1:])
+        assert valid[1:].tolist() == [True] * 6 + [False]
         assert np.all(deviation[1:3] <= 0.05)
         assert np.all(deviation[3:] > 0.05)
     assert not np.any(read.edt_valid[2:])
@@ -1678,13 +1679,13 @@ def test_a_curve_that_is_not_straight_is_not_laid_to_a_short_recording() -> None
     """The recording of the two before, stopped 0.05 s after the sweep, to 4 kHz.
 
     Every T20 read is over the range and the product asked of it and is not
-    valid for its line alone. A longer recording would not straighten it, so the
-    advisory that asks for one, given where no band reads a valid T20 or T30, is
-    not given.
+    valid for its line, nor beside a T30 half as long. A longer recording would
+    not straighten it, so the advisory that asks for one, given where no band
+    reads a valid T20 or T30, is not given.
     """
     read, messages = _a_later_sound_of(0.05, (125.0, 4000.0))
-    asked = replace(read, nonlinearity_t20=None, nonlinearity_t30=None)
-    assert np.any(asked.t20_valid | asked.t30_valid)
+    asked = replace(read, nonlinearity_t20=None, t30=np.full(read.t30.shape, np.nan))
+    assert np.any(asked.t20_valid)
     assert not np.any(read.t20_valid | read.t30_valid)
     assert not any(m.startswith("No band reads a valid") for m in messages)
 

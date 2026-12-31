@@ -3848,3 +3848,42 @@ filtered band of a 24-bit file can end a few decibels lower. Two readings change
 
 A decay computed without noise, by `image_source_rir`, as a decaying noise or by a
 deconvolution, reads the same values, flags and warnings, whatever its range.
+
+## After 4.0: decay times that no decay has together in 4.2.1
+
+Each decay time of a band passed its own tests, and two that contradict each other could
+both be flagged valid. 4.2.1 also holds the times of a band to each other:
+
+- An EDT over three times the T20 of its band is not flagged valid, whatever its line and
+  whether that T20 is flagged. 4.2.0 compared it only with a valid T20.
+- A T20 over 1.25 times its T30, by more than four standard deviations of the two
+  (ISO 3382-1:2009, 7.1, $n$ = 1), is not flagged valid, and neither is that T30. The curve
+  of decays that start together does not steepen, and that of a room fed by another one
+  does by 3.1 % at most.
+
+No value moves. The second rule gives a `RoomAcousticsWarning` with the two times of the
+lowest such band and what to do.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| A click 0.3 s before a hall of $T$ = 1 s, broadband | EDT 182 s not valid, T20 2.02 s and T30 1.47 s flagged valid | none flagged valid, and a warning |
+| The same 0.6 s apart | EDT 727 s and T30 2.54 s flagged valid, T20 4.40 s not | none flagged valid, and a warning |
+| A direct sound held flat for 6 ms or 11 ms, in a decay of $T$ = 1 s, octave at 125 Hz | EDT 32.5 s and 339 s flagged valid | not flagged valid |
+| 4 orders of image sources repeated every 3 ms for 0.3 s and stopped, broadband | EDT 1.98 s, T20 0.370 s and T30 0.277 s flagged valid | none flagged valid, and a warning |
+| Four decays of $T$ = 40 ms that begin 20 ms apart, broadband | EDT 0.392 s, T20 0.109 s and T30 0.079 s flagged valid | none flagged valid, and a warning |
+| Octave at 8 kHz of a response in the Whispering Gallery of St Paul's Cathedral | T20 4.18 s not valid, T30 1.83 s flagged valid | neither flagged valid, and a warning |
+| 2346 measured responses, in octaves, one-third octaves and broadband | 61 919 EDT, 66 680 T20 and 60 815 T30 flagged valid | 32, 22 and 67 fewer; 42 responses give the warning |
+
+A script that keeps only the values flagged valid loses those. Few of them have a published
+value to be held against: 2 of the 121 of the last row, two T30 of 1.31 s and 2.43 s where
+the octave is published at 0.46 s and 4.88 s. The T30 taken off can be right. In a library
+and two halls with 169 to 221 responses each, the 11 that lose their flag are within 10 % of
+the median of their band in the room, and it is the T20 beside them that is long. The value
+is kept.
+
+A gap that leaves T20 under 1.25 times T30 is not told: with the click 0.2 s before
+the hall, T20 1.47 s and T30 1.20 s stay flagged valid in the broadband response, and a
+`curvature` of -18 % is what shows it. A response already filtered to one band must be read
+with that band as `limits`, so that its scatter is counted. If a click or a strong
+direct sound comes well before the response you want, cut the record at the arrival of the
+second sound and read it again.

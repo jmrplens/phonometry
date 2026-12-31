@@ -291,6 +291,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Responses computed with no noise, by image sources, as a decaying noise or by a
   deconvolution, read the same to the last bit. No value, flag or warning moves in 2346
   measured responses.
+- **Decay times that no decay can have together are not flagged valid.** Each time of a
+  band passed its own tests, and two that contradict each other could both be flagged. An
+  EDT over three times the T20 of its band is now not valid, whatever its line and whether
+  that T20 is valid. Up to 4.2.0 the EDT was compared only with a T20 that was: a click
+  0.6 s before a hall of 1 s bends the line of its T20 of 4.4 s, and the EDT beside it, of
+  727 s, kept its flag. A T20 over 1.25 times its T30, by more than four standard deviations
+  of the two (ISO 3382-1:2009, 7.1, with n = 1), is not valid, and neither is that T30: a sum
+  of decays that start together bends its curve the other way, and a room fed by another
+  one bends it by 3.1 % at most. `room_parameters` gives a warning with the two times of the
+  lowest such band and what to do, and the fiche marks them with the letter "c".
+
+  No value moves. In 2346 measured responses 32 of 61 919 valid EDT lose their flag, 22 of
+  66 680 T20 and 67 of 60 815 T30, and 42 of the responses give the new warning. Published
+  values can say little of these: 2 of the 121 have one in their band, and neither is near
+  it. The T30 taken off can be the right one of the two: in a library and two halls with 169
+  to 221 responses each, the 11 that lose their flag are within 10 % of the median T30 of
+  their band in the room. The value is kept.
+
+  A gap that leaves T20 under 1.25 times T30 is not told: 0.2 s after a click, the
+  hall of 1 s reads T20 1.47 s and T30 1.20 s broadband, both flagged valid, and `curvature`
+  is what shows it. A response already filtered to one band must be read with that band as
+  `limits`, so that its scatter is counted.
+
+  Four orders of image sources repeated every 3 ms and stopped, and four decays of 40 ms
+  that begin 20 ms apart, no longer read a valid broadband decay time. In some of their
+  octaves they still do, because the scatter of the two times is as wide there.
 
 ## [4.2.0] - 2026-12-29
 

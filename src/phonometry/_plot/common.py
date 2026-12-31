@@ -1303,7 +1303,8 @@ def _draw_decay_times(
     band is too short for it, the band is too narrow to resolve the decay
     (ISO 3382-2:2008, 7.3), or the curve it is fitted to is far from a
     straight line (ISO 3382-1:2009, Clause 6), which EDT is asked only where it
-    is over twice the T20 of its band.
+    is over twice the T20 of its band, or the times of the band are not those of
+    a decay: an EDT over three times its T20, a T20 over 1.25 times its T30.
 
     The legend is not left to the bars. Matplotlib draws the entry of a group
     of bars from its first bar, so a result whose lowest band is rejected,

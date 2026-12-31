@@ -155,9 +155,10 @@ _THIRD_OCTAVE_FRACTION = 3
 #: Footnote letter of a decay time whose band has too short a range
 #: for it, of one whose band is too narrow to resolve it (ISO 3382-2:2008,
 #: 7.3), and of one whose decay curve is too far from a straight line
-#: (ISO 3382-1:2009, Clause 6), which an EDT is asked only where it is over twice
-#: the T20 of its band: the three reasons a validity flag of the result rejects a
-#: value that could be evaluated.
+#: (ISO 3382-1:2009, Clause 6): the three reasons a validity flag of the result
+#: rejects a value that could be evaluated. The third holds the times of a band
+#: that no decay has together: an EDT over three times its T20, and a T20 and a
+#: T30 where the first is over 1.25 times the second.
 _RANGE_MARK = "a"
 _RESOLUTION_MARK = "b"
 _STRAIGHT_MARK = "c"
@@ -200,10 +201,11 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     three reasons, one or more: the range of the band is too short for it
     (``"a"``), the band is too narrow to resolve the decay (``"b"``;
     ISO 3382-2:2008, 7.3), or its decay curve is too far from a straight
-    line (``"c"``; ISO 3382-1:2009, Clause 6), which EDT is asked only where it
-    is over twice the T20 of its band. The flag of the result answers for the three at once, and the result
-    gives them apart as its flags read them, so no threshold is written here a
-    second time.
+    line (``"c"``; ISO 3382-1:2009, Clause 6), by the line itself or because
+    another time of its band says so: EDT its T20, and T20 and T30 each other.
+    The flag of the result answers for the three at once, and the result gives
+    them apart as its flags read them, so no threshold is written here a second
+    time.
 
     A value that is NaN carries no letter: its cell holds the empty-cell
     symbol, and a footnote of the table says what that means.
@@ -218,6 +220,8 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     for name in names:
         finite = np.isfinite(np.asarray(getattr(result, name), dtype=np.float64))
         ranged, resolved, straight = result._judged(name)
+        if name != "edt":
+            straight = straight & ~result._steepened()
         marks[name] = [
             ", ".join(
                 letter
@@ -593,11 +597,11 @@ def _table_notes(
         notes.append(
             f"{_raised(_STRAIGHT_MARK)} "
             + t(
-                "Decay curve too far from a straight line for a reverberation "
-                "time: non-linearity (ISO 3382-2:2008, B.2) over 300 &#8240;, a "
-                "level of this library, asked of an EDT only where it is over "
-                "twice the T20 of its band; ISO 3382-1:2009, Clause 6 asks for "
-                "approximately a straight line.",
+                "Decay curve too far from a straight line (ISO 3382-1:2009, "
+                "Clause 6), by levels of this library: non-linearity "
+                "(ISO 3382-2:2008, B.2) over 300 &#8240;, for EDT only over "
+                "twice the T20 of its band; EDT over three times T20; or T20 "
+                "over 1.25 times T30, beyond their scatter.",
                 language,
             )
         )

@@ -372,7 +372,9 @@ def plot_room_acoustics(
     (ISO 3382-1:2009, 5.3.2), the band is too narrow to resolve the decay
     (ISO 3382-2:2008, 7.3), or the curve it is fitted to is far from a
     straight line (ISO 3382-1:2009, Clause 6), which EDT is asked only where it
-    is over twice the T20 of its band. The legend then names the
+    is over twice the T20 of its band, or the times of the band are not those of
+    a decay: an EDT over three times its T20, or a T20 over 1.25 times its T30
+    beyond the scatter of the two. The legend then names the
     hatching. The second panel shows C50 and C80.  When ``ax`` is
     given the two series are drawn on that single axes (times only) so the
     plot can be composed.

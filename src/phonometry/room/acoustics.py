@@ -537,11 +537,11 @@ def _steepens(
     read from a straight decay of that T20. Those are the ones of
     ISO 3382-1:2009, 7.1, Equations (4) and (5), for one decay at one position,
     added as if the two were independent. A broadband response is given no
-    scatter, and the ratio alone is asked of it. False where either time is NaN, and in every band of a result that
-    does not carry its bandwidth, whose scatter is unknown.
+    scatter, and the ratio alone is asked of it. False where either time is NaN, and in
+    every band of a result that does not carry its bandwidth, whose scatter is unknown.
 
-    :param t20: The T20 of each band.
-    :param t30: Its T30.
+    :param t20: The T20 of each band, in seconds.
+    :param t30: Its T30, in seconds.
     :param bandwidth: Its bandwidth in Hz, ``inf`` for a broadband response, or
         ``None``.
     """
@@ -552,8 +552,8 @@ def _steepens(
         *(g * math.sqrt(1.0 + h) for g, h in DECAY_UNCERTAINTY_COEFFICIENTS.values())
     )
     with np.errstate(invalid="ignore", divide="ignore"):
-        spread = settled(unit / np.sqrt(bandwidth * t20))
-        beyond = ratio - 1.0 > _STEEPENING_DEVIATIONS * spread
+        spread = _STEEPENING_DEVIATIONS * unit / np.sqrt(bandwidth * t20)
+        beyond = settled(ratio - 1.0) > settled(spread)
     return np.asarray((ratio > _MAX_T20_OVER_T30) & beyond, dtype=np.bool_)
 
 
@@ -692,9 +692,9 @@ class RoomAcousticsResult(OwnsArrays):
     second decay up to 15 times longer than the first stays under it, and above
     it lie a background read as a second decay and the knee of a direct sound
     20 dB or more over the reverberation. An EDT is not valid where its line
-    leaves more than those 300 permille and it is over twice a valid T20 of its
-    band as well (:meth:`edt_valid`); the first alone is what a direct sound
-    does to it near the source.
+    leaves more than those 300 permille and it is over twice a T20 of its band
+    that is valid by itself as well (:meth:`edt_valid`); the first alone is what
+    a direct sound does to it near the source.
 
     The decay times of a band are held to each other as well. An EDT over three
     times its T20 is not valid, whatever its line and whether that T20 is itself
@@ -1012,9 +1012,9 @@ class RoomAcousticsResult(OwnsArrays):
         reverberation: then 39 of 100, and 63 of 100 with the flag at 35 dB to
         40 dB, a decay that is not straight, of which the range says nothing.
 
-        Where the result carries ``nonlinearity_edt``, an EDT over twice a valid
-        T20 of its band is also asked for a line that leaves no more than
-        300 permille. A direct sound that falls shortens the EDT and bends its
+        Where the result carries ``nonlinearity_edt``, an EDT over twice a
+        T20 of its band that is valid by itself, whatever its T30 says of it, is
+        also asked for a line that leaves no more than 300 permille. A direct sound that falls shortens the EDT and bends its
         line, and that is the EDT of A.2.2, so the line alone is not asked. An
         EDT over twice the late decay on a line that is not straight is a
         regression over a shelf and a step: the sound that follows the direct one
@@ -1039,7 +1039,7 @@ class RoomAcousticsResult(OwnsArrays):
         What it leaves flagged: an EDT of two to three times its T20 on a
         straighter line, which in a low band can be a slow build-up of the sound,
         and one that starts on a shelf and stays under twice T20. And between two
-        and three times a T20 that is not flagged valid its line is not asked: of
+        and three times a T20 that is not valid by itself its line is not asked: of
         those responses, 1 octave band and 6 one-third-octave bands keep the flag
         on a line over 300 permille, one of them of 3.62 s beside 1.72 s on
         416 permille. An EDT with no T20 is compared with nothing. Compare an EDT

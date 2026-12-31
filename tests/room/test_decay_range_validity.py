@@ -37,8 +37,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 
-from phonometry import room
-from phonometry.filters import OctaveFilterBank
+from phonometry import filters, room
 from phonometry.room import _decay
 from phonometry.room.acoustics import _decay_range_needed, _noise_product
 
@@ -1071,6 +1070,8 @@ def test_a_sum_of_decays_reads_no_t30_shorter_than_its_t20() -> None:
         # them are 0.300 at B T20 = 534.8, and 0.500 at 192.5.
         (1.299, 534.6 / 1.299, True),
         (1.301, 534.6 / 1.301, False),
+        # On the limit itself, 4 * 1.7344 / sqrt(B T20) = 0.3: not over it.
+        (1.3, 411.3586324786325, True),
         (1.5, 128.2, True),
         (1.5, 128.5, False),
     ],
@@ -1132,7 +1133,7 @@ def test_a_band_filtered_before_it_is_read_needs_its_limits() -> None:
     """
     band = (100.0, 101.0)
     whole = _decaying_noise(0.4, 0.8, 16)
-    filtered = OctaveFilterBank(FS, fraction=3, limits=band).filter(
+    filtered = filters.OctaveFilterBank(FS, fraction=3, limits=band).filter(
         whole, sigbands=True
     )
     x = np.asarray(filtered.bands[0], dtype=np.float64)

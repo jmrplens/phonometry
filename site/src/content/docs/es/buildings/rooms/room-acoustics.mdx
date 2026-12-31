@@ -865,7 +865,8 @@ de no linealidad. `edt_valid` pide 35 dB y toma el producto con
 seis veces `early_decay_span`, el tiempo que tardaron los primeros 10 dB: el
 tiempo de decaimiento de una recta que cae igual de rápido, que debe superar
 16 porque la curva de la que sale el EDT se enventana y no se invierte en el
-tiempo. A un EDT de más del doble de un T20 válido de su banda se le pide
+tiempo. A un EDT de más del doble de un T20 de su banda válido por sí mismo, diga lo
+que diga de él su T30, se le pide
 además que su recta no deje más de 300 ‰. Los tiempos de una banda también se comparan
 entre sí: un EDT de más del triple de su T20 no es válido, y un T20 de más de 1,25
 veces su T30, más allá de la dispersión de los dos, quita el indicador a ambos
@@ -945,7 +946,8 @@ fuente eso es lo que define A.2.2, y no un motivo para rechazarlo. Un EDT de má
 del doble del T20 de su banda sobre una recta que no lo es resulta otra cosa, una
 regresión sobre una repisa y un escalón: tras el sonido directo llega demasiado
 poco para que la curva caiga, hasta que llega más sonido y pasa. `edt_valid` es
-falso donde el EDT supera el doble de un T20 marcado válido y `nonlinearity_edt`
+falso donde el EDT supera el doble de un T20 con su propio rango, resolución y recta,
+diga lo que diga de él su T30, y `nonlinearity_edt`
 supera 300 ‰, los dos niveles de esta biblioteca, y donde supera el triple de
 cualquier T20, sea como sea su recta. En la Galería de los Susurros de
 la catedral de San Pablo de Londres, siete tercios de octava de tres respuestas,
@@ -958,8 +960,8 @@ T20, con una recta de 61 ‰.
 Lo que eso deja marcado como válido se encuentra comparando el EDT con el T20 de
 su banda. Un EDT de entre dos y tres veces su T20 sobre una recta mejor se queda: en
 una banda baja puede ser sonido que crece despacio. También se queda el EDT de una
-repisa que no llega al doble del T20. Y entre dos y tres veces un T20 que no está
-marcado válido no se pregunta por la recta del EDT: de 2346 respuestas medidas, 1
+repisa que no llega al doble del T20. Y entre dos y tres veces un T20 que no es
+válido por sí mismo no se pregunta por la recta del EDT: de 2346 respuestas medidas, 1
 banda de octava y 6 de tercio de octava conservan el indicador de un EDT así sobre
 una recta de más de 300 ‰, uno de 3,62 s donde el T20 es de 1,72 s, con una recta de
 416 ‰. Un EDT sin T20 no se compara con nada. Esos se comparan con el T30.
@@ -1148,7 +1150,7 @@ propio: el apartado A.2.2 lo lee de la misma curva integrada que el tiempo de
 reverberación, y el 5.3.2 pide que esa curva empiece 35 dB por encima del
 ruido de fondo. `edt_valid` pide esos 35 dB de `early_decay_range`, y un EDT
 que se da sin su indicador es de tres clases. Donde supera el triple del T20 de su
-banda, o el doble de uno válido y `nonlinearity_edt` supera 300 ‰, ninguna recta representa
+banda, o el doble de uno válido por sí mismo y `nonlinearity_edt` supera 300 ‰, ninguna recta representa
 los primeros 10 dB, y el valor no es un tiempo de decaimiento de la sala
 ([arriba](#hasta-donde-fiarse-de-un-tiempo-de-decaimiento)). Las otras dos las
 distingue el producto `bandwidth * 6 * early_decay_span > 16`. Donde ese producto no se supera, los
@@ -3055,7 +3057,7 @@ La curva de decaimiento debe empezar 35 dB por encima del ruido de fondo de su b
 
 ### ¿Es erróneo un EDT que no se da por válido?
 
-Depende de por qué. Además del valor, `edt_valid` pide que la curva de decaimiento empiece 35 dB por encima del ruido de fondo, el nivel que la ISO 3382-1, 5.3.2, pide a una curva de decaimiento, y que el ancho de banda por seis veces `res.early_decay_span` supere 16. Donde ese producto no se supera, el filtro de banda no puede seguir los primeros 10 dB y el valor no es de la sala. Donde supera el triple del `res.t20` de su banda, o el doble de uno válido y `res.nonlinearity_edt` supera 300 ‰, ninguna recta representa los primeros 10 dB y el valor tampoco es un tiempo de decaimiento de la sala. Donde solo falta `res.early_decay_range`, el valor suele ser acertado: con 30 dB a 35 dB, 99 de cada 100 EDT de respuestas medidas con ruido añadido quedaron a menos del 5 % del valor sin el ruido en bandas cuyo producto de ancho de banda y EDT es 120 o más, y 89 de cada 100 por debajo de ese producto; con 25 dB a 30 dB, 94 y 72 de cada 100. Ese valor se da con su rango, y no como medido según la ISO 3382-1.
+Depende de por qué. Además del valor, `edt_valid` pide que la curva de decaimiento empiece 35 dB por encima del ruido de fondo, el nivel que la ISO 3382-1, 5.3.2, pide a una curva de decaimiento, y que el ancho de banda por seis veces `res.early_decay_span` supere 16. Donde ese producto no se supera, el filtro de banda no puede seguir los primeros 10 dB y el valor no es de la sala. Donde supera el triple del `res.t20` de su banda, o el doble de uno válido por sí mismo y `res.nonlinearity_edt` supera 300 ‰, ninguna recta representa los primeros 10 dB y el valor tampoco es un tiempo de decaimiento de la sala. Donde solo falta `res.early_decay_range`, el valor suele ser acertado: con 30 dB a 35 dB, 99 de cada 100 EDT de respuestas medidas con ruido añadido quedaron a menos del 5 % del valor sin el ruido en bandas cuyo producto de ancho de banda y EDT es 120 o más, y 89 de cada 100 por debajo de ese producto; con 25 dB a 30 dB, 94 y 72 de cada 100. Ese valor se da con su rango, y no como medido según la ISO 3382-1.
 
 ### ¿Qué tiempo de reverberación mínimo puede resolver una banda?
 

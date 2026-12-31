@@ -374,8 +374,8 @@ def plot_room_acoustics(
     straight line (ISO 3382-1:2009, Clause 6), which EDT is asked only where it
     is over twice the T20 of its band, or the times of the band are not those of
     a decay: an EDT over three times its T20, or a T20 over 1.25 times its T30
-    beyond the scatter of the two. The legend then names the
-    hatching. The second panel shows C50 and C80.  When ``ax`` is
+    beyond the scatter of the two, levels of this library. The legend then names
+    the hatching. The second panel shows C50 and C80.  When ``ax`` is
     given the two series are drawn on that single axes (times only) so the
     plot can be composed.
 

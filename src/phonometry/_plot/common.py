@@ -1304,7 +1304,8 @@ def _draw_decay_times(
     (ISO 3382-2:2008, 7.3), or the curve it is fitted to is far from a
     straight line (ISO 3382-1:2009, Clause 6), which EDT is asked only where it
     is over twice the T20 of its band, or the times of the band are not those of
-    a decay: an EDT over three times its T20, a T20 over 1.25 times its T30.
+    a decay: an EDT over three times its T20, or a T20 over 1.25 times its T30
+    beyond the scatter of the two, levels of this library.
 
     The legend is not left to the bars. Matplotlib draws the entry of a group
     of bars from its first bar, so a result whose lowest band is rejected,

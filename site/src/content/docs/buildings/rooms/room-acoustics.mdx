@@ -828,8 +828,8 @@ line fitted to the curve leaves no more than 300 ‰ of non-linearity.
 `edt_valid` asks for 35 dB and takes the product with six times
 `early_decay_span`, the time the first 10 dB took: the decay time of a
 straight line that falls as fast, which must exceed 16 because the curve EDT
-is read from is windowed, not time-reversed. An EDT over twice a valid T20 of
-its band is also asked for a line that leaves no more than 300 ‰. The times of a
+is read from is windowed, not time-reversed. An EDT over twice a T20 of its band that
+is valid by itself, whatever its T30 says of it, is also asked for a line that leaves no more than 300 ‰. The times of a
 band are held to each other as well: an EDT over three times its T20 is not valid,
 and a T20 over 1.25 times its T30, beyond the scatter of the two, takes the flag of
 both ([below](#times-that-no-decay-has)). A band that
@@ -905,7 +905,8 @@ that is what A.2.2 defines, and no reason to refuse it. An EDT over twice the T2
 of its band on a line that is not straight is something else, a regression over a
 shelf and a step: after the direct sound too little follows for the curve to fall,
 until more sound comes and goes. `edt_valid` is false where the EDT is over twice
-a T20 flagged valid and `nonlinearity_edt` is over 300 ‰, both levels of this
+a T20 that has its own range, resolution and line, whatever its T30 says of it, and
+`nonlinearity_edt` is over 300 ‰, both levels of this
 library, and over three times any T20, whatever its line. In the Whispering
 Gallery of St Paul's Cathedral seven one-third octaves of three responses, between
 1.25 kHz and 4 kHz, read EDT of 15.3 s to 16.8 s where T20 is 2.2 s to 4.5 s, on
@@ -917,7 +918,7 @@ difference of a published value, the highest is 1.95 times its T20, on a line of
 What that leaves flagged is to be found by comparing the EDT with the T20 of its
 band. An EDT of two to three times its T20 on a straighter line stays: in a low
 band it can be sound that builds up slowly. So does the EDT of a shelf that stays
-under twice T20. And between two and three times a T20 that is not flagged valid
+under twice T20. And between two and three times a T20 that is not valid by itself
 the line of the EDT is not asked: of 2346 measured responses, 1 octave band and 6
 one-third-octave bands keep the flag of such an EDT on a line over 300 ‰, one of
 3.62 s where T20 is 1.72 s, on a line of 416 ‰. An EDT with no T20 is compared with
@@ -1088,7 +1089,7 @@ of its own: A.2.2 reads it from the same integrated curve as the reverberation
 time, and 5.3.2 asks that curve to start 35 dB over the background noise.
 `edt_valid` asks those 35 dB of `early_decay_range`, and an EDT given without
 its flag is of three kinds. Where it is over three times the T20 of its band, or
-over twice a valid one and `nonlinearity_edt` is over 300 ‰, no straight line stands
+over twice one valid by itself and `nonlinearity_edt` is over 300 ‰, no straight line stands
 for the first 10 dB,
 and the value is no decay time of the room ([above](#how-far-to-trust-a-decay-time)).
 The product `bandwidth * 6 * early_decay_span > 16` tells the other two apart.
@@ -2872,7 +2873,7 @@ The decay curve must start 35 dB over the background noise of its band for T20 a
 
 ### Is an EDT that is not flagged valid wrong?
 
-It depends on why. Besides the value, `edt_valid` asks that the decay curve start 35 dB over the background noise, the level ISO 3382-1 5.3.2 asks of a decay curve, and that the bandwidth times six times `res.early_decay_span` exceed 16. Where that product is not exceeded the band filter cannot follow the first 10 dB and the value is not the room's. Where it is over three times the `res.t20` of its band, or over twice a valid one and `res.nonlinearity_edt` is over 300 ‰, no straight line stands for the first 10 dB and the value is no decay time of the room either. Where only `res.early_decay_range` is short the value is often right: with 30 dB to 35 dB, 99 of 100 EDT of measured responses with noise added were within 5 % of the value without the noise in bands whose product of bandwidth and EDT is 120 or more, and 89 of 100 under that product; with 25 dB to 30 dB, 94 and 72 of 100. Report such a value with its range, and not as measured to ISO 3382-1.
+It depends on why. Besides the value, `edt_valid` asks that the decay curve start 35 dB over the background noise, the level ISO 3382-1 5.3.2 asks of a decay curve, and that the bandwidth times six times `res.early_decay_span` exceed 16. Where that product is not exceeded the band filter cannot follow the first 10 dB and the value is not the room's. Where it is over three times the `res.t20` of its band, or over twice one valid by itself and `res.nonlinearity_edt` is over 300 ‰, no straight line stands for the first 10 dB and the value is no decay time of the room either. Where only `res.early_decay_range` is short the value is often right: with 30 dB to 35 dB, 99 of 100 EDT of measured responses with noise added were within 5 % of the value without the noise in bands whose product of bandwidth and EDT is 120 or more, and 89 of 100 under that product; with 25 dB to 30 dB, 94 and 72 of 100. Report such a value with its range, and not as measured to ISO 3382-1.
 
 ### How short a reverberation time can a band resolve?
 

@@ -135,6 +135,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   5 % off there and given as valid. T20 and T30 stay within 2 %. Read EDT and the
   energy ratios in bands whose lower edge lies an octave above the first
   frequency or more.
+- **The high-pass filter advised for a simulated room needs enough orders.** No
+  result changes. The image-source guide, the docstring of
+  `room.image_source_rir` and the notes of 4.2.0 told the reader to put a
+  response through a high-pass filter at 20 Hz before reading its low bands, with
+  no limit. It holds with the default `max_order` of 20 or more, and at least
+  twice the longest side of the room over the shortest. With fewer orders the
+  filter fills the silences between the arrivals, and C50 and C80 then come out
+  wrong up to 8 kHz: C80 at 500 Hz reads 14.9 dB for 24.7 dB in the room of the
+  guide at order 5, and in a long corridor the error can reach tens of decibels.
+  If you filtered such a response, compute its C50 and C80 again, without the
+  filter from the 500 Hz octave up or with more orders. For its EDT raise
+  `max_order` until it stops moving: reading it without the filter does not give
+  back the arrivals the cut left out.
 
 ## [4.2.0] - 2026-12-29
 

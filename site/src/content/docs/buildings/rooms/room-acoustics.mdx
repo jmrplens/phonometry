@@ -611,9 +611,13 @@ A computed response can hold as little. The arrivals of
 [`image_source_rir`](/buildings/rooms/room-image-sources/) all have one sign, so
 it holds most of its energy under the lowest octaves, where a loudspeaker plays
 nothing. Of 34 such rooms of 5 m to 14 m, 23 read no EDT at 63 Hz and 15 no C80,
-and three no EDT at 125 Hz. All of them read $T_\mathrm{S}$. A high-pass filter
-at 20 Hz before the analysis [gives them
-back](/buildings/rooms/room-image-sources/#a-high-pass-filter-before-reading-the-low-bands).
+and three no EDT at 125 Hz. All of them read $T_\mathrm{S}$. With the default
+`max_order` of 20 or more, and at least twice the longest side of the room over
+the shortest, a high-pass filter at 20 Hz before the analysis [gives the C80
+back, and the EDT where the orders cover its
+decay](/buildings/rooms/room-image-sources/#a-high-pass-filter-before-reading-the-low-bands).
+With fewer orders the same filter spoils $C_{50}$ and $C_{80}$ up to 8 kHz: read
+the response as it is, from the 500 Hz octave up.
 
 ### Reading EDT, T20 and T30 against each other
 

@@ -524,6 +524,57 @@ print(low.edt.round(2))                      # [1.67 1.22 1.  ] s
 print(low.c80.round(1))                      # [ 0.6 -0.5  4.1] dB
 ```
 
+**El filtro necesita órdenes suficientes: el `max_order` por defecto, 20, o más,
+y al menos el doble del lado más largo de la sala entre el más corto.** El
+análisis reconoce las llegadas separadas por el silencio digital que hay entre
+ellas
+([cómo](/es/buildings/rooms/room-acoustics/#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido)),
+y el repique del filtro llena esos silencios. Con pocos órdenes, o en un pasillo,
+donde las últimas llegadas solo recorren su largo y quedan muy separadas, las
+bandas parecen entonces un decaimiento que acaba en un ruido de fondo. Las
+llegadas que quedan por debajo de ese fondo no se cuentan, y los valores salen
+mal también en las octavas altas, no solo en las graves:
+
+```python
+few = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
+                            0.12, fs=48000, max_order=5)
+filtered = signal.sosfilt(high_pass, few.ir)
+for response in (few.ir, filtered):
+    print(room.room_parameters(response, few.fs, limits=(500.0, 4000.0)).c80.round(1))
+# [24.7 25.9 24.4 25.5] dB, tal cual
+# [14.9 23.4 24.4 23.8] dB, filtrada
+```
+
+Las energías de la octava de 500 Hz antes y después de 80 ms, sumadas a mano con
+el filtro puesto, dan 24,2 dB. En 507 salas, de cubos a pasillos, con órdenes de
+2 a 8, uno de cada cinco valores de $C_{50}$ y $C_{80}$ de las respuestas filtradas
+se desvía más de 1 dB, hasta 95 dB. Que la respuesta sea larga no indica que haya
+órdenes suficientes: en un pasillo de 50 × 2,5 × 3 m con orden 8 la última
+llegada cae en 1,2 s, y $C_{80}$ en 250 Hz sale 6,4 dB alto. Por la segunda
+condición, ese pasillo pide orden 40. En 720 salas que cumplen las dos
+condiciones ningún valor desde 500 Hz hacia arriba se desvía 1 dB, y por debajo lo
+hacen menos de uno de cada 250: con orden 20, en salas de menos de 8 m, donde el
+orden 40 los corrige.
+
+**Con menos órdenes, lee la respuesta tal cual, desde la octava de 500 Hz hacia
+arriba.** $C_{50}$ y $C_{80}$ quedan entonces a menos de 1 dB en 99 valores de cada
+100, y el resto son de salas pequeñas, la mayoría en la octava de 500 Hz. Por
+debajo se desvía casi uno de cada cinco, y el filtro no le da a una respuesta de
+pocos órdenes sus bandas graves, porque es él quien las fija: con órdenes de 3 a 5
+el $C_{50}$ de la octava de 63 Hz se mueve hasta 7 dB entre un filtro de segundo
+orden y uno de cuarto. Para esas bandas, sube `max_order`. Añadir ceros tras la
+respuesta no es una salida: con una `duration_s` de 1 s la respuesta filtrada de
+arriba da un T20 de 0,14 s en 500 Hz, marcado como válido, a partir de unas
+llegadas que acaban en 0,1 s.
+
+**El EDT necesita los órdenes de un T30.** Donde `max_order` corta el
+decaimiento, como en una sala viva o en un pasillo, la respuesta filtrada puede
+dar su $C_{50}$ y su $C_{80}$ y ningún EDT, como en una octava de cada seis en
+esas 720 salas: una sala de 9 × 7,6 × 5,7 m cuyas paredes absorben 0,03 no da
+ninguno en ninguna octava con orden 20. El que da sin el filtro no es mejor,
+1,6 s en 1 kHz donde el orden 160 da 7,1 s. Sube `max_order` hasta que el EDT
+deje de moverse.
+
 ## 2. Campo estacionario de sala
 
 Cuando una fuente de potencia acústica constante funciona en una sala, el nivel se

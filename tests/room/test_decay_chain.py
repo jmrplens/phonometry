@@ -1155,16 +1155,19 @@ def test_a_band_read_without_its_tail_can_leave_c50_past_its_difference(
     1 dB just noticeable difference of ISO 3382-1:2009, Table A.1, where the
     tail gave 9.131 dB; its C80 stays within it and Ts comes to 26 ms, where
     the tail gave 51 ms. Time-reversed, all three are within their
-    differences, where the tail gave Ts 68 ms.
+    differences, where the tail gave Ts 68 ms. The quiet record shows where the
+    four orders of images run out: its T20 is over twice its T30, and neither is
+    flagged valid.
     """
-    record = _corridor(-50.0)
-    quiet = room.room_parameters(
-        _corridor(-90.0),
-        FS,
-        limits=(600.0, 660.0),
-        fraction=3,
-        decay_filtering=decay_filtering,  # type: ignore[arg-type]
-    )
+    record, silent = _corridor(-50.0), _corridor(-90.0)
+    with pytest.warns(room.RoomAcousticsWarning, match="falls faster further down"):
+        quiet = room.room_parameters(
+            silent,
+            FS,
+            limits=(600.0, 660.0),
+            fraction=3,
+            decay_filtering=decay_filtering,  # type: ignore[arg-type]
+        )
     with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
         result = room.room_parameters(
             record,

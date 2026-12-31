@@ -234,6 +234,11 @@ def decay_times(result: room.RoomAcousticsResult) -> np.ndarray:
     )
 
 
+def flags(result: room.RoomAcousticsResult) -> np.ndarray:
+    """The three flags of every band, EDT, T20 and T30, one row each."""
+    return np.array([result.edt_valid, result.t20_valid, result.t30_valid])
+
+
 def said(advisories: list[str], pattern: str) -> bool:
     import re
 
@@ -2879,6 +2884,21 @@ def test_a_room_computed_without_noise_keeps_its_own_decay(
 # ---------------------------------------------------------------------------
 
 
+def flat_direct_over_a_decay(ms: float) -> np.ndarray:
+    """:func:`flat_direct` in a decay of T = 1 s that began 50 ms before it.
+
+    The decay holds a tenth of the energy of the response, over a background
+    80 dB under the direct sound.
+    """
+    direct = flat_direct(ms)
+    decay = slow_decay()
+    decay *= math.sqrt(0.1 * float(np.sum(direct**2)) / float(np.sum(decay**2)))
+    size = PRE + min(decay.size, direct.size)
+    x = np.zeros(size)
+    x[PRE:] = decay[: size - PRE] + direct[: size - PRE]
+    return with_floor(x, -80.0)
+
+
 def reverberation_in_a_band(
     band: float | tuple[float, float], t60: float, dr_db: float, floor_db: float
 ) -> np.ndarray:
@@ -2961,37 +2981,129 @@ def test_the_early_decay_before_a_later_sound_is_not_flagged_valid(
     assert not result.edt_valid[0]
 
 
+#: What the advisory of a T20 too long for its T30 says.
+STEEPENS = "the decay curve falls faster further down"
+
+
 @pytest.mark.parametrize(
-    ("lag_s", "edt", "edt_nonlinearity", "t20", "t20_nonlinearity"),
-    [(0.3, 181.8, 994.0, 2.02, 234.0), (0.6, 726.7, 997.0, 4.40, 453.0)],
+    ("lag_s", "edt", "t20", "t30", "t20_nonlinearity"),
+    [(0.3, 181.8, 2.02, 1.466, 234.0), (0.6, 726.7, 4.40, 2.542, 453.0)],
     ids=["0.3 s", "0.6 s"],
 )
-def test_an_early_decay_is_compared_only_with_a_valid_t20(
-    lag_s: float,
-    edt: float,
-    edt_nonlinearity: float,
-    t20: float,
-    t20_nonlinearity: float,
+def test_a_click_before_a_hall_leaves_no_valid_decay_time(
+    lag_s: float, edt: float, t20: float, t30: float, t20_nonlinearity: float
 ) -> None:
-    """A known limit: the EDT of 727 s keeps its flag, the one of 182 s does not.
+    """No time of a hall of 1 s read over the gap after a click is flagged valid.
 
-    A click of 1 ms holds more energy than the hall of 1 s that follows it, and
-    the first 10 dB of either record run over the gap between them. T20 runs over
-    it too: 0.3 s apart its line still leaves less than 300 permille, and 0.6 s
-    apart it does not, which leaves the EDT with nothing to be compared with.
+    A click of 1 ms holds more energy than the hall that follows it, and the
+    first 10 dB of either record run over the gap between them. T20 runs over it
+    too and T30 less: 0.6 s apart T20 leaves over 300 permille and has no flag of
+    its own, and neither the EDT of 727 s nor the T30 of 2.54 s, both of them
+    valid by themselves, may stand beside it. The values are given.
     """
     hall = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=3.0, seed=5)[PRE:]
     record = arrival_then(1.0, hall, 0.0, lag_s, band_pass=False)
-    result, _ = analysed(record, BROADBAND)
-    assert result.nonlinearity_edt is not None
+    result, advisories = analysed(record, BROADBAND)
     assert result.nonlinearity_t20 is not None
+    assert result.nonlinearity_t30 is not None
     assert float(result.edt[0]) == pytest.approx(edt, rel=0.02)
-    assert float(result.nonlinearity_edt[0]) == pytest.approx(edt_nonlinearity, abs=2.0)
     assert float(result.t20[0]) == pytest.approx(t20, rel=0.02)
+    assert float(result.t30[0]) == pytest.approx(t30, rel=0.02)
     assert float(result.nonlinearity_t20[0]) == pytest.approx(t20_nonlinearity, abs=5.0)
-    t20_stands = t20_nonlinearity < 300.0
-    assert bool(result.t20_valid[0]) is t20_stands
-    assert bool(result.edt_valid[0]) is not t20_stands
+    assert float(result.nonlinearity_t30[0]) < 300.0
+    assert not flags(result).any()
+    assert said(advisories, f"T20 in the broadband response .*{STEEPENS}")
+    octaves, advisories = analysed(record, OCTAVES)
+    wrong = np.abs(octaves.t30 - 1.0) > 0.1
+    assert wrong.tolist() == [True] * 4 + [False] * 2
+    assert not flags(octaves)[:, wrong].any()
+    assert octaves.t20_valid.tolist() == octaves.t30_valid.tolist() == (~wrong).tolist()
+    # T30 of the 1 kHz octave has its range and its line 0.3 s after the click
+    # alone, and only a flag that is taken off is told.
+    assert said(advisories, f"1k Hz band .*{STEEPENS}") == (lag_s < 0.5)
+
+
+def test_a_hall_cut_at_its_arrival_reads_its_own_decay_after_a_click() -> None:
+    """What the advisory says to do, 0.2 s after a click over a hall of 1 s.
+
+    The octaves from 125 Hz to 1 kHz read T30 over a fifth too long, beside a T20
+    longer still. One message counts them, and the record cut 5 ms before the
+    hall reads the hall.
+    """
+    hall = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=3.0, seed=5)[PRE:]
+    record = arrival_then(1.0, hall, 0.0, 0.2, band_pass=False)
+    result, advisories = analysed(record, OCTAVES)
+    long = result.t30 > 1.2
+    assert long.tolist() == [True] * 4 + [False] * 2
+    assert not flags(result)[1:, long].any()
+    assert flags(result)[1:, ~long].all()
+    assert said(advisories, f"T20 in the 125 Hz band .*{STEEPENS}")
+    assert said(advisories, r"The same holds in 3 more bands\.")
+    assert said(advisories, "A band that keeps its flags can hold the same")
+    cut = record[PRE + round(0.195 * FS) :]
+    result, advisories = analysed(cut, OCTAVES)
+    assert flags(result)[1:].all()
+    np.testing.assert_allclose(result.t30, 1.0, rtol=0.06)
+    assert not said(advisories, STEEPENS)
+
+
+def test_a_click_0_2_s_before_a_hall_leaves_wrong_broadband_times_flagged() -> None:
+    """A limit that is declared: T20 1.47 s and T30 1.20 s of a hall of 1 s, both valid.
+
+    The gap is too short to lengthen T20 past 1.25 times T30, and nothing is
+    said. Both are what a plain backward integral of the record with no
+    background gives, so that it is the curve that holds them, and its curvature
+    of -18 % is under the -3 % that two rooms fed one by the other reach.
+    """
+    hall = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=3.0, seed=5)[PRE:]
+    record = arrival_then(1.0, hall, 0.0, 0.2, band_pass=False)
+    result, advisories = analysed(record, BROADBAND)
+    silent = arrival_then(1.0, hall, 0.0, 0.2, band_pass=False, floor_db=-300.0)
+    energy = np.cumsum(silent[PRE:][::-1] ** 2)[::-1]
+    level = 10.0 * np.log10(energy / energy[0])
+    plain = []
+    for lower in (-25.0, -35.0):
+        part = np.flatnonzero((level <= -5.0) & (level >= lower))
+        plain.append(-60.0 / np.polyfit(part / FS, level[part], 1)[0])
+    assert plain == pytest.approx([1.47, 1.20], abs=0.01)
+    assert float(result.t20[0]) == pytest.approx(plain[0], rel=0.01)
+    assert float(result.t30[0]) == pytest.approx(plain[1], rel=0.01)
+    assert flags(result)[:, 0].tolist() == [False, True, True]
+    assert float(result.curvature[0]) == pytest.approx(-18.0, abs=1.0)
+    assert not advisories
+
+
+@pytest.mark.parametrize(
+    ("ms", "edt"), [(6.0, 32.5), (11.0, 339.0)], ids=["6 ms", "11 ms"]
+)
+def test_a_flat_direct_sound_leaves_no_valid_early_decay_in_a_low_octave(
+    ms: float, edt: float
+) -> None:
+    """An EDT of 32 s and of 339 s at 125 Hz beside decays of 1 s, given, not valid.
+
+    The octave rings for as long as the direct sound is held, and its T20 is that
+    of the ringing, too short for the band to resolve: the EDT has no valid T20
+    to be compared with.
+    """
+    result, _ = analysed(flat_direct_over_a_decay(ms), OCTAVES)
+    assert float(result.edt[0]) == pytest.approx(edt, rel=0.02)
+    assert not result.t20_valid[0]
+    assert not result.edt_valid[0]
+
+
+def test_a_flat_direct_sound_leaves_a_short_t20_beside_a_right_t30() -> None:
+    """A limit that is declared: at 250 Hz T20 is 0.03 s and T30 0.94 s, both valid.
+
+    The direct sound, held for 3 ms, stands 25 dB over what follows it there and
+    T20 reads its fall. A T30 much longer than its T20 is what a small room does
+    as well, so no flag is taken: ``curvature`` shows it.
+    """
+    result, _ = analysed(flat_direct_over_a_decay(3.0), OCTAVES)
+    assert float(result.t20[1]) == pytest.approx(0.027, abs=2e-3)
+    assert float(result.t30[1]) == pytest.approx(0.94, abs=0.01)
+    assert result.t20_valid[1]
+    assert result.t30_valid[1]
+    assert float(result.curvature[1]) > 1000.0
 
 
 @pytest.mark.xfail(
@@ -3001,7 +3113,7 @@ def test_an_early_decay_is_compared_only_with_a_valid_t20(
         "apart or closer, over a background 80 dB or more under them. The "
         "octave filter rings before each click, run backwards, and over such a "
         "background that fills the octave at 1 kHz between the clicks, which "
-        "are then no arrivals alone there: 48 of 240 trains of clicks every "
+        "are then no arrivals alone there: 32 of 240 trains of clicks every "
         "7 ms to 60 ms, held 50 ms to 300 ms, through four chains, read decay "
         "times flagged valid, none of those 60 ms apart and one over a "
         "background 60 dB down. Four clicks 15 ms apart through the 40 Hz to "
@@ -3013,7 +3125,7 @@ def test_an_early_decay_is_compared_only_with_a_valid_t20(
 def test_clicks_through_the_chain_over_a_low_background_are_no_decay() -> None:
     x = clicks_through_the_chain(15.0, 50.0, 4, -90.0)
     result, _ = analysed(x, BROADBAND)
-    assert np.all(np.isnan(decay_times(result)))
+    assert not flags(result).any()
 
 
 def test_a_long_train_through_the_chain_is_no_reverberation_of_its_first_click() -> (
@@ -3045,51 +3157,79 @@ def held_image_response() -> np.ndarray:
     )
 
 
+@pytest.mark.parametrize(
+    ("record", "values"),
+    [
+        ("held images", (1.98, 0.370, 0.277)),
+        ("decays 40 ms", (0.392, 0.109, 0.079)),
+    ],
+)
+def test_a_sound_held_or_repeated_that_stops_reads_no_valid_decay_time(
+    record: str, values: tuple[float, float, float]
+) -> None:
+    """The broadband times of both records are given, and none is flagged valid.
+
+    A response of image sources repeated every 3 ms for 0.3 s, and four decays of
+    T = 40 ms that begin 20 ms apart. The curve of either falls the steeper the
+    further down it is read, as that of a held sound that stops does and that of
+    a decay does not: T20 is 1.34 and 1.38 times T30, and EDT over three times
+    T20. The advisory names both times.
+    """
+    x = (
+        with_floor(held_image_response(), -60.0)
+        if record == "held images"
+        else with_floor(held_decays(0.040, 20.0), -80.0)
+    )
+    result, advisories = analysed(x, BROADBAND)
+    np.testing.assert_allclose(decay_times(result), values, rtol=0.01)
+    assert not flags(result).any()
+    assert said(advisories, f"T20 in the broadband response is .*{STEEPENS}")
+
+
 @pytest.mark.xfail(
     strict=True,
     reason=(
         "Known limit, of a class and not of this record: a response of "
-        "separate impulses repeated and stopped (18 of 24 such records "
-        "measured). Repeated every 3 ms for 0.3 s over a background 60 dB "
-        "down it reads broadband EDT 1.98 s, T20 0.370 s and T30 0.277 s, "
-        "flagged valid. Its first 10 dB are a plateau at its background "
+        "separate impulses repeated and stopped. Repeated every 3 ms for "
+        "0.3 s over a background 60 dB down it reads T20 0.371 s and T30 "
+        "0.295 s in the 250 Hz octave, 0.379 s and 0.297 s at 1 kHz, all four "
+        "flagged valid: 1.25 to 1.28 times, within the scatter of the two in "
+        "those bands. Its first 10 dB are a plateau at its background "
         "between the impulses, as those of a response of image sources that "
         "goes on to decay are, and no measured quantity tells the two apart "
         "without a threshold fitted to them. A sound that fills its samples "
         "reads as the steady sound it is."
     ),
 )
-def test_a_held_image_source_response_reads_no_decay_time() -> None:
+def test_a_held_image_source_response_reads_no_valid_time_in_any_octave() -> None:
     x = with_floor(held_image_response(), -60.0)
-    for analysis in (OCTAVES, BROADBAND):
-        result, _ = analysed(x, analysis)
-        assert np.all(np.isnan(decay_times(result)))
+    result, _ = analysed(x, OCTAVES)
+    assert not flags(result).any()
 
 
 @pytest.mark.xfail(
     strict=True,
     reason=(
         "Known limit, of a class and not of these records: decays of T = 15 "
-        "to 40 ms, 20 to 50 ms apart (24 of 40 such records measured). Less "
-        "than one 10 ms window of background separates them, so they read "
-        "as one decay, or as a decay that stops. Four of T = 40 ms, 20 ms "
-        "apart, over a background 80 dB down read broadband EDT 0.392 s, "
-        "T20 0.109 s and T30 0.079 s, flagged valid. Those of T = 20 ms, "
-        "30 ms apart, over one 60 dB down read EDT 0.40 s to 0.79 s, valid, in "
-        "four octaves, and at 250 Hz T20 0.492 s, not flagged valid (382 "
-        "permille)."
+        "to 40 ms, 20 to 50 ms apart. Less than one 10 ms window of "
+        "background separates them, so they read as one decay, or as a decay "
+        "that stops, and in an octave the scatter of times so short is wider "
+        "than what the second holds under the first. Four of T = 40 ms, "
+        "20 ms apart, over a background 80 dB down read a valid T20 of 0.10 s "
+        "to 0.21 s in the six octaves. Those of T = 20 ms, 30 ms apart, over "
+        "one 60 dB down read a valid EDT of 0.40 s to 0.67 s in three, beside "
+        "no valid T20."
     ),
 )
 @pytest.mark.parametrize(
     ("t60", "gap_ms", "floor_db"), [(0.040, 20.0, -80.0), (0.020, 30.0, -60.0)]
 )
-def test_decays_closer_than_a_window_read_no_decay_time(
+def test_decays_closer_than_a_window_read_no_valid_time_in_any_octave(
     t60: float, gap_ms: float, floor_db: float
 ) -> None:
     x = with_floor(held_decays(t60, gap_ms), floor_db)
-    for analysis in (OCTAVES, BROADBAND):
-        result, _ = analysed(x, analysis)
-        assert np.all(np.isnan(decay_times(result)))
+    result, _ = analysed(x, OCTAVES)
+    assert not flags(result).any()
 
 
 @pytest.mark.xfail(

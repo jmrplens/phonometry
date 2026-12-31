@@ -7,7 +7,8 @@ of the first 10 dB, and Clause 6 a decay time from a curve that follows
 shortens the time, which is the early decay time of a place near the source. A
 value over twice the T20 of its band on a bent line is a regression over a shelf
 and a step, and ``edt_valid`` is false there: two times and 300 permille of
-non-linearity, both levels of the library, asked together.
+non-linearity, both levels of the library, asked together. Over three times it
+is false on any line.
 
 The records on either side of the two levels are read here. Those flagged no
 more:
@@ -23,6 +24,9 @@ Those that keep their flag: the St. Nicholas Chapel at 63 Hz, whose authors
 print the value read within one just noticeable difference at 1.95 times T20,
 and a meeting room of the ACE set at 200 Hz, over twice its T20 on a line of
 155 permille.
+
+The octave at 8 kHz of that take in the Whispering Gallery reads a T30 of 1.8 s
+beside a T20 of 4.2 s, which no decay does (``t30_valid``).
 
 A line can also be straight and not be of the band. The same take in the
 Whispering Gallery reads a T20 of 25 s in its one-third octave at 50 Hz, flagged
@@ -126,8 +130,10 @@ def test_an_early_decay_far_over_its_t20_is_flagged_by_its_line(
 ) -> None:
     """The value is given in every band, and T20 is valid in all of them.
 
-    Without the line the eight are flagged valid: the range suffices and each
-    band resolves its decay, so the flag that is off is off for the line alone.
+    Without the line the five up to three times their T20 are flagged valid: the
+    range suffices and each band resolves its decay, so the flag that is off is
+    off for the line alone. The three over three times, all in the Whispering
+    Gallery, are not valid on any line.
     """
     x, fs = _samples(band.record)
     with warnings.catch_warnings():
@@ -152,7 +158,44 @@ def test_an_early_decay_far_over_its_t20_is_flagged_by_its_line(
     assert bool(read.t20_valid[0])
     assert bool(read.edt_valid[0]) is band.valid
     alone = dataclasses.replace(read, nonlinearity_edt=None)
-    assert bool(alone.edt_valid[0])
+    assert bool(alone.edt_valid[0]) is (band.edt <= 3.0 * band.t20)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_t30_far_under_its_t20_is_not_flagged_beside_it(
+    decay_filtering: DecayFiltering,
+) -> None:
+    """A T30 of 1.83 s stood valid beside a T20 of 4.18 s that was not.
+
+    The curve of the octave at 8 kHz in the Whispering Gallery falls 16 dB in
+    26 ms and 2 dB in the next 180 ms, and at 0.30 s, where the last strong
+    arrival has passed, 6 dB at once. A Butterworth filter run forward and the
+    mean of the last tenth of the record taken off give the same pair: it is the
+    curve that is steeper further down, and no line stands there for one decay.
+    """
+    x, fs = _samples("St Paul's gallery")
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match="T20 in the 8k Hz band is 4.1. s and T30 1.83 s: the decay curve "
+        "falls faster further down",
+    ):
+        read = room.room_parameters(
+            x, fs, limits=(7900.0, 8100.0), decay_filtering=decay_filtering
+        )
+    band = reference_chains.forward_band(x, fs, reference_chains.octave(8000.0))
+    curve = reference_chains.decay_curve_less_background_db(
+        band[reference_chains.onset(x) :]
+    )
+    t20, t30 = (
+        reference_chains.line_time(curve, fs, -5.0, stop) for stop in (-25.0, -35.0)
+    )
+    assert t20 > 2.0 * t30
+    assert float(read.t20[0]) == pytest.approx(t20, rel=0.08)
+    assert float(read.t30[0]) == pytest.approx(t30, rel=0.02)
+    assert read.nonlinearity_t30 is not None
+    assert float(read.nonlinearity_t30[0]) < 300.0
+    assert not bool(read.t20_valid[0])
+    assert not bool(read.t30_valid[0])
 
 
 @pytest.mark.parametrize(

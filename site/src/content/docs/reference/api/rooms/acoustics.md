@@ -80,7 +80,10 @@ follows ISO 3382-2:2008, B.3, and the non-linearity parameter
 $\xi = 1000\,(1 - r^2)$ its Equation (B.3); values above 10 % and 10 ‰
 flag a decay curve that is far from a straight line. A decay time is not flagged
 valid on a line that leaves more than 300 ‰, a level of this library: T20 and T30
-wherever it does, EDT where it is over twice the T20 of its band as well.
+wherever it does, EDT where it is over twice the T20 of its band as well. Nor
+are the times of one band that no decay can have together: an EDT over three
+times its T20, and a T20 over 1.25 times its T30 by more than the scatter of
+the two.
 
 Neither standard prints a worked example of the analysis. It is anchored in
 closed form (a damped mode at the centre of a band, a pair of impulses, an
@@ -502,8 +505,11 @@ level plus the 21 dB that T20 has, or plus the 25 dB of the early
 decay time when it starts at 0 dB.
 
 The ranges of T20 and T30 are also asked for a line that leaves no more
-than 300 permille of `nonlinearity`, so that they carry the verdicts
-of `t20_valid` and `t30_valid`; no other range is.
+than 300 permille of `nonlinearity`, as `t20_valid` and
+`t30_valid` do; no other range is. Those two and `edt_valid` also
+hold the decay times of a band to each other, and a result of one range
+has nothing to compare it with: a time that is valid here may not be
+there.
 
 ## filter_bandwidth
 
@@ -782,7 +788,11 @@ The validity flags ask the decay curve to start 35 dB (EDT and T20) or
 band whose product of bandwidth and decay time is low, and for the limit
 of 7.3, and those of T20 and T30 a line that leaves no more than
 300 permille of non-linearity, which that of EDT asks where EDT is over twice
-T20; `decay_range` and `early_decay_range` give the range per
+T20. An EDT over three times its T20 is not flagged valid, nor are a T20 and
+a T30 where the first is over 1.25 times the second beyond the scatter of
+ISO 3382-1:2009, 7.1, which no decay reads
+([`RoomAcousticsResult.t20_valid`](/reference/api/rooms/acoustics/#roomacousticsresultt20_valid)); the values stay.
+`decay_range` and `early_decay_range` give the range per
 band. Zeros after the
 last non-zero sample of the record are digital silence, not background
 noise, and are left out of the analysis. At least 16 of them say the
@@ -1134,7 +1144,8 @@ measuring chain told from a decay where they come 30 ms apart or closer
 over a background 80 dB or more under them, which the ringing of the
 octave filter fills between them at 1 kHz: four clicks 15 ms apart
 through a 40 Hz to 16 kHz band-pass, over a background 90 dB down,
-read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A direct
+read broadband EDT 0.78 s, flagged valid, and T20 1.29 s and T30 0.089 s,
+not flagged valid. A direct
 sound heard through a resonance at 1 kHz is told from a decay by the
 octaves at 500 Hz, 2 kHz and 4 kHz, and where the resonance reaches
 one of those for longer than the 10 ms window it is not: a hall of
@@ -1158,14 +1169,29 @@ under it, over a background 90 dB down, reads no T30 broadband.
 Two more classes of record, not single records, read as a decay, or as
 a decay that stops. A response of separate impulses
 repeated and stopped is one: 18 of 24 responses of image sources
-repeated every 3 ms or 5 ms read decay times flagged valid, and 4
-orders repeated every 3 ms for 0.3 s over a background 60 dB down read
-EDT 1.98 s, T20 0.370 s and T30 0.277 s broadband. Decays of noise of
+repeated every 3 ms or 5 ms read decay times flagged valid in some octave
+or broadband. 4 orders repeated every 3 ms for 0.3 s over a background
+60 dB down read EDT 1.98 s, T20 0.370 s and T30 0.277 s broadband, none of
+them flagged valid because a decay does not steepen, and T20 0.379 s and
+T30 0.297 s at 1 kHz, flagged valid: the scatter of so narrow a band covers
+the difference. Decays of noise of
 T = 15 ms to 40 ms that follow one another 20 ms to 50 ms apart are the
-other: less than one 10 ms window of background separates them, and 24
+other: less than one 10 ms window of background separates them, and 22
 of 40 such records read decay times flagged valid; four of T = 40 ms,
 20 ms apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s
-and T30 0.079 s broadband.
+and T30 0.079 s broadband, not flagged valid, and a valid T20 of 0.10 s to
+0.21 s in the octaves.
+
+What stands far over all that follows it is read as the start of the
+decay: a click 0.6 s before a hall of T = 1 s reads broadband EDT 727 s,
+T20 4.40 s and T30 2.54 s, given and not flagged valid. Where the response
+to be read is what follows, cut the record at its arrival. A strong direct
+sound can also leave a T20 of its own fall beside a T30 of the room,
+0.027 s and 0.94 s at 250 Hz for one held 3 ms, both flagged valid, as a
+small room does: `curvature` shows it. A click closer to the hall is not
+told: 0.2 s before it the broadband T20 is 1.47 s and T30 1.20 s, both flagged
+valid with no warning, because the first is under 1.25 times the second, and
+`curvature` is -18 %.
 
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has
@@ -1197,7 +1223,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when a band decays less than 15 dB, so that C, D and Ts are read with no tail added, said apart for the bands whose decay line met the noise and for those read to the end with nothing taken off, each with what the other reading would move C80 and Ts by; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, so that its noise was taken from every sample, or so that C, D and Ts are read up to where the band meets the noise its record shows it lies in, this last said apart of the lowest band read so; when a band shows no decay line in a record that holds nothing before its direct sound, or ends over the background it holds there (ISO 3382-1:2009, 4.2.2.3), and the level it ends at would move C80 by more than 1 dB were it background noise; when a band of a record that ends over that background rises to the level it ends at and is read as the record cut before reads it, or, where digital silence follows the record, is kept as recorded; when the decay line of a band met the level it ends at in such a record, and the level was kept because digital silence follows; when a band of it is read up to a background it met far under its end, and what it holds after that would move C80 or Ts by more than their just noticeable differences (Table A.1); when the cuts of the window deliver more than half of what a band holds of the response, or those over most of the span of its early decay more than half of what it holds from there on, so that the readings that rest on them are withheld (NaN; ISO 3382-1:2009, A.3.4), with the readings and the cuts of the lowest such band, how many more there are, and which decay times the lowest of them with no T20 and no T30 lacks; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when a band is shown to hold a later sound and is read as the record cut before it reads it, with what was left out and what C, D and Ts rest on where that record shows no decay to fit in the band, or under 30 dB of it; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when a band decays less than 15 dB, so that C, D and Ts are read with no tail added, said apart for the bands whose decay line met the noise and for those read to the end with nothing taken off, each with what the other reading would move C80 and Ts by; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, so that its noise was taken from every sample, or so that C, D and Ts are read up to where the band meets the noise its record shows it lies in, this last said apart of the lowest band read so; when a band shows no decay line in a record that holds nothing before its direct sound, or ends over the background it holds there (ISO 3382-1:2009, 4.2.2.3), and the level it ends at would move C80 by more than 1 dB were it background noise; when a band of a record that ends over that background rises to the level it ends at and is read as the record cut before reads it, or, where digital silence follows the record, is kept as recorded; when the decay line of a band met the level it ends at in such a record, and the level was kept because digital silence follows; when a band of it is read up to a background it met far under its end, and what it holds after that would move C80 or Ts by more than their just noticeable differences (Table A.1); when the cuts of the window deliver more than half of what a band holds of the response, or those over most of the span of its early decay more than half of what it holds from there on, so that the readings that rest on them are withheld (NaN; ISO 3382-1:2009, A.3.4), with the readings and the cuts of the lowest such band, how many more there are, and which decay times the lowest of them with no T20 and no T30 lacks; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when T20 or T30 loses its flag to the other, the first over 1.25 times the second beyond their scatter, with the two times of the lowest such band and what to do; when a band is shown to hold a later sound and is read as the record cut before it reads it, with what was left out and what C, D and Ts rest on where that record shows no decay to fit in the band, or under 30 dB of it; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult
@@ -1309,9 +1335,16 @@ not the standard's, whose Annex B calls more than 10 permille suspicious: a
 second decay up to 15 times longer than the first stays under it, and above
 it lie a background read as a second decay and the knee of a direct sound
 20 dB or more over the reverberation. An EDT is not valid where its line
-leaves more than those 300 permille and it is over twice a valid T20 of its
-band as well (`edt_valid`); the first alone is what a direct sound
-does to it near the source. The value is kept as it was fitted.
+leaves more than those 300 permille and it is over twice a T20 of its band
+that is valid by itself as well (`edt_valid`); the first alone is what
+a direct sound does to it near the source.
+
+The decay times of a band are held to each other as well. An EDT over three
+times its T20 is not valid, whatever its line and whether that T20 is itself
+valid; and where T20 is over 1.25 times T30, by more than four standard
+deviations of the two, neither is (`t20_valid`), with a warning of
+[`room_parameters`](/reference/api/rooms/acoustics/#room_parameters). A flag that is taken off moves no value: each is
+kept as it was fitted.
 The band resolves the decay with
 `bandwidth` times the decay time above 4 for the
 time-reversed analysis and above 16 for the forward one
@@ -1432,9 +1465,9 @@ of 100. Synthetic decays agree from a product of 120, 98 of 100 at
 reverberation: then 39 of 100, and 63 of 100 with the flag at 35 dB to
 40 dB, a decay that is not straight, of which the range says nothing.
 
-Where the result carries `nonlinearity_edt`, an EDT over twice a valid
-T20 of its band is also asked for a line that leaves no more than
-300 permille. A direct sound that falls shortens the EDT and bends its
+Where the result carries `nonlinearity_edt`, an EDT over twice a
+T20 of its band that is valid by itself, whatever its T30 says of it, is
+also asked for a line that leaves no more than 300 permille. A direct sound that falls shortens the EDT and bends its
 line, and that is the EDT of A.2.2, so the line alone is not asked. An
 EDT over twice the late decay on a line that is not straight is a
 regression over a shelf and a step: the sound that follows the direct one
@@ -1447,17 +1480,23 @@ the value stays. Of the values read within one just noticeable difference
 of a published one, the highest is 1.95 times its T20, on a line of
 61 permille, and the highest on a line over 300 permille 1.66 times.
 
-What it leaves flagged: an EDT over twice its T20 on a straighter line,
-which in a low band can be a slow build-up of the sound, and one that
-starts on a shelf and stays under twice T20. A direct sound 9 dB over the
-rest of a decay of 2 s, most of which comes 0.3 s later, reads 26.8 s in
-the 500 Hz octave beside a T20 of 2.59 s on a line of 251 permille,
-flagged valid. And an EDT beside a T20 that is not flagged valid, or is
-not given, is compared with nothing, however bent its line: of 2346
-measured responses, 2 octave bands and 19 one-third-octave bands keep the
-flag of an EDT over twice such a T20 on a line over 300 permille, one of
-3.62 s beside 1.72 s on a line of 416 permille. Compare an EDT with the
-T20 of its band, and with T30 where that T20 has no flag.
+An EDT over three times the T20 of its band is not flagged at all, on
+any line and beside any T20, valid or not: the sound of a click 0.6 s
+before a hall of 1 s bends the line of T20 as well, and an EDT of 727 s
+would stand beside it. A level line is also a straight one: a direct
+sound 9 dB over the rest of a decay of 2 s, most of which comes 0.3 s
+later, reads 26.8 s in the 500 Hz octave beside a T20 of 2.59 s, on
+251 permille. Of the 61 919 values of 2346 measured responses that the
+other questions leave valid, 32 are over three times their T20.
+
+What it leaves flagged: an EDT of two to three times its T20 on a
+straighter line, which in a low band can be a slow build-up of the sound,
+and one that starts on a shelf and stays under twice T20. And between two
+and three times a T20 that is not valid by itself its line is not asked: of
+those responses, 1 octave band and 6 one-third-octave bands keep the flag
+on a line over 300 permille, one of them of 3.62 s beside 1.72 s on
+416 permille. An EDT with no T20 is compared with nothing. Compare an EDT
+with the T20 of its band, and with T30 where that T20 has no flag.
 
 ### RoomAcousticsResult.plot()
 
@@ -1564,6 +1603,40 @@ At the level asked, 95 % of the values a straight decay reads under
 noise lie within 5 % of those it reads without it. Up to a product
 of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
 
+Neither T20 nor T30 is flagged where T20 is over 1.25 times T30 and that
+excess is over four standard deviations of the ratio of the two, whatever
+the flag of the other. The integrated curve of decays that start together is
+convex in level, however many they are, and a line fitted further down a
+convex curve is no steeper, so T30 is no shorter than T20. A room fed by
+another one bends its curve the other way, by 3.1 % at most. A T20 well over
+its T30 is read over something else: the gap after a direct sound or a click
+far stronger than what follows it, a sound held or repeated that then stops,
+or a simulation that runs out of reflections. The 1.25 is this library's.
+
+The deviation is that of ISO 3382-1:2009, 7.1, with n = 1, a single decay
+of interrupted noise: 0.88 (2.90/(B T20))^(1/2) for T20 and
+0.55 (2.52/(B T20))^(1/2) for T30. It is 1.5 times that of an integrated
+response (7.2, n = 10), so the flag stays where there is a doubt. Where
+`bandwidth` is not given the two are not compared. Of 2346 measured
+responses 42 have a band that loses a flag so.
+
+A broadband response is given no scatter. One that was filtered to a band
+before it was read scatters as that band does, and can lose the two flags
+of a straight decay: read it with that band as `limits`.
+
+The flag says that the two disagree, not which of them is wrong, and the
+T30 can be the right one. In a library and two halls with 169 to 221
+measured responses each, the 11 values of T30 that lose their flag,
+time-reversed, lie within 10 % of the median T30 of the band in the room,
+and the T20 beside them 15 % to 121 % over it.
+
+Under 1.25 times, or within the scatter of a narrow band, both keep their
+flags over the same gap. A hall of T = 1 s that starts 0.2 s after a click
+reads T20 1.47 s and T30 1.20 s broadband, both flagged valid. Its
+`curvature` of -18 % is what shows it: but for the scatter of a narrow
+band, that of a sum of decays is not under zero, nor that of a room fed by
+another one under -3 %.
+
 ### RoomAcousticsResult.t30_valid
 
 *property*
@@ -1577,6 +1650,8 @@ exceeds the limit of ISO 3382-2:2008, 7.3 for `decay_filtering`. A
 band with no decay range is judged on a `dynamic_range` of 54 dB
 instead. Its line leaves no more than 300 permille of
 `nonlinearity_t30`, where the result carries it, as that of T20.
+It is not flagged beside a T20 over 1.25 times as long, beyond the
+scatter of the two (`t20_valid`).
 
 ## RoomAcousticsWarning
 

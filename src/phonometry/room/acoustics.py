@@ -74,7 +74,10 @@ follows ISO 3382-2:2008, B.3, and the non-linearity parameter
 :math:`\xi = 1000\,(1 - r^2)` its Equation (B.3); values above 10 % and 10 ‰
 flag a decay curve that is far from a straight line. A decay time is not flagged
 valid on a line that leaves more than 300 ‰, a level of this library: T20 and T30
-wherever it does, EDT where it is over twice the T20 of its band as well.
+wherever it does, EDT where it is over twice the T20 of its band as well. Nor
+are the times of one band that no decay can have together: an EDT over three
+times its T20, and a T20 over 1.25 times its T30 by more than the scatter of
+the two.
 
 Neither standard prints a worked example of the analysis. It is anchored in
 closed form (a damped mode at the centre of a band, a pair of impulses, an
@@ -326,6 +329,37 @@ _STRAIGHT_RANGES = frozenset({_T20_RANGE, _T30_RANGE})
 #: decay they were made with.
 _MAX_EDT_OVER_T20 = 2.0
 
+#: How many times the T20 of its band an early decay time can be and be flagged
+#: valid at all, whatever its line leaves and whether that T20 is itself valid. A
+#: click 0.6 s before a hall of 1 s bends the T20 as well, which loses its flag
+#: and leaves an early decay time of 727 s with nothing to be compared with. Of
+#: 61 919 valid early decay times of the 2346 room responses, 168 are over twice
+#: the T20 of their band, 68 over 2.5 times, 32 over 3 times and 15 over 4 times.
+#: Three stands well over the 1.95 that a published value has reached
+#: (:data:`_MAX_EDT_OVER_T20`).
+_MAX_EDT_OVER_ANY_T20 = 3.0
+
+#: How many times the T30 of its band a T20 can be before neither is flagged
+#: valid. The level of a sum of decays that start together is convex in time, and
+#: the line fitted to a convex curve is no steeper over a longer range, so T30 is
+#: no shorter than T20. A room fed by another one bends its curve the other way,
+#: by the most where the two have one decay time, and T20 is then 1.03 times T30.
+#: Past 1.25 the range of T20 holds something that is not that decay: the gap
+#: between a strong direct sound, or a click, and what follows it, or a sound
+#: that is held or repeated and then stops.
+_MAX_T20_OVER_T30 = 1.25
+
+#: How many standard deviations of that ratio the excess of T20 over T30 has to
+#: be as well, for the two scatter in a narrow band or a short decay. The
+#: deviation is that of ISO 3382-1:2009, 7.1, Equations (4) and (5), with n = 1:
+#: that of a single decay of interrupted noise. Clause 7.2 values an integrated
+#: impulse response at n = 10 and its deviations are 1.6 and 1.5 times smaller,
+#: and T20 and T30 share 20 dB of one curve, so that four of these are six or
+#: more of the scatter of a room: the flag stays wherever there is a doubt. A
+#: broadband response is given no scatter, so that one filtered to a band before it
+#: was read is held to the ratio alone.
+_STEEPENING_DEVIATIONS = 4.0
+
 #: The fraction of the averaging detector's own reverberation time a decay
 #: time must exceed when it is analysed with the time-reversal technique
 #: (ISO 3382-2:2008, 7.3 NOTE: "BT > 4 and T > Tdet/4"). The product of the
@@ -491,6 +525,38 @@ def _straight_enough(
     )
 
 
+def _steepens(
+    t20: NDArray[np.float64],
+    t30: NDArray[np.float64],
+    bandwidth: NDArray[np.float64] | None,
+) -> NDArray[np.bool_]:
+    """Per band, whether T20 is longer than its T30 than a decay can leave it.
+
+    Over :data:`_MAX_T20_OVER_T30` times it, and by
+    :data:`_STEEPENING_DEVIATIONS` standard deviations of the ratio of two times
+    read from a straight decay of that T20. Those are the ones of
+    ISO 3382-1:2009, 7.1, Equations (4) and (5), for one decay at one position,
+    added as if the two were independent. A broadband response is given no
+    scatter, and the ratio alone is asked of it. False where either time is NaN, and in
+    every band of a result that does not carry its bandwidth, whose scatter is unknown.
+
+    :param t20: The T20 of each band, in seconds.
+    :param t30: Its T30, in seconds.
+    :param bandwidth: Its bandwidth in Hz, ``inf`` for a broadband response, or
+        ``None``.
+    """
+    if bandwidth is None:
+        return np.zeros(np.shape(t20), dtype=np.bool_)
+    ratio = settled_ratio(t20, t30)
+    unit = math.hypot(
+        *(g * math.sqrt(1.0 + h) for g, h in DECAY_UNCERTAINTY_COEFFICIENTS.values())
+    )
+    with np.errstate(invalid="ignore", divide="ignore"):
+        spread = _STEEPENING_DEVIATIONS * unit / np.sqrt(bandwidth * t20)
+        beyond = settled(ratio - 1.0) > settled(spread)
+    return np.asarray((ratio > _MAX_T20_OVER_T30) & beyond, dtype=np.bool_)
+
+
 def _early_line_stands(
     edt: NDArray[np.float64],
     t20: NDArray[np.float64],
@@ -499,23 +565,25 @@ def _early_line_stands(
 ) -> NDArray[np.bool_]:
     """Per band, whether a line stands for the first 10 dB of the decay.
 
-    False where the early decay time is over :data:`_MAX_EDT_OVER_T20` times the
-    valid T20 of its band and its line leaves more than
-    :data:`_MAX_NONLINEARITY_PERMILLE`. True wherever one of the three does not
-    hold, and in every band of a result that does not carry the non-linearity of
-    its early fit.
+    False where the early decay time is over :data:`_MAX_EDT_OVER_ANY_T20` times
+    the T20 of its band, or over :data:`_MAX_EDT_OVER_T20` times a valid one
+    while its line leaves more than :data:`_MAX_NONLINEARITY_PERMILLE`. The
+    second is not asked of a result that does not carry the non-linearity of its
+    early fit.
 
     :param edt: The early decay times.
     :param t20: The T20 of the same bands.
-    :param t20_valid: Whether those can be relied on.
+    :param t20_valid: Whether those can be relied on by themselves.
     :param nonlinearity: The non-linearity of the early fits, in permille, or
         ``None``.
     """
+    ratio = settled_ratio(edt, t20)
+    stands = np.asarray(~(ratio > _MAX_EDT_OVER_ANY_T20), dtype=np.bool_)
     if nonlinearity is None:
-        return np.ones(np.shape(edt), dtype=np.bool_)
-    longer = settled_ratio(edt, t20) > _MAX_EDT_OVER_T20
+        return stands
     bent = settled(nonlinearity) > _MAX_NONLINEARITY_PERMILLE
-    return ~np.asarray(longer & t20_valid & bent, dtype=np.bool_)
+    longer = (ratio > _MAX_EDT_OVER_T20) & t20_valid & bent
+    return np.asarray(stands & ~longer, dtype=np.bool_)
 
 
 def _range_suffices(
@@ -624,9 +692,16 @@ class RoomAcousticsResult(OwnsArrays):
     second decay up to 15 times longer than the first stays under it, and above
     it lie a background read as a second decay and the knee of a direct sound
     20 dB or more over the reverberation. An EDT is not valid where its line
-    leaves more than those 300 permille and it is over twice a valid T20 of its
-    band as well (:meth:`edt_valid`); the first alone is what a direct sound
-    does to it near the source. The value is kept as it was fitted.
+    leaves more than those 300 permille and it is over twice a T20 of its band
+    that is valid by itself as well (:meth:`edt_valid`); the first alone is what
+    a direct sound does to it near the source.
+
+    The decay times of a band are held to each other as well. An EDT over three
+    times its T20 is not valid, whatever its line and whether that T20 is itself
+    valid; and where T20 is over 1.25 times T30, by more than four standard
+    deviations of the two, neither is (:meth:`t20_valid`), with a warning of
+    :func:`room_parameters`. A flag that is taken off moves no value: each is
+    kept as it was fitted.
     The band resolves the decay with
     ``bandwidth`` times the decay time above 4 for the
     time-reversed analysis and above 16 for the forward one
@@ -839,7 +914,7 @@ class RoomAcousticsResult(OwnsArrays):
     def _judged(
         self, name: Literal["edt", "t20", "t30"]
     ) -> tuple[NDArray[np.bool_], NDArray[np.bool_], NDArray[np.bool_]]:
-        """The three parts of a validity flag besides the value being there.
+        """The three parts of a validity flag a decay time earns by itself.
 
         :param name: The decay time the flag is of.
         :return: Per band, whether the range suffices for it
@@ -857,7 +932,7 @@ class RoomAcousticsResult(OwnsArrays):
                 bandwidth=self.bandwidth,
             )
             stands = _early_line_stands(
-                self.edt, self.t20, self._flag("t20"), self.nonlinearity_edt
+                self.edt, self.t20, self._stands("t20"), self.nonlinearity_edt
             )
             if self.early_decay_span is None:
                 return reached, np.ones(np.shape(self.edt), dtype=np.bool_), stands
@@ -885,12 +960,22 @@ class RoomAcousticsResult(OwnsArrays):
             _straight_enough(times, evaluation_range, nonlinearity),
         )
 
-    def _flag(self, name: Literal["edt", "t20", "t30"]) -> NDArray[np.bool_]:
-        """The validity flag of a decay time: there, and every part of it."""
+    def _stands(self, name: Literal["edt", "t20", "t30"]) -> NDArray[np.bool_]:
+        """Whether a decay time is there and holds every part of its flag.
+
+        That is the whole flag of EDT. Those of T20 and T30 also ask that the two
+        can be of one decay (:func:`_steepens`), which says nothing of how far
+        the noise lies nor of the line of either: EDT is compared with a T20 that
+        stands by itself.
+        """
         there = np.isfinite(np.asarray(getattr(self, name), dtype=np.float64))
         return np.asarray(
             np.logical_and.reduce((there, *self._judged(name))), dtype=np.bool_
         )
+
+    def _steepened(self) -> NDArray[np.bool_]:
+        """Per band, whether its T20 and T30 cannot be of one decay."""
+        return _steepens(self.t20, self.t30, self.bandwidth)
 
     @property
     def edt_valid(self) -> NDArray[np.bool_]:
@@ -927,9 +1012,9 @@ class RoomAcousticsResult(OwnsArrays):
         reverberation: then 39 of 100, and 63 of 100 with the flag at 35 dB to
         40 dB, a decay that is not straight, of which the range says nothing.
 
-        Where the result carries ``nonlinearity_edt``, an EDT over twice a valid
-        T20 of its band is also asked for a line that leaves no more than
-        300 permille. A direct sound that falls shortens the EDT and bends its
+        Where the result carries ``nonlinearity_edt``, an EDT over twice a
+        T20 of its band that is valid by itself, whatever its T30 says of it, is
+        also asked for a line that leaves no more than 300 permille. A direct sound that falls shortens the EDT and bends its
         line, and that is the EDT of A.2.2, so the line alone is not asked. An
         EDT over twice the late decay on a line that is not straight is a
         regression over a shelf and a step: the sound that follows the direct one
@@ -942,19 +1027,25 @@ class RoomAcousticsResult(OwnsArrays):
         of a published one, the highest is 1.95 times its T20, on a line of
         61 permille, and the highest on a line over 300 permille 1.66 times.
 
-        What it leaves flagged: an EDT over twice its T20 on a straighter line,
-        which in a low band can be a slow build-up of the sound, and one that
-        starts on a shelf and stays under twice T20. A direct sound 9 dB over the
-        rest of a decay of 2 s, most of which comes 0.3 s later, reads 26.8 s in
-        the 500 Hz octave beside a T20 of 2.59 s on a line of 251 permille,
-        flagged valid. And an EDT beside a T20 that is not flagged valid, or is
-        not given, is compared with nothing, however bent its line: of 2346
-        measured responses, 2 octave bands and 19 one-third-octave bands keep the
-        flag of an EDT over twice such a T20 on a line over 300 permille, one of
-        3.62 s beside 1.72 s on a line of 416 permille. Compare an EDT with the
-        T20 of its band, and with T30 where that T20 has no flag.
+        An EDT over three times the T20 of its band is not flagged at all, on
+        any line and beside any T20, valid or not: the sound of a click 0.6 s
+        before a hall of 1 s bends the line of T20 as well, and an EDT of 727 s
+        would stand beside it. A level line is also a straight one: a direct
+        sound 9 dB over the rest of a decay of 2 s, most of which comes 0.3 s
+        later, reads 26.8 s in the 500 Hz octave beside a T20 of 2.59 s, on
+        251 permille. Of the 61 919 values of 2346 measured responses that the
+        other questions leave valid, 32 are over three times their T20.
+
+        What it leaves flagged: an EDT of two to three times its T20 on a
+        straighter line, which in a low band can be a slow build-up of the sound,
+        and one that starts on a shelf and stays under twice T20. And between two
+        and three times a T20 that is not valid by itself its line is not asked: of
+        those responses, 1 octave band and 6 one-third-octave bands keep the flag
+        on a line over 300 permille, one of them of 3.62 s beside 1.72 s on
+        416 permille. An EDT with no T20 is compared with nothing. Compare an EDT
+        with the T20 of its band, and with T30 where that T20 has no flag.
         """
-        return self._flag("edt")
+        return self._stands("edt")
 
     @property
     def t20_valid(self) -> NDArray[np.bool_]:
@@ -973,8 +1064,42 @@ class RoomAcousticsResult(OwnsArrays):
         At the level asked, 95 % of the values a straight decay reads under
         noise lie within 5 % of those it reads without it. Up to a product
         of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
+
+        Neither T20 nor T30 is flagged where T20 is over 1.25 times T30 and that
+        excess is over four standard deviations of the ratio of the two, whatever
+        the flag of the other. The integrated curve of decays that start together is
+        convex in level, however many they are, and a line fitted further down a
+        convex curve is no steeper, so T30 is no shorter than T20. A room fed by
+        another one bends its curve the other way, by 3.1 % at most. A T20 well over
+        its T30 is read over something else: the gap after a direct sound or a click
+        far stronger than what follows it, a sound held or repeated that then stops,
+        or a simulation that runs out of reflections. The 1.25 is this library's.
+
+        The deviation is that of ISO 3382-1:2009, 7.1, with n = 1, a single decay
+        of interrupted noise: 0.88 (2.90/(B T20))^(1/2) for T20 and
+        0.55 (2.52/(B T20))^(1/2) for T30. It is 1.5 times that of an integrated
+        response (7.2, n = 10), so the flag stays where there is a doubt. Where
+        ``bandwidth`` is not given the two are not compared. Of 2346 measured
+        responses 42 have a band that loses a flag so.
+
+        A broadband response is given no scatter. One that was filtered to a band
+        before it was read scatters as that band does, and can lose the two flags
+        of a straight decay: read it with that band as ``limits``.
+
+        The flag says that the two disagree, not which of them is wrong, and the
+        T30 can be the right one. In a library and two halls with 169 to 221
+        measured responses each, the 11 values of T30 that lose their flag,
+        time-reversed, lie within 10 % of the median T30 of the band in the room,
+        and the T20 beside them 15 % to 121 % over it.
+
+        Under 1.25 times, or within the scatter of a narrow band, both keep their
+        flags over the same gap. A hall of T = 1 s that starts 0.2 s after a click
+        reads T20 1.47 s and T30 1.20 s broadband, both flagged valid. Its
+        ``curvature`` of -18 % is what shows it: but for the scatter of a narrow
+        band, that of a sum of decays is not under zero, nor that of a room fed by
+        another one under -3 %.
         """
-        return self._flag("t20")
+        return self._stands("t20") & ~self._steepened()
 
     @property
     def t30_valid(self) -> NDArray[np.bool_]:
@@ -987,8 +1112,10 @@ class RoomAcousticsResult(OwnsArrays):
         band with no decay range is judged on a ``dynamic_range`` of 54 dB
         instead. Its line leaves no more than 300 permille of
         ``nonlinearity_t30``, where the result carries it, as that of T20.
+        It is not flagged beside a T20 over 1.25 times as long, beyond the
+        scatter of the two (:meth:`t20_valid`).
         """
-        return self._flag("t30")
+        return self._stands("t30") & ~self._steepened()
 
     @overload
     def plot(
@@ -1373,8 +1500,11 @@ class DecayTimeResult(OwnsArrays):
         decay time when it starts at 0 dB.
 
         The ranges of T20 and T30 are also asked for a line that leaves no more
-        than 300 permille of ``nonlinearity``, so that they carry the verdicts
-        of ``t20_valid`` and ``t30_valid``; no other range is.
+        than 300 permille of ``nonlinearity``, as ``t20_valid`` and
+        ``t30_valid`` do; no other range is. Those two and ``edt_valid`` also
+        hold the decay times of a band to each other, and a result of one range
+        has nothing to compare it with: a time that is valid here may not be
+        there.
         """
         upper, lower = self.evaluation_range
         early = upper >= 0.0
@@ -2148,6 +2278,48 @@ class _Record:
             "and the record holds nothing before its direct sound to "
             f"tell whether that level is background noise. If it is, {off}; "
             f"nothing was truncated or compensated{there}.",
+            RoomAcousticsWarning,
+        )
+
+    def warn_steepening(self, result: RoomAcousticsResult) -> None:
+        """The lowest band whose T20 or T30 lost its flag to the other.
+
+        One message for all of them. A band where neither would have been flagged
+        valid by itself has nothing taken from it, and is not named.
+
+        :param result: The parameters of the record.
+        """
+        lost = result._steepened() & (result._stands("t20") | result._stands("t30"))
+        bands = np.flatnonzero(lost)
+        if not bands.size:
+            return
+        index = int(bands[0])
+        others = bands.size - 1
+        excess = "by more than the scatter of the two (ISO 3382-1:2009, 7.1)"
+        more = rest = ""
+        if others:
+            more = f" The same holds in {others} more band{'s' if others > 1 else ''}."
+        if self.bank is None:
+            excess = "so that T20 is over 1.25 times T30"
+            rest = (
+                " If the response was filtered to one band before, give that band as "
+                "limits: the scatter of its times is counted then."
+            )
+        elif bands.size < result.t20.size:
+            rest = (
+                " A band that keeps its flags can hold the same, where its two times "
+                "differ less or scatter more."
+            )
+        warn_caller(
+            f"T20 in the {self.label(index)} is {result.t20[index]:.3g} s and T30 "
+            f"{result.t30[index]:.3g} s: the decay curve falls faster further down, "
+            f"{excess}, and a sum of decays that start together does not. Both values "
+            f"are kept and neither is flagged valid.{more} The range of T20 holds "
+            "something that is not one decay: the gap after a direct sound or a click "
+            "far stronger than what follows it, a sound held or repeated that then "
+            "stops, or a simulation that runs out of reflections. If what follows a "
+            "click is the response to be read, cut the record at its arrival and "
+            f"read it again.{rest}",
             RoomAcousticsWarning,
         )
 
@@ -3335,7 +3507,11 @@ def room_parameters(
     band whose product of bandwidth and decay time is low, and for the limit
     of 7.3, and those of T20 and T30 a line that leaves no more than
     300 permille of non-linearity, which that of EDT asks where EDT is over twice
-    T20; ``decay_range`` and ``early_decay_range`` give the range per
+    T20. An EDT over three times its T20 is not flagged valid, nor are a T20 and
+    a T30 where the first is over 1.25 times the second beyond the scatter of
+    ISO 3382-1:2009, 7.1, which no decay reads
+    (:attr:`RoomAcousticsResult.t20_valid`); the values stay.
+    ``decay_range`` and ``early_decay_range`` give the range per
     band. Zeros after the
     last non-zero sample of the record are digital silence, not background
     noise, and are left out of the analysis. At least 16 of them say the
@@ -3687,7 +3863,8 @@ def room_parameters(
     over a background 80 dB or more under them, which the ringing of the
     octave filter fills between them at 1 kHz: four clicks 15 ms apart
     through a 40 Hz to 16 kHz band-pass, over a background 90 dB down,
-    read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A direct
+    read broadband EDT 0.78 s, flagged valid, and T20 1.29 s and T30 0.089 s,
+    not flagged valid. A direct
     sound heard through a resonance at 1 kHz is told from a decay by the
     octaves at 500 Hz, 2 kHz and 4 kHz, and where the resonance reaches
     one of those for longer than the 10 ms window it is not: a hall of
@@ -3711,14 +3888,29 @@ def room_parameters(
     Two more classes of record, not single records, read as a decay, or as
     a decay that stops. A response of separate impulses
     repeated and stopped is one: 18 of 24 responses of image sources
-    repeated every 3 ms or 5 ms read decay times flagged valid, and 4
-    orders repeated every 3 ms for 0.3 s over a background 60 dB down read
-    EDT 1.98 s, T20 0.370 s and T30 0.277 s broadband. Decays of noise of
+    repeated every 3 ms or 5 ms read decay times flagged valid in some octave
+    or broadband. 4 orders repeated every 3 ms for 0.3 s over a background
+    60 dB down read EDT 1.98 s, T20 0.370 s and T30 0.277 s broadband, none of
+    them flagged valid because a decay does not steepen, and T20 0.379 s and
+    T30 0.297 s at 1 kHz, flagged valid: the scatter of so narrow a band covers
+    the difference. Decays of noise of
     T = 15 ms to 40 ms that follow one another 20 ms to 50 ms apart are the
-    other: less than one 10 ms window of background separates them, and 24
+    other: less than one 10 ms window of background separates them, and 22
     of 40 such records read decay times flagged valid; four of T = 40 ms,
     20 ms apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s
-    and T30 0.079 s broadband.
+    and T30 0.079 s broadband, not flagged valid, and a valid T20 of 0.10 s to
+    0.21 s in the octaves.
+
+    What stands far over all that follows it is read as the start of the
+    decay: a click 0.6 s before a hall of T = 1 s reads broadband EDT 727 s,
+    T20 4.40 s and T30 2.54 s, given and not flagged valid. Where the response
+    to be read is what follows, cut the record at its arrival. A strong direct
+    sound can also leave a T20 of its own fall beside a T30 of the room,
+    0.027 s and 0.94 s at 250 Hz for one held 3 ms, both flagged valid, as a
+    small room does: ``curvature`` shows it. A click closer to the hall is not
+    told: 0.2 s before it the broadband T20 is 1.47 s and T30 1.20 s, both flagged
+    valid with no warning, because the first is under 1.25 times the second, and
+    ``curvature`` is -18 %.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has
@@ -3813,6 +4005,9 @@ def room_parameters(
         there are, and which decay times the lowest of them with no T20 and no
         T30 lacks; when the response holds no decay to read, with the cause;
         when a band's own T20 or T30 range holds a steady sound that stops;
+        when T20 or T30 loses its flag to the other, the first over 1.25 times
+        the second beyond their scatter, with the two times of the lowest such
+        band and what to do;
         when a band is shown to hold a later sound and is read as the record
         cut before it reads it, with what was left out and what C, D and Ts
         rest on where that record shows no decay to fit in the band, or under
@@ -3911,12 +4106,15 @@ def room_parameters(
         lineless = np.isposinf(truncation_level)
         ratios = _without_energies(record, (c50, c80, d50))
         record.warn_window_cuts(_decay_times_beside(record, result, ratios, lineless))
+        record.warn_steepening(result)
         # How long the recording runs says nothing of a line that is not
-        # straight: the advisory asks the rest of the two flags.
+        # straight, nor of a decay that steepens: the advisory asks the rest of
+        # the two flags.
         asked = replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
-        read = asked.t20_valid & asked.t30_valid
+        stands = asked._stands("t20"), asked._stands("t30")
+        read = stands[0] & stands[1]
         if record.bank is not None:
-            read = asked.t20_valid | asked.t30_valid
+            read = stands[0] | stands[1]
         record.warn_recorded(read, "valid T20 or T30")
     return result
 

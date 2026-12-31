@@ -290,6 +290,30 @@ def test_a_background_that_grows_with_the_sound_is_no_decay_cut_short(
     assert bands_counted_short(record, None) == 0
 
 
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize(("seconds", "later_s"), [(2.0, 0.5), (3.0, 0.6)])
+def test_a_later_sound_is_no_part_of_the_decay_before_it(
+    seed: int, seconds: float, later_s: float
+) -> None:
+    """A decay of 0.3 s that is over, and a second one that the record cuts short.
+
+    The first falls 55 dB to its background before the second starts, 10 dB under it
+    and seven or ten times as slow. The broadband level is that of the first.
+    """
+    rng = np.random.default_rng([41, seed])
+    t = np.arange(round(seconds * FS)) / FS
+    second = np.clip(t - later_s, 0.0, None)
+    record = 10.0 ** (-70.0 / 20.0) * rng.standard_normal(BEFORE + t.size)
+    record[BEFORE:] += rng.standard_normal(t.size) * np.exp(-A60 * t / 0.3)
+    record[BEFORE:] += (
+        10.0 ** (-10.0 / 20.0)
+        * rng.standard_normal(t.size)
+        * np.where(t < later_s, 0.0, np.exp(-A60 * second / seconds))
+    )
+    record[BEFORE] += 10.0
+    assert bands_counted_short(record, None) == 0
+
+
 @pytest.mark.parametrize(("seed", "octave"), [(5, 1000.0), (31, 500.0)])
 def test_a_line_that_met_no_noise_in_a_record_ending_in_its_background(
     seed: int, octave: float

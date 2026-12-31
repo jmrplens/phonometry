@@ -18,8 +18,13 @@ straight line (ISO 3382-1:2009, Clause 6), so the flags of T20 and T30 also ask
 that of their line: 300 permille of non-linearity (ISO 3382-2:2008, Equation
 (B.3)) at most, a level of this library. That of EDT asks it only of a value
 over twice the T20 of its band: near the source a direct sound that falls bends
-the first 10 dB of a curve that is a decay, and shortens it. The measured
-responses that rule was set on are in ``test_rir_early_line.py``.
+the first 10 dB of a curve that is a decay, and shortens it. Over three times the
+T20 it is not valid, whatever its line and whatever the flag of that T20. The
+measured responses that rule was set on are in ``test_rir_early_line.py``.
+
+Two decay times of one band are also held to each other: a T20 over 1.25 times
+its T30, by more than the scatter ISO 3382-1:2009, 7.1 gives a decay time, is no
+reading of a sum of decays, and neither keeps its flag.
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 
-from phonometry import room
+from phonometry import filters, room
 from phonometry.room import _decay
 from phonometry.room.acoustics import _decay_range_needed, _noise_product
 
@@ -850,9 +855,9 @@ def test_an_early_decay_over_a_shelf_and_a_step_is_not_flagged_valid(
     """EDT of 9.5 s and 12.5 s beside a T20 of 2.5 s and 2.7 s.
 
     The range suffices in the two octaves and each resolves its value, so the
-    flag stood. The value is kept, T20 keeps its flag, and a result that does
-    not carry the line of its early fit is not asked. The octaves between are
-    read as a sound that starts again, with no decay time.
+    flag stood. The value is kept, T20 keeps its flag, and a result with no T20
+    has nothing to compare it with. The octaves between are read as a sound that
+    starts again, with no decay time.
     """
     result = _quiet_at_48_khz(_shelf_and_step(6.0), filtering)
     assert result.nonlinearity_edt is not None
@@ -862,9 +867,8 @@ def test_an_early_decay_over_a_shelf_and_a_step_is_not_flagged_valid(
     np.testing.assert_allclose(result.nonlinearity_edt[given], [359.2, 361.5], atol=0.5)
     assert result.edt_valid.tolist() == [False] * 4
     assert result.t20_valid[given].tolist() == [True, True]
-    alone = dataclasses.replace(result, nonlinearity_edt=None)
+    alone = dataclasses.replace(result, t20=np.full(4, math.nan))
     assert alone.edt_valid[given].tolist() == [True, True]
-    np.testing.assert_array_equal(result.t20_valid, alone.t20_valid)
     np.testing.assert_array_equal(result.t30_valid, alone.t30_valid)
 
 
@@ -882,7 +886,7 @@ def test_a_result_of_one_range_does_not_compare_an_early_decay_with_t20() -> Non
         )
     np.testing.assert_array_equal(found.times, result.edt)
     np.testing.assert_array_equal(found.nonlinearity, result.nonlinearity_edt)
-    alone = dataclasses.replace(result, nonlinearity_edt=None)
+    alone = dataclasses.replace(result, t20=np.full(4, math.nan))
     np.testing.assert_array_equal(found.valid, alone.edt_valid)
     assert found.valid.tolist() == [True, False, False, True]
 
@@ -905,12 +909,13 @@ def test_a_line_bent_near_the_source_keeps_the_flag_of_its_early_decay(
     assert np.all(result.edt_valid)
 
 
-def test_an_early_decay_far_over_t20_on_a_straighter_line_keeps_its_flag() -> None:
-    """The limit of the rule: 26.8 s in a room of 2 s, on 251 permille.
+def test_an_early_decay_far_over_t20_on_a_straight_line_loses_its_flag() -> None:
+    """What the line alone does not tell: 26.8 s in a room of 2 s, on 251 permille.
 
     With the direct sound 9 dB over the rest the curve is nearly level over all
     of its first 10 dB in the 500 Hz octave, and a level line is a straight one.
-    The 4 kHz octave, at 536 permille, loses its flag.
+    It is ten times its T20, and no decay starts ten times slower than it goes
+    on. The 4 kHz octave, at 536 permille, fails either question.
     """
     result = _quiet_at_48_khz(_shelf_and_step(9.0))
     assert result.nonlinearity_edt is not None
@@ -918,7 +923,8 @@ def test_an_early_decay_far_over_t20_on_a_straighter_line_keeps_its_flag() -> No
     np.testing.assert_allclose(result.edt[given], [26.81, 17.72], rtol=1e-3)
     np.testing.assert_allclose(result.t20[given], [2.59, 2.87], rtol=5e-3)
     np.testing.assert_allclose(result.nonlinearity_edt[given], [251.5, 536.4], atol=0.5)
-    assert result.edt_valid[given].tolist() == [True, False]
+    assert result.t20_valid[given].tolist() == [True, True]
+    assert result.edt_valid[given].tolist() == [False, False]
 
 
 def _quiet_at_48_khz(
@@ -944,12 +950,19 @@ def _quiet_at_48_khz(
         (2.001, math.nan, True),
         (2.001, None, True),
         (0.5, 999.0, True),
+        (3.0, 300.0, True),
+        (3.001, 300.0, False),
+        (3.001, math.nan, False),
+        (3.001, None, False),
     ],
 )
 def test_the_line_of_an_early_decay_is_asked_over_twice_t20(
     edt: float, nonlinearity: float | None, *, valid: bool
 ) -> None:
-    """At either level the EDT is valid, and so is one whose fit gives no line."""
+    """At either level the EDT is valid, and so is one whose fit gives no line.
+
+    Over three times its T20 no line keeps it valid, and none is asked.
+    """
     given = None if nonlinearity is None else np.array([nonlinearity])
     held = {"decay_range": np.array([60.0]), "early_decay_range": np.array([60.0])}
     result = _result(edt=np.array([edt]), nonlinearity_edt=given, **held)
@@ -960,23 +973,196 @@ def test_the_line_of_an_early_decay_is_asked_over_twice_t20(
 @pytest.mark.parametrize(
     "t20",
     [
-        {"t20": np.array([math.nan])},
         {"decay_range": np.array([30.0])},
         {"nonlinearity_t20": np.array([400.0])},
+        {"bandwidth": np.array([3.9]), "early_decay_span": np.array([2.0])},
     ],
-    ids=["not read", "short of range", "on a bent line of its own"],
+    ids=["short of range", "on a bent line of its own", "not resolved"],
 )
-def test_a_t20_that_is_not_valid_is_not_compared_with(
+def test_an_early_decay_over_three_times_any_t20_is_not_valid(
     t20: dict[str, NDArray[np.float64]],
 ) -> None:
-    """An EDT three times its T20 keeps its flag where T20 has none."""
+    """The line is asked beside a valid T20 alone, and three times beside any.
+
+    A click 0.6 s before a hall bends the line of T20 as it does that of EDT:
+    asked only of a valid T20, the longer of two impossible early decay times was
+    the one that kept its flag.
+    """
     held: dict[str, object] = {
-        "edt": np.array([3.0]),
         "nonlinearity_edt": np.array([500.0]),
         "decay_range": np.array([60.0]),
         "early_decay_range": np.array([60.0]),
+        **t20,
     }
-    assert not bool(_result(**held).edt_valid[0])
-    beside = _result(**{**held, **t20})
-    assert not bool(beside.t20_valid[0])
-    assert bool(beside.edt_valid[0])
+    for edt, valid in ((3.0, True), (3.001, False)):
+        beside = _result(edt=np.array([edt]), **held)
+        assert not bool(beside.t20_valid[0])
+        assert bool(beside.edt_valid[0]) is valid
+
+
+def test_an_early_decay_with_no_t20_is_compared_with_nothing() -> None:
+    """However long it is and however bent its line."""
+    result = _result(
+        edt=np.array([30.0]),
+        t20=np.array([math.nan]),
+        nonlinearity_edt=np.array([900.0]),
+        early_decay_range=np.array([60.0]),
+    )
+    assert bool(result.edt_valid[0])
+
+
+# --------------------------------------------------------------------------
+# Two decay times of one band
+# --------------------------------------------------------------------------
+def _pair(t20: float, t30: float, bandwidth: float, **fields: object) -> list[bool]:
+    """The flags of T20 and T30 of a one-band result, 60 dB over its noise."""
+    values: dict[str, object] = {"decay_range": np.array([60.0]), **fields}
+    result = _result(
+        t20=np.array([t20]),
+        t30=np.array([t30]),
+        bandwidth=np.array([bandwidth]),
+        **values,
+    )
+    return [bool(result.t20_valid[0]), bool(result.t30_valid[0])]
+
+
+def test_a_sum_of_decays_reads_no_t30_shorter_than_its_t20() -> None:
+    """Why the flag can be taken: such a curve bends upwards, whatever the sum.
+
+    The integrated curve of decays that start together is a sum of falling
+    exponentials, whose logarithm is convex, and the slope of a line of least
+    squares is a mean of the slopes of the curve with positive weights that move
+    to later times as the range grows. A room fed by another one is the one that
+    steepens: its curve is a difference of two exponentials, or (1 + t/a) exp(-t/a)
+    where the two have one decay time, the worst case, and T20 is 1.03 T30.
+    """
+    t = np.linspace(0.0, 30.0, 300001)
+
+    def ratio(curve: NDArray[np.float64]) -> float:
+        level = 10.0 * np.log10(curve / curve[0])
+        slopes = []
+        for lower in (-25.0, -35.0):
+            held = (level <= -5.0) & (level >= lower)
+            slopes.append(np.polyfit(t[held], level[held], 1)[0])
+        return float(slopes[1] / slopes[0])
+
+    rng = np.random.default_rng(12)
+    for _ in range(40):
+        rates, parts = rng.uniform(0.5, 20.0, 4), 10.0 ** rng.uniform(-4.0, 0.0, 4)
+        assert ratio(np.exp(-np.outer(t, rates)) @ parts) <= 1.0 + 1e-6
+    coupled = [
+        ratio(slow * np.exp(-t / slow) - fast * np.exp(-t / fast))
+        for slow, fast in ((1.0, 0.99), (1.0, 0.7), (1.0, 0.3))
+    ]
+    worst = ratio((1.0 + t) * np.exp(-t))
+    assert worst == pytest.approx(1.031, abs=5e-4)
+    assert max(coupled) < worst + 1e-6
+    assert _pair(worst, 1.0, math.inf) == [True, True]
+
+
+@pytest.mark.parametrize(
+    ("t20", "bandwidth", "valid"),
+    [
+        (1.25, math.inf, True),
+        (1.251, math.inf, False),
+        # ISO 3382-1:2009, 7.1, n = 1: the deviation of the ratio is
+        # sqrt(0.88^2 * 2.90 + 0.55^2 * 2.52) = 1.7344 over sqrt(B T20): four of
+        # them are 0.300 at B T20 = 534.8, and 0.500 at 192.5.
+        (1.299, 534.6 / 1.299, True),
+        (1.301, 534.6 / 1.301, False),
+        # On the limit itself, 4 * 1.7344 / sqrt(B T20) = 0.3: not over it.
+        (1.3, 411.3586324786325, True),
+        (1.5, 128.2, True),
+        (1.5, 128.5, False),
+    ],
+)
+def test_a_t20_over_its_t30_is_asked_the_ratio_and_the_scatter(
+    t20: float, bandwidth: float, *, valid: bool
+) -> None:
+    """Both flags go, over 1.25 times and over four deviations of the ratio."""
+    assert _pair(t20, 1.0, bandwidth) == [valid, valid]
+
+
+@pytest.mark.parametrize(
+    ("fields", "flags"),
+    [
+        ({"decay_range": np.array([40.0])}, [True, False]),
+        ({"nonlinearity_t20": np.array([400.0])}, [False, True]),
+        ({"nonlinearity_t30": np.array([400.0])}, [True, False]),
+    ],
+    ids=["T30 short of range", "T20 on a bent line", "T30 on a bent line"],
+)
+def test_either_flag_goes_whatever_the_other_is(
+    fields: dict[str, object], flags: list[bool]
+) -> None:
+    """A T30 of 2.54 s beside a T20 of 4.4 s with no flag stood alone."""
+    assert _pair(1.2, 1.0, _WIDE, **fields) == flags
+    assert _pair(1.6, 1.0, _WIDE, **fields) == [False, False]
+
+
+def test_the_pair_is_not_asked_of_a_band_of_unknown_width() -> None:
+    """Its scatter is unknown, and a pair with one value missing is no pair."""
+    unknown = _result(t20=np.array([2.0]), bandwidth=None)
+    assert [bool(unknown.t20_valid[0]), bool(unknown.t30_valid[0])] == [True, True]
+    assert _pair(2.0, math.nan, _WIDE) == [True, False]
+    assert _pair(math.nan, 1.0, _WIDE) == [False, True]
+
+
+def test_a_t20_taken_with_its_t30_still_judges_the_early_decay() -> None:
+    """Losing that flag gives none back to an EDT on a bent line beside it."""
+    held: dict[str, object] = {
+        "edt": np.array([4.0]),
+        "t20": np.array([1.6]),
+        "nonlinearity_edt": np.array([500.0]),
+        "early_decay_range": np.array([60.0]),
+        "decay_range": np.array([60.0]),
+    }
+    for t30, valid in ((1.6, True), (1.0, False)):
+        result = _result(**held, t30=np.array([t30]))
+        assert bool(result.t20_valid[0]) is valid
+        assert not bool(result.edt_valid[0])
+
+
+def test_a_band_filtered_before_it_is_read_needs_its_limits() -> None:
+    """Noise that decays in 0.4 s, filtered to the 100 Hz one-third octave.
+
+    Its T20 comes out 1.44 times its T30, and four deviations of the ratio in so
+    narrow a band are 1.9. Read as a broadband response it has no scatter to be
+    held to and loses both flags. The advisory says so, and does not say that
+    the scatter is passed; with the band as limits both flags stay.
+    """
+    band = (100.0, 101.0)
+    whole = _decaying_noise(0.4, 0.8, 16)
+    filtered = filters.OctaveFilterBank(FS, fraction=3, limits=band).filter(
+        whole, sigbands=True
+    )
+    x = np.asarray(filtered.bands[0], dtype=np.float64)
+    with pytest.warns(room.RoomAcousticsWarning, match="falls faster") as caught:
+        alone = room.room_parameters(x, FS, limits=None)
+    told = next(str(w.message) for w in caught if "falls faster" in str(w.message))
+    assert "give that band as limits" in told
+    assert "scatter of the two" not in told
+    assert not alone.t20_valid[0]
+    assert not alone.t30_valid[0]
+    read = _quiet(x, limits=band, fraction=3)
+    assert read.t20[0] > 1.25 * read.t30[0]
+    assert read.t20_valid[0]
+    assert read.t30_valid[0]
+
+
+def test_the_scatter_of_a_short_decay_takes_no_flag() -> None:
+    """Noise that decays in 0.3 s, in the one-third octaves up to 500 Hz.
+
+    A decay of one slope, 20 draws of it: T20 comes out over 1.25 times T30 in
+    some of its narrow bands, both of them valid, and by less than the scatter.
+    """
+    apart = 0
+    for seed in range(20):
+        x = _decaying_noise(0.3, 0.6, 700 + seed)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            read = room.room_parameters(x, FS, limits=(100.0, 500.0), fraction=3)
+        assert not any("falls faster further down" in str(w.message) for w in caught)
+        both = read.t20_valid & read.t30_valid
+        apart += int(np.sum(read.t20[both] > 1.25 * read.t30[both]))
+    assert apart > 0

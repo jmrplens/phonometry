@@ -1431,6 +1431,19 @@ def _left_out_of_its_decay(
     return _decay.shown_over(first, dof, second, dof, times=1.0)
 
 
+def _where_it_sounds_again(response: _Response, fs: float, ends: int) -> int:
+    """The sample a record first sounds again at, or where it ends.
+
+    :param response: The record.
+    :param fs: Sample rate in Hz.
+    :param ends: Where the record is read to end.
+    """
+    later = _decay.first_later_sound(response.verdict)
+    if later is None:
+        return ends
+    return min(ends, response.onset.index + round(later.time * fs))
+
+
 def _falls_short(
     response: _Response,
     analysis: _decay.BandDecay,
@@ -1449,6 +1462,8 @@ def _falls_short(
     far over a decay that has not fallen 10 dB, for a level that moves by no more than
     the just noticeable difference of G with that level kept, or with the part of its
     decay left out past the point it was met at (:func:`_left_out_of_its_decay`).
+    A later sound is no part of that decay. A band shown to hold one is read on the
+    record cut before it, and the broadband response is asked up to it.
 
     :param response: The record.
     :param analysis: The analysis of the band.
@@ -1472,7 +1487,10 @@ def _falls_short(
         ):
             level = integration.noise
         return _moves_the_level(level * (early.stop - early.start) / fs, kept)
-    past = increments[early.stop :]
+    ends = increments.size
+    if math.isinf(analysis.bandwidth):
+        ends = _where_it_sounds_again(response, fs, ends)
+    past = increments[early.stop : ends]
     left_out = float(np.sum(past)) / fs
     return _moves_the_level(left_out, kept + left_out) and _left_out_of_its_decay(
         response, analysis, past, fs

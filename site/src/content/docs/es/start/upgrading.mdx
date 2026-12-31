@@ -3964,3 +3964,43 @@ pocos decibelios más abajo. Con ello cambian dos lecturas.
 Un decaimiento calculado sin ruido, con `image_source_rir`, como un ruido que decae o por
 una deconvolución, se lee con los mismos valores, indicadores y avisos, sea cual sea su
 rango.
+
+## Después de la 4.0: tiempos que ningún decaimiento tiene a la vez en la 4.2.1
+
+Cada tiempo de decaimiento de una banda superaba sus propias pruebas, y dos que se
+contradicen podían marcarse válidos los dos. La 4.2.1 compara además entre sí los tiempos
+de una banda:
+
+- Un EDT de más del triple del T20 de su banda no se marca válido, sea como sea su recta y
+  esté o no marcado ese T20. La 4.2.0 solo lo comparaba con un T20 válido.
+- Un T20 de más de 1,25 veces su T30, por más de cuatro desviaciones típicas de los dos
+  (ISO 3382-1:2009, 7.1, $n$ = 1), no se marca válido, y ese T30 tampoco. La curva de unos
+  decaimientos que empiezan a la vez no se hace más inclinada, y la de una sala alimentada
+  por otra lo hace un 3,1 % como mucho.
+
+Ningún valor se mueve. La segunda regla da un `RoomAcousticsWarning` con los dos tiempos de
+la banda más baja en ese caso y con lo que hay que hacer.
+
+| Qué cambia | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Un clic 0,3 s antes de una sala de $T$ = 1 s, banda ancha | EDT 182 s no válido, T20 2,02 s y T30 1,47 s marcados válidos | ninguno marcado válido, y un aviso |
+| Lo mismo con 0,6 s entre los dos | EDT 727 s y T30 2,54 s marcados válidos, T20 4,40 s no | ninguno marcado válido, y un aviso |
+| Un sonido directo plano durante 6 ms u 11 ms, en un decaimiento de $T$ = 1 s, octava de 125 Hz | EDT 32,5 s y 339 s marcados válidos | no marcados válidos |
+| 4 órdenes de fuentes imagen repetidos cada 3 ms durante 0,3 s y detenidos, banda ancha | EDT 1,98 s, T20 0,370 s y T30 0,277 s marcados válidos | ninguno marcado válido, y un aviso |
+| Cuatro decaimientos de $T$ = 40 ms que empiezan cada 20 ms, banda ancha | EDT 0,392 s, T20 0,109 s y T30 0,079 s marcados válidos | ninguno marcado válido, y un aviso |
+| Octava de 8 kHz de una respuesta en la Galería de los Susurros de la catedral de San Pablo | T20 4,18 s no válido, T30 1,83 s marcado válido | ninguno marcado válido, y un aviso |
+| 2346 respuestas medidas, en octavas, tercios de octava y banda ancha | 61 919 EDT, 66 680 T20 y 60 815 T30 marcados válidos | 32, 22 y 67 menos; 42 respuestas dan el aviso |
+
+Un script que solo se queda con los valores marcados válidos pierde esos. Pocos tienen un
+valor publicado con el que compararlos: 2 de los 121 de la última fila, dos T30 de 1,31 s y
+2,43 s donde lo publicado para la octava es 0,46 s y 4,88 s. El T30 que pierde su indicador puede ser el
+bueno. En una biblioteca y dos salas con 169 a 221 respuestas cada una, los 11 que lo
+pierden quedan a menos del 10 % de la mediana de su banda en la sala, y el que sale largo es
+el T20 que los acompaña. El valor se conserva.
+
+De un hueco que deja el T20 por debajo de 1,25 veces el T30 no se avisa: con el clic 0,2 s
+antes de la sala, el T20 de 1,47 s y el T30 de 1,20 s siguen marcados válidos en banda ancha,
+y lo que lo muestra es una `curvature` del -18 %. Una respuesta ya filtrada a una banda debe
+leerse con esa banda como `limits`, para que se cuente su dispersión. Si un clic o un
+sonido directo fuerte llega bastante antes que la respuesta que quieres, corta el registro
+en la llegada del segundo sonido y vuelve a leerlo.

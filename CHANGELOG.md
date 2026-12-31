@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The STI of an impulse response takes a quarter of the time.**
+  `speech.sti_from_impulse_response` built 28 complex exponentials as long as
+  the filtered record, 14 of them added in 4.2.0 for the STIPA(IR). Each is now
+  the product of two short tables. On one core, 3 s at 48 kHz take 50 ms, where
+  4.2.0 took 200 ms and 4.1.0 130 ms, and 10 s take 96 ms, where they took 600
+  ms and 450 ms. The peak memory falls by 35 % for 3 s and by 41 % for 60 s. No
+  result changes beyond rounding: over 60 measured records and 8 synthetic ones
+  no STI, index or modulation transfer value moved by more than 1e-14.
+
 ## [4.2.0] - 2026-12-29
 
 This release changes how a measured impulse response is analysed in frequency

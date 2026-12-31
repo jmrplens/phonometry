@@ -3832,3 +3832,37 @@ bajos, y `edge_fraction=0` los lee como antes.
 | C80 de las bandas contiguas al comienzo, en salas de 0,3 s a 2,5 s con poco ruido, porque el límite del rango resuena; C50, D50 y Ts se mueven con él | en la octava de 31,5 Hz, a 0,2 dB de media del de la sala tras un barrido de 1 s, a 1,0 dB tras 3 s y a 1,5 dB tras 10 s | a 1,7 dB, 1,7 dB y 1,8 dB, y hasta a 4 dB; a 0,2 dB en la octava de 63 Hz y a 0,1 dB en la de 125 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de 1,6 dB a 2,1 dB y hasta 7 dB, donde era de 0,4 dB como mucho de media. Empieza el barrido una octava por debajo del borde de banda más bajo que leas |
 | El EDT de esas mismas bandas | en la octava de 31,5 Hz, a un 0,1 % de media del de la sala tras un barrido de 1 s, a un 4 % tras 3 s y a un 6 % tras 10 s | a un 7 %, un 6 % y un 7 %, y hasta a un 16 %, un 17 % y un 19 %: dos o tres salas de cada doce lo dan con más de un 5 % de desvío y marcado como válido, donde lo hacían ninguna, ninguna y dos. A un 0,6 % en la octava de 63 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de un 9 % a un 25 % de media y hasta el doble del de la sala, ninguno marcado como válido; en el de 50 Hz, a un 3 %, con una sala de cada doce a un 17 % y marcada como válida. T20 y T30 se mantienen a menos de un 2,2 % |
 | La cola de banda ancha tras un barrido de 15 s en una sala de 0,5 s | 108,2 dB por debajo del pico | 105,2 dB |
+
+## Después de la 4.0: bandas que acaban donde baja su fondo en la 4.2.1
+
+La 4.2 solo leía una banda hasta donde baja su propio fondo en un registro del que
+la respuesta de banda ancha dice que contiene un solo decaimiento. Donde esa
+respuesta se detiene por encima de su fondo o vuelve a sonar, como con un ruido que
+se mantiene tras el decaimiento, unas bandas cortadas una tras otra o un array
+deconvolucionado fuera de la biblioteca, todas las bandas se integraban hasta ese
+corte o hasta ese sonido. La 4.2.1 se lo pregunta a cada banda: una cuyo propio
+decaimiento queda 10 dB o más por debajo del nivel que mantiene, donde ese nivel
+baja, se lee hasta esa bajada. Una banda que vuelve a sonar antes de un corte no da
+ningún tiempo de decaimiento a menos de 10 dB de lo que contiene desde ahí, y el
+aviso la nombra.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| T20 y T30 de 216 decaimientos de 0,6 s y 2 s con un ruido que entra de 40 dB a 60 dB por debajo de su comienzo, mantiene su nivel y se detiene, en las siete octavas de 125 Hz a 8 kHz | 2323 válidos de 3024, 356 de ellos con más de un 5 % de desvío y sin aviso, hasta 2,9 veces el de la sala | 2223 válidos, dos de ellos con más de un 5 %, un T20 a 125 Hz un 17 % y un 6 % largo en registros en los que el aviso nombra las demás octavas. De los 356, 256 salen bien, 61 no se leen y 37 salen a menos de un 5 % y no son válidos |
+| Los mismos decaimientos en la octava de 63 Hz | 328 válidos de 432, 44 de ellos con más de un 5 % de desvío, hasta un 39 % | 322 válidos, 40 de ellos con más de un 5 %, hasta un 39 %, 32 sin aviso |
+| 48 de esos decaimientos en los tercios de octava hasta 250 Hz | 533 válidos, 68 de ellos con más de un 5 % de desvío | 529 válidos, 64 de ellos con más de un 5 %, hasta 3,6 veces el de la sala |
+| 72 de esos decaimientos en banda ancha | 111 válidos de 144, 18 de ellos con más de un 5 % de desvío y sin aviso | 101 válidos, 8 de ellos con más de un 5 % y sin aviso, el T20 hasta un 27 % y el T30 hasta un 13 % largos |
+| T30 de un decaimiento de 1 s con las octavas cortadas 40 dB una tras otra, de 2 kHz a los 3 s a 125 Hz a los 7 s | 1,08 s a 250 Hz y 1,14 s a 500 Hz, marcados como válidos; 7,14 s a 125 Hz, marcado como no válido | 0,95 s, 1,01 s y 1,05 s, como sin los cortes |
+| T30 de un array deconvolucionado con `edge_fraction=0`, barrido de 30 s, ruido 30 dB por debajo, cuatro salas de 1 s | de un 23 % a un 73 % largo a 4 kHz en tres de las cuatro, marcado como válido | a menos de un 2 % en las octavas de 63 Hz a 8 kHz |
+| Lo mismo con el ruido 20 dB por debajo | hasta 2,8 veces el T20 de la sala y 40 veces su T30, marcados como válidos | a menos de un 4 %; 6 de los 32 T30 no son válidos |
+| Dos receptores de All Saints North Street, de OpenAIR, cuyos registros vuelven a sonar a los 14 s y a los 9 s, en octavas | sin T20 a 125 Hz en uno ni a 63 Hz en el otro, al que además le falta el T30 a 63 Hz y a 125 Hz; $T_\mathrm{S}$ 0,123 s a 125 Hz en el primero, y 0,191 s, 0,102 s y 0,098 s en sus tercios de octava de 100 Hz, 125 Hz y 160 Hz | T20 1,50 s y 1,13 s, T30 1,54 s y 1,37 s; $T_\mathrm{S}$ 0,083 s, y 0,113 s, 0,085 s y 0,079 s |
+| El resto de las 110 respuestas medidas, de 2346, que no se leen como un solo decaimiento (74 vuelven a sonar, 35 se detienen y una contiene llegadas separadas), en octavas | | se mueven siete: un T30 a 63 Hz un 4,8 %, un 3,5 % con `decay_filtering="forward"`, los demás tiempos de decaimiento menos de un 1 %, y ningún indicador |
+| Las 110 en tercios de octava, con los dos filtrados | | se mueven 870 de 12810 tiempos de decaimiento marcados como válidos, siete de ellos más de un 1 % y ninguno más de un 3,6 %, y hay doce válidos más, todos en All Saints North Street |
+
+Un T20 o un T30 falta, o se marca como no válido, por una de dos razones. Donde el
+ruido que se mantiene es demasiado fuerte para que el decaimiento pase por debajo, la
+banda no da ninguno, y
+el aviso la nombra. Donde el decaimiento sí pasa por debajo, el valor se da, y se
+marca como no válido si la banda tiene demasiado poco rango sobre ese ruido: así
+quedan ahora dos de esos 3024 que eran válidos y salían bien, los dos a menos de un
+5 %.

@@ -1602,7 +1602,7 @@ def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> No
     ("analysis", "name", "bands", "times"),
     [
         (((63.0, 8000.0), 1), "t30", [2], [34.522]),
-        (((50.0, 10000.0), 3), "t20", [4, 6], [21.677, 29.677]),
+        (((50.0, 10000.0), 3), "t20", [4, 6], [16.333, 29.677]),
         (((50.0, 10000.0), 3), "t30", [7], [10.196]),
     ],
     ids=["250 Hz octave", "125 Hz and 200 Hz thirds", "250 Hz third"],
@@ -1616,9 +1616,10 @@ def test_a_church_time_of_10_s_to_35_s_is_read_and_not_flagged_valid(
     """The other bands of the same church read 0.6 s to 1.8 s.
 
     Each band has the range and the product of bandwidth and time its flag asks,
-    and its curve is no line over that range: 347 to 562 permille, over the 300
+    and its curve is no line over that range: 422 to 562 permille, over the 300
     past which no reverberation time is specified from it (ISO 3382-1:2009,
-    Clause 6). The values are kept.
+    Clause 6). The values are kept. The 125 Hz one is read to where the level the
+    band holds falls, and not to the end of the record, where it read 21.677 s.
     """
     result, _ = _measured(
         oracle_data.RIR_OPENAIR_LOCAL, _ALL_SAINTS, *analysis, "time_reversed"
@@ -1626,7 +1627,7 @@ def test_a_church_time_of_10_s_to_35_s_is_read_and_not_flagged_valid(
     np.testing.assert_allclose(getattr(result, name)[bands], times, atol=2e-3)
     assert not np.any(getattr(result, f"{name}_valid")[bands])
     by_line = getattr(result, f"nonlinearity_{name}")[bands]
-    assert np.all((by_line > 340.0) & (by_line < 565.0))
+    assert np.all((by_line > 420.0) & (by_line < 565.0))
     alone = dataclasses.replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
     assert np.all(getattr(alone, f"{name}_valid")[bands])
 

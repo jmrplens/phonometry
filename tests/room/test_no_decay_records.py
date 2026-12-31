@@ -4383,6 +4383,11 @@ def cells_of(levels: Sequence[float], draw: int | None = 0) -> _decay._Band:
     )
 
 
+def signal_of(band: _decay._Band) -> _decay.SquaredBand:
+    """The squared signal of a band already read, for the rules that cut it."""
+    return _decay.SquaredBand(band.q, band.fs, band.span, known=band)
+
+
 def falls_found(
     levels: Sequence[float], draw: int | None = 0, **asked: Any
 ) -> set[int]:
@@ -4479,8 +4484,8 @@ def test_a_band_is_read_to_a_level_its_decay_lies_10_db_under() -> None:
     span = replace(band.span, smooth=800)
     band = replace(band, q=10.0 ** (-4.0 * at) + 1e-5, window=800, span=span)
     for under_db, is_under in ((5.0, False), (8.0, True), (15.0, True)):
-        cut = round((50.0 + under_db) / 40.0 * fs)
-        assert _decay._decay_is_under(band, cut, math.nan) is is_under
+        cut = signal_of(band).read_to(round((50.0 + under_db) / 40.0 * fs))
+        assert _decay._decay_is_under(cut.band) is is_under
 
 
 def test_a_level_is_looked_for_from_the_peak_of_the_band() -> None:
@@ -4490,9 +4495,9 @@ def test_a_level_is_looked_for_from_the_peak_of_the_band() -> None:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_decay._Band, "line", None)
         patch.setattr(_decay, "_decay_is_under", lambda *_: True)
-        fell = _decay._background_falls(band, 1000.0, math.nan)
+        fell = _decay._background_falls(signal_of(band), 1000.0)
     assert fell is not None
-    assert abs(fell / 400 - 40) < 2
+    assert abs(fell.span.stop / 400 - 40) < 2
 
 
 def test_a_level_scatters_as_noise_or_more() -> None:
@@ -4584,10 +4589,10 @@ def test_a_level_is_a_background_by_where_it_stands_and_how_it_falls(
     )
     monkeypatch.setattr(_decay._Band, "line", None)
     monkeypatch.setattr(_decay, "_decay_is_under", lambda *_: True)
-    fell = _decay._background_falls(band, 1000.0, math.nan)
+    fell = _decay._background_falls(signal_of(band), 1000.0)
     assert ("found" if fell is not None else "not found") == falls
     monkeypatch.setattr(_decay, "_decay_is_under", lambda *_: False)
-    assert _decay._background_falls(band, 1000.0, math.nan) is None
+    assert _decay._background_falls(signal_of(band), 1000.0) is None
 
 
 def later_noise_after_a_background_that_fell() -> tuple[np.ndarray, int]:
@@ -5572,29 +5577,284 @@ def plateau_until_it_sounds_again(plateau_db: float) -> np.ndarray:
     return x
 
 
-@pytest.mark.parametrize(("plateau_db", "level_db"), [(-72.0, -43.2), (-68.0, -38.4)])
-def test_a_band_held_until_the_record_sounds_again_keeps_clear_of_its_tail(
-    plateau_db: float, level_db: float
+@pytest.mark.parametrize("plateau_db", [-72.0, -66.0])
+def test_a_band_that_sounds_again_is_read_to_where_the_noise_it_held_falls(
+    plateau_db: float,
 ) -> None:
+    """The 125 Hz octave meets the noise it holds, which stops with the burst.
+
+    That noise is the background its decay meets (ISO 3382-1:2009, 5.3.3), and
+    the octave reads as the record that ends in it, which is the same record cut
+    in the middle of the burst: T20, T30 and the level of the tail C. At -66 dB
+    that level leaves no T30 in either. Read to the background after the burst, a
+    tail 43.2 dB under the whole energy withheld the T30 at -72 dB, and T20 read
+    1.04 s at -66 dB for T = 0.3 s.
+    """
+    x = plateau_until_it_sounds_again(plateau_db)
+    result, advisories = analysed(x, OCTAVES)
+    cut, _ = analysed(x[: PRE + round(3.33 * FS)], OCTAVES)
+    assert said(advisories, RESOUNDS), advisories
+    assert result.t20_valid[0]
+    assert cut.t20_valid[0]
+    np.testing.assert_allclose(result.t20[0], cut.t20[0], rtol=2e-3)
+    assert result.t30_valid[0] == cut.t30_valid[0] == (plateau_db < -70.0)
+    np.testing.assert_allclose(result.t30[0], 0.3, rtol=0.01)
+    np.testing.assert_allclose(
+        result.truncation_level[0], cut.truncation_level[0], atol=0.1
+    )
+
+
+def test_a_band_held_until_the_record_sounds_again_keeps_clear_of_its_tail() -> None:
     """The 125 Hz octave falls through its line and holds a plateau to the burst.
 
-    The record sounds again, and the octave, which never meets its noise
+    The record sounds again, and the octave, which is not shown to meet its noise
     before the burst, is integrated whole to its last sample. Read as one
     decay of the whole record, as 5.3.3 reads a record that does not sound
-    again, its line meets its noise and adds a tail C 43.2 dB or 38.4 dB
-    under its whole energy, and its T30 keeps 10 dB clear of it: none is
-    read. Integrated whole with no such floor, it read the plateau as its
-    decay, T30 10.98 s and 14.76 s for T = 0.3 s, flagged valid, as an
-    outdoor site of OpenAIR's Koli National Park read T30 17.7 s in its
-    63 Hz octave where OpenAIR prints 0.18 s.
+    again, its line meets its noise and adds a tail C 38.4 dB under its whole
+    energy, and its T30 keeps 10 dB clear of it: none is read. Integrated whole
+    with no such floor, it read the plateau as its decay, T30 14.76 s for
+    T = 0.3 s, flagged valid, as an outdoor site of OpenAIR's Koli National Park
+    read T30 17.7 s in its 63 Hz octave where OpenAIR prints 0.18 s.
     """
-    result, advisories = analysed(plateau_until_it_sounds_again(plateau_db), OCTAVES)
+    result, advisories = analysed(plateau_until_it_sounds_again(-68.0), OCTAVES)
     assert said(advisories, RESOUNDS), advisories
     assert math.isnan(result.t30[0])
     assert not result.t30_valid[0]
-    np.testing.assert_allclose(result.truncation_level[0], level_db, atol=0.1)
+    np.testing.assert_allclose(result.truncation_level[0], -38.4, atol=0.1)
     assert result.t20_valid[0]
     np.testing.assert_allclose(result.t20[0], 0.3, rtol=0.1)
+
+
+def held_until_it_stops(
+    t60: float, first_t: float, held_db: float, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """A decay over a background 70 dB down, and a noise held for part of it.
+
+    :param t60: Reverberation time in s; the noise lasts to 2.4 times it.
+    :param first_t: Where the noise starts, in reverberation times.
+    :param held_db: Its level re the start of the decay. It enters
+        ``held_db + 60 first_t`` dB over the decay.
+    :return: The record, and the same draw of the decay and the background with no
+        held noise.
+    """
+    rng = np.random.default_rng(300 + seed)
+    pre, size = round(0.25 * FS), round((3.0 * t60 + 2.0) * FS)
+    x = np.zeros(pre + size)
+    x[pre:] = rng.standard_normal(size) * np.exp(-A60 * np.arange(size) / FS / t60)
+    x[pre] = 3.0
+    x += white(x.size, 1e-7, 600 + seed)
+    first, last = pre + round(first_t * t60 * FS), pre + round(2.4 * t60 * FS)
+    held = np.zeros(x.size)
+    held[first:last] = white(last - first, 10.0 ** (held_db / 10.0), 900 + seed)
+    return x + held, x
+
+
+@pytest.mark.parametrize("held_db", [-60.0, -50.0, -40.0])
+@pytest.mark.parametrize("first_t", [0.8, 1.0, 1.2])
+@pytest.mark.parametrize("t60", [0.6, 2.0])
+def test_a_sound_held_after_the_decay_is_not_read_as_its_tail(
+    t60: float, first_t: float, held_db: float
+) -> None:
+    """A noise that enters over the decay, keeps its level and stops.
+
+    No octave from 125 Hz to 8 kHz of this draw reads a valid T20 or T30 more than
+    5 % from those of the same draw without the noise. The 5.3.3 line of
+    ISO 3382-1:2009 meets the background each octave shows, the held noise where it is
+    over the one of the record. Integrated to the stop as a decay the record cuts
+    there, T20 read up to 2.9 times and T30 1.7 times as long, flagged valid and with
+    no advisory. Other draws leave the 125 Hz T20 long
+    (:func:`test_a_held_sound_that_bends_the_line_of_a_low_octave_leaves_no_long_t20`).
+    """
+    x, alone = held_until_it_stops(t60, first_t, held_db, 0)
+    octaves = ((125.0, 8000.0), 1)
+    result, _ = analysed(x, octaves)
+    truth, _ = analysed(alone, octaves)
+    assert truth.t20_valid.all()
+    assert truth.t30_valid.all()
+    for name in ("t20", "t30"):
+        valid = getattr(result, f"{name}_valid")
+        np.testing.assert_allclose(
+            getattr(result, name)[valid], getattr(truth, name)[valid], rtol=0.05
+        )
+        # 10 dB over the background, what is held leaves the T30 range clear.
+        assert valid.all() or held_db > -60.0
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Not reached: a noise that enters 32 dB over a decay of 0.6 s bends the line "
+        "of the 125 Hz octave, and the shortest gap before a later sound is read from "
+        "that line: the octave is not shown to sound again, and its T20 reads 17 % "
+        "long, flagged valid, in a record whose six other octaves are named"
+    ),
+)
+def test_a_held_sound_that_bends_the_line_of_a_low_octave_leaves_no_long_t20() -> None:
+    """The next draw of a record above, with the noise at 1.2 T, 40 dB down."""
+    x, alone = held_until_it_stops(0.6, 1.2, -40.0, 1)
+    result, _ = analysed(x, OCTAVES)
+    truth, _ = analysed(alone, OCTAVES)
+    long = abs(result.t20[0] / truth.t20[0] - 1.0) > 0.05
+    assert not (result.t20_valid[0] and long)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_a_stop_no_band_was_read_to_is_not_said_to_shorten_them(seed: int) -> None:
+    """A noise held 30 dB down from 0.5 T of a decay of 0.6 s on, that stops.
+
+    It is the background every octave meets, 26 dB to 30 dB under its peak: the
+    range is what each lacks, and an advisory says so. None is read to the stop, so
+    nothing says that the response stops there.
+    """
+    x, _ = held_until_it_stops(0.6, 0.5, -30.0, seed)
+    result, advisories = analysed(x, ((125.0, 8000.0), 1))
+    assert not result.t30_valid.any()
+    assert said(advisories, "before its noise floor"), advisories
+    assert not said(advisories, STOPPED), advisories
+
+
+@pytest.mark.parametrize(("gated_t", "seed"), [(0.7, 1), (0.9, 2)])
+def test_a_decay_gated_over_its_background_keeps_that_background(
+    gated_t: float, seed: int
+) -> None:
+    """The level that falls at a gate can be the decay itself.
+
+    T = 2 s, gated by 60 dB over a noise that lies 6 dB under the decay there in the
+    4 kHz octave and 30 dB in the others. The level of that octave falls at the gate,
+    but its decay does not lie under it. Its background is what follows (ISO
+    3382-1:2009, 5.3.3), and T20 and the dynamic range are those of the same decay
+    over the same noise with no gate. Read to the gate, the octave took the end of
+    its own decay for its background, and the range fell 10 dB short.
+    """
+    t60, octaves = 2.0, ((1000.0, 5000.0), 1)
+    n, rng = round(1.4 * t60 * FS), np.random.default_rng(seed)
+    x = np.zeros(PRE + n)
+    x[PRE:] = rng.standard_normal(n) * np.exp(-A60 * np.arange(n) / FS / t60)
+    x[PRE] = 3.0
+    at_the_gate = 10.0 ** (-3.0 * gated_t)
+    noise = 10.0 ** (-30.0 / 20.0) * rng.standard_normal(x.size)
+    octave = signal.butter(4, (2800.0, 5700.0), "band", fs=FS, output="sos")
+    loud = signal.sosfiltfilt(octave, rng.standard_normal(x.size))
+    noise = at_the_gate * (noise + 10.0 ** (-6.0 / 20.0) * loud)
+    gated = x.copy()
+    gated[PRE + round(gated_t * t60 * FS) :] *= 1e-3
+    result, _ = analysed(gated + noise, octaves)
+    whole, _ = analysed(x + noise, octaves)
+    np.testing.assert_allclose(result.t20, whole.t20, rtol=2e-3)
+    np.testing.assert_allclose(
+        result.dynamic_range[2], whole.dynamic_range[2], atol=1.0
+    )
+
+
+def decay_that_stands_and_falls_on(
+    stands_s: float, background: float, rumble_rms: float, seed: int
+) -> tuple[np.ndarray, float]:
+    """A decay with a slower part that fluctuates, and a rumble long after it.
+
+    T = 0.8 s to 46 dB down, then a level whose power moves 3 dB up and down every
+    40 ms, more than noise of an octave scatters, and from 14 dB under it the first
+    rate again. The rumble starts at 2 s and holds nothing of the 4 kHz octave.
+
+    :param stands_s: How long the level stands, in s.
+    :param background: Power of a steady noise over that the decay starts with.
+    :param rumble_rms: Its rms value over that the decay starts with.
+    :return: The record, and the T30 of the squared response this envelope
+        integrates to, in s.
+    """
+    n = round(2.6 * FS)
+    at = np.arange(n) / FS
+    first = 46.0 / 60.0 * 0.8
+    last = first + stands_s
+    swing = np.where(np.floor((at - first) / 0.04) % 2 > 0.5, 3.0, -3.0)
+    after = -60.0 - 60.0 * (at - last) / 0.8
+    level = np.where(at < last, -46.0 + swing, after)
+    level = np.where(at < first, -60.0 * at / 0.8, level)
+    power = 10.0 ** (level / 10.0)
+    curve = 10.0 * np.log10(np.cumsum(power[::-1])[::-1] / np.sum(power))
+    read = (curve <= -5.0) & (curve >= -35.0)
+    t30 = -60.0 / np.polyfit(at[read], curve[read], 1)[0]
+    rng = np.random.default_rng(seed)
+    x = np.zeros(PRE + n)
+    x[PRE:] = np.sqrt(power + background) * rng.standard_normal(n)
+    x[PRE] = 3.0
+    low = signal.butter(4, 200.0, "low", fs=FS, output="sos")
+    rumble = signal.sosfiltfilt(low, rng.standard_normal(round(0.3 * FS)))
+    rumble *= np.hanning(rumble.size)
+    begins = PRE + round(2.0 * FS)
+    x[begins : begins + rumble.size] += rumble_rms * rumble / np.std(rumble)
+    return x, float(t30)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_a_slower_part_that_fluctuates_is_not_taken_for_a_background(seed: int) -> None:
+    """A level that stood for less than the decay takes to fall 60 dB is part of it.
+
+    It stands for 0.44 s of the 0.8 s, far over the background: read to where it
+    falls, T30 read 0.77 s to 0.79 s or none, for 0.877 s.
+    """
+    x, t30 = decay_that_stands_and_falls_on(0.44, 1e-10, 0.01, seed)
+    result, advisories = analysed(x, ((2000.0, 5000.0), 1))
+    assert said(advisories, RESOUNDS), advisories
+    assert result.t30_valid[1]
+    np.testing.assert_allclose(result.t30[1], t30, rtol=0.03)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_nor_is_one_that_falls_near_the_background_of_the_record(seed: int) -> None:
+    """Nor where the line of the decay stands 10 dB over the background by then.
+
+    The level stands for 0.6 s and the background lies 12 dB under it: read to where
+    it falls, T30 was 21 % to 23 % short, flagged valid.
+    """
+    x, t30 = decay_that_stands_and_falls_on(0.6, 10.0**-5.8, 0.03, seed)
+    result, advisories = analysed(x, ((2000.0, 5000.0), 1))
+    assert said(advisories, RESOUNDS), advisories
+    assert result.t30_valid[1]
+    np.testing.assert_allclose(result.t30[1], t30, rtol=0.05)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize("limit", [None, -40.0])
+def test_a_band_with_its_own_background_is_not_integrated_to_the_stop(
+    limit: float | None, decay_filtering: str
+) -> None:
+    """Whatever its filters and wherever its integration stops.
+
+    The noise held 50 dB under the start of a decay of 0.6 s from 0.48 s on is the
+    background of the octaves from 500 Hz to 2 kHz: T30 is that of the same draw
+    without it, integrated the same way. An integral that stops at a limit has no
+    tail, and T30 read to -40 dB is 2 % short in both.
+    """
+    x, alone = held_until_it_stops(0.6, 0.8, -50.0, 0)
+    read, truth = (
+        room.decay_time(
+            record,
+            FS,
+            limits=(500.0, 2000.0),
+            evaluation_range=(-5.0, -35.0),
+            integration_limit=limit,
+            decay_filtering=decay_filtering,
+        ).times
+        for record in (x, alone)
+    )
+    np.testing.assert_allclose(read, truth, rtol=0.02)
+
+
+def test_the_sound_that_withholds_a_decay_time_is_named_and_not_the_stop() -> None:
+    """One cause gives one advisory in each band, and it is the one that applies.
+
+    A noise that enters 32 dB over the decay and stops leaves no octave a T20: each
+    keeps 10 dB clear of what it holds of that noise, more than the record lacks
+    after the stop. The octaves that sound again are named for it, at each call,
+    and nothing says that the stop took their times away.
+    """
+    x, _ = held_until_it_stops(0.6, 1.2, -40.0, 0)
+    for _ in range(2):
+        result, advisories = analysed(x, ((250.0, 8000.0), 1))
+        assert not result.t20_valid.any()
+        assert not result.t30_valid.any()
+        assert len(advisories) == 6
+        assert all(BAND_RESOUNDS in text for text in advisories)
 
 
 def rumble_while_it_decays() -> np.ndarray:

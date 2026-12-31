@@ -662,7 +662,13 @@ def test_a_window_that_closes_into_an_echo_says_what_it_leaves_out(
     """
     whole, window = window_after_an_echo()
     options: dict[str, Any] = {"limits": limits, "fraction": 1}
-    truth = room.room_parameters(whole, FS, **options)
+    truth, advisories = recorded(room.room_parameters, whole, FS, **options)
+    # The echo rises over the decay it follows: no T20 is read over both, where the
+    # whole response gave 0.83 s to 0.90 s for a room of 0.2 s, flagged valid in the
+    # 4 kHz octave and in the broadband response.
+    assert advisories
+    assert all("sounds again before its decay meets" in text for text in advisories)
+    assert not np.any(truth.t20_valid)
     result, advisories = recorded(room.room_parameters, window, FS, **options)
     assert np.all(result.c80 > truth.c80 + 10.0)
     (text,) = of(advisories, LEFT_OUT)

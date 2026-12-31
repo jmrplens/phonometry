@@ -77,6 +77,18 @@ def ending_in_another_noise(x: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.concatenate((x[:second], x[second:] + noise))
 
 
+def holding_a_sound_that_stops(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The same with a noise from 0.7 s to 1.3 s, 40 dB down, 20 dB over the background.
+
+    Its broadband sound stops there, and each band is read to that noise, the
+    background it met.
+    """
+    held = 0.01 * np.random.default_rng(5).standard_normal(round(0.6 * FS))
+    first = round(0.7 * FS)
+    last = first + held.size
+    return np.concatenate((x[:first], x[first:last] + held, x[last:]))
+
+
 class _CountedNumpy:
     """numpy, but for ``log10``, which adds the samples it is given."""
 
@@ -217,12 +229,17 @@ WORK = {
     "room parameters of a record that sounds again": _Work(
         lambda x, _: room.room_parameters(sounding_again(x), FS, **OCTAVES),
         bands=8,
-        most=(4.0, 18, 3, 2, 2, 39, 350, 3, 1, 7.8, 0),
+        most=(4.0, 18, 3, 2, 2, 39, 430, 3, 1, 7.8, 0),
     ),
     "room parameters of a record that ends in another noise": _Work(
         lambda x, _: room.room_parameters(ending_in_another_noise(x), FS, **OCTAVES),
         bands=8,
         most=(14.0, 26, 10, 8, 9, 42, 440, 5, 1, 7.7, 0),
+    ),
+    "room parameters of a record that holds a sound that stops": _Work(
+        lambda x, _: room.room_parameters(holding_a_sound_that_stops(x), FS, **OCTAVES),
+        bands=8,
+        most=(4.0, 15, 2, 1, 1, 35, 220, 3, 2, 4.6, 0),
     ),
     "sound strength": _Work(
         lambda x, _: room.sound_strength(x, x[: round(1.2 * FS)], FS, **OCTAVES),

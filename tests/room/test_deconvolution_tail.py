@@ -1043,6 +1043,50 @@ def test_a_bare_array_of_a_long_sweep_does_not_sound_again_at_its_end() -> None:
     assert np.all(_deviation(read.t30, clean.t30) <= 0.03)
 
 
+def _divided(take: np.ndarray, sweep: np.ndarray) -> np.ndarray:
+    """The plain spectral division of a take by its sweep, as made outside the library.
+
+    Regularised 40 dB under the spectrum of the sweep and nothing more: the
+    recording is not held under the first frequency the sweep plays.
+    """
+    size = take.size + sweep.size
+    played = np.fft.rfft(sweep, size)
+    power = np.abs(played) ** 2
+    frequency = np.fft.rfftfreq(size, 1.0 / FS)
+    middle = (frequency > 50.0) & (frequency < 15000.0)
+    division = np.fft.rfft(take, size) * np.conj(played)
+    division /= power + 1e-4 * np.median(power[middle])
+    return np.fft.irfft(division, size)[: take.size]
+
+
+@pytest.mark.parametrize(("seconds", "snr_db"), [(12.0, 20.0), (30.0, 30.0)])
+def test_an_array_deconvolved_elsewhere_ends_where_the_noise_of_each_band_falls(
+    seconds: float, snr_db: float
+) -> None:
+    """The noise under the first frequency of the sweep sounds again at the end.
+
+    It stands over a broadband response whose noise fell band after band as the
+    sweep left them, and says nothing of the bands. Each is read to where its own
+    background falls (ISO 3382-1:2009, 5.3.3): T20 and T30, where they are read,
+    within 5 % of the noise-free room of 1 s from 125 Hz to 8 kHz, and T20 in the
+    seven octaves. Read to the end of the array, the 12 s sweep gave no T20 from
+    250 Hz to 2 kHz and an 8 kHz T30 of 12.3 s, and the 30 s one a 4 kHz T30 of
+    1.6 s, both flagged valid.
+    """
+    limits = (125.0, 8000.0)
+    response = _room(1.0, 1, length=1.6)
+    sweep = _sweep(seconds)
+    array = _divided(_take(response, sweep, 2.0, snr_db, 1), sweep)
+    read, messages = _read(array, limits)
+    clean = _read(response, limits)[0]
+    assert any("sounds again" in message for message in messages), messages
+    assert np.all(read.t20_valid)
+    assert np.all(_deviation(read.t20, clean.t20) <= 0.05)
+    valid = read.t30_valid
+    assert np.count_nonzero(valid) >= 5
+    assert np.all(_deviation(read.t30[valid], clean.t30[valid]) <= 0.05)
+
+
 @pytest.mark.parametrize(
     ("snr_db", "flagged"), [(0.0, 0), pytest.param(10.0, 9, id="10 dB")]
 )

@@ -148,6 +148,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   filter from the 500 Hz octave up or with more orders. For its EDT raise
   `max_order` until it stops moving: reading it without the filter does not give
   back the arrivals the cut left out.
+- **A band ends where its own background falls, whatever the broadband response
+  does.** ISO 3382-1:2009, 5.3.3 has the line of the decay meet the background of
+  the band. Where a noise held after the decay stopped, or the bands of a record
+  were gated one after another, the broadband response was read as a decay that
+  stops above its background, and every band was integrated to that stop with the
+  noise in it. A band whose own decay lies 10 dB or more under the level it holds,
+  where that level falls, is now read to that fall as one decay. In 216 synthetic
+  decays of 0.6 s and 2 s with a noise that enters, keeps its level and stops, 356 of
+  the 2323 T20 and T30 given as valid in the seven octaves from 125 Hz to 8 kHz were
+  more than 5 % off, up to 2.9 times the room's, with no warning. Now two of 2223
+  are, a T20 at 125 Hz 17 % and 6 % long in records whose other octaves are named.
+  Of the 356, 256 read right; 61 are not read, for the noise covers the decay, and the
+  warning names the band; and 37 are read within 5 % and not given as valid, for the
+  band has too little range over the noise it met, as are two that were valid and
+  right. Five octaves gated 40 dB at 3 s to 7 s read as the record never gated, where
+  the 250 Hz and 500 Hz T30 read 13 % long, flagged valid.
+
+  The lower and narrower bands and the broadband response of the same decays can still
+  read long, flagged valid. In the 63 Hz octave 40 of 322 T20 and T30 are more than
+  5 % off, up to 39 %, 32 of them with no warning; in the one-third octaves up to
+  250 Hz of 48 of those decays 64 of 529 are, up to 3.6 times the room's; and in the
+  broadband response of 72 of them, which is read to the stop unless it is shown to
+  sound again, 8 of 101 are, T20 up to 27 % and T30 up to 13 % long, with no warning.
+- **What is shown to sound again before the stop of a record keeps clear of that
+  sound.** No decay time of such a band, or of the broadband response, is read within
+  10 dB of all it holds from where it falls lowest before that sound, as in a record
+  that does not stop, and the `RoomAcousticsWarning` names it. The warning that the
+  response stops is given only for the bands read to that stop.
+- **The bands of an array deconvolved outside the library end where their noise
+  falls.** A plain spectral division, or `edge_fraction=0`, leaves a noise under the
+  first frequency of the sweep that sounds again at the end of the array, and the
+  bands were read to it. After a sweep of 30 s, with 2 s of silence and noise 30 dB
+  under, the 4 kHz octave of three arrays in four read a T30 23 % to 73 % long,
+  flagged valid; every octave from 63 Hz to 8 kHz reads within 2 % now.
+
+  Of 2346 measured responses 109 stop or sound again and one holds separate arrivals.
+  In octaves, nine of them move: two receivers of OpenAIR's All Saints North Street
+  gain four T20 and T30 in three octaves, one T30 at 63 Hz moves by 4.8 %, 3.5 % with
+  `decay_filtering="forward"`, every other decay time by less than 1 %, and none is
+  lost. In one-third octaves the same two gain twelve decay times over both filterings,
+  the largest move is 3.6 %, and none is lost.
 
 ## [4.2.0] - 2026-12-29
 

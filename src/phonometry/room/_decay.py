@@ -83,7 +83,10 @@ that stops while more of them follow.
 A sound that starts again after the decay has met its background, and a
 decay that stops above its background, read decay times only 10 dB clear of
 what the later sound holds or of the decay the record lacks; the second is
-read as a record that ends where its sound stops. The direct sound of a
+read as a record that ends where its sound stops. A band whose own decay meets a
+background of its own is read up to where that background falls, whatever the
+broadband response does after it (:func:`_ends_where_its_background_falls`).
+The direct sound of a
 hall, which rings through its measuring chain into the background, or up
 to the first reflections, before they arrive, is no decay before the one
 that follows it, and the gap between them no steady sound: they are one
@@ -2189,12 +2192,14 @@ class _HeldLevel:
     :ivar level: Mean level of the cells, in dB.
     :ivar as_noise: Whether the levels of the cells scatter about their line
         no more than those of noise of the band's width do.
+    :ivar lasts: Samples it was held for.
     """
 
     fall: float
     sample: int
     level: float
     as_noise: bool
+    lasts: int
 
 
 class _CellLines(NamedTuple):
@@ -2391,6 +2396,7 @@ def _levels_that_fall_at(
                     sample=int(cells.edges[cell]),
                     level=float(lines.level[i]),
                     as_noise=float(lines.left[i]) <= most * cells.scatter(),
+                    lasts=int(cells.edges[cell] - cells.edges[cell - size]),
                 )
             )
     return found
@@ -2454,31 +2460,62 @@ def _held_levels(
     return found
 
 
-def _decay_is_under(band: _Band, sample: int, meeting: float) -> bool:
+def _decay_is_under(cut: _Band) -> bool:
     """Whether the decay of a band lies 10 dB under the level it is read to.
 
-    The band read to ``sample`` has its noise in the last tenth before it. Its
-    5.3.3 line, continued to that sample, lies :data:`_LATE_RATE_SPAN_DB` or
+    The band is read to where that level falls, and has its noise in the last tenth
+    before. Its 5.3.3 line, continued to there, lies :data:`_LATE_RATE_SPAN_DB` or
     more under that noise where the level stood while the decay would have
     fallen that far: a decay cut while it still falls has its line at the
     level it is cut at.
 
-    :param band: The band.
-    :param sample: Samples from the start of the integration it is read to.
-    :param meeting: As for :func:`_read_band`.
+    :param cut: The band read to where its level falls.
     """
-    cut = _read_band(
-        band.q, band.fs, band.span.read_to(band.span.start + sample), meeting
-    )
     line = cut.line
     if line is None or math.isnan(cut.noise) or cut.noise <= 0.0:
         return False
-    at = (sample + 0.5 * band.window) / band.fs
+    at = (cut.span.stop - cut.span.start + 0.5 * cut.window) / cut.fs
     return _level_db(cut.noise) - (line[1] + line[0] * at) >= _LATE_RATE_SPAN_DB
 
 
-def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | None:
-    """Where the background a band rests on after its decay falls, if it does.
+def _is_its_own_decay(held: _HeldLevel, cut: _Band) -> bool:
+    """Whether a level a band holds can be a slower part of its decay, that fluctuates.
+
+    One that scatters more than noise does and stood for less than the band takes to
+    fall 60 dB along its line. The decay of two slopes of a room can hold a level
+    for a few cells, 10 dB over the line of its first part, and fall on from there.
+
+    :param held: The level.
+    :param cut: The band read to where it falls.
+    """
+    line = cut.line
+    if line is None or held.as_noise:
+        return False
+    return held.lasts / cut.fs < -60.0 / line[0]
+
+
+def _read_to_a_background(
+    squared: SquaredBand, levels: list[_HeldLevel]
+) -> SquaredBand | None:
+    """A band read to where the first of some levels that is a background falls.
+
+    The first of them in a record that holds one decay alone, and otherwise the first
+    that is not a part of its decay (:func:`_is_its_own_decay`).
+
+    :param squared: The squared band signal, read as its record ends.
+    :param levels: The levels, the largest fall first.
+    :return: The signal up to that fall, or ``None`` where there is none.
+    """
+    one_decay = squared.verdict.kind == "decay"
+    for held in levels:
+        short = squared.read_to(squared.span.start + held.sample)
+        if one_decay or not _is_its_own_decay(held, short.band):
+            return short
+    return None
+
+
+def _background_falls(squared: SquaredBand, bandwidth: float) -> SquaredBand | None:
+    """A band read to where the background it rests on after its decay falls.
 
     ISO 3382-1:2009, 5.3.3 draws "a horizontal line through the background
     noise" the decay line meets, and 4.2.2.3 asks for "the final background
@@ -2498,7 +2535,10 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
     that falls by :data:`_LEVEL_FALL_DB` or more, stands
     :data:`_LEVEL_UNDER_PEAK_DB` or more under the peak, or
     :data:`_TAIL_READ_BELOW_DB` or more and scatters as noise does, and under
-    which the decay lies (:func:`_decay_is_under`). The largest fall is taken.
+    which the decay lies (:func:`_decay_is_under`). The largest fall is taken. In a
+    record that stops or sounds again, which is not known to hold one decay alone, a
+    level that can be the decay's own (:func:`_is_its_own_decay`) is passed over
+    both times.
 
     Not reached, and read as before: a level that falls in steps or by less,
     one that stood for too few cells or is not steady, a fall inside the last
@@ -2514,12 +2554,11 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
     integration, and so inside the record, which the integration starts less
     than one window before.
 
-    :param band: The band, read as its record ends.
+    :param squared: The squared band signal, read as its record ends.
     :param bandwidth: Its bandwidth in Hz.
-    :param meeting: As for :func:`_read_band`.
-    :return: Samples from the start of the integration to the fall, or
-        ``None``.
+    :return: The signal up to the fall, or ``None`` where it does not fall.
     """
+    band, start = squared.band, squared.span.start
     smoothed, window, fs = band.smoothed, band.window, band.fs
     line = band.line
     if line is not None:
@@ -2534,13 +2573,15 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
             least=_MIN_LEVEL_CELLS,
             steady=False,
         )
-        if near:
-            return near[0].sample
+        short = _read_to_a_background(squared, near)
+        if short is not None:
+            return short
     last = min(band.span.stop - band.span.start - window, smoothed.size - 1)
     if last <= 0:
         return None
     first = int(np.argmax(smoothed[: last + 1]))
     peak_db = _level_db(float(smoothed[first]))
+    one_decay = squared.verdict.kind == "decay"
     for held in _held_levels(
         band,
         bandwidth,
@@ -2554,9 +2595,20 @@ def _background_falls(band: _Band, bandwidth: float, meeting: float) -> int | No
             under < _LEVEL_UNDER_PEAK_DB and not held.as_noise
         ):
             continue
-        if _decay_is_under(band, held.sample, meeting):
-            return held.sample
+        short = squared.read_to(start + held.sample)
+        if _decay_is_under(short.band) and (
+            one_decay or not _is_its_own_decay(held, short.band)
+        ):
+            return short
     return None
+
+
+#: What the broadband response can say of a record (:attr:`Verdict.kind`) whose bands
+#: are asked where their own background falls. The noises a sweep leaves in a
+#: response, and those of bands gated one after another, end at another time in each
+#: band: where the last of them ends the broadband response can sound again or stop.
+#: A steady sound and separate arrivals leave no decay for a background to follow.
+_ASKED_WHERE_THEIR_BACKGROUND_FALLS = frozenset({"decay", "stopped", "resounds"})
 
 
 def _ends_where_its_background_falls(
@@ -2564,27 +2616,38 @@ def _ends_where_its_background_falls(
 ) -> SquaredBand:
     """Where a band ends whose background stood after its decay and then fell.
 
-    At the fall (:func:`_background_falls`), in a record that holds one decay.
-    The broadband response is not asked: its spectrum is not flat, so that its
-    levels scatter more than their degrees of freedom say, and the decay of a
-    hall can then pass for a background that fell.
+    At the fall (:func:`_background_falls`). The broadband response is not asked:
+    its spectrum is not flat, so that its levels scatter more than their degrees of
+    freedom say, and the decay of a hall can then pass for a background that fell.
+
+    What stops or sounds again in the broadband response is not what every band
+    does. Where the record does either, the band ends at the fall only where its
+    decay lies under the level that falls (:func:`_decay_is_under`): a decay gated
+    over its background falls there too. In a record that stops, the band then has
+    the background its decay meets, whatever stops later in another band or holds
+    that level in all of them, and is read as one decay (:meth:`SquaredBand.of_one_decay`)
+    and not integrated to the stop. In one that sounds again it still keeps clear of
+    what it holds of the later sounds.
 
     :param squared: The squared band signal.
     :param bandwidth: Its bandwidth in Hz; infinite for the broadband
         response.
-    :return: The signal up to the fall, or *squared* itself.
+    :return: The signal up to the fall, with the verdict it is to be read with, or
+        *squared* itself.
     """
-    span, verdict = squared.span, squared.verdict
+    kind = squared.verdict.kind
     if (
         math.isinf(bandwidth)
-        or verdict.kind != "decay"
-        or span.usable < _MIN_BAND_SAMPLES
+        or kind not in _ASKED_WHERE_THEIR_BACKGROUND_FALLS
+        or squared.span.usable < _MIN_BAND_SAMPLES
     ):
         return squared
-    fell = _background_falls(squared.band, bandwidth, verdict.meeting)
-    if fell is None:
+    short = _background_falls(squared, bandwidth)
+    if short is None or not (kind == "decay" or _decay_is_under(short.band)):
         return squared
-    return squared.read_to(span.start + fell)
+    if kind == "stopped":
+        return short.of_one_decay()
+    return short
 
 
 def _last_fall(
@@ -3237,6 +3300,13 @@ class Verdict:
             stops=stops,
             meeting=meeting,
         )
+
+    def of_one_decay(self) -> Self:
+        """The same reading for a band whose decay meets a background of its own.
+
+        Of a record whose sound stops: the band lacks nothing of its decay there.
+        """
+        return replace(self, lacking=-math.inf, stops=math.nan)
 
     def cut_before(self, before: Verdict) -> Self:
         """The same reading with that of the record cut where it sounds again."""
@@ -5304,7 +5374,9 @@ def integrate(
       noise a band integrates, but no tail is added, as no decay is there for
       C to continue; with no line they are integrated whole as above;
     - a decay that stops above its background is read as a record that ends
-      where it stops (:func:`_stopped_integration`).
+      where it stops (:func:`_stopped_integration`). A band of such a record
+      whose decay meets a background of its own comes here as one decay
+      (:func:`_ends_where_its_background_falls`).
 
     A tail is added only where the band still follows its line where the
     record ends (:func:`_truncate`).
@@ -5628,21 +5700,31 @@ class SquaredBand:
     :ivar span: Where it was recorded and where the integration starts.
     :ivar verdict: What the broadband response says of the record: one decay
         where nothing was read of it.
+    :ivar known: The band as it was read, where these samples already were with
+        another verdict (:meth:`of_one_decay`).
     """
 
     q: NDArray[np.float64]
     fs: float
     span: BandSpan
     verdict: Verdict = field(default_factory=Verdict)
+    known: _Band | None = None
 
     def read_to(self, stop: int) -> SquaredBand:
         """The same signal read to an earlier end (:meth:`BandSpan.read_to`)."""
         span = self.span.read_to(stop)
         return SquaredBand(self.q, self.fs, span, self.verdict)
 
+    def of_one_decay(self) -> SquaredBand:
+        """The same signal and the same reading of it, as that of one decay."""
+        one = self.verdict.of_one_decay()
+        return SquaredBand(self.q, self.fs, self.span, one, known=self.band)
+
     @cached_property
     def band(self) -> _Band:
         """The band smoothed, with the noise it decays to (:func:`_read_band`)."""
+        if self.known is not None:
+            return self.known
         return _read_band(self.q, self.fs, self.span, self.verdict.meeting)
 
 
@@ -5712,9 +5794,6 @@ def _truncated_integration(
         where it falls lowest before that sound (:func:`_band_sounds_again`).
     """
     start, fs = band.span.start, band.fs
-    again = None
-    if line is not None and not arrivals and not cut.seen:
-        again = _band_sounds_again(band, line, end=cut.stop - start)
     # No decay for C to continue: a band past where it follows its line,
     # or a record of arrivals (5.3.3, Equation (3)). The tail it would
     # have added is what the record lacks of its decay there.
@@ -5729,14 +5808,9 @@ def _truncated_integration(
     level = _truncation_level(cut, total, fitted=line is not None and continued)
     if lacking > 0.0:
         level = _ratio_db(lacking, total + lacking)
-    sounds_again, holds = math.nan, -math.inf
-    if again is not None:
-        # The band holds a later sound of its own before it meets its
-        # background: no decay time is read within 10 dB of all it holds from
-        # where it falls lowest before that sound.
-        sounds_again = (start + again - band.span.origin) / fs
-        holds = _ratio_db(float(energy[again]), total)
-        level = max(level, holds)
+    held = _HeldFrom()
+    if not arrivals and not cut.seen:
+        held = _held_from(band, line, energy, end=cut.stop - start)
     return Integration(
         energy=energy,
         start=start,
@@ -5748,11 +5822,54 @@ def _truncated_integration(
         line_power=cut.line_power,
         decay_constant=cut.decay_constant,
         dynamic_range=band.dynamic_range,
-        truncation_level=level,
-        sounds_again=sounds_again,
-        sounds_again_level=holds,
+        truncation_level=max(level, held.level),
+        sounds_again=held.time,
+        sounds_again_level=held.level,
         lacking=lacking,
         first_crossing=cut.first_crossing,
+    )
+
+
+class _HeldFrom(NamedTuple):
+    """Where a band falls lowest before it sounds again, and what it holds after.
+
+    :ivar time: Seconds from the direct sound; NaN where it does not
+        (:attr:`Integration.sounds_again`).
+    :ivar level: Level of what it holds from there on under its whole energy, in
+        dB; ``-inf`` where it does not (:attr:`Integration.sounds_again_level`).
+    """
+
+    time: float = math.nan
+    level: float = -math.inf
+
+
+def _held_from(
+    band: _Band,
+    line: tuple[float, float] | None,
+    energy: NDArray[np.float64],
+    *,
+    end: int,
+) -> _HeldFrom:
+    """What a band that sounds again before it meets its background holds from there.
+
+    No decay time is read within 10 dB of all it holds from where it falls lowest
+    before that sound (:func:`_band_sounds_again`).
+
+    :param band: The band.
+    :param line: The line it is truncated along, or ``None``: with no line no
+        window of the band can be told from its decay.
+    :param energy: Its backward integral, tail included.
+    :param end: Samples from the start of the integration to where it ends.
+    """
+    if line is None:
+        return _HeldFrom()
+    again = _band_sounds_again(band, line, end=end)
+    if again is None:
+        return _HeldFrom()
+    span = band.span
+    return _HeldFrom(
+        time=(span.start + again - span.origin) / band.fs,
+        level=_ratio_db(float(energy[again]), float(energy[0])),
     )
 
 
@@ -5977,7 +6094,9 @@ def _stopped_integration(
     changes nothing. Decay times keep 10 dB clear of the higher of C and the
     level of the decay the whole record lacks (:attr:`Verdict.lacking`),
     which is read on the broadband response and holds a band whose own line
-    the window bends short of the stop. An integration limit the line reaches
+    the window bends short of the stop, and of what the band holds from where it
+    falls lowest before a sound of its own (:func:`_held_from`): a sound held up to
+    the stop is no part of the decay. An integration limit the line reaches
     before the stop ends the integral there instead, with nothing added, as
     :func:`_truncate` ends one that comes before the noise: what the record
     lacks after the stop is then no part of the curve.
@@ -6018,6 +6137,7 @@ def _stopped_integration(
     level = -math.inf
     if not limited:
         level = max(_ratio_db(tail_energy, float(energy[0])), verdict.level)
+    held = _held_from(band, line, energy, end=stop - start)
     return Integration(
         energy=energy,
         start=start,
@@ -6029,7 +6149,9 @@ def _stopped_integration(
         line_power=line_power,
         decay_constant=decay_constant,
         dynamic_range=band.dynamic_range,
-        truncation_level=level,
+        truncation_level=max(level, held.level),
+        sounds_again=held.time,
+        sounds_again_level=held.level,
     )
 
 
@@ -6759,6 +6881,10 @@ class BandDecay:
         ends over its background and digital silence follows it; ``None`` for any
         other record, and for a band read as the record cut before a sound it
         holds (``later``).
+    :ivar kind: What its integral was read as (:attr:`Verdict.kind`): what the
+        broadband response says of the record, but one decay for a band integrated
+        whole and for one of a record that stops whose decay meets a background of
+        its own (:func:`_ends_where_its_background_falls`).
     """
 
     bandwidth: float
@@ -6771,6 +6897,7 @@ class BandDecay:
     later: LaterSound | None = None
     less_noise: EarlyCurve | None = None
     silence: BeforeSilence | None = None
+    kind: VerdictKind = "decay"
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -7434,7 +7561,7 @@ def _still_decays(record: GivenRecord, verdict: Verdict, offset: float) -> bool:
     ):
         return False
     broadband = _BandRecord(record, record.centred(offset), None, 0)
-    _, integration = _integrated_band(
+    _, integration, _ = _integrated_band(
         broadband,
         verdict,
         time_reversed=False,
@@ -8568,7 +8695,7 @@ def _band_as_recorded(
     arrivals = given.ends_in_arrivals
     reading = Verdict() if verdict is None or arrivals else verdict
     record = _BandRecord(given, source, bank, index)
-    setup, integration = _integrated_band(
+    setup, integration, reading = _integrated_band(
         record,
         reading,
         time_reversed=time_reversed,
@@ -8585,8 +8712,6 @@ def _band_as_recorded(
         and not (integration.seen and _meets_its_background(record, integration))
         and not integration.met_a_background
     )
-    if integration.whole:
-        reading = Verdict()
     curves = _band_curves(
         record, setup, integration, reading, early=early, recorded=recorded
     )
@@ -8601,6 +8726,7 @@ def _band_as_recorded(
         else setup.ends,
         buried=curves.meeting is not None,
         less_noise=curves.less_noise,
+        kind=reading.kind,
     )
 
 
@@ -8765,7 +8891,7 @@ def _integrated_band(
     arrivals: bool,
     integration_limit: float | None,
     silence: bool = False,
-) -> tuple[_BandSetup, Integration]:
+) -> tuple[_BandSetup, Integration, Verdict]:
     """Filter one band of a record and integrate it as its record says.
 
     The band is integrated again where the noise it was truncated at turns
@@ -8802,7 +8928,8 @@ def _integrated_band(
     :param silence: Whether digital silence follows the record, or the one it was
         cut from: the level the line of a band met is then left as it is and
         noted (:attr:`Integration.silenced`).
-    :return: Where the integral starts, and the integral.
+    :return: Where the integral starts, the integral, and what the band was read as:
+        *reading*, or one decay (:attr:`BandDecay.kind`).
     """
     x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
     setup, q = _band_energy(
@@ -8837,6 +8964,7 @@ def _integrated_band(
         squared = _ends_where_its_background_falls(squared, setup.bandwidth)
     if squared is not recorded:
         setup = replace(setup, ends=squared.span.stop - setup.lead)
+        reading = squared.verdict
     last_arrival = record.last_arrival() if arrivals else 0.0
     read = _IntegralOfBand.taken(
         _HowIntegrated(
@@ -8850,7 +8978,7 @@ def _integrated_band(
     if setup.ends is None and not arrivals:
         read = _past_its_own_level(record, read, squared, silence=silence)
     if not read.integration.seen:
-        return setup, read.up_to(integration_limit)
+        return setup, read.up_to(integration_limit), reading
     without_noise_off = _HowIntegrated(squared)
     if reading.kind == "stopped" and not _meets_its_background(
         record, read.integration
@@ -8864,9 +8992,9 @@ def _integrated_band(
         # keep clear of is still read with that sound taken off. It has no line
         # for an integration limit to be reached on.
         own = without_noise_off.up_to(None)
-        return setup, own.with_floor_of(read.integration)
-    if not _ends_in_digital_silence(record, read.integration, reading, setup):
-        return setup, read.up_to(integration_limit)
+        return setup, own.with_floor_of(read.integration), reading
+    if not _ends_in_digital_silence(record, read.integration, recorded.verdict, setup):
+        return setup, read.up_to(integration_limit), reading
     if not time_reversed and not arrivals:
         q = record.rung_out(q)
     integration = integrate(
@@ -8874,7 +9002,7 @@ def _integrated_band(
         whole=True,
         last_arrival=record.last_arrival(),
     )
-    return whole, integration
+    return whole, integration, Verdict()
 
 
 class _HowIntegrated(NamedTuple):

@@ -1570,7 +1570,18 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   The warning comes only where that holds a decay time back or a band
   rests on an extrapolated tail. A band that shows no decay line before
   the stop is integrated to the stop with nothing added, and can read
-  decay times far too short, flagged invalid. Twelve orders of image
+  decay times far too short, flagged invalid. A band whose own decay lies
+  10 dB or more under the level it holds, where that level falls, has met its
+  background, whatever stops in the broadband response: it is read to that
+  fall as a record of one decay, and lacks nothing. A noise held after the
+  decay is such a level. Entering 50 dB down 0.48 s into a decay of
+  $T$ = 0.6 s, 1.0 s before it stops, it made the octaves from 125 Hz to 8 kHz
+  read a T30 10 % to 44 % long in 4.2.0, flagged valid with no warning. Each reads
+  now within 2 % of the same record without it, and is flagged valid from 500 Hz up:
+  the two octaves below have too little range over that noise. One too loud for the
+  decay to pass under it leaves the band no decay time within 10 dB of all it holds
+  from where it falls lowest before that noise, and the warning names the band.
+  Twelve orders of image
   sources gated 120 ms after the direct sound, over a background 70 dB or
   90 dB down, read no T20 and no T30, where read as one decay they gave
   T20 0.193 s and T30 0.174 s broadband for the 0.286 s and 0.275 s of the
@@ -2071,16 +2082,29 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   and handed over as a bare array (ISO 18233:2006, B.5), end in a tail that
   falls band after band, and the broadband response never falls under a level
   it held. A band of either is read to where the level it holds after its
-  decay falls at once, if it holds one. The broadband response is read to the
-  end of the record, and so is a band whose level fades slowly instead. The end
-  of such a tail can also be taken for a later sound. A band shown to hold that
-  sound is read as the record cut before it, and to a fall of its background
-  before that cut; every other band is read to the end of the record. A bare
-  array whose noise was enhanced under its sweep, by `edge_fraction=0` or a plain
-  division made elsewhere, is such a record: after a sweep of 30 s with 2 s of
-  silence, the 4 kHz octave of three such arrays in four reads a T30 59 % to 68 %
-  long, flagged valid. Hand over the result of `impulse_response()` itself, or
-  cut such a record by hand where its edit begins.
+  decay falls at once, if it holds one, also where the end of the tail is taken
+  for a later sound or for the stop of the decay. A bare array whose noise was
+  enhanced under its sweep, by `edge_fraction=0` or a plain division made
+  elsewhere, sounds again so: after a sweep of 30 s with 2 s of silence and noise
+  30 dB under it, the 4 kHz octave of three such arrays in four read a T30 23 % to
+  73 % long in 4.2.0, flagged valid, and every octave from 63 Hz to 8 kHz of the
+  four reads within 2 % now. What stays wrong is the broadband response, which is
+  read to the end of the record, and a band that does not show the fall: one whose
+  level fades slowly, or a low or narrow band that held it for too few cells. A noise
+  held for 0.4 s after a decay of 1 s, 40 dB down, still leaves the 63 Hz octave a
+  T30 twice as long, flagged valid. Hand over the result of `impulse_response()`
+  itself, or cut such a record by hand where its edit begins.
+- **A noise held after the decay, in the low bands and broadband.** In 216 synthetic
+  decays of 0.6 s and 2 s, with a noise that enters 40 dB, 50 dB or 60 dB down,
+  keeps its level and stops, 2 of the 2223 T20 and T30 flagged valid in the octaves
+  from 125 Hz to 8 kHz are more than 5 % off: a T20 at 125 Hz 17 % and 6 % long, in
+  records whose other octaves are named. Another such record gave one 25 % long. In
+  the 63 Hz octave 40 of 322 are, up to 39 %, and 32 of them come with no warning. In
+  the one-third octaves up to 250 Hz of 48 of those decays 64 of 529 are, up to 3.6
+  times the room's. The broadband response of 72 of them, which is read to the stop
+  unless it is shown to sound again, reads 8 of 101 long with no warning, T20 by up
+  to 27 % and T30 by up to 13 %. Record again without the noise, or cut the record
+  before it.
 - **A slower part the record does not follow into its noise.** The line of a
   decay of two slopes is drawn again only where the record shows the slower
   part 10 dB under the noise before its last tenth begins. The decay above,

@@ -3592,7 +3592,12 @@ def room_parameters(
       Its 5.3.3 line passes 10 dB or more under its maximum, where a
       decay falls along its line from its maximum, and in the octave at
       1 kHz, where such a chain does not ring, it is an arrival alone,
-      where the reverberation of a room falls in every band. A response
+      where the reverberation of a room falls in every band. Where a
+      source or a microphone rings there for longer than the window, it
+      falls there no slower than a resonance of Q = 24 rings, 60 dB in
+      53 ms, and falls within the window to 10 dB over the background in
+      the octaves at 500 Hz, 2 kHz and 4 kHz, where what the resonance
+      leaves can ring on under that. A response
       of T = 1 s through a 40 Hz to 16 kHz band-pass, with 80 ms of
       silence after its direct sound, over a background 80 dB down,
       reads T20 1.02 s broadband, as in 4.1.0, and one of T = 0.5 s
@@ -3680,12 +3685,22 @@ def room_parameters(
     over a background 80 dB or more under them, which the ringing of the
     octave filter fills between them at 1 kHz: four clicks 15 ms apart
     through a 40 Hz to 16 kHz band-pass, over a background 90 dB down,
-    read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. What a
-    source or a microphone rings inside the octave at 1 kHz for longer
-    than the 10 ms window is not told from a decay there either: heard
-    through a resonance of Q = 12 at 1 kHz, which rings 60 dB down in
-    26 ms, a hall of T = 1 s with 80 ms or 150 ms after its direct sound
-    sounds again and reads no decay time. The tail of the copy that the
+    read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A direct
+    sound heard through a resonance at 1 kHz is told from a decay by the
+    octaves at 500 Hz, 2 kHz and 4 kHz, and where the resonance reaches
+    one of those for longer than the 10 ms window it is not: a hall of
+    T = 1 s with 80 ms or 150 ms after its direct sound, heard through one
+    of Q = 12 at 800 Hz over a background 80 dB down, or one of Q = 24 at
+    1 kHz over one 90 dB down, sounds again and reads no decay time, and
+    so does one heard through one that rings for much longer than that of
+    Q = 24, as one of Q = 36 over a background 80 dB down. A
+    reverberation of a third of an octave around 1 kHz whose skirts the
+    background covers, in turn, is taken for what a resonance rings where
+    it falls 60 dB in up to about 0.1 s, the 53 ms of one of Q = 24 and
+    the window over it, and a decay that follows it is read as the reverberation of the whole: of
+    T = 0.05 s, 20 dB under its direct sound over a background 70 dB down,
+    and followed by a decay of T = 1 s, it reads broadband T20 and T30
+    1.00 s, flagged valid. The tail of the copy that the
     harmonic distortion of a sweep leaves ahead of the response can fill
     the gap after the direct sound, and the record then reads as a decay
     that stops: a hall of T = 1 s with 200 ms after its direct sound,

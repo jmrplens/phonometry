@@ -1697,7 +1697,7 @@ def read_stretches(x: np.ndarray) -> tuple[list[Any], np.ndarray, float, int, An
     """The stretches of the broadband response of a record, as its verdict reads them.
 
     With the smoothed squared response they were read from, its noise power,
-    the samples of its window and the octave at 1 kHz of the record.
+    the samples of its window and the octaves of the record.
     """
     xs = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(xs, FS)
@@ -1732,7 +1732,7 @@ def first_stretch(x: np.ndarray) -> tuple[float, bool, bool]:
     under = top - (line[1] + line[0] * (part.peak + 0.5 * window) / FS)
     return (
         under,
-        _decay._arrivals_in_the_octave(part, FS, window, octave),
+        _decay._arrivals_in_the_octave(part, FS, window, octave, 1000.0),
         _decay._is_direct_sound(part, line, smoothed, FS, window, octave),
     )
 
@@ -1847,9 +1847,9 @@ def test_an_octave_too_low_over_its_noise_tells_no_direct_sound() -> None:
 
 
 def test_a_sample_rate_without_the_octave_at_1_khz_tells_no_direct_sound() -> None:
-    """Under 2828 Hz a record does not hold the octave at 1 kHz.
+    """Under 2825 Hz a record does not hold the octave at 1 kHz.
 
-    Its upper edge, 1414 Hz, lies over half the sample rate: the band is
+    Its upper edge, 1413 Hz, lies over half the sample rate: the band is
     not there to ask, and no stretch is taken for a direct sound.
     """
     samples = np.random.default_rng(1).standard_normal(4000)
@@ -2728,25 +2728,40 @@ def test_numerically_exact_impulses_read_no_decay_time() -> None:
         assert np.all(np.isnan(decay_times(result)))
 
 
+def reverberation_in_a_band(
+    band: float | tuple[float, float], t60: float, dr_db: float, floor_db: float
+) -> np.ndarray:
+    """A direct sound, a reverberation in one band, then a decay of T = 1 s.
+
+    The reverberation, of ``t60`` under ``band`` or between its two edges,
+    holds ``dr_db`` less than the direct sound; the decay starts 0.3 s after
+    it has fallen 60 dB, as loud as the direct sound.
+    """
+    n = round(1.2 * t60 * FS)
+    fall = np.exp(-A60 * np.arange(n) / FS / t60)
+    if isinstance(band, tuple):
+        sos = signal.butter(4, band, "band", fs=FS, output="sos")
+        lead = round(0.05 * FS)
+        tail = signal.sosfilt(sos, white(n + lead, 1.0, 61))[lead:] * fall
+    else:
+        sos = signal.butter(4, band, "low", fs=FS, output="sos")
+        tail = signal.sosfilt(sos, white(n, 1.0, 61) * fall)
+    tail *= math.sqrt(10.0 ** (-dr_db / 10.0) / float(np.sum(tail * tail)))
+    first = np.concatenate([[1.0], np.zeros(143), tail])
+    slow = slow_decay(1.0, 2.0, seed=71)
+    x = train(first, [(0.0, 1.0)], 3.3) + train(
+        slow / np.max(np.abs(slow)), [(t60 + 0.3, 1.0)], 3.3
+    )
+    return x + white(x.size, 10.0 ** (floor_db / 10.0), 19)
+
+
 def low_reverberation_then_slow() -> np.ndarray:
     """A direct sound, T = 0.4 s under 250 Hz 10 dB under it, then T = 1 s as loud.
 
     The slower decay starts 0.3 s after the first has fallen 60 dB, over a
     background 70 dB under the direct sound.
     """
-    n = round(0.48 * FS)
-    sos = signal.butter(4, 250.0, "low", fs=FS, output="sos")
-    low = signal.sosfilt(
-        sos, white(n, 1.0, 61) * np.exp(-A60 * np.arange(n) / FS / 0.4)
-    )
-    low *= math.sqrt(0.1 / float(np.sum(low * low)))
-    first = np.concatenate([[1.0], np.zeros(143), low])
-    t = np.arange(round(2.0 * FS)) / FS
-    slow = white(t.size, 1.0, 71) * np.exp(-A60 * t / 1.0)
-    x = train(first, [(0.0, 1.0)], 3.3) + train(
-        slow / np.max(np.abs(slow)), [(0.7, 1.0)], 3.3
-    )
-    return x + white(x.size, 1e-7, 19)
+    return reverberation_in_a_band(250.0, 0.4, 10.0, -70.0)
 
 
 @pytest.mark.xfail(
@@ -2968,48 +2983,245 @@ def test_a_weak_response_past_the_time_of_a_slower_sound_sounds_again() -> None:
     assert said(advisories, RESOUNDS), advisories
 
 
-def through_a_resonance(gap_ms: float, quality: float) -> np.ndarray:
-    """A hall of T = 1 s heard through a resonance at 1 kHz, over a background 80 dB down.
+def through_resonances(
+    x: np.ndarray, quality: float, *centres: float, fs: float = FS
+) -> np.ndarray:
+    """``x`` through a chain that rings at each of ``centres``, one after another.
 
-    Half of the response plus the response through a peak filter of
-    ``quality`` at 1 kHz, as a loudspeaker or a microphone that rings in
-    that octave gives it.
+    At each, half of what comes in plus what a peak filter of ``quality``
+    passes of it, as a loudspeaker or a microphone that rings there gives it.
+    """
+    for centre in centres:
+        b, a = signal.iirpeak(centre, quality, fs=fs)
+        x = 0.5 * x + signal.lfilter(b, a, x)
+    return x
+
+
+def hall_through(
+    gap_ms: float, quality: float, *centres: float, draw: int = 10
+) -> np.ndarray:
+    """A hall of T = 1 s heard through resonances, over a background 80 dB down.
+
+    Its reverberation holds the energy of its direct sound; ``draw`` seeds the
+    noise of the background.
     """
     y = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=gap_ms, seed=round(gap_ms))
-    b, a = signal.iirpeak(1000.0, quality, fs=FS)
-    return with_floor(0.5 * y + signal.lfilter(b, a, y), -80.0, seed=10)
+    return with_floor(through_resonances(y, quality, *centres), -80.0, seed=draw)
+
+
+def ring_time(quality: float, centre: float) -> float:
+    """Seconds in which a resonance rings 60 dB down."""
+    return A60 * quality / (centre * math.pi)
+
+
+@pytest.mark.parametrize("gap_ms", [80.0, 150.0])
+@pytest.mark.parametrize(
+    ("quality", "centres"),
+    [
+        (12.0, (1000.0,)),
+        (24.0, (1000.0,)),
+        (12.0, (1000.0, 2000.0)),
+        (12.0, (1000.0, 4000.0)),
+    ],
+)
+def test_a_hall_heard_through_a_resonance_at_1_khz_reads_its_decay_time(
+    quality: float, centres: tuple[float, ...], gap_ms: float
+) -> None:
+    """What a chain rings inside the octave at 1 kHz is no decay before the hall's.
+
+    A resonance of Q = 12 at 1 kHz rings 60 dB down in 26 ms, and one of
+    Q = 24 in 53 ms: the direct sound is no arrival in that octave, and it
+    is one in those at 500 Hz, 2 kHz and 4 kHz. So it is with a second
+    resonance, at 2 kHz or 4 kHz, that rings no longer than the window and a
+    third. The hall reads the T = 1 s it was made with, as it does heard
+    through no resonance, whatever the draw of the background: what the skirt of
+    the resonance leaves in the octaves beside it is about what the noise there
+    scatters, and must not decide.
+    """
+    assert ring_time(12.0, 1000.0) == pytest.approx(0.0264, abs=0.0001)
+    assert ring_time(24.0, 1000.0) == pytest.approx(0.0528, abs=0.0001)
+    assert ring_time(12.0, 2000.0) == pytest.approx(0.0132, abs=0.0001)
+    for draw in range(1, 11):
+        x = hall_through(gap_ms, quality, *centres, draw=draw)
+        result, advisories = analysed(x, BROADBAND)
+        assert not said(advisories, RESOUNDS), (draw, advisories)
+        assert result.t20_valid[0]
+        assert result.t30_valid[0]
+        assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
+        assert float(result.t30[0]) == pytest.approx(1.0, abs=0.02)
+
+
+@pytest.mark.parametrize("quality", [12.0, 24.0])
+def test_a_hall_heard_through_a_resonance_keeps_the_energy_of_its_reverberation(
+    quality: float,
+) -> None:
+    """G, C80, D50 and Ts of the hall count the sound after its direct sound.
+
+    The reverberation holds as much energy as the direct sound and starts 80 ms
+    after it. Against the direct sound alone, heard through the same resonance,
+    G is 10 lg 2 = 3.01 dB; the first 80 ms hold half of the energy, C80 0 dB
+    and D50 0.5, for the reverberation starts past the first 50 ms too; and the
+    centre time of exp(-2 a t), a = 3 ln 10 / T, is 1/(2 a) = 72.4 ms after it
+    starts, so that Ts = (80 + 72.4)/2 = 76.2 ms. Read as a decay of its own, the
+    direct sound gave G 0.00 dB with no warning, Ts 0.04 ms, and no C80 nor D50.
+    """
+    x = hall_through(80.0, quality, 1000.0)
+    direct = np.zeros(round(0.5 * FS))
+    direct[PRE] = 1.0
+    reference = through_resonances(direct, quality, 1000.0)
+    given = room.sound_strength(x, reference, FS, limits=None)
+    assert float(given.strength[0]) == pytest.approx(10.0 * math.log10(2.0), abs=0.05)
+    result, _ = analysed(x, BROADBAND)
+    assert float(result.c80[0]) == pytest.approx(0.0, abs=0.05)
+    assert float(result.d50[0]) == pytest.approx(0.5, abs=0.005)
+    assert float(result.ts[0]) == pytest.approx(0.5 * (0.080 + 0.5 / A60), abs=0.001)
+
+
+def reads_as_one_response(x: np.ndarray) -> bool:
+    """Whether a record of two sounds reads a decay time, and says nothing of them."""
+    result, advisories = analysed(x, BROADBAND)
+    given = bool(np.any(np.isfinite(decay_times(result))))
+    assert given != bool(said(advisories, RESOUNDS)), advisories
+    return given
+
+
+#: Edges of the third of an octave at 1 kHz, in Hz.
+THIRD_AT_1_KHZ = (1000.0 / 2.0 ** (1.0 / 6.0), 1000.0 * 2.0 ** (1.0 / 6.0))
+
+
+@pytest.mark.parametrize(
+    ("band", "at_most"),
+    [
+        (250.0, 5),
+        ((1000.0 / math.sqrt(2.0), 1000.0 * math.sqrt(2.0)), 0),
+        ((1600.0 / 2.0 ** (1.0 / 6.0), 1600.0 * 2.0 ** (1.0 / 6.0)), 0),
+        (THIRD_AT_1_KHZ, 0),
+    ],
+    ids=[
+        "under 250 Hz",
+        "in the octave at 1 kHz",
+        "in a third at 1.6 kHz",
+        "in a third at 1 kHz",
+    ],
+)
+def test_a_reverberation_in_a_few_octaves_is_not_what_a_resonance_rings(
+    band: float | tuple[float, float], at_most: int
+) -> None:
+    """A room that decays in part of the spectrum is still a sound of its own.
+
+    A reverberation under 250 Hz reaches the octave at 1 kHz with its skirt
+    and stays out of those at 2 kHz and 4 kHz: only the octave at 500 Hz
+    tells it from what a resonance rings. One in the octave at 1 kHz alone
+    reaches the two octaves beside it with its skirts, and in the thirds of
+    an octave at 1 kHz and 1.6 kHz one of 0.2 s or more falls slower at
+    1 kHz than a resonance of Q = 24 rings. What follows any of them is a
+    later sound, but where the background covers the skirts: 5 of 18 under
+    250 Hz, and none of the others.
+    """
+    read = [
+        reads_as_one_response(reverberation_in_a_band(band, t60, dr_db, floor_db))
+        for t60 in (0.2, 0.3, 0.5)
+        for dr_db in (0.0, 10.0, 20.0)
+        for floor_db in (-70.0, -80.0)
+    ]
+    assert sum(read) <= at_most
+
+
+@pytest.mark.parametrize(
+    ("t60", "dr_db", "floor_db"),
+    [(0.3, 10.0, -60.0), (0.12, 10.0, -60.0), (0.1, 20.0, -70.0)],
+)
+def test_a_reverberation_in_the_third_of_an_octave_at_1_khz_is_no_resonance(
+    t60: float, dr_db: float, floor_db: float
+) -> None:
+    """What falls slower than a resonance of Q = 24 at 1 kHz is a sound of its own.
+
+    A direct sound, a reverberation in that third and, 0.3 s after it has
+    fallen 60 dB, a decay of T = 1 s as loud as the direct sound, over a
+    background that covers the skirts of the reverberation in the octaves
+    beside it. A resonance of Q = 24 falls 60 dB in 53 ms there, and one of
+    Q = 48, for which the last of them would pass, in 106 ms.
+    """
+    assert not reads_as_one_response(
+        reverberation_in_a_band(THIRD_AT_1_KHZ, t60, dr_db, floor_db)
+    )
+
+
+@pytest.mark.parametrize("floor_db", [-70.0, -80.0])
+def test_a_short_reverberation_reaches_the_octave_at_2_khz(floor_db: float) -> None:
+    """In the third at 1.6 kHz, T = 0.05 s falls as fast as a resonance of Q = 24.
+
+    What it holds of the octave at 1 kHz is as short as what a resonance rings
+    there, and the ones at 500 Hz and 4 kHz are too far for its skirts: the
+    octave at 2 kHz alone tells it from an arrival.
+    """
+    third = (1600.0 / 2.0 ** (1.0 / 6.0), 1600.0 * 2.0 ** (1.0 / 6.0))
+    assert not reads_as_one_response(
+        reverberation_in_a_band(third, 0.05, 20.0, floor_db)
+    )
 
 
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "Known limit: a source or a microphone that rings inside the octave "
-        "at 1 kHz for longer than the 10 ms window is not told from a decay "
-        "there. A resonance of Q = 12 at 1 kHz rings 60 dB down in 26 ms, "
-        "3 ln(10) Q / (1000 pi): the direct sound of a hall of T = 1 s heard "
-        "through it, 80 ms or 150 ms before its reverberation and over a "
-        "background 80 dB down, is a decay of its own, and the record sounds "
-        "again and reads no decay time, where read as one decay it gives T20 "
-        "1.01 s and 0.99 s. Of 24 such records with Q = 3, 6 and 12, over "
-        "backgrounds 80 dB and 90 dB down, 8 read none: the 4 of Q = 12 "
-        "through no chain and, through the 40 Hz to 16 kHz band-pass, the 2 "
-        "of Q = 12 and the 2 of Q = 6 with 150 ms; none of Q = 3."
+        "Known limit: a reverberation in one third of an octave around 1 kHz that "
+        "falls as fast as a resonance of Q = 24 does, 60 dB in 53 ms, is what that "
+        "resonance rings where the background covers its skirts in the octaves "
+        "beside it, and a decay that follows it is read as the reverberation of "
+        "the whole. One of T = 0.05 s with a hundredth of the energy of its direct "
+        "sound, 0.3 s before a decay of T = 1 s, over a background 70 dB down, "
+        "reads broadband T20 1.00 s, flagged valid."
     ),
 )
-@pytest.mark.parametrize("gap_ms", [80.0, 150.0])
-def test_a_hall_heard_through_a_resonance_at_1_khz_reads_its_decay_time(
-    gap_ms: float,
-) -> None:
-    result, advisories = analysed(through_a_resonance(gap_ms, 12.0), BROADBAND)
-    assert not said(advisories, RESOUNDS), advisories
-    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
+def test_a_reverberation_as_fast_as_a_resonance_is_told_from_it() -> None:
+    assert not reads_as_one_response(
+        reverberation_in_a_band(THIRD_AT_1_KHZ, 0.05, 20.0, -70.0)
+    )
+
+
+def test_uneven_clicks_through_a_resonance_read_no_decay_time() -> None:
+    """Arrivals that each ring at 1 kHz are a train, not a decay.
+
+    Clicks of uneven height every 30 ms for 0.1 s: heard through a resonance
+    of Q = 12 the record holds nothing but arrivals and what each rings, and
+    an EDT of 0.87 s through them is no time of a room.
+    """
+    clicks = train(uneven_clicks(30.0, 0.1), [(0.0, 1.0)])
+    x = with_floor(through_resonances(clicks, 12.0, 1000.0), -80.0)
+    result, _ = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+
+
+def test_a_record_without_the_octave_at_4_khz_does_not_tell_a_resonance() -> None:
+    """Under 11.25 kHz the octave at 4 kHz is not there to ask.
+
+    Its upper edge, 5623 Hz, lies over half the sample rate. A hall sampled
+    at 11025 Hz and heard through a resonance of Q = 12 at 1 kHz sounds
+    again after its direct sound; through none it reads its T = 1 s.
+    """
+    fs = 11025.0
+    start = round(0.080 * fs)
+    fall = np.exp(-A60 * np.arange(round(2.0 * fs)) / fs)
+    power = 1.0 - math.exp(-2.0 * A60 / fs)
+    pre = round(0.05 * fs)
+    y = np.concatenate(
+        [np.zeros(pre), [1.0], np.zeros(start - 1), white(fall.size, power, 4) * fall]
+    )
+    plain, _ = analysed(with_floor(y, -80.0, seed=10), BROADBAND, fs)
+    assert float(plain.t20[0]) == pytest.approx(1.0, abs=0.03)
+    rung_at_1_khz = through_resonances(y, 12.0, 1000.0, fs=fs)
+    result, advisories = analysed(
+        with_floor(rung_at_1_khz, -80.0, seed=10), BROADBAND, fs
+    )
+    assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories
 
 
 def test_a_hall_heard_through_a_damped_resonance_reads_its_decay_time() -> None:
     """A resonance of Q = 3 at 1 kHz rings 60 dB down in 6.6 ms, inside the window."""
-    assert A60 * 3.0 / (1000.0 * math.pi) == pytest.approx(0.0066, abs=0.0001)
+    assert ring_time(3.0, 1000.0) == pytest.approx(0.0066, abs=0.0001)
     for gap_ms in (80.0, 150.0):
-        result, advisories = analysed(through_a_resonance(gap_ms, 3.0), BROADBAND)
+        result, advisories = analysed(hall_through(gap_ms, 3.0, 1000.0), BROADBAND)
         assert not said(advisories, RESOUNDS), advisories
         assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
 

@@ -1516,11 +1516,18 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   measures a room passes the six octaves of 5.1, from 125 Hz to 4 kHz,
   and rings at the edges of its band, far from the one at 1 kHz; that
   octave is read with its filter run backwards (4.2.2.3), which rings
-  before an arrival and not after it. The reverberation of a room falls
-  in every band. The rate of the ring says nothing: that of an interface
-  falls as slowly as a small room decays, and the bound of
-  ISO 3382-1:2009, 7.3, $T > 2\,T_\mathrm{det}$, is on the detector of
-  the band that is analysed, not on what rings outside it. Where the ring lasts up to the
+  before an arrival and not after it. Where a source or a microphone
+  rings at 1 kHz for longer than the window, as a resonance of quality
+  $Q$ = 12 does for 26 ms, the direct sound is no arrival in that octave,
+  and the ones at 500 Hz, 2 kHz and 4 kHz are asked: it is a direct sound
+  where it falls at 1 kHz no slower than a resonance of $Q$ = 24 rings, 60 dB
+  in 53 ms, and within the window in all three. Only the fall to 10 dB over
+  the background is asked of those, for what the resonance leaves in them can
+  ring on under that. The reverberation of a room falls in every band, and one that lives under 250 Hz shows at 500 Hz. The rate of
+  the ring says nothing: that of an interface falls as slowly as a small room
+  decays, and the bound of ISO 3382-1:2009, 7.3, $T > 2\,T_\mathrm{det}$, is
+  on the detector of the band that is analysed, not on what rings outside it.
+  Where the ring lasts up to the
   first reflections, the direct sound, its ring and the reverberation are
   one stretch of the response: the stretch is divided where it rises
   10 dB or more over a level it has fallen to, and the line is that of
@@ -1541,11 +1548,13 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   through a chain, each with what it rings, are no direct sound and its
   decay but separate arrivals: three clicks 60 ms apart through that
   band-pass, over a background 80 dB down, read no decay time. Where the
-  record does not hold the octave at 1 kHz, sampled under 2828 Hz or
+  record does not hold the octave at 1 kHz, sampled under 2825 Hz or
   measured through a chain that does not pass it, or that octave stands
   less than 25 dB over its own noise, no part of the response is taken
-  for a direct sound. Where the sound that
-  holds the most energy is such a direct sound, as it is 3 m from the
+  for a direct sound. Nor is one heard through a resonance there where the
+  record does not hold the octave at 4 kHz, sampled under 11.25 kHz. Where the
+  sound that holds the most energy is such a direct sound, as it is 3 m from
+  the
   source in a large hall, the decay is the sound after it that holds the
   most energy among those that start within their own reverberation time
   of it, and where none does the direct sound is a sound of its own; and a direct
@@ -1824,11 +1833,12 @@ time of the direct sound; their broadband EDT runs from 3.5 s to 15.7 s.
 Over a background 90 dB down the octave holds
 the skirt of that reverberation. Clicks
 heard through a measuring chain are told from a decay only where the
-octave at 1 kHz returns to its background between them: 30 ms apart or
-closer, over a background 80 dB or more under them, the ringing of the
-octave filter fills that time. Of 240 trains of uneven clicks every 7 ms
+octave at 1 kHz, or all of those at 500 Hz, 2 kHz and 4 kHz, return to their
+background between them: 30 ms apart or closer, over a background 80 dB or
+more under them, the ringing of the octave filter fills that time. Of 240
+trains of uneven clicks every 7 ms
 to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
-to 90 dB down, 48 read decay times flagged valid, none of those 60 ms
+to 90 dB down, 32 read decay times flagged valid, none of those 60 ms
 apart and one over the background 60 dB down; four clicks 15 ms apart
 through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
 read broadband EDT 0.78 s, flagged valid, and T20 1.29 s and T30 0.089 s,
@@ -1838,24 +1848,33 @@ after the decay where its direct sound has met the background before the
 reverberation arrives: of 36 responses through a 20 Hz to 250 Hz
 band-pass one, with 200 ms between its direct sound and a reverberation
 ten times stronger, over a background 60 dB down, reads no decay time.
-Nor is what a source or a microphone rings inside the octave at 1 kHz for
-longer than the 10 ms window told from a decay there: the direct sound of
-a hall heard through it is a decay of its own, and its reverberation a
-sound after it. A resonance of quality $Q$ at 1 kHz rings 60 dB down in
-$3\ln 10\,Q/(1000\pi)$ s, 26 ms for $Q$ = 12, and of 24 responses of
-$T$ = 1 s with 80 ms or 150 ms after the direct sound, heard through
-resonances of $Q$ = 3, 6 and 12 over backgrounds 80 dB and 90 dB down, 8
-read no decay time, 6 of the 8 of $Q$ = 12 and 2 of the 8 of $Q$ = 6,
-where 4.1.0 read T20 0.99 s to 1.00 s. The harmonic distortion of a sweep
-leaves a copy of the response ahead of it, whose tail runs on under the
-direct sound: where it fills the gap after the direct sound without
-meeting the background, the direct sound, the gap and the reverberation
-are one stretch of the response, read as a decay that stops. Of 32
-responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct
-sound, deconvolved from a sweep of 4 s whose second harmonic lies 20 dB
-or 30 dB under it, the two of $T$ = 1 s with 200 ms and 30 dB over a
-background 90 dB down read no T30 broadband, where 4.1.0 read 1.01 s, and
-one with 80 ms over a background 70 dB down sounds again.
+What a source or a microphone rings at 1 kHz is told from a decay by the
+octaves at 500 Hz, 2 kHz and 4 kHz, and where it reaches one of them for
+longer than the 10 ms window it is not: the direct sound of a hall heard
+through it is a decay of its own, and its reverberation a sound after it. A
+resonance of quality $Q$ at 1 kHz rings 60 dB down in
+$3\ln 10\,Q/(1000\pi)$ s, 26 ms for $Q$ = 12. Of 24 responses of $T$ = 1 s
+with 80 ms or 150 ms after the direct sound, heard through resonances of
+$Q$ = 3, 6 and 12 with and without a 40 Hz to 16 kHz band-pass, over
+backgrounds 80 dB and 90 dB down, each over 20 draws of its background, 62 of
+480 read no decay time, all of $Q$ = 12 over the background 90 dB down, where
+4.2.0 read none in 230; the others read T20 0.98 s to 1.00 s. Of 160 of
+$Q$ = 24, 76 read none, 74 of them over the background 90 dB down. Nor is a
+resonance told that lies near the edge of the octave, as one of $Q$ = 12 at
+800 Hz, or two, as those of $Q$ = 24 at 1 kHz and 2 kHz, or one that rings
+for much longer than that of $Q$ = 24, as one of $Q$ = 36 over a background
+80 dB down. A reverberation of a third of an octave around
+1 kHz, in turn, is taken for a resonance where the background covers its skirts
+and it falls 60 dB in up to about 0.1 s, the 53 ms of one of $Q$ = 24 and the window over it, and a decay that
+follows it is read as the reverberation of the whole, its T20 flagged valid.
+The harmonic distortion of a sweep leaves a copy of the response ahead of it,
+whose tail runs on under the direct sound: where it fills the gap after the direct sound
+without meeting the background, the direct sound, the gap and the
+reverberation are one stretch of the response, read as a decay that stops. Of
+32 responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct sound,
+deconvolved from a sweep of 4 s whose second harmonic lies 20 dB or 30 dB
+under it, the two of $T$ = 1 s with 200 ms and 30 dB over a background 90 dB
+down read no T30 broadband, where 4.1.0 read 1.01 s.
 Two more classes of record, not single records, are read as a decay, or as
 a decay that stops. A response of separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
 and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or

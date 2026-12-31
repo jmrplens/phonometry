@@ -230,6 +230,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `AuditoriumWarning` left 73 of them out of its count; now it counts them all. With
   nothing before the direct sound it left out 274 of 344, and 11 records had no
   warning at all; now it leaves out 20 of 345, and every record is warned of.
+- **A hall heard through a resonance at 1 kHz reads its decay times.** Where a
+  loudspeaker or a microphone rings at 1 kHz for longer than 10 ms, as a resonance of
+  Q = 12 does for 26 ms, and the direct sound of a hall comes 80 ms or more before the
+  rest, that direct sound was read as a decay of its own and the reverberation as a
+  later sound: the record was said to sound again, and no band had a decay time.
+  4.2.0 told a direct sound from a decay in the octave at 1 kHz alone. Where that octave
+  does not show an arrival but falls no slower than a resonance of Q = 24 rings, those at
+  500 Hz, 2 kHz and 4 kHz are asked now, and it has to fall within 10 ms in all three.
+  Of 480 responses of T = 1 s heard through resonances of Q = 3, 6 and 12, over 20 draws of backgrounds 80 dB and 90 dB down, 230 read no decay time in
+  4.2.0 and 62 do now, all of Q = 12 over the background 90 dB down; the others read T20
+  within 2 % of the room. The values that count the energy of the response lost its
+  reverberation too, and hold it now: with a direct sound and a reverberation of equal
+  energy 80 ms after it, broadband `sound_strength` gave G 0.00 dB, with no warning, for
+  3.01 dB, and Ts was 0.04 ms for 76 ms; they give 3.00 dB and 76 ms. C50, C80 and D50,
+  which were not given, are, and so is the late support of `stage_support` in the bands
+  that had none. A room that reverberates under 250 Hz alone, before another sound, is
+  still a sound of its own where it shows over the background at 500 Hz: 5 of 18 such
+  records read as one response, as in 4.2.0.
+
+  A resonance near the edge of the octave, two, as those of Q = 24 at 1 kHz and 2 kHz,
+  one that rings for much longer than that of Q = 24, as one of Q = 36 over a background
+  80 dB down, or one of Q = 12 or more over a background 90 dB down is still not told
+  from a decay. A reverberation of a third of an octave around 1 kHz that falls 60 dB in
+  up to about 0.1 s, the 53 ms of a resonance of Q = 24 and the 10 ms window over it, can
+  now be taken for a resonance, and what follows it read as its reverberation. Of 45
+  records with one of 0.05 s to 0.5 s, 6 give the T20 of the later decay flagged valid
+  where 5 did in 4.2.0; the one more is of 0.05 s. Of 240 trains of uneven clicks heard
+  through measuring chains, which hold no decay, 32 read a decay time flagged valid
+  where 48 did. No value, flag or warning moves in 2346 measured responses.
 
 ## [4.2.0] - 2026-12-29
 

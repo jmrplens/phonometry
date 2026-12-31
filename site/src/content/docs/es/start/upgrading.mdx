@@ -3904,3 +3904,34 @@ que acaban antes de 30 dB de decaimiento, para lo que necesita algo de fondo ant
 sonido directo o una caída que pueda demostrar, y $L_{pE}$ y $L_J$ por sí solos no
 dicen nada de ellas. No se
 mueve nada en una banda cuya cola queda 15 dB o más por debajo de su energía.
+
+## Después de la 4.0: una sala oída a través de una resonancia en la 4.2.1
+
+El sonido directo de una sala puede llegar 80 ms o más antes que sus primeras
+reflexiones, y lo que resuena a través de la cadena de medida no es un decaimiento
+anterior a la reverberación. La 4.2.0 distinguía los dos solo en la octava de 1 kHz, así
+que un altavoz o un micrófono que resuenan ahí durante más de 10 ms hacían que el
+registro volviera a sonar tras su sonido directo, y ninguna banda daba un tiempo de
+decaimiento. Lo que cuenta la energía de la respuesta perdía con ellos su
+reverberación, y G y Ts no lo avisaban. La 4.2.1 pregunta a las octavas de 500 Hz, 2 kHz
+y 4 kHz donde la de 1 kHz no muestra una llegada pero no cae más despacio de lo que
+resuena una resonancia de $Q$ = 24, y toma el tramo por un sonido directo donde cae
+dentro de 10 ms en las tres. Un registro muestreado por debajo de 11,25 kHz no contiene
+la octava de 4 kHz y se lee como en la 4.2.0.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Una respuesta de $T$ = 1 s con 80 ms o 150 ms tras su sonido directo, oída a través de una resonancia de $Q$ = 12 o $Q$ = 24 a 1 kHz, sobre un fondo 80 dB por debajo | vuelve a sonar, sin tiempos de decaimiento, en 160 de 160 realizaciones del ruido de fondo | T20 de banda ancha de 0,99 s a 1,01 s, T30 de 1,00 s a 1,01 s, marcados válidos, en las 160 |
+| La de $Q$ = 12 con 80 ms, con una reverberación tan fuerte como su sonido directo, en banda ancha | G de 0,00 dB sin ningún aviso, Ts de 0,04 ms, sin C50, C80 ni D50 | G de 3,00 dB, Ts de 76 ms, C50 y C80 de 0,0 dB, D50 de 0,50, frente a los 3,01 dB, 76 ms, 0 dB y 0,5 de la sala |
+| La misma en octavas, de 250 Hz a 4 kHz | G a menos de 0,01 dB de 0 dB, Ts de 1 ms o menos | G de 2,7 dB a 3,2 dB, Ts de 71 ms a 78 ms |
+| El soporte tardío de `stage_support` de la de $Q$ = 24 con 150 ms, a 250 Hz y 500 Hz | ninguno | 0,0 dB y -1,1 dB |
+| 480 respuestas así, con $Q$ = 3, 6 y 12, con y sin un paso banda de 40 Hz a 16 kHz, sobre 20 realizaciones de fondos 80 dB y 90 dB por debajo | 230 sin tiempos de decaimiento | 62, todas de $Q$ = 12 sobre el fondo 90 dB por debajo |
+| Las mismas con $Q$ = 24, 160 respuestas | 153 sin tiempos de decaimiento | 76, 74 de ellas sobre el fondo 90 dB por debajo |
+| Una reverberación de $T$ = 0,05 s a 0,5 s en el tercio de octava en torno a 1 kHz, ruido a través de un paso banda Butterworth de orden 4 que decae después, de 0 dB a 20 dB por debajo de su sonido directo, y luego un decaimiento de $T$ = 1 s, sobre fondos de 60 dB a 80 dB por debajo, 45 registros | 5 se leen como una sola respuesta, los demás vuelven a sonar | 6 se leen como una sola respuesta, y la que se añade es de $T$ = 0,05 s, con T20 de 1,00 s marcado válido. De orden 8, 7 donde eran 5 |
+| 240 trenes de clics desiguales cada 7 ms a 60 ms, a través de cuatro cadenas de medida, que no contienen ningún decaimiento | 48 dan un tiempo de decaimiento marcado válido | 32 |
+| 2346 respuestas medidas, en octavas | | no se mueve ningún valor, indicador ni aviso |
+
+Una resonancia cercana al borde de la octava, como una de $Q$ = 12 a 800 Hz, dos, como
+las de $Q$ = 24 a 1 kHz y 2 kHz, una que resuene durante mucho más que la de $Q$ = 24,
+como una de $Q$ = 36 sobre un fondo 80 dB por debajo, o una de $Q$ = 12 o más sobre un
+fondo 90 dB por debajo siguen haciendo que una sala vuelva a sonar.

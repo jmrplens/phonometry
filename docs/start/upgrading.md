@@ -3227,9 +3227,30 @@ decaying noise with $T$ = 1 s the T20 of the 100 Hz one-third octave spreads by
 16 % and its T30 by 11 %, before and after. And everything this page lists for
 4.0 stands.
 
-The analysis takes about six times as long: a 10 s response at 48 kHz in 24
-one-third-octave bands takes 4.4 s where it took 0.7 s, 3 s in eight octave
-bands take 0.5 s where they took 0.09 s, and both use less memory.
+In 4.2.0 `room_parameters` takes about seven times as long as in 4.1.0,
+`early_lateral_energy_fraction` twelve times and `stage_support` up to twenty. In
+4.2.1 they take about twice, five times and five to thirteen: the background that
+falls, the later sounds and the cuts of the windows are looked for in every band,
+and 4.1.0 did not look for them. On one core and at 48 kHz:
+
+| Analysis | 4.1.0 | 4.2.0 | 4.2.1 |
+| --- | --- | --- | --- |
+| `room_parameters`, 3 s, eight octaves | 0.06 s | 0.40 s | 0.14 s |
+| `room_parameters`, 3 s, 24 one-third octaves | 0.19 s | 1.29 s | 0.41 s |
+| `room_parameters`, 10 s, 24 one-third octaves | 0.61 s | 4.11 s | 1.09 s |
+| `decay_curve`, 3 s, one octave | 0.012 s | 0.060 s | 0.027 s |
+| `early_lateral_energy_fraction`, 3 s, eight octaves | 0.06 s | 0.70 s | 0.30 s |
+| `stage_support`, 3 s, four octaves | 0.014 s | 0.28 s | 0.19 s |
+
+What makes 4.2.1 faster than 4.2.0 changed no flag and no warning in the records
+it was compared on, and moves the values by rounding alone. That rounding is about
+1e-16 of the energy of the whole record. The values of the measured responses of
+the test data move by about 1e-9 dB at most, and what lies far under the energy of
+its record moves by more: 2e-7 dB in a band 100 dB under the loudest one and
+2e-3 dB in one 150 dB under it, 4e-7 dB in a clarity of 170 dB and 2e-3 dB in one
+of 240 dB. A clarity or a `truncation_level` beyond 300 dB, which only a response
+computed with no noise reaches, means nothing in either version: it can move by
+any amount, and a clarity can become NaN or stop being it.
 
 New in 4.2 beside these: `room.decay_time` evaluates a decay over any range
 (the 5 dB to 15 dB of ISO 10848-1, the first 10 dB or 15 dB of ISO 3741) and

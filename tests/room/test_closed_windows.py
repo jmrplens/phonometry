@@ -816,10 +816,10 @@ def test_a_correlation_that_holds_nothing_before_a_later_sound_is_told(
     ears = [later_sound("sus10", 0.4, seed)[1] for seed in (0, 1)]
     responses, bands = [], []
     for ear in ears:
-        response, bank, band = analysed(ear, LOW_OCTAVES, 0)
+        _, bank, band = analysed(ear, LOW_OCTAVES, 0)
         assert band.later is not None
-        response.centred[PRE + FS // 2 : band.later.cut] = 0.0
-        responses.append(response)
+        ear[PRE + FS // 2 : band.later.cut] = 0.0
+        responses.append(auditorium._response(ear, FS))
         bands.append(band)
     first, closes = PRE + round(0.55 * FS), PRE + FS
     left, right = responses

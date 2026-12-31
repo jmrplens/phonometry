@@ -152,6 +152,10 @@ it counts every two samples at the time of the first and not midway between
 them, which tells where two arrivals overlap in the filter or the band is
 weak beside its neighbours.
 
+Both increments of a band are products of the record with itself convolved, and
+both come from one transform of the record, which the bands of about the same
+width share (:class:`BandIncrements`).
+
 The standards print no worked example of this chain. It is anchored in closed
 form: a damped mode at the centre of a band, a pair of impulses, an
 exponential decay.
@@ -168,6 +172,7 @@ import numpy as np
 from scipy import fft, optimize, signal, special
 
 from .._internal.boundary import settled, settled_net_share, settled_ratio
+from .._internal.frozen import read_only
 from .._internal.validation import exactly_nonzero
 from ._shared import (
     MIN_LINE_FIT_POINTS,
@@ -772,7 +777,7 @@ class EarlyCurve:
         applies.
     :ivar cuts: What the cuts of the window deliver by themselves into the
         band, on the curve the early decay time is read from
-        (:func:`band_cuts`); ``None`` for the broadband response, which no
+        (:meth:`BandIncrements.cuts`); ``None`` for the broadband response, which no
         filter spreads a cut in, and on the other curves.
     """
 
@@ -1092,7 +1097,10 @@ class GivenRecord:
     that its bands, the measures read from them and the warnings that name them
     share one answer. A part of the record is a record of its own
     (:meth:`cut_at`), whose answers are kept as well: every band cut at the same
-    sample asks the same one. Nothing outlives the analysis that made it.
+    sample asks the same one. The answers are numbers; of the arrays a band is
+    filtered from (:meth:`centred`), only those of the record and of the part asked
+    for last are held, for every band can be cut at a sample of its own. Nothing
+    outlives the analysis that made it.
 
     :ivar x: The record, cut at its live length (:func:`live_length`).
     :ivar fs: Sample rate in Hz.
@@ -1103,6 +1111,12 @@ class GivenRecord:
     fs: float
     onset: Onset
     _parts: dict[int, GivenRecord] = field(default_factory=dict, init=False, repr=False)
+    _last_centred: dict[tuple[int, float], CentredRecord] = field(
+        default_factory=dict, repr=False, compare=False
+    )
+    _last_centred_part: dict[tuple[int, float], CentredRecord] = field(
+        default_factory=dict, repr=False, compare=False
+    )
 
     def cut_at(self, stop: int) -> GivenRecord:
         """The record up to a sample, timed from the same direct sound.
@@ -1113,8 +1127,24 @@ class GivenRecord:
         if stop >= self.x.size:
             return self
         if stop not in self._parts:
-            self._parts[stop] = GivenRecord(self.x[:stop], self.fs, self.onset)
+            # Its parts and theirs hold one centred record between them.
+            held = self._last_centred_part
+            self._parts[stop] = GivenRecord(
+                self.x[:stop], self.fs, self.onset, held, held
+            )
         return self._parts[stop]
+
+    def centred(self, offset: float) -> CentredRecord:
+        """The record with the offset of its background taken off, one for its bands.
+
+        :param offset: That offset (:func:`background_offset`).
+        """
+        asked = (self.x.size, offset)
+        if asked not in self._last_centred:
+            self._last_centred.clear()
+            x = read_only(self.x - offset)
+            self._last_centred[asked] = CentredRecord(x, self.onset.start)
+        return self._last_centred[asked]
 
     @cached_property
     def _noise_before(self) -> float | None:
@@ -1477,27 +1507,250 @@ def centre_increments(
     return np.asarray(held * around, dtype=np.float64)
 
 
-def band_cuts(
-    x: NDArray[np.float64],
-    kernel: NDArray[np.float64],
-    start: int,
-    increments: tuple[NDArray[np.float64], NDArray[np.float64]],
-) -> WindowCuts:
-    """What each cut of a record delivers by itself into one of its bands.
+#: The samples a record holds from the start of its integrals on, under which its
+#: increments are convolved one by one (:func:`early_increments`,
+#: :func:`centre_increments`): there is little to share.
+_BLOCKS_FROM = 4096
 
-    :param x: What the band is filtered from, its background offset taken off.
-    :param kernel: The band's kernel (:func:`band_kernel`).
-    :param start: First sample of the integrals from t = 0.
-    :param increments: The increments of the early curve of the band
-        (:func:`early_increments`) and those of its centre time from ``start``
-        (:func:`centre_increments`), both up to where it is read to end.
+#: The shortest kernel the blocks of a record are made for. A shorter one is taken
+#: for one of this length, so that the high bands share their transform.
+_SHORTEST_KERNEL = 1024
+
+#: Transforms of up to 2**14 samples cost the same for each n log n, and from there
+#: to 2**17 each doubling adds 0.8 of that, for the samples stop fitting in the cache
+#: of a core. It was measured on one Intel processor, where one of 2**17 or more cost
+#: 3.1 to 3.6 times as much. Others lose less, and later: an AMD one, 1.5 to 1.8 times
+#: at 2**17 and 2.2 to 2.5 at 2**19. No analysis timed on the two is slower for it.
+_IN_CACHE, _OUT_OF_CACHE, _COST_PER_OCTAVE = 14.0, 17.0, 0.8
+
+
+class _Blocks(NamedTuple):
+    """How a record is cut into blocks to be convolved with the kernel of a band.
+
+    :ivar size: The samples of one transform.
+    :ivar hop: The samples of the record in each, the rest being zeros: at least the
+        lags of the kernel after the first, unless one block holds the record.
     """
-    # No lag of the kernel past the samples before the start reaches any of them.
-    before = (
-        float(np.sum(early_increments(x[:start], kernel[:start]))) if start else 0.0
+
+    size: int
+    hop: int
+
+    @classmethod
+    def of(cls, samples: int, lags: int) -> Self:
+        """The blocks that cost least, among those of kernels of about this length.
+
+        The length of the kernel is rounded up to a power of two first, and the
+        bands whose kernels come to the same one share the transform of the record.
+
+        :param samples: The samples of the record from the start of its integrals on.
+        :param lags: The samples of the kernel.
+        """
+        longest = max(2 ** math.ceil(math.log2(lags)), _SHORTEST_KERNEL)
+        whole = cls(int(fft.next_fast_len(samples + longest, real=True)), samples)
+        blocks = [cls(longest * n, longest * (n - 1)) for n in (2, 4, 8, 16)]
+        shorter = [each for each in blocks if each.hop < samples]
+        return min([whole, *shorter], key=lambda each: each.cost(samples))
+
+    def cost(self, samples: int) -> float:
+        """What the transforms of a record of some samples cost, as n log n.
+
+        Weighted by :data:`_COST_PER_OCTAVE` for the transforms too long to be made
+        in the cache of a processor core.
+        """
+        octaves = math.log2(self.size)
+        beyond = min(max(octaves - _IN_CACHE, 0.0), _OUT_OF_CACHE - _IN_CACHE)
+        weight = 1.0 + _COST_PER_OCTAVE * beyond
+        return -(-samples // self.hop) * self.size * octaves * weight
+
+
+@dataclass(frozen=True)
+class _RecordTransform:
+    """A record and the transform of its blocks, shared by the bands that ask for it.
+
+    The transform for blocks of one size is kept, the last one asked for: the bands
+    are read in the order of their frequencies, and those whose kernels are of about
+    the same length follow each other. That of the kernel of the last band is kept
+    too, for its two increments.
+
+    :ivar x: The samples, the background offset taken off.
+    :ivar start: First sample of the integrals from t = 0 (:attr:`Onset.start`).
+    """
+
+    x: NDArray[np.float64]
+    start: int
+    _spectra: dict[_Blocks, NDArray[np.complex128]] = field(
+        default_factory=dict, init=False, repr=False
     )
-    of_the_curve, of_the_centre = increments
-    return window_cuts(of_the_curve, of_the_centre, start, before)
+    of_the_kernel: list[tuple[NDArray[np.float64], NDArray[np.complex128]]] = field(
+        default_factory=list, init=False, repr=False
+    )
+
+    def of(self, blocks: _Blocks) -> NDArray[np.complex128]:
+        """The transform of each block of the record from ``start`` on, one per row."""
+        if blocks not in self._spectra:
+            held = self.x[self.start :]
+            rows = np.zeros((-(-held.size // blocks.hop), blocks.hop))
+            rows.ravel()[: held.size] = held
+            self._spectra.clear()
+            self._spectra[blocks] = fft.rfft(rows, blocks.size, axis=-1)
+        return self._spectra[blocks]
+
+    def of_kernel(
+        self, kernel: NDArray[np.float64], blocks: _Blocks
+    ) -> NDArray[np.complex128]:
+        """The transform of the kernel of a band, for blocks of its length."""
+        if not self.of_the_kernel or self.of_the_kernel[0][0] is not kernel:
+            self.of_the_kernel[:] = [(kernel, fft.rfft(kernel, blocks.size))]
+        return self.of_the_kernel[0][1]
+
+    def let_go(self) -> None:
+        """Hold no transform; one asked for again is computed anew, to the same digits."""
+        self._spectra.clear()
+        self.of_the_kernel.clear()
+
+
+@dataclass(frozen=True)
+class BandIncrements:
+    r"""The increments of one band of a record, each computed when it is asked for.
+
+    With A the samples of the record convolved with the kernel ahead of each sample
+    and B behind it, both of the record from the start of its integrals on,
+
+    .. math::
+
+       A[m] = \sum_{u \ge 0} K[u]\, x[m + u], \qquad
+       B[m] = \sum_{u \ge 0} K[u]\, x[m - u],
+
+    the increments of the early curve are :math:`x A` and those of the centre time
+    :math:`x (A + B)/2`, for the kernel counts every lag but zero twice. Two products
+    of the same two transforms give A and B. The early increments of the samples
+    before the start take what those samples add by themselves
+    (:attr:`_before_the_start`).
+
+    They are what :func:`early_increments` and :func:`centre_increments` give, but
+    for the rounding of a transform: about 1e-16 of the energy of the whole record in
+    each increment, whatever the band holds of it.
+
+    :ivar record: The record, its offset taken off, and its transform.
+    :ivar kernel: The band's kernel (:func:`band_kernel`), or ``None`` for the
+        broadband response, whose increments are its squared samples.
+    """
+
+    record: _RecordTransform
+    kernel: NDArray[np.float64] | None
+
+    @cached_property
+    def _blocks(self) -> _Blocks | None:
+        """The blocks it is convolved in; ``None`` for a short record.
+
+        ``None`` as well for a broadband response and for a kernel of one sample,
+        which convolves nothing.
+        """
+        held = self.record.x.size - self.record.start
+        if self.kernel is None or self.kernel.size == 1 or held < _BLOCKS_FROM:
+            return None
+        return _Blocks.of(held, self.kernel.size)
+
+    @cached_property
+    def early(self) -> NDArray[np.float64]:
+        """One increment of the early curve per sample (:func:`early_increments`)."""
+        x, start, blocks = self.record.x, self.record.start, self._blocks
+        if self.kernel is None or blocks is None:
+            return read_only(early_increments(x, self.kernel))
+        spectrum = self.record.of_kernel(self.kernel, blocks)
+        ahead = fft.irfft(
+            self.record.of(blocks) * np.conj(spectrum), blocks.size, axis=-1
+        )
+        # The lags before a block come out at the end of its transform.
+        lags = self.kernel.size - 1
+        before, held = ahead[:, blocks.size - lags :], ahead[:, : blocks.hop]
+        if before.shape[0] > 1:
+            held[:-1, blocks.hop - lags :] += before[1:]
+        found = np.empty(x.size)
+        np.multiply(held.ravel()[: x.size - start], x[start:], out=found[start:])
+        if start:
+            found[:start] = self._before_the_start
+            reach = min(start, lags)
+            found[start - reach : start] += (
+                x[start - reach : start] * before[0, lags - reach :]
+            )
+        return read_only(found)
+
+    @cached_property
+    def _before_the_start(self) -> NDArray[np.float64]:
+        """The early increments of the samples before the start, fed alone."""
+        start = self.record.start
+        # No lag of the kernel past those samples reaches any of them.
+        kernel = None if self.kernel is None else self.kernel[:start]
+        return early_increments(self.record.x[:start], kernel)
+
+    @cached_property
+    def centre(self) -> NDArray[np.float64]:
+        """One increment of the centre time per sample (:func:`centre_increments`)."""
+        x, start, blocks = self.record.x, self.record.start, self._blocks
+        if self.kernel is None or blocks is None:
+            return read_only(centre_increments(x, self.kernel, start))
+        spectrum = self.record.of_kernel(self.kernel, blocks)
+        behind = fft.irfft(self.record.of(blocks) * spectrum, blocks.size, axis=-1)
+        held, after = behind[:, : blocks.hop], behind[:, blocks.hop :]
+        if held.shape[0] > 1:
+            lags = self.kernel.size - 1
+            held[1:, :lags] += after[:-1, :lags]
+        found = np.zeros(x.size)
+        np.multiply(held.ravel()[: x.size - start], x[start:], out=found[start:])
+        found[start:] += self.early[start:]
+        found *= 0.5
+        # Both increments are made, and nothing else asks for this transform.
+        self.record.of_the_kernel.clear()
+        return read_only(found)
+
+    def cuts(self, ends: int | None = None) -> WindowCuts:
+        """What each cut of the record delivers by itself into the band.
+
+        :param ends: One past the last sample the band is read to; ``None`` for all.
+        """
+        before = float(np.sum(self._before_the_start)) if self.record.start else 0.0
+        return window_cuts(
+            self.early[:ends], self.centre[:ends], self.record.start, before
+        )
+
+
+@dataclass(frozen=True)
+class CentredRecord:
+    """A record with its background offset taken off, which its bands are filtered from.
+
+    The increments of the last band asked for are kept, for several measures read
+    them. Nothing of the record outlives the analysis it is of.
+
+    :ivar x: The samples.
+    :ivar start: First sample of the integrals from t = 0 (:attr:`Onset.start`).
+    """
+
+    x: NDArray[np.float64]
+    start: int
+    _last: list[BandIncrements] = field(default_factory=list, init=False, repr=False)
+
+    @cached_property
+    def _transform(self) -> _RecordTransform:
+        """The transform its bands share."""
+        return _RecordTransform(self.x, self.start)
+
+    def band(self, kernel: NDArray[np.float64] | None) -> BandIncrements:
+        """The increments of a band.
+
+        :param kernel: The band's kernel (:func:`band_kernel`), or ``None`` for the
+            broadband response.
+        """
+        if not self._last or self._last[0].kernel is not kernel:
+            self._last[:] = [BandIncrements(self._transform, kernel)]
+        return self._last[0]
+
+    def without_its_transforms(self) -> None:
+        """Hold the samples and the last increments, and no transform of them.
+
+        The next band makes the transform of the record again.
+        """
+        self._transform.let_go()
 
 
 def sum_of_products(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
@@ -7180,7 +7433,7 @@ def _still_decays(record: GivenRecord, verdict: Verdict, offset: float) -> bool:
         or not record.ends_over_its_background
     ):
         return False
-    broadband = _BandRecord(record, record.x - offset, None, 0)
+    broadband = _BandRecord(record, record.centred(offset), None, 0)
     _, integration = _integrated_band(
         broadband,
         verdict,
@@ -7373,7 +7626,7 @@ def stands_over_its_background(
     """
     if bank is None or analysis.integration.noise <= 0.0:
         return False
-    record = _BandRecord(given, given.x - offset, bank, index)
+    record = _BandRecord(given, given.centred(offset), bank, index)
     stretch = _background_stretch(record)
     if stretch is None:
         return False
@@ -7659,7 +7912,7 @@ def another_sound_from(
     if not (integration.seen and record.ends_over_its_background):
         return None
     setup, q = _band_energy(
-        record.x - offset,
+        record.centred(offset).x,
         record.fs,
         record.onset,
         bank,
@@ -7756,7 +8009,7 @@ class _BandReader:
         """
         x, fs, onset = self.record.x, self.record.fs, self.record.onset
         setup, q = _band_energy(
-            x - self.offset,
+            self.record.centred(self.offset).x,
             fs,
             onset,
             self.bank,
@@ -7798,8 +8051,12 @@ class _BandReader:
         if live <= self.record.onset.start:
             return None
         part = self.record.cut_at(live)
+        # The part has transforms of its own, of about the same size, and the cut is
+        # of this band alone: both held at once are where the analysis takes most.
+        self.record.centred(self.offset).without_its_transforms()
         verdict = record_verdict(part, self.offset)
         analysis = replace(self.with_curves(), silence=False).read(part, verdict)
+        part.centred(self.offset).without_its_transforms()
         integration = analysis.integration
         if (
             integration.whole
@@ -7853,7 +8110,7 @@ class _BandReader:
         read = whole.energies
         if read is None:
             read = self.with_curves().read(given, verdict, complete=True).energies
-        record = _BandRecord(given, given.x - self.offset, self.bank, self.index)
+        record = _BandRecord(given, given.centred(self.offset), self.bank, self.index)
         samples = record.every_sample()
         held = samples.energy.size
         ends_at = _last_tenth_energy(samples.energy, held) * given.fs
@@ -7977,7 +8234,8 @@ def _before_a_later_sound(
     if before.integration.whole or (unlimited.recorded and before.recorded):
         return None
     readings = _TwoReadings(
-        centred=x[:size] - reader.offset,
+        source=record.centred(reader.offset),
+        size=size,
         fs=fs,
         onset=onset,
         bank=bank,
@@ -8063,7 +8321,8 @@ def _before_it_rises(
             continue
         read = reader.up_to_the_limit(short, limit)
         readings = _TwoReadings(
-            centred=record.x - reader.offset,
+            source=record.centred(reader.offset),
+            size=record.x.size,
             fs=record.fs,
             onset=record.onset,
             bank=bank,
@@ -8106,8 +8365,9 @@ class _TwoReadings:
 
     Neither reading has an integration limit.
 
-    :ivar centred: The record with its background offset taken off, up to the
-        last sample the band is read to.
+    :ivar source: The record with its background offset taken off, which the band is
+        filtered from.
+    :ivar size: One past the last of its samples the band is read to.
     :ivar fs: Sample rate in Hz.
     :ivar onset: Where the direct sound starts.
     :ivar bank: The bands of the analysis.
@@ -8120,7 +8380,8 @@ class _TwoReadings:
     :ivar cut: The sample the record is cut at.
     """
 
-    centred: NDArray[np.float64]
+    source: CentredRecord
+    size: int
     fs: float
     onset: Onset
     bank: BandBank
@@ -8134,8 +8395,8 @@ class _TwoReadings:
     @property
     def end(self) -> int:
         """One past the last sample the band is read to on the whole record."""
-        size = self.centred.size
-        return size if self.whole.ends is None else min(self.whole.ends, size)
+        ends = self.whole.ends
+        return self.size if ends is None else min(ends, self.size)
 
     def witness(self) -> LaterWitness | None:
         """What shows that the band holds the later sound, if anything does.
@@ -8160,7 +8421,7 @@ class _TwoReadings:
         """
         ends_at = (
             self.whole.integration.ends_at,
-            tail_dof(self.whole, self.centred.size, self.fs, self.onset),
+            tail_dof(self.whole, self.size, self.fs, self.onset),
         )
         cut_ends_at = (
             self.before.integration.ends_at,
@@ -8218,7 +8479,7 @@ class _TwoReadings:
     ) -> tuple[_BandSetup, NDArray[np.float64]]:
         """The squared band signal of the record up to a sample (:func:`_band_energy`)."""
         return _band_energy(
-            self.centred[:stop],
+            self.source.x[:stop],
             self.fs,
             self.onset,
             self.bank,
@@ -8247,12 +8508,15 @@ class _TwoReadings:
             power = integration.line_power * math.exp(
                 -constant * max(self.cut - stop, 0) / self.fs
             )
+        kernel, end = band_kernel(self.bank, self.index), self.end
+        if end == self.source.x.size:
+            increments = self.source.band(kernel).early
+        else:
+            increments = early_increments(self.source.x[:end], kernel)
         return _later_energy(
-            early_increments(
-                self.centred[: self.end], band_kernel(self.bank, self.index)
-            ),
+            increments,
             self.fs,
-            ((self.cut, self.end),),
+            ((self.cut, end),),
             integration.noise_used,
             continued=(power, constant, self.cut),
         )
@@ -8298,14 +8562,12 @@ def _band_as_recorded(
 
     ``silence`` is that of :func:`_integrated_band`.
     """
-    centred = given.x - offset
-    source = None
-    if stop is not None and stop < given.x.size:
-        source, given = centred, given.cut_at(stop)
-        centred = centred[:stop]
+    source = given.centred(offset)
+    if stop is not None:
+        given = given.cut_at(stop)
     arrivals = given.ends_in_arrivals
     reading = Verdict() if verdict is None or arrivals else verdict
-    record = _BandRecord(given, centred, bank, index, source=source)
+    record = _BandRecord(given, source, bank, index)
     setup, integration = _integrated_band(
         record,
         reading,
@@ -8334,7 +8596,9 @@ def _band_as_recorded(
         early=curves.early,
         energies=curves.energies,
         recorded=recorded,
-        ends=setup.ends if setup.ends is not None or source is None else given.x.size,
+        ends=given.x.size
+        if setup.ends is None and record.stopped_short
+        else setup.ends,
         buried=curves.meeting is not None,
         less_noise=curves.less_noise,
     )
@@ -8373,21 +8637,18 @@ class _BandRecord:
     """A record and the band of it that is analysed.
 
     :ivar given: The record as it was given, shared by its bands.
-    :ivar centred: The record with its background offset taken off.
+    :ivar source: What the band is filtered from: the record with its background
+        offset taken off, and for a band read to a stop short of it
+        (:func:`recorded_stops`) the whole of it, ``given`` ending at the stop.
     :ivar bank: The bands of the analysis, or ``None`` for the broadband
         response.
     :ivar index: Which band.
-    :ivar source: For a band read to a stop short of the record
-        (:func:`recorded_stops`), the whole record with its offset taken
-        off, which the band is filtered from; ``given`` and ``centred`` then
-        end at the stop. ``None`` where the band is read whole.
     """
 
     given: GivenRecord
-    centred: NDArray[np.float64]
+    source: CentredRecord
     bank: BandBank | None
     index: int
-    source: NDArray[np.float64] | None = None
 
     @property
     def x(self) -> NDArray[np.float64]:
@@ -8405,13 +8666,18 @@ class _BandRecord:
         return self.given.onset
 
     @property
-    def filtered(self) -> NDArray[np.float64]:
-        """What the band is filtered from: the whole record, its offset taken off."""
-        return self.centred if self.source is None else self.source
+    def centred(self) -> NDArray[np.float64]:
+        """The samples of the record with its background offset taken off."""
+        return self.source.x[: self.x.size]
+
+    @property
+    def stopped_short(self) -> bool:
+        """Whether the band is read to a stop short of what it is filtered from."""
+        return self.x.size < self.source.x.size
 
     def read(self, q: NDArray[np.float64], lead: int) -> NDArray[np.float64]:
         """A squared band signal, ``lead`` samples of lead first, read to the stop."""
-        return q if self.source is None else q[: lead + self.x.size]
+        return q[: lead + self.x.size] if self.stopped_short else q
 
     def rung_out(self, q: NDArray[np.float64]) -> NDArray[np.float64]:
         """The squared band signal of the forward filter with all its ringing.
@@ -8425,7 +8691,7 @@ class _BandRecord:
         if self.bank is None:
             return q
         band = self.bank.filter(
-            self.index, self.filtered, trail=ring_down(self.bank, self.index)
+            self.index, self.source.x, trail=ring_down(self.bank, self.index)
         )
         return self.read(band * band, 0)
 
@@ -8449,22 +8715,15 @@ class _BandRecord:
             (:func:`centre_increments`) are asked for as well.
         :return: Both increments, the second ``None`` where not asked for.
         """
-        kernel, stop = self.kernel(setup), self.x.size
-        early = early_increments(self.filtered, kernel)[:stop]
-        if not centred:
-            return early, None
-        return early, centre_increments(self.filtered, kernel, self.onset.start)[:stop]
+        band, stop = self.source.band(self.kernel(setup)), self.x.size
+        return band.early[:stop], band.centre[:stop] if centred else None
 
     def every_sample(self) -> EarlyCurve:
         """The early curve of the energy its samples hold, nothing off or added."""
         kernel = None if self.bank is None else band_kernel(self.bank, self.index)
+        band, stop = self.source.band(kernel), self.x.size
         return _recorded_curve(
-            early_increments(self.filtered, kernel)[: self.x.size],
-            self.fs,
-            self.onset,
-            centre=centre_increments(self.filtered, kernel, self.onset.start)[
-                : self.x.size
-            ],
+            band.early[:stop], self.fs, self.onset, centre=band.centre[:stop]
         )
 
     def later_energy(
@@ -8547,7 +8806,7 @@ def _integrated_band(
     """
     x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
     setup, q = _band_energy(
-        record.filtered,
+        record.source.x,
         fs,
         onset,
         bank,
@@ -8585,7 +8844,7 @@ def _integrated_band(
             whole=arrivals,
             last_arrival=last_arrival,
             background=record.given.ends_in_its_background,
-            stopped_short=record.source is not None,
+            stopped_short=record.stopped_short,
         )
     )
     if setup.ends is None and not arrivals:
@@ -8731,7 +8990,7 @@ def _past_its_own_level(
     """
     own: OwnLevel = ""
     integration, reading = read.integration, squared.verdict
-    if record.source is not None:
+    if record.stopped_short:
         unmet = (
             reading.kind == "decay"
             and integration.seen
@@ -8826,7 +9085,7 @@ def _band_curves(
         # its line drawn down to the stop (integrate): its tail continues
         # the whole decay it holds, and is kept.
         shallow=reading.kind == "decay"
-        and not (record.source is not None and not integration.seen),
+        and not (record.stopped_short and not integration.seen),
     )
     floor = _early_floor(curve, integration, record, reading, later)
     if recorded and record.given.ends_over_its_background:
@@ -8841,12 +9100,7 @@ def _band_curves(
     kernel = record.kernel(setup)
     cuts = None
     if kernel is not None:
-        cuts = band_cuts(
-            record.filtered,
-            kernel,
-            record.onset.start,
-            (read, centre[: setup.ends]),
-        )
+        cuts = record.source.band(kernel).cuts(read.size)
     return _BandCurves(
         integration,
         replace(curve, floor=floor, cuts=cuts),

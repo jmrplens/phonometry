@@ -406,10 +406,8 @@ def test_an_unknown_onset_snr_is_not_warned_of() -> None:
     # the direct sound, so nothing is warned of, as for an infinite one.
     ir = exponential_ir(1.0, 1.0)
     record = acoustics._Record(
-        x=ir,
+        given=_decay.GivenRecord(ir, FS, _decay.Onset(0, 0, math.nan)),
         size=ir.size,
-        fs=FS,
-        onset=_decay.Onset(0, 0, math.nan),
         offset=0.0,
         verdict=_decay.Verdict(),
         bank=None,
@@ -419,7 +417,8 @@ def test_an_unknown_onset_snr_is_not_warned_of() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         record.warn_onset()
-    low = dataclasses.replace(record, onset=_decay.Onset(0, 0, 10.0))
+    faint = _decay.GivenRecord(ir, FS, _decay.Onset(0, 0, 10.0))
+    low = dataclasses.replace(record, given=faint)
     with pytest.warns(room.RoomAcousticsWarning, match="could not be told"):
         low.warn_onset()
 

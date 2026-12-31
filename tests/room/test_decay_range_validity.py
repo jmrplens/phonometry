@@ -611,10 +611,12 @@ def test_a_band_read_to_a_stop_short_of_its_record_keeps_its_last_tenth() -> Non
     mean = float(np.mean(squared[-(n // 10) :]))
     rate = 6.0 * math.log(10.0)
     for unmet in (False, True):
-        integral = _decay.integrate(squared, FS, span, unmet=unmet)
+        integral = _decay.integrate(_decay.SquaredBand(squared, FS, span), unmet=unmet)
         assert not integral.seen
         assert integral.last_tenth == pytest.approx(mean, rel=1e-9)
         assert integral.noise == pytest.approx(0.0 if unmet else mean, abs=1e-9)
+        # Over the noise read of it, whatever noise its line is drawn with.
+        assert integral.dynamic_range == pytest.approx(-10.0 * math.log10(mean))
         assert integral.background_tail == pytest.approx(mean / rate, rel=1e-3)
         assert integral.background_tail > 1.3 * integral.tail_energy
 
@@ -627,7 +629,7 @@ def test_a_band_that_meets_its_noise_keeps_the_tail_of_that_noise() -> None:
     span = _decay.BandSpan(
         start=0, record_start=0, record_stop=n, guard=0, smooth=160, origin=0
     )
-    integral = _decay.integrate(squared, FS, span)
+    integral = _decay.integrate(_decay.SquaredBand(squared, FS, span))
     assert integral.seen
     assert integral.background_tail == integral.tail_energy
 

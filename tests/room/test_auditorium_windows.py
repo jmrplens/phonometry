@@ -1172,7 +1172,7 @@ class TestWhatABandEndsAt:
         fs = float(FS)
         response = auditorium._response(cut_chapel(0, 0.5), fs)
         bank = auditorium._bands(fs, self.LIMITS, 1)
-        analysis = auditorium._band_decay(response, fs, bank, 0)
+        analysis = auditorium._band_decay(response, bank, 0)
         level = np.full(response.live.size, analysis.integration.noise)
         falling = level.copy()
         held = falling[response.onset.start :]
@@ -1422,7 +1422,7 @@ class TestShownOver:
             live,
             onset,
             bank,
-            _decay.analyse_band(live, FS, onset, bank, early=False),
+            _decay.analyse_band(_decay.GivenRecord(live, FS, onset), bank, early=False),
         )
 
     def test_the_end_of_a_band_holds_a_tenth_of_its_record(self) -> None:
@@ -1463,7 +1463,11 @@ class TestShownOver:
         live, onset, bank, analysis = self.analysed(noise, band_hz)
         shown = [
             _decay.stands_over_its_background(
-                live, FS, onset, bank, 0, offset=0.0, analysis=analysis
+                _decay.GivenRecord(live, FS, onset),
+                bank,
+                0,
+                offset=0.0,
+                analysis=analysis,
             )
         ]
         assert shown == expected

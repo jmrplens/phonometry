@@ -1384,9 +1384,8 @@ def test_a_decay_under_25_db_over_its_noise_keeps_its_reading() -> None:
     x = measured_like(2.0, 40.0, -50.0)
     xs = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(xs, FS)
-    verdict = _decay.record_verdict(
-        xs, FS, onset, _decay.background_offset(xs, FS, onset)
-    )
+    record = _decay.GivenRecord(xs, FS, onset)
+    verdict = _decay.record_verdict(record, _decay.background_offset(record))
     assert math.isnan(verdict.decay_slope)
     over_db = 10.0 * math.log10(verdict.decay_over_noise)
     assert over_db == pytest.approx(13.9, abs=0.1)
@@ -1702,7 +1701,7 @@ def read_stretches(x: np.ndarray) -> tuple[list[Any], np.ndarray, float, int, An
     """
     xs = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(xs, FS)
-    held = xs - _decay.background_offset(xs, FS, onset)
+    held = xs - _decay.background_offset(_decay.GivenRecord(xs, FS, onset))
     power = held[onset.index :] ** 2
     tail = power.size // 10
     noise = float(np.mean(power[-tail:]))
@@ -1855,8 +1854,8 @@ def test_a_sample_rate_without_the_octave_at_1_khz_tells_no_direct_sound() -> No
     """
     samples = np.random.default_rng(1).standard_normal(4000)
     onset = _decay.Onset(10, 10, math.inf)
-    assert _decay._MidOctave(samples, 2000.0, onset, 20).response() is None
-    assert _decay._MidOctave(samples, 3000.0, onset, 30).response() is not None
+    assert _decay._MidOctave(samples, 2000.0, onset, 20).response(1000.0) is None
+    assert _decay._MidOctave(samples, 3000.0, onset, 30).response(1000.0) is not None
 
 
 @pytest.mark.parametrize("floor_db", [-80.0, -90.0])
@@ -1935,9 +1934,8 @@ def test_a_direct_sound_that_rings_up_to_the_reflections_is_one_response(
     x = with_floor(through_an_interface(y, low, order), -90.0, seed=21)
     xs = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(xs, FS)
-    verdict = _decay.record_verdict(
-        xs, FS, onset, _decay.background_offset(xs, FS, onset)
-    )
+    record = _decay.GivenRecord(xs, FS, onset)
+    verdict = _decay.record_verdict(record, _decay.background_offset(record))
     assert verdict.kind == "decay"
     assert verdict.decay_slope == pytest.approx(-120.0, rel=0.03)
     result, advisories = analysed(x, OCTAVES)
@@ -4268,7 +4266,7 @@ def test_a_band_with_no_line_read_to_a_fall_ends_in_its_background_too() -> None
     bank = auditorium._bands(float(fs), *FROM_125_HZ)
     for index in (4, 5):
         band = auditorium._analysed(
-            auditorium._response(silent, float(fs)), float(fs), bank, index
+            auditorium._response(silent, float(fs)), bank, index
         )
         assert band is not None
         assert band.ends is not None
@@ -4370,11 +4368,13 @@ def cells_of(levels: Sequence[float], draw: int | None = 0) -> _decay._Band:
     span = _decay.BandSpan(
         start=0, record_start=0, record_stop=size, guard=0, smooth=1, origin=0
     )
+    smoothed = np.append(power, power[-1])
     return _decay._Band(
         q=power,
         fs=8000.0,
         span=span,
-        smoothed=np.append(power, power[-1]),
+        smoothed=smoothed,
+        levels=_decay._levels_of(smoothed),
         window=1,
         tail=size // 10,
         noise=float(np.mean(power[-(size // 10) :])),
@@ -4488,7 +4488,7 @@ def test_a_level_is_looked_for_from_the_peak_of_the_band() -> None:
     levels = [*[-60.0] * 8, *[0.0] * 4, *[-20.0] * 28, *[-40.0] * 24]
     band = cells_of(levels)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(_decay._Band, "decay_line", lambda _: None)
+        patch.setattr(_decay._Band, "line", None)
         patch.setattr(_decay, "_decay_is_under", lambda *_: True)
         fell = _decay._background_falls(band, 1000.0, math.nan)
     assert fell is not None
@@ -4533,7 +4533,7 @@ def test_a_level_near_the_peak_is_a_background_only_where_it_scatters_as_noise()
         level *= 10.0 ** (-25.0 / 20.0) / np.sqrt(np.mean(level[: 3 * 16000] ** 2))
         x = clean + floor + level
         onset = _decay.broadband_onset(x, 16000.0)
-        band = _decay.analyse_band(x, 16000.0, onset, bank, 0)
+        band = _decay.analyse_band(_decay.GivenRecord(x, 16000.0, onset), bank, 0)
         assert (band.ends is not None) is cut
 
 
@@ -4582,7 +4582,7 @@ def test_a_level_is_a_background_by_where_it_stands_and_how_it_falls(
     band = cells_of(
         np.array([*[0.0] * 4, *levels]) + ripple, 0 if scatters == "as noise" else None
     )
-    monkeypatch.setattr(_decay._Band, "decay_line", lambda _: None)
+    monkeypatch.setattr(_decay._Band, "line", None)
     monkeypatch.setattr(_decay, "_decay_is_under", lambda *_: True)
     fell = _decay._background_falls(band, 1000.0, math.nan)
     assert ("found" if fell is not None else "not found") == falls
@@ -4629,7 +4629,7 @@ def test_a_band_cut_at_a_later_sound_ends_where_its_background_fell_before_it() 
     np.testing.assert_allclose(result.c80, without.c80, atol=0.02)
     response = auditorium._response(x, 16000.0)
     bank = auditorium._bands(16000.0, *octaves)
-    band = auditorium._analysed(response, 16000.0, bank, 2)
+    band = auditorium._analysed(response, bank, 2)
     assert band is not None
     assert band.later is not None
     assert abs(band.later.cut - cut) <= 160
@@ -5413,8 +5413,9 @@ def _smoothed(levels_db: np.ndarray) -> np.ndarray:
 
 
 def _meets(levels_db: np.ndarray, after: int, **cut: bool) -> int:
+    levels = _decay._levels_of(_smoothed(levels_db))
     return _decay._meets_background(
-        _smoothed(levels_db), 0, _MEETING_WINDOW, _MEETING_NOISE, after, **cut
+        levels, 0, _MEETING_WINDOW, _MEETING_NOISE, after, **cut
     )
 
 
@@ -5495,17 +5496,28 @@ def test_a_continued_decay_is_not_drawn_through_a_rise_after_its_background(
     risen = levels.copy()
     risen[at : at + length] = 30.0
     assert at + length <= resume - _MEETING_WINDOW + 1
-    found, expected = (
-        _decay._continued_decay(
-            _smoothed(band),
-            _MEETING_WINDOW,
-            fs,
-            _MEETING_NOISE,
-            resume=resume,
-            after=200,
-        )
-        for band in (risen, levels)
+    size = levels.size + _MEETING_WINDOW - 1
+    span = _decay.BandSpan(
+        start=0, record_start=0, record_stop=size, guard=0, smooth=1, origin=0
     )
+    drawn = []
+    for smoothed in (_smoothed(risen), _smoothed(levels)):
+        band = _decay._Band(
+            q=np.ones(size),
+            fs=fs,
+            span=span,
+            smoothed=smoothed,
+            levels=_decay._levels_of(smoothed),
+            window=_MEETING_WINDOW,
+            tail=size // 10,
+            noise=_MEETING_NOISE,
+            after=200,
+            dynamic_range=60.0,
+        )
+        line = band.line_before(resume)
+        assert line is not None
+        drawn.append(_decay._continued_decay(band, line, resume))
+    found, expected = drawn
     assert found is not None
     assert expected is not None
     np.testing.assert_allclose(found, expected, rtol=1e-12)
@@ -6026,7 +6038,9 @@ def test_a_record_that_sounds_again_twice_is_read_up_to_the_first_time() -> None
     """
     x, clean = two_later_sounds()
     fs = float(FS)
-    verdict = _decay.record_verdict(x, fs, _decay.broadband_onset(x, fs))
+    verdict = _decay.record_verdict(
+        _decay.GivenRecord(x, fs, _decay.broadband_onset(x, fs))
+    )
     kinds = []
     link: _decay.Verdict | None = verdict
     while link is not None:
@@ -7441,9 +7455,9 @@ def test_a_level_closed_along_a_line_does_not_rest_on_what_it_ends_at() -> None:
     x, limits = cut_while_it_decays(1.0, 0.4, 1), SIX_OCTAVES["limits"]
     response = auditorium._response(x, LOW_FS)
     bank = auditorium._bands(LOW_FS, limits, 1)
-    assert _decay.ends_over_its_background(response.part, LOW_FS, response.onset)
+    assert response.part.ends_over_its_background
     for index in range(6):
-        analysis = auditorium._band_decay(response, LOW_FS, bank, index)
+        analysis = auditorium._band_decay(response, bank, index)
         assert math.isfinite(analysis.integration.decay_constant)
         integral = auditorium._open_integral(response, LOW_FS, bank, index)
         assert not integral.unsettled
@@ -7466,12 +7480,12 @@ def test_only_a_band_left_with_what_it_ends_at_can_be_moved_by_it() -> None:
         response = auditorium._response(record, LOW_FS)
         analysis = whole.analyse(0)
         increments = np.ones(record.size)
-        level = auditorium._unsettled_level(response, LOW_FS, analysis, increments)
+        level = auditorium._unsettled_level(response, analysis, increments)
         assert level == (1.0 if over else 0.0)
         taken = replace(
             analysis, integration=replace(analysis.integration, noise_used=1e-6)
         )
-        assert not auditorium._unsettled_level(response, LOW_FS, taken, increments)
+        assert not auditorium._unsettled_level(response, taken, increments)
 
 
 @pytest.mark.parametrize(
@@ -7753,7 +7767,7 @@ def test_a_slow_noise_before_the_direct_sound_is_no_offset_of_the_record() -> No
     assert about is not None
     assert about.offset**2 > 20.0 * about.noise
     assert about.ends_over_it
-    assert not _decay.ends_over_its_background(x, LOW_FS, onset)
+    assert not _decay.GivenRecord(x, LOW_FS, onset).ends_over_its_background
 
 
 def test_the_offset_alone_before_the_direct_sound_is_no_background() -> None:
@@ -7762,7 +7776,7 @@ def test_the_offset_alone_before_the_direct_sound_is_no_background() -> None:
     x[:LOW_PRE] = 0.0
     onset = _decay.broadband_onset(x + 0.01, LOW_FS)
     assert onset.index == LOW_PRE
-    assert not _decay.ends_over_its_background(x + 0.01, LOW_FS, onset)
+    assert not _decay.GivenRecord(x + 0.01, LOW_FS, onset).ends_over_its_background
 
 
 def test_with_nothing_before_the_direct_sound_a_cut_decay_meets_a_noise() -> None:

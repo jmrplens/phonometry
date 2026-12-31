@@ -99,7 +99,8 @@ def analysed(x: np.ndarray, analysis: tuple[Any, ...]) -> tuple[Any, list[str]]:
 
 def background_offset(x: np.ndarray) -> float:
     """The offset the analysis takes from a record, its onset found as it finds it."""
-    return _decay.background_offset(x, FS, _decay.broadband_onset(x, FS))
+    onset = _decay.broadband_onset(x, FS)
+    return _decay.background_offset(_decay.GivenRecord(x, FS, onset))
 
 
 # ---------------------------------------------------------------------------
@@ -283,11 +284,12 @@ def test_a_record_that_ends_in_its_background_has_the_mean_of_its_end_taken(
     ):
         x = quantised_decay(step, peak_steps, offset, noise, seed)
         onset = _decay.broadband_onset(x, FS)
-        if not _decay.ends_in_its_background(x, FS, onset):
+        record = _decay.GivenRecord(x, FS, onset)
+        if not record.ends_in_its_background:
             continue
         ended += 1
         tail = x[-max(1, round(0.1 * x.size)) :]
-        if _decay.background_offset(x, FS, onset) != float(np.mean(tail)):
+        if _decay.background_offset(record) != float(np.mean(tail)):
             kept.append((offset, noise, seed))
     assert 3 * ended > 800
     assert kept == []
@@ -344,8 +346,8 @@ def test_a_record_that_ends_in_sound_keeps_its_end(
     assert_same(result, as_given)
     assert advisories == as_given_advisories
 
-    def tail_mean(record: np.ndarray, *_: object) -> float:
-        return float(np.mean(record[-round(0.1 * record.size) :]))
+    def tail_mean(record: _decay.GivenRecord) -> float:
+        return float(np.mean(record.x[-round(0.1 * record.x.size) :]))
 
     monkeypatch.setattr(_decay, "background_offset", tail_mean)
     taken_off, _ = analysed(x, analysis)
@@ -386,7 +388,8 @@ def test_a_tone_still_decaying_on_its_offset_keeps_it(
     rest of the record is stored on no grid of that distance.
     """
     x = tone_on_its_offset(0.080)
-    assert _decay.ends_in_its_background(x, FS, _decay.broadband_onset(x, FS))
+    record = _decay.GivenRecord(x, FS, _decay.broadband_onset(x, FS))
+    assert record.ends_in_its_background
     assert background_offset(x) == 0.0
     analysis = ((50.0, 5000.0), 3, "time_reversed")
     result, advisories = analysed(x, analysis)
@@ -446,7 +449,7 @@ def test_digital_silence_before_the_background_shows_no_step(
     """
     x = tone_on_a_grid(padding)
     onset = _decay.broadband_onset(x, FS)
-    assert _decay.ends_in_its_background(x, FS, onset)
+    assert _decay.GivenRecord(x, FS, onset).ends_in_its_background
     before = x[: onset.index - round(_decay.ONSET_GUARD_S * FS)]
     assert _decay._background_step(x, before) == 0.0
     assert background_offset(x) == 0.0

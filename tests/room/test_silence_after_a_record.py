@@ -264,14 +264,14 @@ def test_a_band_is_cut_only_before_a_rise_that_leaves_its_background(
     that keeps a window laid over a decay from being cut inside it.
     """
     _, x = sound_inside_the_decay()
-    over = _decay.ends_over_its_background
+    over = _decay.GivenRecord.ends_over_its_background.func
 
-    def of_the_whole(
-        y: NDArray[np.float64], fs: float, onset: _decay.Onset, *others: Any
-    ) -> bool:
-        return y.size == x.size and over(y, fs, onset, *others)
+    def of_the_whole(record: _decay.GivenRecord) -> bool:
+        return record.x.size == x.size and over(record)
 
-    monkeypatch.setattr(_decay, "ends_over_its_background", of_the_whole)
+    monkeypatch.setattr(
+        _decay.GivenRecord, "ends_over_its_background", property(of_the_whole)
+    )
     result, _ = recorded(room.room_parameters, np.r_[x, SILENCE], FS, **SIX_OCTAVES)
     assert result.c80[0] == pytest.approx(19.984, abs=0.005)
 

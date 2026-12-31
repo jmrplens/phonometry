@@ -232,11 +232,10 @@ class _Response:
     """A response accepted for its bands, and where its direct sound starts.
 
     :ivar x: The record as it was given.
-    :ivar live: The record up to its last sample that is not zero: what
-        follows is digital silence, which holds no background noise.
-    :ivar onset: The start of the direct sound, found on the broadband
-        response (ISO 3382-1:2009, A.3.4), and the start of the integrals
-        from t = 0, 1 ms earlier.
+    :ivar given: The record up to its last sample that is not zero, for what
+        follows is digital silence, which holds no background noise; timed from
+        the start of the direct sound. It answers what is asked of it as a whole
+        once for all its bands (:class:`phonometry.room._decay.GivenRecord`).
     :ivar offset: The constant offset of the background the record ends in
         (:func:`phonometry.room._decay.background_offset`), its background
         read up to the direct sound of ``onset``.
@@ -262,8 +261,7 @@ class _Response:
     """
 
     x: NDArray[np.float64]
-    live: NDArray[np.float64]
-    onset: _decay.Onset
+    given: _decay.GivenRecord
     offset: float
     centred: NDArray[np.float64]
     verdict: _decay.Verdict
@@ -275,20 +273,33 @@ class _Response:
     )
 
     @property
-    def part(self) -> NDArray[np.float64]:
+    def live(self) -> NDArray[np.float64]:
+        """The samples of the record up to its last one that is not zero."""
+        return self.given.x
+
+    @property
+    def onset(self) -> _decay.Onset:
+        """The start of the direct sound, and of the integrals, 1 ms earlier.
+
+        Found on the broadband response (ISO 3382-1:2009, A.3.4).
+        """
+        return self.given.onset
+
+    @property
+    def part(self) -> _decay.GivenRecord:
         """The live samples read as a whole (``covered``)."""
-        return self.live[: self.covered]
+        return self.given.cut_at(self.covered)
 
     def cut_at(self, stop: int, verdict: _decay.Verdict) -> Self:
         """The same record up to the sample ``stop``, with the verdict it has of it."""
-        live = self.x[: _decay.live_length(self.x[:stop])]
+        given = self.given.cut_at(_decay.live_length(self.x[:stop]))
         return replace(
             self,
             x=self.x[:stop],
-            live=live,
+            given=given,
             centred=self.centred[:stop],
             verdict=verdict,
-            covered=min(self.covered, live.size),
+            covered=min(self.covered, given.x.size),
             cut_from=self.cut_from or ("silence" if self.complete else "record"),
         )
 
@@ -349,7 +360,7 @@ class _Response:
         follow. What a band filter shows there is its own ringing around
         each arrival. Asked of the part read as a whole (``covered``).
         """
-        return _decay.ends_in_arrivals(self.part, self.onset)
+        return self.part.ends_in_arrivals
 
 
 def _with_onset(response: _Response, onset: _decay.Onset, fs: float) -> _Response:
@@ -387,13 +398,13 @@ def _timed(
     covered = None
     if source is not None:
         covered, _ = _decay.recorded_stops(*source, None, time_reversed=True)
-    reading = _decay.recorded_reading(live, fs, onset, covered)
+    given = _decay.GivenRecord(live, fs, onset)
+    reading = _decay.recorded_reading(given, covered)
     centred = x.copy()
     centred[: live.size] -= reading.offset
     return _Response(
         x=x,
-        live=live,
-        onset=onset,
+        given=given,
         offset=reading.offset,
         centred=centred,
         verdict=reading.verdict,
@@ -631,7 +642,7 @@ def _crossing(response: _Response, integration: _decay.Integration) -> int:
 
 
 def _band_decay(
-    response: _Response, fs: float, bank: BandBank | None, index: int
+    response: _Response, bank: BandBank | None, index: int
 ) -> _decay.BandDecay:
     """Decay analysis of one band of a response, its backward integral alone.
 
@@ -640,9 +651,7 @@ def _band_decay(
     """
     stop = response.stop(bank, index)
     return _decay.analyse_band(
-        response.live,
-        fs,
-        response.onset,
+        response.given,
         bank,
         index,
         early=False,
@@ -655,13 +664,13 @@ def _band_decay(
 
 
 def _analysed(
-    response: _Response, fs: float, bank: BandBank | None, index: int
+    response: _Response, bank: BandBank | None, index: int
 ) -> _decay.BandDecay | None:
     """The analysis of one band; ``None`` where the record ends in arrivals.
 
     Such a record holds no noise and no decay (:attr:`_Response.ends_in_arrivals`).
     """
-    return None if response.ends_in_arrivals else _band_decay(response, fs, bank, index)
+    return None if response.ends_in_arrivals else _band_decay(response, bank, index)
 
 
 def _cuts_of(
@@ -808,9 +817,7 @@ class _OtherSound:
         if bank is None or analysis is None:
             return None
         start = _decay.another_sound_from(
-            response.live,
-            fs,
-            response.onset,
+            response.given,
             bank,
             index,
             offset=response.offset,
@@ -937,7 +944,7 @@ class _OpenIntegral:
         ends at, which was not taken from any sample; zero otherwise.
     :ivar unsettled: For a band with no decay to fit that had nothing taken off,
         of a record that ends over the background it holds before its direct
-        sound (:func:`phonometry.room._decay.ends_over_its_background`), the
+        sound (:attr:`phonometry.room._decay.GivenRecord.ends_over_its_background`), the
         mean power of its last tenth; zero otherwise.
     :ivar left_out: For a band read up to where the record sounds again,
         shown to hold that sound (:attr:`phonometry.room._decay.BandDecay.later`)
@@ -1061,7 +1068,6 @@ def _up_to_the_later_sound(
 
 def _unsettled_level(
     response: _Response,
-    fs: float,
     analysis: _decay.BandDecay,
     increments: NDArray[np.float64],
 ) -> float:
@@ -1074,7 +1080,6 @@ def _unsettled_level(
     sound or a louder background.
 
     :param response: The record.
-    :param fs: Sample rate in Hz.
     :param analysis: The analysis of the band.
     :param increments: Its increments, up to where the band is read to end.
     :return: The mean power of the last tenth of what the band holds from the
@@ -1083,7 +1088,7 @@ def _unsettled_level(
     if (
         analysis.buried
         or analysis.integration.seen
-        or not _decay.ends_over_its_background(response.part, fs, response.onset)
+        or not response.part.ends_over_its_background
     ):
         return 0.0
     held = increments[response.onset.start :]
@@ -1093,7 +1098,6 @@ def _unsettled_level(
 
 def _unsettled_in_a_window(
     response: _Response,
-    fs: float,
     bank: BandBank | None,
     index: int,
     analysis: _decay.BandDecay | None,
@@ -1107,7 +1111,6 @@ def _unsettled_in_a_window(
     (:class:`_OtherSound`), as is every band read as the record cut before a sound.
 
     :param response: The record.
-    :param fs: Sample rate in Hz.
     :param bank: The bands of the analysis, or ``None`` for the broadband response.
     :param index: Which band.
     :param analysis: The analysis of the band (:func:`_analysed`).
@@ -1118,7 +1121,7 @@ def _unsettled_in_a_window(
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     x = response.centred[: response.live.size]
     read = _decay.early_increments(x, kernel)[: response.stop(bank, index)]
-    level = _unsettled_level(response, fs, analysis, read[: analysis.ends])
+    level = _unsettled_level(response, analysis, read[: analysis.ends])
     opens, closes = window
     return level > 0.0 and _moves_the_level(
         level * (closes - opens), _window_energy(x[opens:closes], kernel)
@@ -1160,9 +1163,7 @@ def _without_what_it_ends_at(
     held = increments[onset.start :] - integration.noise
     if not analysis.buried:
         over = _decay.stands_over_its_background(
-            response.live,
-            fs,
-            onset,
+            response.given,
             bank,
             index,
             offset=response.offset,
@@ -1331,7 +1332,7 @@ def _open_integral(
     increments = increments[: response.stop(bank, index)]
     analysis = None
     if not response.ends_in_arrivals:
-        analysis = _band_decay(response, fs, bank, index)
+        analysis = _band_decay(response, bank, index)
         later = analysis.later
         if later is not None:
             left_out = float(np.sum(increments[later.cut :])) / fs
@@ -1375,14 +1376,10 @@ def _closed_integral(
         # A filtered band is asked whether it rises to the level it ends at, and
         # the broadband response is not.
         asked = no_line and bank is None
-        level = _unsettled_level(response, fs, analysis, increments) if asked else 0.0
+        level = _unsettled_level(response, analysis, increments) if asked else 0.0
         return _every_sample(increments, fs, onset, analysis, level)
     own_power = 0.0
-    if (
-        no_line
-        and integration.noise > 0.0
-        and _decay.ends_in_its_background(response.part, fs, onset)
-    ):
+    if no_line and integration.noise > 0.0 and response.part.ends_in_its_background:
         closed = _without_what_it_ends_at(
             response, fs, bank, index, analysis, increments
         )
@@ -1401,7 +1398,7 @@ def _closed_integral(
         cut_short=bool(cut_short),
         own_power=own_power,
         unsettled=(
-            _unsettled_level(response, fs, analysis, increments) if no_line else 0.0
+            _unsettled_level(response, analysis, increments) if no_line else 0.0
         ),
         silence=analysis.silence,
         past=(
@@ -1859,9 +1856,7 @@ def _warn_before_silence(
         warn_caller(text, AuditoriumWarning)
 
 
-def _noise_power(
-    response: _Response, fs: float, analysis: _decay.BandDecay | None
-) -> float:
+def _noise_power(response: _Response, analysis: _decay.BandDecay | None) -> float:
     """Noise power a band of a response carries through a closed window.
 
     The mean noise power of the band where its decay meets the background
@@ -1878,11 +1873,11 @@ def _noise_power(
     keeps of each sample of stationary noise does not depend on where the
     window ends.
     """
-    return _band_noise(response, fs, analysis)[0]
+    return _band_noise(response, analysis)[0]
 
 
 def _band_noise(
-    response: _Response, fs: float, analysis: _decay.BandDecay | None
+    response: _Response, analysis: _decay.BandDecay | None
 ) -> tuple[float, float]:
     """The noise power of a band where it is known, and the most it can be.
 
@@ -1891,7 +1886,7 @@ def _band_noise(
     power of its last tenth, the level it ends at, which can be background
     noise or still sound and which the record cannot tell apart. Where it
     can, because the record holds background before its direct sound and ends
-    above it (:func:`phonometry.room._decay.ends_in_its_background`), that
+    above it (:attr:`phonometry.room._decay.GivenRecord.ends_in_its_background`), that
     level is sound, and the two are the same. A lateral response, with no
     direct sound to fall from, can read as a steady sound over a noise of its
     own: its verdict is not asked.
@@ -1927,8 +1922,8 @@ def _band_noise(
         and bool(np.isposinf(integration.truncation_level))
         and integration.noise > 0.0
         and (
-            not _decay.holds_background_before(response.part, fs, response.onset)
-            or _decay.ends_in_its_background(response.part, fs, response.onset)
+            not response.part.holds_background_before
+            or response.part.ends_in_its_background
         )
     ):
         return known, integration.noise
@@ -3422,8 +3417,8 @@ def early_lateral_energy_fraction(
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
             read = (
-                _analysed(omni, fs, bank, index),
-                _analysed(lateral, fs, bank, index),
+                _analysed(omni, bank, index),
+                _analysed(lateral, bank, index),
             )
             cuts = _band_cuts((omni, lateral), bank, index, read)
             bounds = _lateral_cuts((omni, lateral), cuts, fs, weighting)
@@ -3431,8 +3426,8 @@ def early_lateral_energy_fraction(
                 fractions[index] = math.nan
                 continue
             noises = (
-                _band_noise(omni, fs, read[0]),
-                _band_noise(lateral, fs, read[1]),
+                _band_noise(omni, read[0]),
+                _band_noise(lateral, read[1]),
             )
             fractions[index], case = _fraction_of_band(
                 filtered, noises, lengths, fs, weighting
@@ -3995,8 +3990,8 @@ def interaural_cross_correlation(
     other: list[int] = []
     for index in range(curves.shape[0]):
         read = (
-            _analysed(left_ear, fs, bank, index),
-            _analysed(right_ear, fs, bank, index),
+            _analysed(left_ear, bank, index),
+            _analysed(right_ear, bank, index),
         )
         closes, recorded, later = _correlation_end(
             (left_ear, right_ear),
@@ -4561,7 +4556,7 @@ class _Support:
             self.noted["other"].append(index)
             self.values[index] = math.nan
         elif self.to_its_end and _unsettled_in_a_window(
-            response, fs, bank, index, analysis, (opens, closes)
+            response, bank, index, analysis, (opens, closes)
         ):
             self.noted["unsettled"].append(index)
 
@@ -4810,8 +4805,8 @@ def stage_support(
             if _decay.holds_no_energy(direct):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            analysis = _analysed(response, fs, bank, index)
-            noise = _noise_power(response, fs, analysis)
+            analysis = _analysed(response, bank, index)
+            noise = _noise_power(response, analysis)
             energies = [
                 _energy(filtered[row], fs) - noise * spans[row] for row in range(3)
             ]

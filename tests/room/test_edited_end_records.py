@@ -252,9 +252,8 @@ def verdict(x: np.ndarray) -> _decay.Verdict:
     """What the broadband response of ``x`` says of its decay."""
     live = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(live, FS)
-    return _decay.record_verdict(
-        live, FS, onset, _decay.background_offset(live, FS, onset)
-    )
+    record = _decay.GivenRecord(live, FS, onset)
+    return _decay.record_verdict(record, _decay.background_offset(record))
 
 
 def measured(
@@ -733,14 +732,15 @@ def test_the_offset_of_an_edited_end_is_that_of_the_record_before_it(
     x = records()["A0"] + dc
     live = x[: _decay.live_length(x)]
     onset = _decay.broadband_onset(live, FS)
-    assert _decay.background_offset(live, FS, onset) == pytest.approx(dc, rel=0.02)
+    given = _decay.GivenRecord(live, FS, onset)
+    assert _decay.background_offset(given) == pytest.approx(dc, rel=0.02)
     edited = gate(x, 6.5, 40.0)
     found = verdict(edited)
     assert found.faded == pytest.approx(6.0, abs=1e-3)
-    live = edited[: _decay.live_length(edited)]
-    assert _decay.read_offset(
-        live, FS, onset, found, _decay.background_offset(live, FS, onset)
-    ) == pytest.approx(dc, rel=0.02)
+    gated = _decay.GivenRecord(edited[: _decay.live_length(edited)], FS, onset)
+    whole = _decay.background_offset(gated)
+    assert abs(whole) < 0.02 * dc
+    assert _decay.read_offset(gated, found, whole) == pytest.approx(dc, rel=0.02)
     result, _ = measured(edited, decay_filtering)
     reference, _ = measured(x, decay_filtering)
     assert_reads_as(result, reference, 0.002, edt_atol=1e-4)
@@ -835,16 +835,13 @@ def test_no_band_is_integrated_past_where_the_record_is_read_to_end() -> None:
     onset = _decay.broadband_onset(live, FS)
     found = verdict(x)
     assert found.kind == "resounds"
-    offset = _decay.read_offset(
-        live, FS, onset, found, _decay.background_offset(live, FS, onset)
-    )
+    given = _decay.GivenRecord(live, FS, onset)
+    offset = _decay.read_offset(given, found, _decay.background_offset(given))
     bank = BandBank(FS, (63.0, 4000.0), 1)
     ends = onset.index + round(found.faded * FS)
     for index in range(bank.bandwidths.size):
         integration = _decay.analyse_band(
-            live,
-            FS,
-            onset,
+            given,
             bank,
             index,
             time_reversed=False,
@@ -872,6 +869,10 @@ def test_a_band_left_with_too_few_samples_is_read_as_it_was_recorded() -> None:
         ringing=50,
     )
     q = np.ones(1000)
-    kept = _decay._ends_where_the_record_does(q, 1000.0, span, 0.004)
+    longer, shorter = (
+        _decay.SquaredBand(q, 1000.0, span, _decay.Verdict(faded=faded))
+        for faded in (0.004, 0.003)
+    )
+    kept = _decay._ends_where_the_record_does(longer).span
     assert (kept.stop, kept.ringing) == (104, 0)
-    assert _decay._ends_where_the_record_does(q, 1000.0, span, 0.003) is span
+    assert _decay._ends_where_the_record_does(shorter) is shorter

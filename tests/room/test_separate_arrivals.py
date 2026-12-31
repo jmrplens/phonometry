@@ -36,6 +36,7 @@ import pytest
 
 from phonometry import room
 from phonometry.room._decay import (
+    GivenRecord,
     analyse_band,
     broadband_onset,
     digital_silence,
@@ -465,7 +466,7 @@ def test_a_forward_filter_rings_past_a_record_integrated_whole() -> None:
     third = 1
     assert not ends_in_arrivals(record, onset)
     integration = analyse_band(
-        record, FS, onset, bank, third, time_reversed=False, early=False
+        GivenRecord(record, FS, onset), bank, third, time_reversed=False, early=False
     ).integration
     assert integration.whole
     whole = np.convolve(record, _band_impulse(bank, third))
@@ -493,7 +494,11 @@ def test_an_integration_limit_does_not_make_a_band_one_of_silence() -> None:
     bank = BandBank(FS, (125.0, 4000.0), 1)
     free, limited = (
         analyse_band(
-            record, FS, onset, bank, 5, early=False, integration_limit=limit
+            GivenRecord(record, FS, onset),
+            bank,
+            5,
+            early=False,
+            integration_limit=limit,
         ).integration
         for limit in (None, -30.0)
     )

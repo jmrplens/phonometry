@@ -259,6 +259,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   where 5 did in 4.2.0; the one more is of 0.05 s. Of 240 trains of uneven clicks heard
   through measuring chains, which hold no decay, 32 read a decay time flagged valid
   where 48 did. No value, flag or warning moves in 2346 measured responses.
+- **What the arithmetic leaves of a computed response is not read as a decay.** What lies
+  140 dB or more under the peak of a response is taken for what a computation left there:
+  the 24 bits of a converter span 138.5 dB from one step to full scale, and a filtered
+  band of a 24-bit file can end a few decibels lower. Two readings change with it.
+
+  Impulses deconvolved from a sweep with no noise leave after the last of them a residue
+  150 dB and more under the peak that falls. Three of them 40 ms and 62 ms apart read a
+  broadband T20 of 0.96 s, and four up to 0.41 s apart one of 3.9 s, both flagged valid.
+  They are read as separate arrivals, and as a record that sounds again, with no decay
+  time. Their clarity and centre time are those of the impulses, as before.
+
+  The bare array of a long sweep, `np.asarray` of the result of `impulse_response`, goes
+  on down there once the recording holds nothing of what the sweep played in a band. The
+  noise of a loud room can stand only 15 dB to 35 dB under the peak of that band and be on
+  its way down already, and was then taken for a slow decay. The band is now read,
+  integrals included, to where that noise falls, unless it can be the slower part of the
+  decay. After sweeps of 12 s to 30 s in a room of 1 s, with 2 s of silence and noise from
+  20 dB under the sweep to as loud as it, 55 T20 and T30 of 30 such arrays in seven
+  octaves were flagged valid and more than 5 % off, up to 69 times the room's; now two
+  are, by 5 % and 7 %, and none that was right is lost. EDT, C50, C80, D50 and Ts change
+  with them: at 8 kHz, after 12 s of sweep with noise 5 dB under it, EDT went from 15.3 s
+  to 1.03 s, C80 from 0.96 dB to 2.81 dB and Ts from 351 ms to 75 ms, where the room reads
+  1.00 s, 2.96 dB and 72 ms. With 1 s of silence 39 T20 and T30 are still wrong, for 143,
+  36 of them at 8 kHz after the sweeps of 20 s and 30 s and up to 24 times the room's. An
+  array of 24 bits or fewer seldom goes down that far, is not reached by this change, and
+  can still read tens of times too long. The guide says how to build the result again from
+  the samples of a file, its sweep and the number of samples recorded: read so, neither
+  gives a wrong value.
+
+  Responses computed with no noise, by image sources, as a decaying noise or by a
+  deconvolution, read the same to the last bit. No value, flag or warning moves in 2346
+  measured responses.
 
 ## [4.2.0] - 2026-12-29
 

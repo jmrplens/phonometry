@@ -34,6 +34,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from scipy import signal
+from signal_contract import assert_same
 
 from phonometry import room
 from phonometry.room import _decay
@@ -1088,7 +1089,7 @@ def test_an_array_deconvolved_elsewhere_ends_where_the_noise_of_each_band_falls(
 
 
 @pytest.mark.parametrize(
-    ("snr_db", "flagged"), [(0.0, 0), pytest.param(10.0, 9, id="10 dB")]
+    ("snr_db", "flagged"), [(0.0, 0), pytest.param(10.0, 10, id="10 dB")]
 )
 def test_the_thirds_of_a_bare_array_with_loud_noise_read_no_decay_of_its_tail(
     snr_db: float, flagged: int
@@ -1099,7 +1100,7 @@ def test_the_thirds_of_a_bare_array_with_loud_noise_read_no_decay_of_its_tail(
     as the sweep and 10 dB under it. Read to the end of the array, the 13
     one-third octaves gave T20 of 21 s to 48 s and of 24 s to 51 s. Under the
     louder one no T20, T30 or EDT is read, and C80 lies within 0.35 dB of the
-    room's; under the other, nine T20 are, within 5.1 % of it.
+    room's; under the other, ten T20 are, within 5.1 % of it.
     """
     limits = (250.0, 4000.0)
     response = _room(1.0, 1, length=1.6)
@@ -1116,6 +1117,73 @@ def test_the_thirds_of_a_bare_array_with_loud_noise_read_no_decay_of_its_tail(
     if not flagged:
         assert np.isnan(read.t20).all()
         assert not np.any(read.edt_valid)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "snr_db", "seed"), [(12.0, 5.0, 3), (20.0, 10.0, 1)]
+)
+def test_a_level_on_its_way_down_to_what_the_arithmetic_leaves_is_a_background(
+    seconds: float, snr_db: float, seed: int
+) -> None:
+    """A background that already falls where it ends, in an array of full precision.
+
+    The noise of a long sweep covers a room of 1 s from 15 dB to 35 dB under the
+    peak of the band, leaves it on a slope and goes on down past 140 dB under that
+    peak, to what the arithmetic leaves. The slope scatters more than a steady noise
+    does, and the band was read past it to the end of the array: after 12 s of sweep
+    with noise 5 dB under it T20 was 28 times the room's at 2 kHz and 15 times at
+    8 kHz, and after 20 s with noise 10 dB under it 22 times at 8 kHz, all flagged
+    valid, with T30 11 to 22 times too long. What is flagged valid is within 5 % of
+    the room, and nothing that is read is a fifth longer than its 1 s. The band is
+    integrated to where that noise falls too: C80 at 8 kHz was 2.0 dB under the
+    room's after 12 s, and Ts five times as long.
+    """
+    limits = (125.0, 8000.0)
+    response = _room(1.0, seed, length=1.6)
+    sweep = _sweep(seconds)
+    result = room.impulse_response(_take(response, sweep, 2.0, snr_db, seed), sweep, FS)
+    array = np.asarray(result)
+    octave = signal.butter(6, (5656.9, 11313.7), "band", fs=FS, output="sos")
+    power = signal.sosfilt(octave, array) ** 2
+    assert np.mean(power[-power.size // 10 :]) < 1e-14 * np.max(power)
+    read = _read(array, limits)[0]
+    clean = _read(response, limits)[0]
+    assert np.count_nonzero(read.t20_valid) >= 3
+    for quantity in ("t20", "t30"):
+        times = np.asarray(getattr(read, quantity))
+        valid = np.asarray(getattr(read, f"{quantity}_valid"))
+        off = _deviation(times, getattr(clean, quantity))
+        assert np.all(off[valid] <= 0.05)
+        assert np.nanmax(times, initial=0.0) <= 1.2
+    np.testing.assert_allclose(read.c80, clean.c80, atol=0.2)
+    np.testing.assert_allclose(read.ts, clean.ts, atol=0.005)
+
+
+def test_a_result_rebuilt_from_a_file_reads_as_the_result(tmp_path: Path) -> None:
+    """The samples, the reference and the length of the recording are all it holds.
+
+    A file keeps the samples alone. With the reference they were deconvolved by and
+    the samples recorded, an :class:`ImpulseResponseResult` built by hand is read
+    only as far as the recording holds each band, where the array is read on.
+    """
+    limits = (125.0, 8000.0)
+    response = _room(1.0, 3, length=1.6)
+    sweep = _sweep(6.0)
+    take = _take(response, sweep, 2.0, 20.0, 3)
+    result = room.impulse_response(take, sweep, FS)
+    path = tmp_path / "response.wav"
+    sf.write(path, np.asarray(result), FS, subtype="DOUBLE")
+    rebuilt = room.ImpulseResponseResult(
+        sf.read(path)[0],
+        FS,
+        "spectral",
+        reference=sweep,
+        n_recorded_samples=take.size,
+    )
+    read, messages = _read(rebuilt, limits)
+    expected, advisories = _read(result, limits)
+    assert_same(read, expected)
+    assert messages == advisories
 
 
 def test_a_noise_that_drops_while_the_recording_runs_is_not_read_as_a_decay(

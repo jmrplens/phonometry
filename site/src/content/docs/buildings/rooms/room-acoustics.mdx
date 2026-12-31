@@ -224,7 +224,9 @@ from. The band is read in up to 64 cells, and shows a fall in one of two ways:
 - from the maximum of the band, a steady level of at least eight cells that
   falls by 10 dB or more. The decay has to lie 10 dB or more under it at the
   fall, and the level 35 dB or more under the maximum, or 15 dB and scattered
-  no more than noise.
+  no more than noise. In a band that goes on to 140 dB or more under its maximum,
+  15 dB are enough for a level that scatters more, unless it can be the slower part
+  of the decay.
 
 A decay of 0.5 s in a record of 4 s, over a noise 60 dB under it that is 10 dB
 louder until 3.4 s, read a T30 of 10.6 s in the 500 Hz octave in 4.1.0, flagged
@@ -1860,14 +1862,20 @@ print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
 print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
-Some records are still read wrong. Three impulses deconvolved from a sweep
-with no noise at all read a broadband T20 of 0.96 s, flagged valid, and an EDT
-of 20.9 s and a T30 of 0.93 s that are not (990 ‰ and 365 ‰). The impulses themselves are set aside as
-arrivals; what the deconvolution leaves after the third, 150 dB under them
-and 96 dB over where the record ends, falls like a decay. Two such
-impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
-and so are the three with a background 80 dB under their peak. A single
-arrival seen through a band filter reads as a decay too: a direct sound held flat for up to 11 ms before a decay of
+A computed response goes on falling where a recording stops. What lies 140 dB or
+more under its peak is taken for what the arithmetic left: the 24 bits of a converter
+span 138.5 dB from one step to full scale, and a filtered band of a 24-bit file can end
+a few decibels lower. Such a response is asked again what it holds over a
+background 130 dB under its peak. Three impulses deconvolved from a sweep with no noise
+at all are then read as separate arrivals, and four up to 0.41 s apart as a record that
+sounds again, with no decay time. What the deconvolution leaves after the last of them,
+150 dB and more under their peak and some 96 dB over where the record ends, falls like a
+decay: 4.2.0 read from it a broadband T20 of 0.96 s in the three and of 3.85 s in the
+four, flagged valid. C80, D50 and Ts are those of the impulses, as they were, and a
+decay computed without noise reads as it did, however far it falls.
+
+Some records are still read wrong. A single
+arrival seen through a band filter reads as a decay: a direct sound held flat for up to 11 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.02 s and 0.05 s in the 125 Hz
 and 250 Hz octaves, flagged valid where their line leaves 300 ‰ or less. An
 arrival, or a response that stands
@@ -2183,12 +2191,28 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   elsewhere, sounds again so: after a sweep of 30 s with 2 s of silence and noise
   30 dB under it, the 4 kHz octave of three such arrays in four read a T30 23 % to
   73 % long in 4.2.0, flagged valid, and every octave from 63 Hz to 8 kHz of the
-  four reads within 2 % now. What stays wrong is the broadband response, which is
+  four reads within 2 % now. After a long sweep with loud noise that level can stand
+  only 15 dB to 35 dB under the peak of the band and already be on its way down, as a
+  slow decay is. Where the array goes on to 140 dB or more under that peak it is a
+  background, unless it can be the slower part of the decay, and the band is read,
+  integrals included, to where it falls. After sweeps of 12 s, 20 s and 30 s, with
+  2 s of silence and noise from 20 dB under the sweep to as loud as it, 55 T20 and T30
+  of 30 such arrays read 5 % to 69 times too long in 4.2.0, flagged valid; two do now,
+  both at 250 Hz, by 5 % and 7 %. What stays wrong is the broadband response, which is
   read to the end of the record, and a band that does not show the fall: one whose
-  level fades slowly, or a low or narrow band that held it for too few cells. A noise
+  level fades slowly or falls by more than 3 dB before it, a low or narrow band that
+  held it for too few cells, one whose noise stands less than 15 dB under its peak, one
+  that held it for less time than its decay takes to fall 60 dB, as the 8 kHz octave of
+  a room of 2 s after 12 s of sweep with noise as loud as it (4 to 6 times too long), or
+  one of an array rounded to 24 bits or fewer, which seldom goes down that far. Of the
+  same takes with only 1 s of silence, 39 T20 and T30
+  are still more than 5 % off and flagged valid, for 143 in 4.2.0: 36 at 8 kHz after
+  the sweeps of 20 s and 30 s, up to 24 times the room's. A 24-bit array of a 30 s
+  sweep with noise 5 dB under it reads T20 up to 58 times too long, as in 4.2.0. A noise
   held for 0.4 s after a decay of 1 s, 40 dB down, still leaves the 63 Hz octave a
   T30 twice as long, flagged valid. Hand over the result of `impulse_response()`
-  itself, or cut such a record by hand where its edit begins.
+  itself, or [build it again from its file](/buildings/rooms/room-impulse-response/#what-the-room-functions-read-of-a-deconvolved-sweep),
+  or cut such a record by hand where its edit begins.
 - **A noise held after the decay, in the low bands and broadband.** In 216 synthetic
   decays of 0.6 s and 2 s, with a noise that enters 40 dB, 50 dB or 60 dB down,
   keeps its level and stops, 2 of the 2223 T20 and T30 flagged valid in the octaves

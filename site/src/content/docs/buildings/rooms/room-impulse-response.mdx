@@ -532,6 +532,26 @@ T30 need the whole decay range in that gap. Where too little was recorded, a
 A reference that is no sweep, such as noise, plays every band to its end, so
 the recording has to hold the whole decay after it.
 
+A file keeps the samples and not the reference. Store with it the sweep you played
+and how many samples you recorded, and build the result again before you analyse it:
+
+```python
+stored = np.asarray(ir)                                       # the samples of a file
+rebuilt = room.ImpulseResponseResult(stored, fs, "spectral", reference=sweep,
+                                     n_recorded_samples=recorded.size)
+again = room.room_parameters(rebuilt, fs, limits=(125.0, 8000.0))
+print(np.array_equal(again.t30, read.t30))                 # True
+```
+
+It matters most after a long sweep in a noisy room. After 30 s of sweep with noise
+5 dB under it and 2 s of silence, the array of a room of 1 s written to a 24-bit file
+reads T20 25, 41 and 58 times too long at 8 kHz, 4 kHz and 2 kHz, flagged valid.
+Built again from the same file, it reads as the result does. The upper octaves of an
+array that keeps its full precision, in 64 bits or in 32-bit float, go on to more than
+140 dB under their peak and are read to where that noise falls, if the recording ran
+long enough after the sweep: with 1 s it can still read 8 kHz up to 24 times too long.
+Build the result again in either case.
+
 **The two excitations.** The exponential sweep sweeps its energy up the
 spectrum over the whole signal, while the MLS is a flat-spectrum two-level
 sequence, visible as the near-constant magnitude on the right.
@@ -669,7 +689,9 @@ impulse the response still rings 72 dB under its peak. `edge_fraction=0` takes
 that limit off, and the response then rings 136 dB under its peak there, but
 the regularisation still shapes the ends of the range and the direct sound
 reads 0.83 for 1. With `regularization=0` as well, which only a recording
-with no noise stands, the impulses come back numerically exact.
+with no noise stands, the impulses come back numerically exact. The room functions
+take what either division leaves far under the peak for arithmetic, and read no decay
+time from it.
 
 One thing this response is *not*: the impulse response of the room. What the
 deconvolution returns is the response of **loudspeaker, room and microphone in

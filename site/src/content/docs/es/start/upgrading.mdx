@@ -3935,3 +3935,32 @@ Una resonancia cercana al borde de la octava, como una de $Q$ = 12 a 800 Hz, dos
 las de $Q$ = 24 a 1 kHz y 2 kHz, una que resuene durante mucho más que la de $Q$ = 24,
 como una de $Q$ = 36 sobre un fondo 80 dB por debajo, o una de $Q$ = 12 o más sobre un
 fondo 90 dB por debajo siguen haciendo que una sala vuelva a sonar.
+
+## Después de la 4.0: lo que deja la aritmética no es un decaimiento en la 4.2.1
+
+Una respuesta calculada sigue cayendo donde una grabación se detiene, y lo que deja ahí
+la aritmética puede parecer un decaimiento. La 4.2.1 toma por eso lo que queda 140 dB o
+más por debajo del pico: los 24 bits de un convertidor abarcan 138,5 dB desde un escalón
+hasta el fondo de escala, y una banda filtrada de un fichero de 24 bits puede acabar unos
+pocos decibelios más abajo. Con ello cambian dos lecturas.
+
+- El residuo que dejan tras ellos unos impulsos deconvolucionados sin ruido no da ningún
+  tiempo de decaimiento. Su C80, su D50 y su Ts no cambian.
+- Una banda del array sin más de un barrido largo que baja hasta ahí tiene por fondo el
+  nivel que mantenía antes, también donde ese nivel queda a menos de 35 dB por debajo
+  del pico y ya está cayendo, como lo hace el ruido de una sala ruidosa en las octavas
+  altas. La banda se lee hasta donde baja ese nivel, integrales incluidas, así que su
+  EDT, C50, C80, D50 y Ts cambian con su T20 y su T30.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Tres impulsos separados 40 ms y 62 ms, deconvolucionados con `edge_fraction=0` y sin ruido | T20 de banda ancha de 0,96 s, marcado válido; en octavas de 0,66 s a 0,95 s, cuatro de seis marcados válidos | ningún tiempo de decaimiento, con el aviso de llegadas separadas |
+| Cuatro impulsos separados hasta 0,41 s, del mismo modo | EDT de banda ancha de 3,2 s y T20 de 3,9 s, marcados válidos, sin ningún aviso | ningún tiempo de decaimiento; el aviso dice que la respuesta vuelve a sonar |
+| `np.asarray` del resultado de `impulse_response` de una sala de 1 s, barridos de 12 s, 20 s y 30 s con un ruido de 0 dB a 20 dB por debajo y 2 s de silencio, octavas de 125 Hz a 8 kHz, 30 arrays | 55 T20 y T30 con más de un 5 % de error, hasta 69 veces los de la sala, marcados válidos | 2, en un 5 % y un 7 %, y 218 marcados válidos y correctos donde había 214 |
+| Uno de esos arrays, 12 s de barrido con un ruido 5 dB por debajo, a 8 kHz, donde la sala da un EDT de 1,00 s, un C80 de 2,96 dB, un D50 de 0,49 y un Ts de 72 ms | EDT de 15,3 s, C80 de 0,96 dB, D50 de 0,41 y Ts de 351 ms | EDT de 1,03 s, C80 de 2,81 dB, D50 de 0,48 y Ts de 75 ms |
+| Las mismas tomas con 1 s de silencio | 143 T20 y T30 con más de un 5 % de error, marcados válidos | 39, 36 de ellos a 8 kHz tras los barridos de 20 s y 30 s, hasta 24 veces los de la sala: pasa el propio resultado, o vuelve a construirlo desde su fichero |
+| Un array de 24 bits o menos, un barrido de 30 s con un ruido 5 dB por debajo | T20 hasta 58 veces el de la sala, marcado válido | lo mismo |
+
+Un decaimiento calculado sin ruido, con `image_source_rir`, como un ruido que decae o por
+una deconvolución, se lee con los mismos valores, indicadores y avisos, sea cual sea su
+rango.

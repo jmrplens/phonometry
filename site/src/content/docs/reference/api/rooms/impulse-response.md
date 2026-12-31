@@ -255,7 +255,9 @@ the sweep only, which fades, band after band, into a tail that reads as
 a long decay. `np.asarray(result)`, `result.ir`, a slice of it or a
 file written from it carry the samples alone, and are read as any
 measured response: on into that tail, except in a filtered band whose
-noise stands after the decay and falls at once.
+noise stands after the decay and falls at once. To read a file as the
+result, build one of its samples with the `reference` that was played and,
+as `n_recorded_samples`, how many samples were recorded.
 
 The object implements `__array__`, so `np.asarray(result)`
 yields the IR, and any array consumer, such as

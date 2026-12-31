@@ -535,10 +535,11 @@ markers = [
     # tooling is tied to the pinned stack its committed artefacts are drawn
     # with (tests/pinned_stack.py).
     "pinned_stack: tests the figure, diagram or badge tooling, which runs on the pinned figure stack only",
-    # The numba and dependency-floors CI jobs leave the tests carrying this
-    # mark out with --without-whole-tree: they read the repository's own
-    # text, which neither the jitted kernel nor a dependency floor changes,
-    # and the test matrix runs them (tests/whole_tree.py).
+    # The numba and dependency-floors CI jobs, the macOS legs of the test
+    # matrix and all but one of its Windows legs leave the tests carrying this
+    # mark out with --without-whole-tree: they read the repository's own text,
+    # which neither the jitted kernel nor a dependency floor changes, and the
+    # system little. The Linux legs run them (tests/whole_tree.py).
     "whole_tree: reads the repository whole, a guard, a census or a generator run over the package, the scripts, the documentation, the site or the committed figures",
     # A tree unpacked from a source archive (GitHub's "Source code", or a
     # packager's export) has no .git, and git refuses to list its files: the

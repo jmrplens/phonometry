@@ -143,6 +143,12 @@ jobs:
         pip install -r requirements-dev.txt
         pip install -e .
     # The heavy oracle sets are not fetched: their suites read tests/data/.
+    #
+    # Linux runs every test. The whole-tree tests read the repository's own
+    # text, which macOS and Windows do not change, and took a quarter of the
+    # test time there: they run on one Windows leg too, for the faults of
+    # paths and encodings only Windows shows, and on no macOS one. That leg
+    # is 3.13, the shortest Windows one in two of three runs (53 to 73 min).
     - name: The library's tests pass
       id: tests
       # On macOS the step has been cut at 80 min with 99 % of the tests done.
@@ -154,7 +160,7 @@ jobs:
         NUMEXPR_NUM_THREADS: "1"
         VECLIB_MAXIMUM_THREADS: "1"
       run: |
-        pytest -n auto --junitxml=test-results-${{ matrix.os }}-${{ matrix.python-version }}.xml --cov=src --cov-report=xml
+        pytest -n auto --junitxml=test-results-${{ matrix.os }}-${{ matrix.python-version }}.xml --cov=src --cov-report=xml ${{ (matrix.os == 'macos-latest' || (matrix.os == 'windows-latest' && matrix.python-version != '3.13')) && '--without-whole-tree' || '' }}
     # Leaves each runner's float32 measurement in the log (torch: array-api).
     - name: Record the NumPy float32 measurement
       run: pytest -q -rfEP tests/simulation/test_backend_tolerance.py -k "cpu and float32 and not torch"
@@ -220,7 +226,7 @@ jobs:
     - name: The library's tests pass with the kernel jitted
       id: tests
       if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      # The matrix runs the whole-tree tests; with them this step took 39 min.
+      # The Linux legs run the whole-tree tests; with them this step took 39 min.
       run: pytest -q -n auto --without-whole-tree
 
   # The floors pyproject.toml declares for each Python, installed exactly

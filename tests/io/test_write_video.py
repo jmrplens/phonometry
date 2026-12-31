@@ -36,21 +36,16 @@ if TYPE_CHECKING:
     from matplotlib.lines import Line2D
 
 # A test that is refused before the encode never saves the animation it built,
-# and matplotlib says so when that animation is collected.
-pytestmark = pytest.mark.filterwarnings(
-    "ignore:Animation was deleted without rendering anything:UserWarning"
-)
-
-
-@pytest.fixture(autouse=True)
-def _collect_the_animations() -> Iterator[None]:
-    """Collect each test's animations while the filter above still applies.
-
-    An animation holds a reference cycle, so only the garbage collector frees
-    it, and left to itself it may do so during a test of another module.
-    """
-    yield
-    gc.collect()
+# and matplotlib says so when that animation is collected. An animation holds a
+# reference cycle, so only the garbage collector frees it, and left to itself
+# it may do so during a test of another module: ``collected_cycles`` collects
+# each test's while the filter still applies.
+pytestmark = [
+    pytest.mark.usefixtures("collected_cycles"),
+    pytest.mark.filterwarnings(
+        "ignore:Animation was deleted without rendering anything:UserWarning"
+    ),
+]
 
 
 def _animation(

@@ -7,17 +7,21 @@ jobs none of them reaches; the ``scope`` job of
 skip and narrows the test matrix to one leg. These tests fix what reaches
 which job, that a doubt runs every job, that the map knows every file the
 repository tracks and names none it does not, that the matrix the script
-narrows is the workflow's own, and which jobs run on every pull request, so
-a job added to the workflow takes a side on purpose.
+narrows is the workflow's own, which of its legs leave out the tests that read
+the repository whole, and which jobs run on every pull request, so a job added
+to the workflow takes a side on purpose.
 """
 
 from __future__ import annotations
 
 import ast
 import io
+import itertools
 import json
 import pathlib
+import re
 import sys
+import tomllib
 from contextlib import redirect_stdout
 from typing import TYPE_CHECKING
 
@@ -30,6 +34,7 @@ import child_process
 import ci_scope
 import guard_caches
 import pytest
+import whole_tree
 import yaml
 
 if TYPE_CHECKING:
@@ -429,6 +434,97 @@ def test_the_matrix_the_script_narrows_is_the_workflow_matrix() -> None:
     assert tests["needs"] == "scope"
     # A failed scope leaves the matrix whole instead of skipping the tests.
     assert tests["if"] == "${{ !cancelled() }}"
+
+
+def _on_leg(node: ast.expr, leg: dict[str, str]) -> str | bool:
+    """What an expression of the workflow over the matrix of one leg comes to.
+
+    It is parsed as Python, whose ``and`` and ``or`` give back the operand
+    that settles them, as ``&&`` and ``||`` do in a workflow; what else it
+    could hold is refused rather than guessed.
+    """
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        return leg[node.id]
+    if isinstance(node, ast.BoolOp):
+        settles = isinstance(node.op, ast.Or)
+        for operand in node.values[:-1]:
+            value = _on_leg(operand, leg)
+            if bool(value) is settles:
+                return value
+        return _on_leg(node.values[-1], leg)
+    if isinstance(node, ast.Compare) and len(node.ops) == 1:
+        same = _on_leg(node.left, leg) == _on_leg(node.comparators[0], leg)
+        if isinstance(node.ops[0], ast.Eq | ast.NotEq):
+            return same is isinstance(node.ops[0], ast.Eq)
+    msg = f"an expression this test does not read: {ast.unparse(node)}"
+    raise ValueError(msg)
+
+
+def _tests_step() -> dict[str, object]:
+    """The step of the test matrix that runs the suite."""
+    steps = _jobs()["tests"]["steps"]
+    assert isinstance(steps, list)
+    found: list[dict[str, object]] = [s for s in steps if s.get("id") == "tests"]
+    assert len(found) == 1
+    return found[0]
+
+
+def _tests_command(os_name: str, python: str) -> list[str]:
+    """The words of the command that runs the suite on one leg of the matrix."""
+    leg = {"matrix_os": os_name, "matrix_python_version": python}
+
+    def value(match: re.Match[str]) -> str:
+        source = match[1].strip()
+        for written, read in (
+            ("matrix.python-version", "matrix_python_version"),
+            ("matrix.os", "matrix_os"),
+            ("&&", " and "),
+            ("||", " or "),
+        ):
+            source = source.replace(written, read)
+        return str(_on_leg(ast.parse(source, mode="eval").body, leg))
+
+    return re.sub(r"\$\{\{(.+?)\}\}", value, str(_tests_step()["run"])).split()
+
+
+def test_every_linux_leg_and_one_windows_leg_run_the_whole_tree_tests() -> None:
+    # What those tests judge is the repository's own text, the same on every
+    # system: Linux reads it on each Python, and one Windows leg for the faults
+    # of paths and encodings only Windows shows. The leg every pull request
+    # runs is one of the Linux ones.
+    commands = {
+        leg: _tests_command(*leg)
+        for leg in itertools.product(ci_scope.TEST_OSES, ci_scope.TEST_PYTHONS)
+    }
+    whole = {leg for leg, words in commands.items() if whole_tree.OPTION not in words}
+    linux = {("ubuntu-26.04", python) for python in ci_scope.TEST_PYTHONS}
+    assert whole == linux | {("windows-latest", "3.13")}
+    assert ci_scope.DOCS_LEG in whole
+    # No leg leaves a test out by any other option.
+    others = {
+        tuple(
+            word
+            for word in words
+            if word != whole_tree.OPTION and not word.startswith("--junitxml=")
+        )
+        for words in commands.values()
+    }
+    assert others == {("pytest", "-n", "auto", "--cov=src", "--cov-report=xml")}
+
+
+def test_nothing_beside_the_command_says_which_tests_a_leg_runs() -> None:
+    # The test above reads the command alone. A condition on the step would
+    # keep the suite from a leg, and pytest takes options from its environment
+    # and from its configuration too: none of the three may choose the tests.
+    # The variable is looked for in the text of the whole workflow, since an
+    # earlier step can set it for the later ones.
+    assert set(_tests_step()) == {"name", "id", "timeout-minutes", "env", "run"}
+    assert "PYTEST_ADDOPTS" not in _WORKFLOW.read_text(encoding="utf-8")
+    pyproject = (_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    options = tomllib.loads(pyproject)["tool"]["pytest"]["ini_options"]["addopts"]
+    assert options == ["--dist=loadgroup", "--max-worker-restart=0"]
 
 
 def test_the_leg_every_pull_request_runs_is_the_one_its_readers_read() -> None:

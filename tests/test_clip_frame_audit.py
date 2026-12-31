@@ -13,7 +13,6 @@ render process the audit leaves exactly as it found it.
 
 from __future__ import annotations
 
-import gc
 import json
 import os
 import pathlib
@@ -55,7 +54,7 @@ if TYPE_CHECKING:
 # artefacts are drawn with, so the minimum-versions job deselects this module.
 # A test that stands in for the encoder never renders the animation it is
 # handed, and matplotlib says so when that animation is collected: the
-# fixture below collects it before the test ends, under this filter.
+# fixture below has it collected before the test ends, under this filter.
 pytestmark = [
     pytest.mark.pinned_stack,
     # The audit draws the frames in a forked copy of the render process and
@@ -75,7 +74,7 @@ FRAMES = 10
 
 @pytest.fixture(autouse=True)
 def _render_mode(
-    monkeypatch: pytest.MonkeyPatch, figure_theme: ModuleType
+    collected_cycles: None, monkeypatch: pytest.MonkeyPatch, figure_theme: ModuleType
 ) -> Iterator[None]:
     """Every test starts in a render, not an audit-only run, and closes its figures.
 
@@ -84,16 +83,15 @@ def _render_mode(
     process and never puts back: the fixture does, so the next test does not
     read ink against the page this one left. An animation a stand-in encoder
     was handed sits in a reference cycle, so only the garbage collector frees
-    it; collected here, while the filter above still applies, it says nothing,
-    where left to itself it may be freed during a test of another module and
-    fail that test with matplotlib's "Animation was deleted without rendering
-    anything".
+    it; collected as the test ends (``collected_cycles``), while the filter
+    above still applies, it says nothing, where left to itself it may be freed
+    during a test of another module and fail that test with matplotlib's
+    "Animation was deleted without rendering anything".
     """
     for name in (cfa.AUDIT_ENV, cfa.GATE_ENV, cfa.AUDITED_ENV):
         monkeypatch.delenv(name, raising=False)
     yield
     plt.close("all")
-    gc.collect()
 
 
 def _clip(

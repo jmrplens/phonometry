@@ -944,6 +944,8 @@ def test_every_pull_request_runs_the_release_verifier_on_the_newest_release() ->
 
 _NOT_SERVED = "Could not find the artifact 'phonometry-9.9.9-py3-none-any.whl' on PyPI"
 _NO_PROVENANCE = 'Provenance for file "phonometry-9.9.9-py3-none-any.whl" was not found'
+_NO_ANSWER = "Error trying to get information for 'phonometry-9.9.9-py3-none-any.whl'"
+_CUT_OFF = "Error downloading file: the connection was closed"
 
 
 @pytest.mark.parametrize(
@@ -951,6 +953,7 @@ _NO_PROVENANCE = 'Provenance for file "phonometry-9.9.9-py3-none-any.whl" was no
     [
         (["ok"], 1, 0, None),
         ([_NOT_SERVED, _NO_PROVENANCE, "ok"], 3, 0, None),
+        ([_NO_ANSWER, _CUT_OFF, "ok"], 3, 0, None),
         (["Verification failed for phonometry"], 1, 1, "does not verify"),
         ([_NOT_SERVED, "Verification failed for phonometry"], 2, 1, "does not verify"),
         ([_NOT_SERVED] * 10, 10, 1, "after ten attempts"),

@@ -1,10 +1,11 @@
 #  Copyright (c) 2026. Jose Manuel Requena Plens
-"""A test that reads the repository whole carries a mark, and two jobs leave it out.
+"""A test that reads the repository whole carries a mark, and most jobs leave it out.
 
 ``tests/whole_tree.py`` counts the files of the repository each test opens and
 fails an unmarked test that opened enough of them to be reading the
 repository whole; under ``--without-whole-tree``, which the numba and
-dependency-floors jobs pass, it deselects the marked ones. The tests below run
+dependency-floors jobs and most macOS and Windows legs of the matrix pass, it
+deselects the marked ones. The tests below run
 pytest on planted tests in a child process, as those jobs run it, so the
 count of the run under test is not this run's own.
 """
@@ -675,7 +676,7 @@ def test_every_test_that_runs_the_library_exists_and_says_why() -> None:
 
 
 def test_the_numba_and_floors_jobs_leave_the_whole_tree_tests_out() -> None:
-    """The two jobs pass the option, and the matrix, which runs these tests, does not."""
+    """The two jobs pass the option; ``test_ci_scope.py`` holds the legs of the matrix."""
     jobs = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["jobs"]
 
     def pytest_commands(job: str) -> list[list[str]]:
@@ -689,5 +690,3 @@ def test_the_numba_and_floors_jobs_leave_the_whole_tree_tests_out() -> None:
     for job in ("tests-perf", "minimum-versions"):
         (command,) = pytest_commands(job)
         assert whole_tree.OPTION in command, job
-    (matrix,) = pytest_commands("tests")
-    assert whole_tree.OPTION not in matrix

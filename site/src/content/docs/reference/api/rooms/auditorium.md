@@ -814,7 +814,8 @@ the broadband lateral response from 80 ms on. The integral is open, so it
 is closed the way the sound strength closes its own: it stops where the
 fitted decay of the band meets the background noise, the noise power is
 subtracted up to there, and the tail cut off is added back with the
-fitted rate (5.3.3, Equation (3)). A band that shows no decay is asked
+fitted rate (5.3.3, Equation (3)), but for a band read as one decay and
+truncated less than 15 dB under its energy, which is given none. A band that shows no decay is asked
 what it ends at as [`sound_pressure_exposure_level`](/reference/api/rooms/auditorium/#sound_pressure_exposure_level) asks it, once
 for the whole response. A band whose lateral response meets
 its noise before the 80 ms boundary has nothing left to measure and
@@ -1339,7 +1340,17 @@ decay of the band meets its background noise, the noise power is
 subtracted up to there, and the tail cut off is added back with the
 fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
 while the band still decays is continued along the fitted decay from
-there.
+there. A band read as one decay and truncated less than 15 dB under its
+energy is given no tail, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) gives none
+to its C50, C80, D50 and Ts: a line drawn through so little of a decay is not a
+rate to continue it at. The level is then that of the samples of the band, low
+by what the record does not hold. A band not read as one decay, as of a record
+whose sound stops, keeps the tail its line gives it. So does one of a response
+deconvolved from a sweep, stopped where the recording stops holding it, and one
+that holds few decibels of its decay before that stop is uncertain by it: with sweeps of 1.5 s to
+6 s stopped 0.05 s to 0.2 s after their end, in rooms of 1.2 s to 5 s, such levels
+lay up to 1.8 dB over the room in octaves and up to 4.7 dB in one-third octaves,
+and nearer to it in the mean than with no tail.
 
 The cut that opens the window puts a step into every band. In a band that
 holds little beside the rest of the response, as above a source that plays
@@ -1365,9 +1376,11 @@ the noise before its direct sound, is buried in its background, as the
 low bands of a free-field arrival are when the noise lies 45 dB under
 the peak of the record. Nothing can be truncated there, so the noise
 power is subtracted from every sample to the end of the record and
-nothing is added: the level is then right in the mean, and one record
-scatters about it with a standard deviation of up to 2 dB and by up to
-4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
+nothing is added. A band truncated less than 15 dB under its energy whose line
+met no noise within such a record is read as one that shows no decay, here and
+below. The level is then right in the mean, and one record scatters about it with a
+standard deviation of up to 2 dB and by up to 4 dB, where integrated whole it grew
+with the length of the record. A band left with no energy is NaN.
 
 A band of a record that sounds again after its decay is read as the record
 cut where it first does so reads it where it is shown to hold that later
@@ -1393,20 +1406,21 @@ mean powers read over stretches of those lengths. A record with nothing
 before its direct sound cannot be asked for the second, nor can the
 broadband response for either.
 
-A.2.1 asks the upper limit to lie at or beyond the point where the decay
-curve has fallen 30 dB. Whether a room response reaches it is visible in
-the `truncation_level` of
-[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters), and
-[`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) raises [`AuditoriumWarning`](/reference/api/rooms/auditorium/#auditoriumwarning) when it does
-not, or when a band of its free-field reference stands less than 30 dB
-over its noise; this function evaluates whatever it is given, because
-the same equation is (A.3) applied to a free-field response, which has
-no reverberant decay to reach 30 dB of. The response of a chapel cut
-0.51 s after its direct sound, over noise 46 dB under it, reads 1.2 dB to
-4.5 dB low in the octaves 125 Hz to 1 kHz with nothing before the direct
-sound, and in the 500 Hz octave 4.1 dB low or 4.2 dB to 4.8 dB high with
-0.5 s of the noise before it; [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) of the same record
-warns and names the band.
+A.2.1 asks the upper limit to lie at or beyond the point where the decay curve has
+fallen 30 dB, and [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) raises [`AuditoriumWarning`](/reference/api/rooms/auditorium/#auditoriumwarning) with the
+bands of a room response that do not reach it, or when a band of its free-field
+reference stands less than 30 dB over its noise. A `truncation_level` of
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) above -30 dB shows such a band, but one
+under it does not show 30 dB of decay where the direct sound stands that far over a
+decay the record cuts sooner. [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) counts that band too where what
+the record holds past the direct sound is more of the decay, worth more than 1 dB of
+its level: with nothing before the direct sound, where it is shown to go on falling.
+This function says nothing of either and evaluates whatever it is given, because the
+same equation is (A.3) applied to a free-field response, which has no reverberant
+decay to reach 30 dB of. The response of a chapel cut 0.51 s after its direct sound,
+over noise 46 dB under it, reads 1.4 dB to 4.5 dB low in the octaves 125 Hz to 1 kHz
+with nothing before the direct sound, and 0.4 dB to 4.1 dB low with 0.5 s of the
+noise before it; [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) of the same record warns and names the band.
 
 A record that holds a background before its direct sound and ends over it
 does not show the final background level that ISO 3382-1:2009, 4.2.2.3

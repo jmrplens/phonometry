@@ -2260,12 +2260,16 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   de 30 dB antes de su suelo de ruido o del final del registro deja más parte
   de esa integral a una cola extrapolada de la que el cociente soporta. El
   aviso nombra la más baja de esas bandas, y un `truncation_level` por encima
-  de −30 dB las señala todas; no hay número que rescatar. Por debajo de 15 dB
+  de −30 dB las señala todas; no hay número que rescatar. Un nivel por debajo de
+  −30 dB no demuestra lo contrario: un sonido directo 30 dB por encima de un
+  decaimiento que el registro corta antes cae eso por sí solo, y `sound_strength`
+  cuenta esas bandas. Por debajo de 15 dB
   no se añade cola alguna: una recta por menos de eso, desde 5 dB bajo el
   máximo, es demasiado corta para sostener una cola que lleve una décima
   parte o más de la energía, y C, D y $T_\mathrm{S}$ se leen de las muestras
   hasta el suelo de ruido o el final del registro, como 5.3.3 lee un
-  decaimiento hasta su punto $t_1$. Una banda cuya recta llegó al ruido se lee
+  decaimiento hasta su punto $t_1$. Los niveles $G$, $L_{pE}$ y $L_J$ se leen
+  igual. Una banda cuya recta llegó al ruido se lee
   hasta ahí, menos ese ruido. Una cuya recta no había llegado a él donde acaba
   el registro se lee hasta el final sin restarle nada, y puede faltarle el resto
   de su decaimiento o contener su ruido. Cada una de las dos tiene un aviso

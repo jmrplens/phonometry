@@ -133,9 +133,10 @@ def test_the_early_curve_of_a_window_runs_to_its_last_sample() -> None:
     runs to the last one, with the level of the tail it would have been given
     kept so that the early decay time is read clear of it, re the energy of
     the samples as the levels of the curve are, not re that of the curve with
-    the tail, 1.65 dB less. Measured: -15.13 dB, the level of the
-    reverberation curve carried from the exposure of the window without its
-    zeros to that of the record, within 0.006 dB.
+    the tail, 1.65 dB less. Measured: -15.13 dB, within 0.02 dB of the tail
+    the reverberation curve gives, carried to the energy of the samples: C
+    under what that curve holds of them, their sum up to its truncation less
+    the power of the last tenth of the window, by the filter of this module.
     """
     x = two_slope(0.5)
     reverberation = room.decay_curve(x, FS, band=2000.0)
@@ -144,11 +145,14 @@ def test_the_early_curve_of_a_window_runs_to_its_last_sample() -> None:
     assert reverberation.times[-1] == pytest.approx(0.169, abs=0.005)
     assert early.times[-1] == pytest.approx(last, abs=0.5 / FS)
     assert early.truncation_level == pytest.approx(-15.13, abs=0.05)
-    held = room.sound_pressure_exposure_level(x, FS, limits=LIMITS)[-1]
-    window = x[: at(0.5)]
-    compensated = room.sound_pressure_exposure_level(window, FS, limits=LIMITS)[-1]
+    start, stop, end = ONSET - 48, at(reverberation.times[-1]) + 1, at(0.5)
+    tenth = end // 10
+    noise = band_energy(x[end - tenth : end])[-1] / tenth
+    kept = band_energy(x[start:stop])[-1] - noise * (stop - start)
+    share = 10.0 ** (reverberation.truncation_level / 10.0)
+    tail = kept * share / (1.0 - share)
     assert early.truncation_level == pytest.approx(
-        reverberation.truncation_level + compensated - held, abs=0.01
+        10.0 * np.log10(tail / band_energy(x[start:end])[-1]), abs=0.03
     )
 
 

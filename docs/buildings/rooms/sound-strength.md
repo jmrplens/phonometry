@@ -94,13 +94,37 @@ Equation (3) prints for this same integral and which
 the same response. A synthetic response with no measurable noise floor is
 integrated whole, so nothing moves for one.
 
+A tail is worth adding only where the line behind it has seen enough of the
+decay. Under 15 dB of it none is added, as `room_parameters` adds none to C50,
+C80, D50 and $T_\mathrm{S}$, and the level is that of the samples the band
+holds. A lecture hall cut 0.6 s after its direct sound reads $L_{pE}$ within
+0.2 dB of the whole recording in the octaves from 125 Hz to 4 kHz; with the tail
+the 500 Hz octave read 5.6 dB high. Such a level lacks what the record does not
+hold: a decay of 4 s cut at 0.3 s has fallen 4.5 dB and lacks a third of its
+energy, 1.9 dB.
+
+A band of a response that `impulse_response` deconvolved, which stops where the
+recording stops holding the sweep in it, keeps its tail. One that holds few decibels
+of its decay before that stop is uncertain by it. In 54 synthetic recordings, of
+sweeps of 1.5 s to 6 s stopped 0.05 s to 0.2 s after their end in rooms of 1.2 s to
+5 s, such octaves lay up to 1.8 dB over the room and such one-third octaves up to
+4.7 dB. They are still nearer to it than with no tail: 0.4 dB off against 0.9 dB, in
+the root mean square of the octaves. Go on recording after the sweep for as long as
+the room rings, and no band is stopped short.
+
 One thing still needs saying out loud, and `sound_strength` says it with an
 `AuditoriumWarning`: a room response that decays less than 30 dB before it
 meets its noise floor or the record ends, short of the point A.2.1 asks the
 integral to reach. The warning names the lowest such band and says how many
-there are. `sound_pressure_exposure_level` does not give it, since it reads a
-free-field response too: a chapel cut 0.51 s after its direct sound reads
-$L_{pE}$ 1.2 dB to 4.5 dB low in the octaves from 125 Hz to 1 kHz with no word
+there are. The direct sound can stand 30 dB over a decay that the record cuts
+sooner, and such a band is counted too where what the record holds past the
+direct sound is more of the decay and worth more than 1 dB. A record that starts
+at its direct sound has no background to tell that from, and its band is counted
+where it is shown to go on falling: of 345 octaves of decays of 1 s to 4 s that a
+cut at 0.3 s to 1 s left more than 1 dB low, 20 were not counted, and with
+half a second of background before the direct sound none was missed. The warning does
+not reach `sound_pressure_exposure_level`, which reads a free-field response too: a chapel cut 0.51 s after its direct sound reads
+$L_{pE}$ 1.4 dB to 4.5 dB low in the octaves from 125 Hz to 1 kHz with no word
 of it. A reference cut close after its arrival is not a problem
 of its own: every record is filtered with silence after it, so the band
 filter rings down inside the integral whatever the length of the file. A
@@ -154,7 +178,9 @@ follows a window laid over a decay, the band is cut only if the cut record ends
 in the background held before the direct sound. Otherwise its level holds the
 sound, and an `AuditoriumWarning` says so.
 
-Any other band with no decay to fit is then asked what it ends at. The level it
+Any other band with no decay to fit is then asked what it ends at, and so is one
+that fell less than 15 dB along a line that met no noise in a record that ends in
+its background: a line so flat is no decay. The level it
 ends at is told from its background where it stands over twice the level the
 band holds before the direct sound, shown with 99 % confidence on how much two
 levels read over stretches that short scatter. Three things can follow:

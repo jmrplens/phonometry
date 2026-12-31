@@ -7072,7 +7072,7 @@ def test_the_lateral_fraction_of_a_band_that_ends_in_a_sound_of_its_own() -> Non
         )
 
 
-def low_band_still_decaying() -> np.ndarray:
+def low_band_still_decaying(*, alone: bool = False) -> np.ndarray:
     """T = 0.6 s that sounds again 1.5 s on, its 125 Hz octave still decaying.
 
     The tail falls over a white background 45 dB under its start; in the
@@ -7081,8 +7081,11 @@ def low_band_still_decaying() -> np.ndarray:
     under the start of the tail, comes 1.5 s after the direct sound, and
     the record ends 2.0 s after it. The record ends in its background; the
     octave ends in its own decay.
+
+    :param alone: Whether to give the two decays alone, with no background and no
+        burst, down to the end of the longer one.
     """
-    n = PRE + 2 * FS
+    n = PRE + (12 if alone else 2) * FS
     x = np.zeros(n)
     x[PRE] = 1.0
     start = PRE + round(0.010 * FS)
@@ -7095,6 +7098,8 @@ def low_band_still_decaying() -> np.ndarray:
         float(np.mean(first**2)) / float(np.mean(low[: round(0.05 * FS)] ** 2))
     )
     x[start:] += low
+    if alone:
+        return x
     again, burst = PRE + round(1.5 * FS), round(0.05 * FS)
     x[again : again + burst] += signal.sosfilt(
         signal.butter(4, 1000.0, "highpass", fs=FS, output="sos"),
@@ -7271,8 +7276,8 @@ def test_a_later_sound_left_out_before_80_ms_leaves_no_late_level() -> None:
     [
         pytest.param(
             LOW_OCTAVES,
-            [36.409, 32.648, 35.380, 39.066],
-            [28.161, 21.030, 21.967, 25.092],
+            [36.256, 32.648, 35.380, 39.066],
+            [27.902, 21.030, 21.967, 25.092],
             id="octaves",
         ),
         pytest.param(
@@ -7286,14 +7291,15 @@ def test_a_later_sound_left_out_before_80_ms_leaves_no_late_level() -> None:
 def test_the_exposure_of_a_band_still_decaying_where_the_record_sounds_again(
     analysis: tuple[Any, int], exposure: list[float], late: list[float]
 ) -> None:
-    """The octave still decays at 1.481 s, and is read up to there with its tail.
+    """The octave still decays at 1.481 s, and is read up to there with no tail.
 
     It ends in its own decay, 16 dB over what it holds before the direct
     sound. With the level it ends at taken off every sample it read
-    36.229 dB, and 36.281 dB with nothing taken off; read as the record that
-    ends where it sounds again, with the tail C of its line (ISO
-    3382-1:2009, 5.3.3), it reads 36.409 dB, and L_J 28.161 dB for
-    27.860 dB. The 50 ms before the direct sound hold too little of a
+    36.229 dB, and 36.281 dB with the later sound in it; read as the record that
+    ends where it sounds again it reads 36.256 dB, and L_J 27.902 dB. Its line
+    came out flatter than the decay, and its tail C (ISO 3382-1:2009, 5.3.3), 14.6 dB
+    under the energy of the band, is left out: with it the band read 36.409 dB and
+    28.161 dB. The two decays alone hold 36.28 dB and 27.95 dB. The 50 ms before the direct sound hold too little of a
     one-third octave to ask it, and what those end at lies under what they
     hold before the later sound: they do not move. What was left out and
     what was kept are each worth under 1 dB, and nothing is said.
@@ -7304,6 +7310,10 @@ def test_the_exposure_of_a_band_still_decaying_where_the_record_sounds_again(
         np.testing.assert_allclose(levels, expected, atol=0.005)
         for note in (LEFT_OUT, KEPT, OWN):
             assert not said(advisories, note), advisories
+    if analysis is LOW_OCTAVES:
+        alone = levels_of(low_band_still_decaying(alone=True), analysis)
+        for name, (levels, _) in alone.items():
+            assert measured[name][0][0] == pytest.approx(levels[0], abs=0.1)
 
 
 # ---------------------------------------------------------------------------

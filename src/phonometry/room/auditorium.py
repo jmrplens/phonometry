@@ -934,15 +934,17 @@ class _OpenIntegral:
         record, so that the noise power was taken from each sample and the
         integral stopped there.
     :ivar cut_short: Whether the integral was closed before the band had
-        decayed the 30 dB that ISO 3382-1:2009, A.2.1 asks it to reach.
+        decayed the 30 dB that ISO 3382-1:2009, A.2.1 asks it to reach
+        (:func:`_falls_short`), a tail added to it or not.
     :ivar buried: Whether the band shows no decay to fit over a background
-        that runs through the record, so that the noise power was taken from
-        every sample up to the end of the record and nothing was added.
+        that runs through the record, or a line so flat that it met none within
+        the record, so that the noise power was taken from every sample up to the end
+        of the record and nothing was added.
     :ivar whole: Whether every sample was read as the record holds it, with
         no noise and no decay to close the integral with.
-    :ivar own_power: For a band with no decay to fit that is shown to end in
-        a sound of its own (:func:`_without_what_it_ends_at`), the power it
-        ends at, which was not taken from any sample; zero otherwise.
+    :ivar own_power: For a band with no decay to fit, or such a flat line, that is
+        shown to end in a sound of its own (:func:`_without_what_it_ends_at`), the
+        power it ends at, which was not taken from any sample; zero otherwise.
     :ivar unsettled: For a band with no decay to fit that had nothing taken off,
         of a record that ends over the background it holds before its direct
         sound (:attr:`phonometry.room._decay.GivenRecord.ends_over_its_background`), the
@@ -1140,10 +1142,12 @@ def _without_what_it_ends_at(
     """The integral of a band with no decay to fit, less the level it ends at.
 
     Asked in a record that ends in its background, of a band not shown to
-    hold a later sound. One that ends over the background before the direct
-    sound in a record that sounds again is read up to where it does
-    (:func:`_up_to_the_later_sound`); every other band has the level it ends
-    at taken from every sample, and nothing added.
+    hold a later sound: one with no line, or with one so flat that it met no noise
+    within the record and is truncated less than 15 dB under the energy of the band
+    (:func:`phonometry.room._decay.tail_outweighs`). One that ends over the
+    background before the direct sound in a record that sounds again is read up to
+    where it does (:func:`_up_to_the_later_sound`); every other band has the level it
+    ends at taken from every sample, and nothing added.
 
     :param response: The record.
     :param fs: Sample rate in Hz.
@@ -1246,7 +1250,9 @@ def _open_integral(
     crosses the background noise, the noise power is taken from each sample
     up to there, and the part cut off is added as the constant C of
     Equation (3). A record that ends while it still decays is continued
-    along that line from its last sample.
+    along that line from its last sample. A band read as one decay and
+    truncated less than 15 dB under its energy is given no tail, which would outweigh what it holds
+    (:func:`phonometry.room._decay.tail_outweighs`).
 
     Neither is done where the record itself says there is nothing to
     estimate or to continue:
@@ -1261,15 +1267,15 @@ def _open_integral(
 
     Both are integrated whole: every sample counts, nothing is taken from
     it and nothing is added. The integral is cut short of the 30 dB of A.2.1
-    when a tail was added less than 30 dB under the whole energy, when the
-    tail past such a window would have been, or when a record that ends on
-    its last sample holds too little of a decay to fit a line and less than
-    30 dB between its maximum and what it ends at.
+    when its tail lies less than 30 dB under the whole energy, added or not, when
+    the tail past such a window would have, or when a record that ends on
+    its last sample holds too little of a decay (:func:`_falls_short`).
 
     A band that shows no decay to fit, in a record that ends at the level of
-    the noise before its direct sound, is a band its background buries: the
-    free-field response of a source in its low bands, where the short
-    arrival stands 20 dB over the noise and the smoothing that finds a decay
+    the noise before its direct sound, is a band its background buries, and so is
+    one whose line is truncated less than 15 dB under its energy and met no noise
+    within that record: the free-field response of a source in its low bands, where
+    the short arrival stands 20 dB over the noise and the smoothing that finds a decay
     runs over it. Nothing can be truncated there, and integrated whole the
     band would hold the noise of the whole record, more of it the longer the
     record. The noise power is taken from every sample up to the end of the
@@ -1371,42 +1377,168 @@ def _closed_integral(
     onset = response.onset
     if analysis is None or analysis.integration.whole:
         return _every_sample(increments, fs, onset, analysis)
-    integration = analysis.integration
-    no_line = not math.isfinite(integration.decay_constant)
     if analysis.recorded:
+        no_line = not math.isfinite(analysis.integration.decay_constant)
         # A filtered band is asked whether it rises to the level it ends at, and
         # the broadband response is not.
         asked = no_line and bank is None
         level = _unsettled_level(response, analysis, increments) if asked else 0.0
         return _every_sample(increments, fs, onset, analysis, level)
+    return _line_integral(response, fs, bank, index, analysis, increments)
+
+
+def _left_out_of_its_decay(
+    response: _Response,
+    analysis: _decay.BandDecay,
+    past: NDArray[np.float64],
+    fs: float,
+) -> bool:
+    """Whether what a band holds past the level its line met is more of its decay.
+
+    A decay that met its background goes on at one level, and one whose direct sound
+    met the level the record ends at goes on falling. The mean powers of the two
+    halves of that part are compared on their scatter
+    (:func:`phonometry.room._decay.shown_over`), by what the record says of its end:
+
+    - One that ends over the background it holds before its direct sound ends in its
+      decay or in a louder background. It is the latter where the second half is
+      shown to have fallen by less than the just noticeable difference of G.
+    - One that holds nothing before its direct sound says nothing of its end, and
+      the first half has to be shown to stand over the second.
+    - One that ends in the background it holds before its direct sound has met it.
+
+    The spectrum of the broadband response is not flat and says no degrees of
+    freedom: there the second half has to lie under the first by more than that
+    just noticeable difference, on the two mean powers as they are.
+
+    :param response: The record.
+    :param analysis: The analysis of the band.
+    :param past: Its increments from that point to where the band is read to end.
+    :param fs: Sample rate in Hz.
+    """
+    half = (past.size + 1) // 2
+    over = response.part.ends_over_its_background
+    if half < 1 or (response.part.ends_in_its_background and not over):
+        return False
+    first, second = float(np.mean(past[:half])), float(np.mean(past[-half:]))
+    if math.isinf(analysis.bandwidth):
+        return _moves_the_level(first - second, first)
+    dof = 2.0 * analysis.bandwidth * half / fs
+    if over:
+        jnd = cast("float", TABLE_A1["G"].just_noticeable_difference)
+        level = 10.0 ** (-jnd / 10.0)
+        return not _decay.shown_over(second, dof, first, dof, times=level)
+    return _decay.shown_over(first, dof, second, dof, times=1.0)
+
+
+def _falls_short(
+    response: _Response,
+    analysis: _decay.BandDecay,
+    early: _decay.EarlyCurve,
+    increments: NDArray[np.float64],
+    fs: float,
+    unsettled: float,
+) -> bool:
+    """Whether a band ends before it has decayed the 30 dB of ISO 3382-1:2009, A.2.1.
+
+    Shown by a tail less than 30 dB under its energy. A band with no decay line has
+    none, and the level a line meets can be the decay itself, met by the few
+    milliseconds of the direct sound. A band with no line, and any band of a record
+    that ends over the background it holds before its direct sound, is asked for a
+    maximum 30 dB over the level it ends at; and since the direct sound can stand so
+    far over a decay that has not fallen 10 dB, for a level that moves by no more than
+    the just noticeable difference of G with that level kept, or with the part of its
+    decay left out past the point it was met at (:func:`_left_out_of_its_decay`).
+
+    :param response: The record.
+    :param analysis: The analysis of the band.
+    :param early: Its early curve, with the tail of its decay line.
+    :param increments: Its increments, up to where the band is read to end.
+    :param fs: Sample rate in Hz.
+    :param unsettled: What :func:`_unsettled_level` says of a band with no line.
+    """
+    integration = analysis.integration
+    if settled(early.truncation_level) > -_MINIMUM_DECAY_RANGE_DB:
+        return True
+    no_line = not math.isfinite(integration.decay_constant)
+    asked = no_line or response.part.ends_over_its_background
+    if asked and settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB:
+        return True
+    kept = float(early.energy[0])
+    if no_line:
+        level = unsettled
+        if not response.part.holds_background_before and _decay.decays_to_its_end(
+            increments, fs, response.onset, analysis
+        ):
+            level = integration.noise
+        return _moves_the_level(level * (early.stop - early.start) / fs, kept)
+    past = increments[early.stop :]
+    left_out = float(np.sum(past)) / fs
+    return _moves_the_level(left_out, kept + left_out) and _left_out_of_its_decay(
+        response, analysis, past, fs
+    )
+
+
+def _line_integral(
+    response: _Response,
+    fs: float,
+    bank: BandBank | None,
+    index: int,
+    analysis: _decay.BandDecay,
+    increments: NDArray[np.float64],
+) -> _OpenIntegral:
+    """The integral of a band closed at its noise or at the end of its record.
+
+    Where its decay line has a tail that outweighs what the band holds
+    (:func:`phonometry.room._decay.tail_outweighs`), that tail is left out, as
+    :func:`phonometry.room.room_parameters` leaves it out of C50, C80, D50 and Ts.
+    A line that met no noise either is no more of a decay than none: in a record that
+    ends in its background both have the level the band ends at taken from every sample,
+    unless the band is shown to decay to that level over its background
+    (:func:`_without_what_it_ends_at`). It then keeps its samples as they are.
+
+    The parameters are those of :func:`_closed_integral`, of a band neither integrated
+    whole nor read as recorded.
+    """
+    onset, integration = response.onset, analysis.integration
+    no_line = not math.isfinite(integration.decay_constant)
+    early = _decay.early_curve(increments, fs, onset, integration, centre=None)
+    outweighed = _decay.tail_outweighs(
+        early,
+        integration,
+        analysis.kind,
+        stopped_short=response.stop(bank, index) is not None,
+    )
     own_power = 0.0
-    if no_line and integration.noise > 0.0 and response.part.ends_in_its_background:
+    if (
+        (no_line or (outweighed and not integration.seen))
+        and integration.noise > 0.0
+        and response.part.ends_in_its_background
+    ):
         closed = _without_what_it_ends_at(
             response, fs, bank, index, analysis, increments
         )
         if closed is not None:
             return closed
         own_power = integration.noise
-    early = _decay.early_curve(increments, fs, onset, integration, centre=None)
-    cut_short = settled(early.truncation_level) > -_MINIMUM_DECAY_RANGE_DB
-    if not cut_short and no_line:
-        cut_short = settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
+    unsettled = _unsettled_level(response, analysis, increments) if no_line else 0.0
+    # Asked of the curve with its tail: one given none would lack nothing.
+    cut_short = _falls_short(response, analysis, early, increments, fs, unsettled)
+    if outweighed:
+        early = _decay.early_curve(
+            increments, fs, onset, integration, centre=None, tail=False
+        )
+    past = None if analysis.silence is None else analysis.silence.past
     return _OpenIntegral(
         energy=early.energy,
         start=early.start,
         stop=early.stop,
         noise_met=integration.seen,
-        cut_short=bool(cut_short),
+        cut_short=cut_short,
         own_power=own_power,
-        unsettled=(
-            _unsettled_level(response, analysis, increments) if no_line else 0.0
-        ),
+        unsettled=unsettled,
         silence=analysis.silence,
-        past=(
-            0.0
-            if analysis.silence is None or analysis.silence.past is None
-            else float(np.sum(increments[early.stop :])) / fs
-        ),
+        past=0.0 if past is None else float(np.sum(increments[early.stop :])) / fs,
     )
 
 
@@ -1970,7 +2102,9 @@ def _band_exposure_levels(
     record. The integral is truncated where the fitted decay meets the noise
     floor and the missing tail is compensated with the fitted rate, which is
     the treatment 5.3.3, Equation (3) prints for exactly this integral and
-    which :func:`phonometry.room.decay_curve` gives the same response.
+    which :func:`phonometry.room.decay_curve` gives the same response; a band
+    read as one decay and truncated less than 15 dB under its energy is given
+    no tail.
     Without it the answer would depend on how long the tape ran: A.2.1 puts a
     lower bound on the upper limit and no upper one, and every second of
     noise past the decay adds energy that is not the source's. A response
@@ -2084,7 +2218,17 @@ def sound_pressure_exposure_level(
     subtracted up to there, and the tail cut off is added back with the
     fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
     while the band still decays is continued along the fitted decay from
-    there.
+    there. A band read as one decay and truncated less than 15 dB under its
+    energy is given no tail, as :func:`phonometry.room.room_parameters` gives none
+    to its C50, C80, D50 and Ts: a line drawn through so little of a decay is not a
+    rate to continue it at. The level is then that of the samples of the band, low
+    by what the record does not hold. A band not read as one decay, as of a record
+    whose sound stops, keeps the tail its line gives it. So does one of a response
+    deconvolved from a sweep, stopped where the recording stops holding it, and one
+    that holds few decibels of its decay before that stop is uncertain by it: with sweeps of 1.5 s to
+    6 s stopped 0.05 s to 0.2 s after their end, in rooms of 1.2 s to 5 s, such levels
+    lay up to 1.8 dB over the room in octaves and up to 4.7 dB in one-third octaves,
+    and nearer to it in the mean than with no tail.
 
     The cut that opens the window puts a step into every band. In a band that
     holds little beside the rest of the response, as above a source that plays
@@ -2110,9 +2254,11 @@ def sound_pressure_exposure_level(
     low bands of a free-field arrival are when the noise lies 45 dB under
     the peak of the record. Nothing can be truncated there, so the noise
     power is subtracted from every sample to the end of the record and
-    nothing is added: the level is then right in the mean, and one record
-    scatters about it with a standard deviation of up to 2 dB and by up to
-    4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
+    nothing is added. A band truncated less than 15 dB under its energy whose line
+    met no noise within such a record is read as one that shows no decay, here and
+    below. The level is then right in the mean, and one record scatters about it with a
+    standard deviation of up to 2 dB and by up to 4 dB, where integrated whole it grew
+    with the length of the record. A band left with no energy is NaN.
 
     A band of a record that sounds again after its decay is read as the record
     cut where it first does so reads it where it is shown to hold that later
@@ -2138,20 +2284,21 @@ def sound_pressure_exposure_level(
     before its direct sound cannot be asked for the second, nor can the
     broadband response for either.
 
-    A.2.1 asks the upper limit to lie at or beyond the point where the decay
-    curve has fallen 30 dB. Whether a room response reaches it is visible in
-    the ``truncation_level`` of
-    :func:`phonometry.room.room_parameters`, and
-    :func:`sound_strength` raises :class:`AuditoriumWarning` when it does
-    not, or when a band of its free-field reference stands less than 30 dB
-    over its noise; this function evaluates whatever it is given, because
-    the same equation is (A.3) applied to a free-field response, which has
-    no reverberant decay to reach 30 dB of. The response of a chapel cut
-    0.51 s after its direct sound, over noise 46 dB under it, reads 1.2 dB to
-    4.5 dB low in the octaves 125 Hz to 1 kHz with nothing before the direct
-    sound, and in the 500 Hz octave 4.1 dB low or 4.2 dB to 4.8 dB high with
-    0.5 s of the noise before it; :func:`sound_strength` of the same record
-    warns and names the band.
+    A.2.1 asks the upper limit to lie at or beyond the point where the decay curve has
+    fallen 30 dB, and :func:`sound_strength` raises :class:`AuditoriumWarning` with the
+    bands of a room response that do not reach it, or when a band of its free-field
+    reference stands less than 30 dB over its noise. A ``truncation_level`` of
+    :func:`phonometry.room.room_parameters` above -30 dB shows such a band, but one
+    under it does not show 30 dB of decay where the direct sound stands that far over a
+    decay the record cuts sooner. :func:`sound_strength` counts that band too where what
+    the record holds past the direct sound is more of the decay, worth more than 1 dB of
+    its level: with nothing before the direct sound, where it is shown to go on falling.
+    This function says nothing of either and evaluates whatever it is given, because the
+    same equation is (A.3) applied to a free-field response, which has no reverberant
+    decay to reach 30 dB of. The response of a chapel cut 0.51 s after its direct sound,
+    over noise 46 dB under it, reads 1.4 dB to 4.5 dB low in the octaves 125 Hz to 1 kHz
+    with nothing before the direct sound, and 0.4 dB to 4.1 dB low with 0.5 s of the
+    noise before it; :func:`sound_strength` of the same record warns and names the band.
 
     A record that holds a background before its direct sound and ends over it
     does not show the final background level that ISO 3382-1:2009, 4.2.2.3
@@ -3562,7 +3709,8 @@ def late_lateral_sound_level(
     is closed the way the sound strength closes its own: it stops where the
     fitted decay of the band meets the background noise, the noise power is
     subtracted up to there, and the tail cut off is added back with the
-    fitted rate (5.3.3, Equation (3)). A band that shows no decay is asked
+    fitted rate (5.3.3, Equation (3)), but for a band read as one decay and
+    truncated less than 15 dB under its energy, which is given none. A band that shows no decay is asked
     what it ends at as :func:`sound_pressure_exposure_level` asks it, once
     for the whole response. A band whose lateral response meets
     its noise before the 80 ms boundary has nothing left to measure and

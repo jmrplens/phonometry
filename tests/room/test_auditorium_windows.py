@@ -904,8 +904,11 @@ READ_WHOLE = "taken for the band's own sound and not for background noise"
 LOW_FS = 16000
 
 
-def cut_chapel(seed: int, before_s: float) -> np.ndarray:
-    """The chapel cut 0.51 s after its direct sound, ``before_s`` of noise ahead."""
+def cut_chapel(seed: int, before_s: float, held: int = CHAPEL_HELD) -> np.ndarray:
+    """The chapel cut after its direct sound, ``before_s`` of noise ahead.
+
+    :param held: Samples kept from its direct sound on, 0.51 s of them.
+    """
     with np.load(NIKOLAUSKAPELLE) as data:
         response = np.ascontiguousarray(data["w"], dtype=np.float64)
     ahead = round(before_s * FS)
@@ -913,7 +916,7 @@ def cut_chapel(seed: int, before_s: float) -> np.ndarray:
         ahead + response.size
     )
     record[ahead:] += response
-    return record[: ahead + CHAPEL_DIRECT + CHAPEL_HELD]
+    return record[: ahead + CHAPEL_DIRECT + held]
 
 
 def told(
@@ -1043,6 +1046,26 @@ class TestWhatABandEndsAt:
         (text,) = advisories
         assert text.startswith("The 125 Hz band of 'ir' shows no decay to fit")
         assert READ_WHOLE in text
+
+    @pytest.mark.parametrize(
+        ("seed", "held", "told_of"), [(2, CHAPEL_HELD, 0), (15, round(0.6 * FS), 1)]
+    )
+    def test_a_line_that_met_nothing_leaves_a_decay_what_it_ends_at(
+        self, seed: int, held: int, told_of: int
+    ) -> None:
+        # The line of the 500 Hz octave comes out so flat that it meets nothing in a
+        # record that ends in its background, and the octave is asked what it ends at
+        # as one with no line. It decays to that end over the noise before the direct
+        # sound and keeps its samples, 0.4 dB under the whole response, where it read
+        # 4.8 dB high with the tail of that line. It is named where the level it ends
+        # at, taken off, would move it by more than 1 dB.
+        limits = (490.0, 510.0)
+        with np.load(NIKOLAUSKAPELLE) as data:
+            whole, _ = told(np.ascontiguousarray(data["w"]), FS, limits)
+        levels, advisories = told(cut_chapel(seed, 0.5, held), FS, limits)
+        np.testing.assert_allclose(levels, whole, atol=0.6)
+        assert len(advisories) == told_of
+        assert all(READ_WHOLE in text for text in advisories)
 
     @pytest.mark.xfail(
         strict=True,

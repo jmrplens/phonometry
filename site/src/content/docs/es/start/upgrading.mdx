@@ -3866,3 +3866,41 @@ el aviso la nombra. Donde el decaimiento sí pasa por debajo, el valor se da, y 
 marca como no válido si la banda tiene demasiado poco rango sobre ese ruido: así
 quedan ahora dos de esos 3024 que eran válidos y salían bien, los dos a menos de un
 5 %.
+
+## Después de la 4.0: sin cola por debajo de 15 dB en los niveles en la 4.2.1
+
+La ISO 3382-1:2009, 5.3.3, permite continuar un decaimiento más allá del final de su
+banda por la recta que se le ajusta. La 4.2 dejaba esa cola fuera de C50, C80, D50 y
+$T_\mathrm{S}$ en una banda que había decaído menos de 15 dB, y la conservaba en
+`sound_strength`, `sound_pressure_exposure_level` y `late_lateral_sound_level`, donde
+podía llevar la mayor parte del nivel sin que se dijera nada. La 4.2.1 la deja fuera
+también ahí: un registro cortado pronto da $G$, $L_{pE}$ y $L_J$ de las muestras que
+contiene, bajos en lo que le falta al registro. En octavas sintéticas, $G$ y $L_{pE}$
+quedan como mucho 0,3 dB por encima de la sala, y $L_J$ 0,6 dB, salvo con un fondo a
+solo 25 dB por debajo del inicio del decaimiento, donde $L_J$ aún sale hasta 1,3 dB
+por encima. Una banda de una respuesta deconvolucionada con `impulse_response`, que se
+lee hasta donde la grabación deja de contener el barrido, conserva su cola, y su nivel
+no se mueve: la cola de una que contiene pocos decibelios antes de esa parada es
+incierta, y dejó esos niveles hasta 1,8 dB por encima de la sala en octavas y 4,7 dB en
+tercios de octava, aunque de media más cerca de ella que sin cola.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| $L_{pE}$ de 27 decaimientos sintéticos de 1 s, 2 s y 4 s, enteros y cortados de 0,3 s a 1 s después del sonido directo, en las octavas de 125 Hz a 4 kHz, 1134 bandas | 64 más de 0,3 dB altas, hasta 3,1 dB | ninguna, 0,1 dB como mucho |
+| $L_J$ de los mismos | 39 más de 1 dB altas, hasta 8,2 dB | ninguna, 0,6 dB como mucho |
+| C80 reconstruido con $L_{pE}$ y $L_J$ frente a `room_parameters`, en las mismas bandas | 191 a más de 0,2 dB, hasta 7,6 dB | dos, hasta 0,6 dB |
+| $L_{pE}$ de 58 respuestas medidas cortadas de 0,3 s a 1,2 s después del sonido directo frente a la grabación entera, en las octavas de 63 Hz a 8 kHz | 68 de 2000 más de 0,5 dB altas, hasta 6,8 dB | ninguna, 0,1 dB como mucho |
+| $L_J$ de las mismas | 99 más de 0,5 dB altas, hasta 9,2 dB | una, 1,2 dB |
+| Un aula cortada 0,6 s después de su sonido directo (BRAS, CR4), octava de 500 Hz | $L_{pE}$ 5,6 dB y $L_J$ 7,5 dB altos | 0,1 dB y 0,2 dB bajos |
+| $L_J$ de una respuesta lateral grabada entera, cuyo decaimiento empieza 14 dB por encima de su fondo, donde la recta de una octava salía plana | hasta 5,6 dB alto | a menos de 0,5 dB en esas octavas |
+| $L_{pE}$ de 2325 respuestas medidas leídas enteras, en octavas y tercios de octava | cuatro octavas de 125 Hz de dos salas medidas en una cuadrícula de receptores (Isophonics) entre 5,5 dB y 10,2 dB por encima de la mediana de los receptores de alrededor | entre 0,8 dB y 3,0 dB por encima. Se mueven 34 respuestas, todas hacia abajo, y 13 bandas en más de 1 dB |
+| Octavas más de 1 dB bajas que el aviso de `sound_strength` no contaba, de 1296 de decaimientos de 1 s a 4 s cortados de 0,3 s a 1 s, con 0,5 s de fondo antes del sonido directo | 73 de 116 | ninguna de 116 |
+| Lo mismo sin nada antes del sonido directo | 274 de 344 | 20 de 345 |
+
+Una banda cuya cola acertaba por casualidad sale más baja sin ella: en las 58
+respuestas medidas cortadas de la misma manera, 276 valores de $L_J$ salen ahora más
+de 1 dB bajos, donde eran 268. `sound_strength` cuenta las bandas que puede distinguir
+que acaban antes de 30 dB de decaimiento, para lo que necesita algo de fondo antes del
+sonido directo o una caída que pueda demostrar, y $L_{pE}$ y $L_J$ por sí solos no
+dicen nada de ellas. No se
+mueve nada en una banda cuya cola queda 15 dB o más por debajo de su energía.

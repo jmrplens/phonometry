@@ -639,7 +639,7 @@ def test_a_response_read_short_of_its_end_is_not_said_to_be_read_whole() -> None
     """The broadband response of a recording stopped 0.15 s after a 1 s sweep.
 
     It is read to 0.10 s after its direct sound, 25 dB down, over the background
-    it holds before it and with no line to continue it by: C80 reads 9.25 dB for
+    it holds before it and with no line to continue it by: C80 reads 9.24 dB for
     the 3.27 dB of the room. One advisory says that C, D and Ts leave out what
     comes after that point, and the one on the level it stands at says that they
     hold the samples up to there, not every sample of the record. The first
@@ -649,7 +649,7 @@ def test_a_response_read_short_of_its_end_is_not_said_to_be_read_whole() -> None
     sweep, response = _sweep(1.0), _room(1.0, 1)
     result = room.impulse_response(_take(response, sweep, 0.15, 40.0, 1), sweep, FS)
     read, (short, level, _) = _read(result, None)
-    assert read.c80[0] == pytest.approx(9.25, abs=0.01)
+    assert read.c80[0] == pytest.approx(9.24, abs=0.01)
     assert _read(response, None)[0].c80[0] == pytest.approx(3.27, abs=0.01)
     assert short.startswith(
         "The broadband response decays 25 dB before the end of what the recording "
@@ -1024,25 +1024,23 @@ def test_a_bare_array_is_read_to_where_the_level_of_each_band_falls(
     assert np.all(_deviation(read.t20, clean.t20) <= 0.02)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit of a bare array: np.asarray(result), result.ir, a slice "
-        "or a file carry the samples alone. A room of 1 s, a 30 s sweep, 2 s "
-        "of recording after it, noise 30 dB under: the end of the response "
-        "is taken for a later sound, so that no band is asked where its "
-        "background falls, and T30 reads up to 59 % long, flagged valid. Hand the result itself (ISO 18233:2006, B.2 "
-        "and B.5)."
-    ),
-)
-def test_a_bare_array_taken_to_sound_again_reads_its_tail_as_a_decay() -> None:
+def test_a_bare_array_of_a_long_sweep_does_not_sound_again_at_its_end() -> None:
+    """The noise under the sweep does not stand over the end of the array.
+
+    ``np.asarray(result)``, ``result.ir``, a slice or a file carry the samples
+    alone. A room of 1 s, a 30 s sweep, 2 s of recording after it, noise 30 dB
+    under. The noise under 20 Hz is held, so nothing at the end of the response
+    is taken for a later sound, each band is asked where its background falls,
+    and T30 is valid within 3 % of the noise-free room in the seven octaves.
+    """
     limits = (125.0, 8000.0)
     response = _room(1.0, 1, length=1.6)
     sweep = _sweep(30.0)
     result = room.impulse_response(_take(response, sweep, 2.0, 30.0, 1), sweep, FS)
     read = _read(np.asarray(result), limits)[0]
     clean = _read(response, limits)[0]
-    assert np.all(_deviation(read.t30, clean.t30)[read.t30_valid] <= 0.05)
+    assert np.all(read.t30_valid)
+    assert np.all(_deviation(read.t30, clean.t30) <= 0.03)
 
 
 @pytest.mark.parametrize(

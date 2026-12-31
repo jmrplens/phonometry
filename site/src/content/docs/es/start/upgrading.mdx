@@ -3779,3 +3779,35 @@ exista.
 
 Si pasabas el valor absoluto de una latitud del sur para obtener respuesta, pasa
 la latitud tal cual: los números son los mismos.
+
+## Después de la 4.0: el extremo inferior de un barrido en la 4.2.1
+
+La 4.2 tomaba el final del rango de un barrido de su espectro, que en un barrido
+corto no lo muestra y en uno de unos segundos lo muestra demasiado abajo. El
+ruido por debajo de la primera frecuencia se dividía entonces por casi nada, y
+donde crece hacia las frecuencias bajas la respuesta de banda ancha lo leía como
+un decaimiento. La 4.2.1 toma del tiempo la primera frecuencia de un barrido
+exponencial, y lo que vuelve de por debajo de ella cae como a través de un paso
+alto de cuarto orden en esa frecuencia. De ahí hacia arriba no se mueve ni un
+bin, sea cual sea el fundido del barrido. Tampoco lo hace ninguno con una
+referencia de ruido o MLS, un barrido lineal, dos barridos seguidos, un barrido
+de una octava o menos más corto que unos 15 periodos de su primera frecuencia,
+un barrido conformado que reproduce sus primeras octavas a menos nivel del que
+pide el resto, `edge_fraction=0` o `method="farina"`. La excepción es un barrido
+conformado de esa clase de 1 s o menos, que puede ser demasiado corto para
+distinguirlo: los tercios de octava más bajos que reproduce vuelven entonces
+bajos, y `edge_fraction=0` los lee como antes.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| T20 de banda ancha de una sala de 1 s tras un barrido de 1 s desde 20 Hz, con un ruido que cae como $1/f^2$ 20 dB por debajo | 3,58 s, marcado como válido, y ningún T30 | 1,00 s, y T30 1,00 s |
+| T20 y T30 de 192 tomas así en cuatro salas de 0,6 s a 1,7 s, con barridos de 0,5 s a 1,2 s y un ruido que cae como $1/f$ o $1/f^2$ 20 dB o 30 dB por debajo | 173 válidos de 384, 55 de ellos con más de un 5 % de desvío, hasta 4,1 veces el de la sala | 260 válidos, ninguno con más de un 1,1 % |
+| Lo mismo con una referencia capturada con ruido 60 dB por debajo del barrido, 0,5 s de él después del barrido | T20 3,58 s en la primera toma, marcado como válido | 1,00 s |
+| Lo mismo en una sala de 2,5 s tras un barrido de 3 s, con el ruido 5 dB por debajo | T20 3,21 s y T30 5,80 s, marcados como válidos | 2,52 s y 2,51 s |
+| `np.asarray(result)` tras un barrido de 30 s, 2 s de silencio y ruido blanco 30 dB por debajo | uno de cada cuatro arrays, tomado por uno que vuelve a sonar al final, con un T30 hasta un 59 % largo, marcado como válido | todas las octavas a menos de un 3 % |
+| Lo mismo tras un barrido de 6 s en una sala de 1 s, con 1,6 s grabados después | T30 3,8 s en la octava de 8 kHz, marcado como válido | 1,02 s. Con 1 s grabado después, 1,72 s: pasa a las funciones de sala el propio resultado |
+| Una grabación sobre un desplazamiento del 1 % de su pico, tras un barrido de 5 s | 91 dB de rango en la octava de 63 Hz | 125 dB, como sin desplazamiento |
+| Un barrido de 6 s desde 20 Hz reproducido sobre sí mismo | nada menos a 17 Hz y 23 dB menos a 10 Hz | 18 dB y 60 dB menos; el pico pasa de 0,7988 a 0,7986 |
+| C80 de las bandas contiguas al comienzo, en salas de 0,3 s a 2,5 s con poco ruido, porque el límite del rango resuena; C50, D50 y Ts se mueven con él | en la octava de 31,5 Hz, a 0,2 dB de media del de la sala tras un barrido de 1 s, a 1,0 dB tras 3 s y a 1,5 dB tras 10 s | a 1,7 dB, 1,7 dB y 1,8 dB, y hasta a 4 dB; a 0,2 dB en la octava de 63 Hz y a 0,1 dB en la de 125 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de 1,6 dB a 2,1 dB y hasta 7 dB, donde era de 0,4 dB como mucho de media. Empieza el barrido una octava por debajo del borde de banda más bajo que leas |
+| El EDT de esas mismas bandas | en la octava de 31,5 Hz, a un 0,1 % de media del de la sala tras un barrido de 1 s, a un 4 % tras 3 s y a un 6 % tras 10 s | a un 7 %, un 6 % y un 7 %, y hasta a un 16 %, un 17 % y un 19 %: dos o tres salas de cada doce lo dan con más de un 5 % de desvío y marcado como válido, donde lo hacían ninguna, ninguna y dos. A un 0,6 % en la octava de 63 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de un 9 % a un 25 % de media y hasta el doble del de la sala, ninguno marcado como válido; en el de 50 Hz, a un 3 %, con una sala de cada doce a un 17 % y marcada como válida. T20 y T30 se mantienen a menos de un 2,2 % |
+| La cola de banda ancha tras un barrido de 15 s en una sala de 0,5 s | 108,2 dB por debajo del pico | 105,2 dB |

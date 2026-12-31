@@ -3724,3 +3724,33 @@ octaves it plays then come back low, and `edge_fraction=0` reads them as before.
 | C80 of the bands next to the start, in rooms of 0.3 s to 2.5 s with little noise, for the limit of the range rings; C50, D50 and Ts move with it | in the 31.5 Hz octave 0.2 dB from the room's on average after a sweep of 1 s, 1.0 dB after 3 s and 1.5 dB after 10 s | 1.7 dB, 1.7 dB and 1.8 dB, and up to 4 dB; 0.2 dB in the 63 Hz octave and 0.1 dB in the 125 Hz one. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 1.6 dB to 2.1 dB and up to 7 dB, where it was 0.4 dB at most on average. Start the sweep an octave under the lowest band edge you read |
 | EDT of the same bands | in the 31.5 Hz octave 0.1 % from the room's on average after a sweep of 1 s, 4 % after 3 s and 6 % after 10 s | 7 %, 6 % and 7 %, and up to 16 %, 17 % and 19 %: two or three rooms in twelve read it more than 5 % off and flagged valid, where none, none and two did. 0.6 % in the 63 Hz octave. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 9 % to 25 % on average and up to twice the room's, none flagged valid; in the 50 Hz one 3 %, with one room in twelve 17 % off and flagged valid. T20 and T30 stay within 2.2 % |
 | The broadband tail after a 15 s sweep in a room of 0.5 s | 108.2 dB under the peak | 105.2 dB |
+
+## After 4.0: bands that end where their background falls in 4.2.1
+
+4.2 read a band to where its own background falls only in a record the broadband
+response says holds one decay. Where that response stops above its background or
+sounds again, as with a noise held after the decay, bands gated one after another
+or an array deconvolved outside the library, every band was integrated to that
+stop or to that sound. 4.2.1 asks each band: one whose own decay lies 10 dB or
+more under the level it holds, where that level falls, is read to that fall. A
+band that sounds again before a stop reads no decay time within 10 dB of what it
+holds from there, and is named.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| T20 and T30 of 216 decays of 0.6 s and 2 s with a noise that enters 40 dB to 60 dB under their start, keeps its level and stops, in the seven octaves from 125 Hz to 8 kHz | 2323 of 3024 valid, 356 of them more than 5 % off with no warning, up to 2.9 times the room's | 2223 valid, two of them more than 5 % off, a T20 at 125 Hz 17 % and 6 % long in records whose other octaves are named. Of the 356, 256 read right, 61 are not read and 37 read within 5 % and are not valid |
+| The same decays in the 63 Hz octave | 328 of 432 valid, 44 of them more than 5 % off, up to 39 % | 322 valid, 40 of them more than 5 % off, up to 39 %, 32 with no warning |
+| 48 of those decays in the one-third octaves up to 250 Hz | 533 valid, 68 of them more than 5 % off | 529 valid, 64 of them more than 5 % off, up to 3.6 times the room's |
+| 72 of those decays broadband | 111 of 144 valid, 18 of them more than 5 % off with no warning | 101 valid, 8 of them more than 5 % off with no warning, T20 up to 27 % and T30 up to 13 % long |
+| T30 of a decay of 1 s with its octaves gated 40 dB one after another, 2 kHz at 3 s to 125 Hz at 7 s | 1.08 s at 250 Hz and 1.14 s at 500 Hz, flagged valid; 7.14 s at 125 Hz, flagged invalid | 0.95 s, 1.01 s and 1.05 s, as without the gates |
+| T30 of an array deconvolved with `edge_fraction=0`, sweep of 30 s, noise 30 dB under it, four rooms of 1 s | 23 % to 73 % long at 4 kHz in three of the four, flagged valid | within 2 % in the octaves from 63 Hz to 8 kHz |
+| The same with the noise 20 dB under | up to 2.8 times the room's T20 and 40 times its T30, flagged valid | within 4 %; 6 of 32 T30 are not valid |
+| Two receivers of OpenAIR's All Saints North Street, whose records sound again 14 s and 9 s on, in octaves | no T20 at 125 Hz in one and none at 63 Hz in the other, whose T30 is missing at 63 Hz and 125 Hz; $T_\mathrm{S}$ 0.123 s at 125 Hz in the first, and 0.191 s, 0.102 s and 0.098 s in its one-third octaves at 100 Hz, 125 Hz and 160 Hz | T20 1.50 s and 1.13 s, T30 1.54 s and 1.37 s; $T_\mathrm{S}$ 0.083 s, and 0.113 s, 0.085 s and 0.079 s |
+| The rest of the 110 measured responses, of 2346, that are not read as one decay (74 sound again, 35 stop and one holds separate arrivals), in octaves | | seven move: one T30 at 63 Hz by 4.8 %, 3.5 % with `decay_filtering="forward"`, every other decay time by less than 1 %, and no flag |
+| The 110 in one-third octaves, with both filterings | | 870 of 12810 decay times flagged valid move, seven of them by more than 1 % and none by more than 3.6 %, and twelve more are valid, all in All Saints North Street |
+
+A T20 or T30 is missing, or flagged not valid, for one of two reasons. Where the noise
+held is too loud for the decay to pass under it, the band reads none, and the warning
+names it. Where the decay does pass under it, the value is read, and is flagged not
+valid if the band has too little range over that noise: two of those 3024 that were
+valid and right are so now, both within 5 %.

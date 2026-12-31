@@ -499,18 +499,15 @@ def test_a_slow_second_slope_under_a_fade_is_no_edited_end(
     assert_unchanged(monkeypatch, fade(x, faded) if faded else x)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Not reached: bands gated one after another, 2 kHz at 3 s to 125 Hz at "
-        "7 s, leave the broadband response no fall under a level it held, and "
-        "the 125 Hz T30 reads 7.142 s, no longer flagged valid (471 permille), "
-        "and the 250 Hz and 500 Hz T30 read 1.077 s and 1.142 s, flagged valid, "
-        "for 0.949 s and 1.009 s"
-    ),
-)
 def test_bands_gated_one_after_another_read_as_the_record_without_the_gates() -> None:
-    """A4: the decay of A0 with each octave gated 40 dB at its own time."""
+    """A4: the decay of A0 with each octave gated 40 dB at its own time.
+
+    The gates leave the broadband response no fall under a level it held, and it
+    is said to stop at the last of them. Each octave is read to
+    where its own background falls (ISO 3382-1:2009, 5.3.3). Integrated to where
+    the broadband response stops, the 250 Hz and 500 Hz T30 read 1.077 s and
+    1.142 s, flagged valid, for 0.949 s and 1.009 s.
+    """
     result, _ = measured(records()["A4"])
     reference, _ = measured(records()["A0"])
     assert_reads_as(result, reference, 0.05)

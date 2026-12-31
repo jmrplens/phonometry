@@ -1749,7 +1749,20 @@ ancha y frente al ruido de su última décima parte, y un
   retiene un tiempo de decaimiento o una banda descansa sobre una cola
   extrapolada. Una banda que no muestra ninguna recta de decaimiento antes
   del corte se integra hasta el corte sin añadir nada, y puede dar tiempos
-  de decaimiento muy cortos, marcados no válidos. Doce órdenes de fuentes
+  de decaimiento muy cortos, marcados no válidos. Una banda cuyo propio
+  decaimiento queda 10 dB o más por debajo del nivel que mantiene, donde ese
+  nivel baja, ha alcanzado su fondo, se detenga lo que se detenga en la respuesta
+  de banda ancha: se lee hasta esa bajada como un registro de un solo
+  decaimiento, y no le falta nada. Un ruido que se mantiene tras el decaimiento es
+  un nivel así. Si entra 50 dB por debajo a los 0,48 s de un decaimiento de
+  $T$ = 0,6 s, 1,0 s antes de detenerse, en la 4.2.0 hacía que las octavas de
+  125 Hz a 8 kHz dieran un T30 entre un 10 % y un 44 % largo, marcado como válido y
+  sin aviso. Ahora cada una lo da a menos de un 2 % del que da el mismo registro sin
+  él, marcado como válido desde 500 Hz: las dos octavas de más abajo tienen
+  demasiado poco rango sobre ese ruido. Uno demasiado fuerte para que el decaimiento
+  pase por debajo deja a la banda sin tiempos de decaimiento a menos de 10 dB de
+  todo lo que contiene desde donde cae más bajo antes de ese ruido, y el aviso nombra
+  la banda. Doce órdenes de fuentes
   imagen cortados 120 ms después del sonido directo, sobre un fondo 70 dB
   o 90 dB por debajo, no dan T20 ni T30, cuando leídos como un solo
   decaimiento daban en banda ancha T20 0,193 s y T30 0,174 s frente a los
@@ -2287,18 +2300,33 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   una cola que cae banda tras banda, y la respuesta de banda ancha nunca cae
   por debajo de un nivel que mantenía. Una banda de cualquiera de los dos se
   lee hasta donde baja de golpe el nivel que mantiene tras su decaimiento, si
-  mantiene uno. La respuesta de banda ancha se lee hasta el final del registro,
-  igual que una banda cuyo nivel se va apagando despacio. El final de una cola
-  así también se puede tomar por un sonido posterior. Una banda en la que se ve
-  ese sonido se lee como el registro cortado antes de él, y hasta la bajada de
-  su fondo si la hay antes de ese corte; las demás se leen hasta el final del
-  registro. Le pasa a un array sin más cuyo ruido quedó realzado por debajo de
-  su barrido, con `edge_fraction=0` o con una división simple hecha en otro
-  programa: tras un barrido de 30 s con 2 s de silencio, la octava de 4 kHz de
-  tres de cada cuatro arrays así da un T30 entre un 59 % y un 68 % largo, marcado
-  como válido.
-  Entrega el propio resultado de `impulse_response()`, o corta a mano un registro
-  así donde empieza su edición.
+  mantiene uno, también donde el final de la cola se toma por un sonido posterior
+  o por el corte del decaimiento. Así vuelve a sonar un array sin más cuyo ruido
+  quedó realzado por debajo de su barrido, con `edge_fraction=0` o con una
+  división simple hecha en otro programa: tras un barrido de 30 s con 2 s de
+  silencio y un ruido 30 dB por debajo, la octava de 4 kHz de tres de cada cuatro
+  arrays así daba en la 4.2.0 un T30 entre un 23 % y un 73 % largo, marcado como
+  válido, y ahora todas las octavas de 63 Hz a 8 kHz de los cuatro lo dan a menos
+  de un 2 %. Lo que sigue mal es la respuesta de banda ancha, que se lee hasta el
+  final del registro, y una banda que no muestra la bajada: una cuyo nivel se va
+  apagando despacio, o una banda grave o estrecha que lo mantuvo durante muy pocas
+  celdas.
+  Un ruido que se mantiene 0,4 s tras un decaimiento de 1 s, 40 dB por debajo,
+  todavía deja en la octava de 63 Hz un T30 el doble de largo, marcado como
+  válido. Entrega el propio resultado de `impulse_response()`, o corta a mano un
+  registro así donde empieza su edición.
+- **Un ruido que se mantiene tras el decaimiento, en las bandas graves y en banda
+  ancha.** En 216 decaimientos sintéticos de 0,6 s y 2 s, con un ruido que entra 40 dB,
+  50 dB o 60 dB por debajo, mantiene su nivel y se detiene, 2 de los 2223 T20 y T30
+  marcados como válidos en las octavas de 125 Hz a 8 kHz se desvían más de un 5 %: un
+  T20 a 125 Hz un 17 % y un 6 % largo, en registros en los que el aviso nombra las
+  demás octavas. Otro registro así dio uno un 25 % largo. En la octava de 63 Hz se
+  desvían 40 de 322, hasta un 39 %, y 32 de ellos salen sin aviso. En los tercios de
+  octava hasta 250 Hz de 48 de esos decaimientos se desvían 64 de 529, hasta 3,6 veces
+  el de la sala. La respuesta de banda ancha de 72 de ellos, que se lee hasta el corte
+  salvo que se vea que vuelve a sonar, da 8 de 101 largos y sin aviso, el T20 hasta un
+  27 % y el T30 hasta un 13 %. Vuelve a medir sin el ruido, o corta el registro antes
+  de que entre.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
   un decaimiento de dos pendientes solo se traza otra vez donde el registro
   muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece

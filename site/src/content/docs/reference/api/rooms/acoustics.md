@@ -822,16 +822,18 @@ by 10 dB, with the decay 10 dB or more under it at the fall, 35 dB or more
 under that maximum, or 15 dB and scattered no more than noise. That
 reaches the noise of a one-third octave of a response deconvolved linearly
 from a sweep and given as an array (ISO 18233:2006, B.5). In a record that
-sounds again, a band read as the record cut before the later sound is
-read to a fall before that cut in the same way.
+stops over its background or sounds again, each band is asked the same of
+itself, and is read to the fall only where its decay lies 10 dB or more
+under the level that falls; a level that scatters more than noise must
+then also have stood for the time the decay takes to fall 60 dB, for the
+slower part of a decay fluctuates. A band read as the record cut before
+the later sound is read to a fall before that cut in the same way.
 
-The broadband response is not read so, nor is any other band of a record
-that sounds again or one that stops over its background, nor a
-background that falls steadily in decibels, in two steps, by less than
-5 dB or inside the last tenth. One that fades slowly beside the cells may
-not be shown to fall: 10 dB lost over 0.4 s of a record of 4 s are read
-as a fall in the five octaves from 250 Hz to 4 kHz, and over 0.6 s in two
-of them. Read to the end of the record, over a noise 6 dB louder that
+The broadband response is not read so, nor is a background that falls
+steadily in decibels, in two steps, by less than 5 dB or inside the last
+tenth. One that fades slowly beside the cells may not be shown to fall:
+10 dB lost over 0.4 s of a record of 4 s are read as a fall in the five
+octaves from 250 Hz to 4 kHz, and over 0.6 s in two of them. Read to the end of the record, over a noise 6 dB louder that
 dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
 reads T30 1.15 s with `decay_filtering="forward"`, flagged valid, for
 1.04 s, and over one 10 dB louder that fades for 3 s the 4 kHz octave of
@@ -1056,10 +1058,14 @@ says, once for all bands, whether the record holds one, and a
   continues the line of each band from there. No decay time is
   read within 10 dB of the decay the whole record lacks after the stop,
   and the warning is given only where that holds a decay time back or a
-  band rests on an extrapolated tail. The record holds no more than its
-  background between the stop and where the line meets it, as a gate
-  leaves it; the reflections of a response that goes on still add their
-  energy there. A response of 3 orders of image sources ends on its
+  band rests on an extrapolated tail. A band whose decay meets a
+  background of its own is read up to where that background falls, as
+  above, as one decay that lacks nothing. A band that sounds again before
+  the stop keeps its decay times 10 dB clear of all it holds from where it
+  falls lowest before that sound, and the warning names it. The record
+  holds no more than its background between the stop and where the line
+  meets it, as a gate leaves it; the reflections of a response that goes
+  on still add their energy there. A response of 3 orders of image sources ends on its
   last reflection far over its background and stops there: over a
   background 60 dB to 100 dB down it reads its early decay time and no
   T20 or T30 broadband, as without the background.

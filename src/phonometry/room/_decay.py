@@ -91,7 +91,8 @@ hall, which rings through its measuring chain into the background, or up
 to the first reflections, before they arrive, is no decay before the one
 that follows it, and the gap between them no steady sound: they are one
 response. It is told from a decay in the octave at 1 kHz, where the chain
-does not ring and it is an arrival (:func:`_is_direct_sound`); arrivals
+does not ring and it is an arrival, or, where a source or a microphone rings
+there, in the octaves at 500 Hz, 2 kHz and 4 kHz (:func:`_is_direct_sound`); arrivals
 that only follow one another, each with what it rings, are no decay
 either. The first reflections of a room arrive within a ninth of its
 reverberation time, and a decay that starts later than its own
@@ -3422,6 +3423,34 @@ def _held_fall(levels: NDArray[np.float64], noise: float) -> int:
     return int(over[-1] - near[-1])
 
 
+def _falls_as_arrivals(
+    part: _Part,
+    smoothed: NDArray[np.float64],
+    segment: NDArray[np.float64],
+    noise: float,
+    ring: float = 0.0,
+) -> bool:
+    """Whether a stretch falls to its background as fast as arrivals do.
+
+    No longer than the window after it last stands near its top
+    (:func:`_held_fall`), whatever it holds under 10 dB over the noise from
+    there on, and than what a resonance that rings 60 dB down in ``ring``
+    samples takes over that fall.
+
+    :param part: The stretch.
+    :param smoothed: The smoothed squared response.
+    :param segment: The squared response it was smoothed from.
+    :param noise: Noise power.
+    :param ring: Samples in which what an arrival rings falls 60 dB.
+    :return: Whether it falls so.
+    """
+    window = segment.size - smoothed.size + 1
+    levels = _levels_of(smoothed[part.start : part.stop])
+    fall_db = float(np.max(levels)) - _level_db(noise)
+    fall_db -= _LINE_START_BELOW_PEAK_DB + TRUST_MARGIN_DB
+    return _held_fall(levels, noise) <= window + ring * max(fall_db, 0.0) / 60.0
+
+
 def _stops_as_arrivals(
     part: _Part,
     smoothed: NDArray[np.float64],
@@ -3432,7 +3461,7 @@ def _stops_as_arrivals(
 
     An arrival, or a train of them, falls from its level to its background
     within the window after its last sample: no longer than the window
-    after it last stands near its top (:func:`_held_fall`), and from one
+    after it last stands near its top (:func:`_falls_as_arrivals`), and from one
     window after its last sample 10 dB over the noise it holds its
     background alone (:func:`_holds_nothing`). A decay falls for as long as
     it lasts, and one heard low over its background, too low to show a
@@ -3444,10 +3473,10 @@ def _stops_as_arrivals(
     :param noise: Noise power.
     :return: Whether it stops so.
     """
+    if not _falls_as_arrivals(part, smoothed, segment, noise):
+        return False
     window = segment.size - smoothed.size + 1
     stretch = smoothed[part.start : part.stop]
-    if _held_fall(_levels_of(stretch), noise) > window:
-        return False
     loud = noise * 10.0 ** (TRUST_MARGIN_DB / 10.0)
     over = np.flatnonzero(stretch >= loud)
     last = part.start + int(over[-1]) if over.size else part.peak
@@ -3986,9 +4015,22 @@ def _beside_arrivals(
 #: from this octave as from any.
 _ARRIVAL_OCTAVE_HZ = 1000.0
 
+#: Mid-band frequencies, in Hz, of the octaves asked the same where the one
+#: at 1 kHz answers no (:func:`_is_direct_sound`): the three beside it that a
+#: resonance in it leaves alone. All three have to answer yes. The one under
+#: it is there for a reverberation that lives in the low octaves, whose upper
+#: skirt reaches 1 kHz and stays out of the two over it.
+_OCTAVES_BESIDE_A_RESONANCE_HZ = (500.0, 2000.0, 4000.0)
+
+#: Seconds in which a resonance of quality 24 at 1 kHz rings 60 dB down,
+#: 3 ln(10) Q / (pi f): 53 ms. What falls in the octave at 1 kHz slower than
+#: that and the window over it, 60 dB in about 0.1 s, is taken for a
+#: reverberation, whatever the octaves beside it hold.
+_LONGEST_RESONANCE_S = 3.0 * math.log(10.0) * 24.0 / (math.pi * _ARRIVAL_OCTAVE_HZ)
+
 
 class _MidOctave:
-    """The octave at 1 kHz of a record, read as its broadband response is.
+    """The octaves in the middle of a record, read as its broadband response is.
 
     Filtered with the time-reversal technique of ISO 3382-1:2009, 4.2.2.3,
     so that the filter rings before an arrival and not after it, and started
@@ -3997,7 +4039,7 @@ class _MidOctave:
     band holds of an arrival at one sample of the broadband response lies
     between that sample and that lead after it, inside one window, and no
     window that starts before a stretch of the broadband response does
-    reaches what the band holds of it. The band is filtered when it is
+    reaches what the band holds of it. Each is filtered when it is
     first asked for, once for a record, and kept by its frequency.
     """
 
@@ -4006,13 +4048,13 @@ class _MidOctave:
     def __init__(
         self, held: NDArray[np.float64], fs: float, onset: Onset, window: int
     ) -> None:
-        """Keep what the band is filtered from.
+        """Keep what the octaves are filtered from.
 
         :param held: The record, its offset taken off.
         :param fs: Sample rate in Hz.
         :param onset: Where the direct sound starts.
         :param window: Samples of the smoothing window of the broadband
-            response, which smooths the band too.
+            response, which smooths each octave too.
         """
         self._held = held
         self._fs = fs
@@ -4065,9 +4107,15 @@ class _MidOctave:
 
 
 def _arrivals_in_the_octave(
-    part: _Part, fs: float, window: int, octave: _MidOctave
+    part: _Part,
+    fs: float,
+    window: int,
+    octave: _MidOctave,
+    centre: float,
+    *,
+    ring_s: float | None = None,
 ) -> bool:
-    """Whether a stretch holds arrivals alone in the octave at 1 kHz.
+    """Whether a stretch holds arrivals alone in one octave.
 
     Over the samples of the stretch, the band stands
     :data:`_ARRIVALS_OVER_NOISE_DB` or more over its own noise, so that a
@@ -4080,15 +4128,27 @@ def _arrivals_in_the_octave(
     closer that ringing does not fall to a background 80 dB or more under
     them, and such a train is not read as arrivals alone.
 
+    An octave beside a resonance holds its skirt, which rings on with it
+    once it has sunk under 10 dB over the background, and adds up there to
+    about what the scatter of that background does: whether the octave
+    then held its background alone would turn with the draw of the noise.
+    There the stretches are asked only to fall within the window, and in
+    the octave the resonance rings in, within what it takes over the window.
+
     :param part: The stretch of the broadband response.
     :param fs: Sample rate in Hz.
     :param window: Samples of the smoothing window.
-    :param octave: The octave at 1 kHz of the record.
+    :param octave: The octaves of the record.
+    :param centre: Mid-band frequency of the octave asked, in Hz.
+    :param ring_s: Where a resonance may ring, seconds in which it falls
+        60 dB in this octave at the most, 0 in the octaves beside it, which
+        may hold its skirt; ``None`` where the octave is asked for arrivals
+        alone.
     :return: Whether it does; not where the record does not hold the band
         or the band does not stand that far over its noise, and the
         question cannot be answered.
     """
-    response = octave.response(_ARRIVAL_OCTAVE_HZ)
+    response = octave.response(centre)
     if response is None:
         return False
     segment, smoothed, noise = response
@@ -4105,9 +4165,41 @@ def _arrivals_in_the_octave(
     if not parts:
         return False
     stands = max(float(band[found.peak]) for found in parts) / noise
-    return bool(
-        _level_db(stands) >= _ARRIVALS_OVER_NOISE_DB
-        and all(_stops_as_arrivals(found, band, held, noise) for found in parts)
+    if _level_db(stands) < _ARRIVALS_OVER_NOISE_DB:
+        return False
+    if ring_s is None:
+        return all(_stops_as_arrivals(found, band, held, noise) for found in parts)
+    ring = ring_s * fs
+    return all(_falls_as_arrivals(found, band, held, noise, ring) for found in parts)
+
+
+def _holds_arrivals_alone(
+    part: _Part, fs: float, window: int, octave: _MidOctave
+) -> bool:
+    """Whether a stretch holds arrivals alone, but for what a resonance rings.
+
+    In the octave at 1 kHz (:data:`_ARRIVAL_OCTAVE_HZ`), or, where that one
+    answers no and falls no slower than a resonance does
+    (:data:`_LONGEST_RESONANCE_S`), in the three beside it that a resonance
+    in it leaves alone (:data:`_OCTAVES_BESIDE_A_RESONANCE_HZ`), which are
+    filtered only then and one after another until one answers no.
+
+    :param part: The stretch of the broadband response.
+    :param fs: Sample rate in Hz.
+    :param window: Samples of the smoothing window.
+    :param octave: The octaves of the record.
+    :return: Whether it does; not where the octaves that have to answer are
+        not in the record or do not stand far enough over their noise
+        (:func:`_arrivals_in_the_octave`).
+    """
+    if _arrivals_in_the_octave(part, fs, window, octave, _ARRIVAL_OCTAVE_HZ):
+        return True
+    asked = ((_ARRIVAL_OCTAVE_HZ, _LONGEST_RESONANCE_S),) + tuple(
+        (centre, 0.0) for centre in _OCTAVES_BESIDE_A_RESONANCE_HZ
+    )
+    return all(
+        _arrivals_in_the_octave(part, fs, window, octave, centre, ring_s=ring_s)
+        for centre, ring_s in asked
     )
 
 
@@ -4136,8 +4228,10 @@ def _is_direct_sound(
       arrival rings, not a sound of its own. A decay falls along its line
       from its maximum, and so does the response of a room whose direct
       sound holds less than nine times what follows it within the window;
-    - in the octave at 1 kHz (:data:`_ARRIVAL_OCTAVE_HZ`) it holds
-      arrivals alone (:func:`_arrivals_in_the_octave`). A chain rings at
+    - in the octave at 1 kHz (:data:`_ARRIVAL_OCTAVE_HZ`) it holds arrivals alone,
+      or falls no slower than a resonance rings there and within the window in the
+      three at 500 Hz, 2 kHz and 4 kHz (:data:`_OCTAVES_BESIDE_A_RESONANCE_HZ`,
+      :func:`_holds_arrivals_alone`). A chain rings at
       the edges of the band it passes, far from that octave, where an
       arrival stays an arrival; the reverberation of a room falls in
       every band, however strong the direct sound before it and however
@@ -4147,19 +4241,31 @@ def _is_direct_sound(
       ISO 3382-1:2009, 7.3, Equation (7) bounds the detector of the band
       that is analysed, not what rings outside it. A reverberation that
       does not reach that octave over its noise is what a chain rings at
-      its low edge, and is not told from it. Nor is what a source or a
-      microphone rings inside that octave for longer than the window told
-      from a decay there: a resonance of Q at 1 kHz rings 60 dB down in
-      3 ln(10) Q / (1000 pi) seconds, 26 ms for Q = 12, and the direct
-      sound of a hall heard through it is a decay of its own, which its
-      reverberation sounds again after.
+      its low edge, and is not told from it.
+
+    The three octaves are for a source or a microphone that rings inside the
+    one at 1 kHz for longer than the window: a resonance of Q there rings
+    60 dB down in 3 ln(10) Q / (1000 pi) seconds, 26 ms for Q = 12, and the
+    direct sound heard through it is no arrival in that octave. It is one in
+    the three, which a resonance at 1 kHz leaves alone, where a reverberation
+    under them shows in the one at 500 Hz and one in the octave at 1 kHz
+    shows in those beside it, by its skirts. What stays is a resonance that
+    reaches one of the three over its noise for longer than the window, as
+    one near 707 Hz does, one of Q = 12 or more over a background 90 dB
+    down, a second one there, or one that rings for much longer than that
+    of Q = 24: the direct sound is then a decay of
+    its own, which its reverberation sounds again after. And a reverberation
+    in one third of an octave around 1 kHz, whose skirts the background
+    covers, is taken for what a resonance rings where it falls 60 dB in up
+    to about 0.1 s, the 53 ms of one of Q = 24 (:data:`_LONGEST_RESONANCE_S`)
+    and the window over it.
 
     :param part: The earlier stretch.
     :param line: Slope and intercept of its 5.3.3 line (:func:`_decay_line`).
     :param smoothed: The smoothed squared response.
     :param fs: Sample rate in Hz.
     :param window: Samples of the smoothing window.
-    :param octave: The octave at 1 kHz of the record.
+    :param octave: The octaves of the record.
     :return: Whether the stretch is an arrival, with what it rings, of the
         response a later stretch is the decay of.
     """
@@ -4168,7 +4274,7 @@ def _is_direct_sound(
     under = top - (intercept + slope * (part.peak + 0.5 * window) / fs)
     return bool(
         settled(under) >= TRUST_MARGIN_DB
-        and _arrivals_in_the_octave(part, fs, window, octave)
+        and _holds_arrivals_alone(part, fs, window, octave)
     )
 
 
@@ -4353,7 +4459,8 @@ def record_verdict(record: GivenRecord, offset: float = 0.0) -> Verdict:
       that holds the most energy the decay where it is the direct sound of
       a later one (:func:`_is_direct_sound`): its line passes 10 dB or
       more under its maximum and in the octave at 1 kHz, where a measuring
-      chain does not ring, it holds arrivals alone, as a direct sound does
+      chain does not ring, or in those at 500 Hz, 2 kHz and 4 kHz, where it
+      rings at 1 kHz, it holds arrivals alone, as a direct sound does
       that rings through the chain into the background before the first
       reflections of a hall arrive. So it is where it offers no line and
       falls for longer than the window after it last stands near its top
@@ -4695,7 +4802,7 @@ class _Broadband:
     :ivar noise: The background noise of 5.3.3, the mean of the last tenth.
     :ivar parts: The stretches above that background (:func:`_sound_parts`).
     :ivar falls: How long each of them falls (:func:`_fall`).
-    :ivar octave: The octave at 1 kHz of the record, filtered when it is
+    :ivar octave: The octaves of the record, each filtered when it is
         first asked for.
     """
 

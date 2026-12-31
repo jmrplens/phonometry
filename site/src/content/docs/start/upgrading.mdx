@@ -3790,3 +3790,33 @@ were. `sound_strength` counts the bands it can tell to end before 30 dB of decay
 which it needs some background before the direct sound or a fall it can show, and
 $L_{pE}$ and $L_J$ alone say nothing of them. Nothing moves in a band whose tail
 lies 15 dB or more under its energy.
+
+## After 4.0: a hall heard through a resonance in 4.2.1
+
+The direct sound of a hall can come 80 ms and more before its first reflections, and
+what it rings through the measuring chain is no decay before the reverberation. 4.2.0
+told the two apart in the octave at 1 kHz alone, so a loudspeaker or a microphone that
+rings there for longer than 10 ms made the record sound again after its direct sound,
+and no band had a decay time. What counts the energy of the response lost its
+reverberation with them, and G and Ts gave no sign of it. 4.2.1 asks the octaves at 500
+Hz, 2 kHz and 4 kHz where the one at 1 kHz does not show an arrival but falls no slower
+than a resonance of $Q$ = 24 rings, and takes the stretch for a direct sound where it
+falls within 10 ms in all three. A record sampled under 11.25 kHz does not hold the
+octave at 4 kHz and reads as in 4.2.0.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| A response of $T$ = 1 s with 80 ms or 150 ms after its direct sound, heard through a resonance of $Q$ = 12 or $Q$ = 24 at 1 kHz, over a background 80 dB down | sounds again, no decay time, in 160 of 160 draws of the background | broadband T20 0.99 s to 1.01 s, T30 1.00 s to 1.01 s, flagged valid, in all 160 |
+| The one of $Q$ = 12 with 80 ms, its reverberation as strong as its direct sound, broadband | G 0.00 dB with no warning, Ts 0.04 ms, no C50, C80 nor D50 | G 3.00 dB, Ts 76 ms, C50 and C80 0.0 dB, D50 0.50, against 3.01 dB, 76 ms, 0 dB and 0.5 of the room |
+| The same in octaves, 250 Hz to 4 kHz | G within 0.01 dB of 0 dB, Ts 1 ms or less | G 2.7 dB to 3.2 dB, Ts 71 ms to 78 ms |
+| The late support of `stage_support` of the one of $Q$ = 24 with 150 ms, 250 Hz and 500 Hz | none | 0.0 dB and -1.1 dB |
+| 480 such responses, $Q$ = 3, 6 and 12, with and without a 40 Hz to 16 kHz band-pass, over 20 draws of backgrounds 80 dB and 90 dB down | 230 with no decay time | 62, all of $Q$ = 12 over the background 90 dB down |
+| The same with $Q$ = 24, 160 responses | 153 with no decay time | 76, 74 of them over the background 90 dB down |
+| A reverberation of $T$ = 0.05 s to 0.5 s in the third of an octave around 1 kHz, noise through a Butterworth band-pass of order 4 that then decays, 0 dB to 20 dB under its direct sound, and then a decay of $T$ = 1 s, over backgrounds 60 dB to 80 dB down, 45 records | 5 read as one response, the others sound again | 6 read as one response, the one more of $T$ = 0.05 s, with T20 1.00 s flagged valid. Of order 8, 7 for 5 |
+| 240 trains of uneven clicks every 7 ms to 60 ms, through four measuring chains, which hold no decay | 48 read a decay time flagged valid | 32 |
+| 2346 measured responses, in octaves | | no value, flag or warning moves |
+
+A resonance near the edge of the octave, as one of $Q$ = 12 at 800 Hz, two, as those of
+$Q$ = 24 at 1 kHz and 2 kHz, one that rings for much longer than that of $Q$ = 24, as one
+of $Q$ = 36 over a background 80 dB down, or one of $Q$ = 12 or more over a background
+90 dB down still make a hall sound again.

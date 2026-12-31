@@ -7,7 +7,7 @@ A band is read once, a question about the whole record is answered once, and the
 record is transformed once for the bands whose filters are of about one length,
 whatever asks for them: these tests count that on one synthetic record, a decay of
 1 s in 3 s with a background 60 dB down, and on the same one with a second sound in
-its last second or a noise that lasts to its end, and fail where a rule added later
+its last second, a noise that lasts to its end or a source that rings, and fail where a rule added later
 reads them again. The questions of the record are counted each by itself, for one of
 them asked again in every band is lost in the sum of the others.
 
@@ -87,6 +87,21 @@ def holding_a_sound_that_stops(x: NDArray[np.float64]) -> NDArray[np.float64]:
     first = round(0.7 * FS)
     last = first + held.size
     return np.concatenate((x[:first], x[first:last] + held, x[last:]))
+
+
+def heard_through_a_resonance(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The same 80 ms after a direct sound, through a source that rings at 1 kHz.
+
+    With Q = 12 the direct sound rings 60 dB down in 26 ms: it is told from a decay
+    in the octaves at 500 Hz, 2 kHz and 4 kHz, which are filtered for it, once each.
+    """
+    before, gap = round(0.1 * FS), round(0.08 * FS)
+    y = np.zeros(before + x.size)
+    y[before] = 30.0
+    y[before + gap :] = x[: x.size - gap]
+    numerator, denominator = signal.iirpeak(1000.0, 12.0, fs=FS)
+    rung = 0.5 * y + signal.lfilter(numerator, denominator, y)
+    return rung + 1e-3 * np.random.default_rng(5).standard_normal(y.size)
 
 
 class _CountedNumpy:
@@ -176,7 +191,8 @@ def done(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
 #: are those of each sample and band too, and the filterings those of each band; the
 #: rest are of the whole call. Readings, questions, filterings, designs and convolutions
 #: are limited to what they are; levels, lines, cells and samples transformed, which
-#: follow the samples, to a tenth or more over it.
+#: follow the samples, to a tenth or more over it. A design past the bank of the call
+#: is of an octave the direct sound of the record is looked for in.
 KINDS = (
     "levels",
     "band readings",
@@ -239,7 +255,12 @@ WORK = {
     "room parameters of a record that holds a sound that stops": _Work(
         lambda x, _: room.room_parameters(holding_a_sound_that_stops(x), FS, **OCTAVES),
         bands=8,
-        most=(4.0, 15, 2, 1, 1, 35, 220, 3, 2, 4.6, 0),
+        most=(4.0, 15, 2, 1, 1, 35, 220, 2.5, 2, 4.6, 0),
+    ),
+    "room parameters of a hall heard through a resonance": _Work(
+        lambda x, _: room.room_parameters(heard_through_a_resonance(x), FS, **OCTAVES),
+        bands=8,
+        most=(4.0, 10, 2, 1, 1, 33, 220, 2.5, 5, 4.7, 0),
     ),
     "sound strength": _Work(
         lambda x, _: room.sound_strength(x, x[: round(1.2 * FS)], FS, **OCTAVES),

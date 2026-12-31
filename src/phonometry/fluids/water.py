@@ -44,6 +44,7 @@ from .._internal.validation import (
     require_above_absolute_zero_array,
     require_choice,
     require_finite_array,
+    require_latitude,
     require_scalar,
 )
 from .._internal.warnings import advisories_held, warn_caller
@@ -137,15 +138,17 @@ def depth_to_gauge_pressure_mpa(*, depth_m: float, latitude_deg: float = 45.0) -
     million and an offset of an atmosphere.
 
     :param depth_m: Depth below the surface ``Z``, in metres (``>= 0``).
-    :param latitude_deg: Latitude :math:`\varphi`, in degrees (default 45).
+    :param latitude_deg: Latitude :math:`\varphi`, in degrees from -90 to 90,
+        negative in the south (default 45).
     :return: Gauge pressure, in megapascals.
-    :raises ValueError: If the depth is negative or non-finite.
+    :raises ValueError: If the depth is negative or non-finite, or the latitude
+        lies outside -90 to 90 degrees.
     :raises TypeError: if ``depth_m`` or ``latitude_deg`` is not a single number.
     """
     z = _finite(depth_m, "depth_m")
     if z < 0.0:
         raise ValueError(_DEPTH_NEGATIVE_MSG)
-    return float(_pressure_mpa(z, _finite(latitude_deg, "latitude_deg")))
+    return float(_pressure_mpa(z, require_latitude(latitude_deg, "latitude_deg")))
 
 
 @overload
@@ -444,11 +447,14 @@ def sea_water_sound_speed(
     :param model: ``"unesco"`` (default), ``"del_grosso"``, ``"mackenzie"`` or
         ``"medwin"``.
     :param latitude_deg: Latitude for the depth→pressure conversion, in degrees
-        (used by ``"unesco"`` and ``"del_grosso"``; default 45°).
+        from -90 to 90, negative in the south (used by ``"unesco"`` and
+        ``"del_grosso"``, checked for every model; default 45°).
     :return: The sound speed ``c``, in m/s; a ``float`` when temperature, salinity and
         depth are all numbers; an array of their broadcast shape when one is a sequence
         or an array, a zero-dimensional one included.
-    :raises ValueError: If ``model`` is unknown or an input is non-finite.
+    :raises ValueError: If ``model`` is unknown, an input is non-finite, a salinity
+        or a depth is negative, a temperature is at or below absolute zero, or the
+        latitude lies outside -90 to 90 degrees.
     :raises TypeError: if ``model`` is not a text, ``latitude_deg`` is not a
         single number, or ``depth_m``,
         ``salinity_psu`` or ``temperature_c`` holds a text or a value that is not a real
@@ -486,6 +492,9 @@ def sea_water_sound_speed(
     if np.any(z < 0.0):
         raise ValueError(_DEPTH_NEGATIVE_MSG)
     key = require_choice(model, "model", _MODELS)
+    # Read whatever the model: Mackenzie and Medwin take the depth itself and
+    # would let through a latitude that is no place.
+    latitude = require_latitude(latitude_deg, "latitude_deg")
     # What the third range of the model is stated over: its depth, or the
     # gauge pressure in the unit the equation reads.
     column = z
@@ -494,10 +503,7 @@ def sea_water_sound_speed(
     elif key == "medwin":
         c = np.asarray(_medwin(t, s, z), dtype=np.float64)
     else:  # "unesco" or "del_grosso"
-        pressure_bar = (
-            np.asarray(_pressure_mpa(z, _finite(latitude_deg, "latitude_deg")))
-            * _BAR_PER_MPA
-        )
+        pressure_bar = np.asarray(_pressure_mpa(z, latitude)) * _BAR_PER_MPA
         column = pressure_bar if key == "unesco" else pressure_bar * _KGCM2_PER_BAR
         c = np.asarray(
             _unesco(t, s, column) if key == "unesco" else _del_grosso(t, s, column),
@@ -562,15 +568,17 @@ def depth_to_absolute_pressure_pa(
     and an offset of an atmosphere.
 
     :param depth_m: Depth below the surface ``z``, in metres (``>= 0``).
-    :param latitude_deg: Latitude :math:`\varphi`, in degrees (default 45).
+    :param latitude_deg: Latitude :math:`\varphi`, in degrees from -90 to 90,
+        negative in the south (default 45).
     :return: Absolute static pressure, in pascals.
-    :raises ValueError: If the depth is negative or non-finite.
+    :raises ValueError: If the depth is negative or non-finite, or the latitude
+        lies outside -90 to 90 degrees.
     :raises TypeError: if ``depth_m`` or ``latitude_deg`` is not a single number.
     """
     z = _finite(depth_m, "depth_m")
     if z < 0.0:
         raise ValueError(_DEPTH_NEGATIVE_MSG)
-    phi = math.radians(_finite(latitude_deg, "latitude_deg"))
+    phi = math.radians(require_latitude(latitude_deg, "latitude_deg"))
     return float(
         _AINSLIE_P_SCALE
         * (
@@ -638,13 +646,18 @@ def sea_water(
     :param salinity_psu: Practical salinity ``S``, dimensionless (default 35,
         the salinity of the standard ocean).
     :param depth_m: Depth below the surface, in metres (default 0).
-    :param latitude_deg: Latitude, in degrees, for the depth-to-pressure
-        conversions (default 45).
+    :param latitude_deg: Latitude, in degrees from -90 to 90, negative in the
+        south, for the depth-to-pressure conversions (default 45). The fluid
+        keeps it, with its sign, in ``composition["latitude_deg"]``.
     :param sound_speed_model: Which of the four fits to use; see the module
         docstring. One of ``"unesco"``, ``"del_grosso"``, ``"mackenzie"`` or
         ``"medwin"``.
     :return: The :class:`~phonometry.fluids.Fluid` at that point.
-    :raises TypeError: if ``sound_speed_model`` is not a text.
+    :raises ValueError: For a temperature at or below absolute zero, a negative
+        salinity or depth, or a latitude outside -90 to 90 degrees.
+    :raises TypeError: if ``sound_speed_model`` is not a text, or
+        ``temperature_c``, ``salinity_psu``, ``depth_m`` or ``latitude_deg`` is not
+        a single number.
     :warns FluidWarning: if the point lies outside the domain of the chosen
         sound-speed equation (see :func:`sea_water_sound_speed`).
 

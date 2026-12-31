@@ -78,6 +78,7 @@ _SHARED_GUARDS = frozenset(
         "require_finite",
         "require_non_negative",
         "require_above_absolute_zero",
+        "require_latitude",
         "require_fraction",
     }
 )

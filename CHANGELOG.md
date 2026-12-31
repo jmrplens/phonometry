@@ -18,6 +18,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   result changes beyond rounding: over 60 measured records and 8 synthetic ones
   no STI, index or modulation transfer value moved by more than 1e-14.
 
+### Fixed
+
+- **Sea water in the southern hemisphere.** `fluids.sea_water` refused every
+  negative `latitude_deg`, with an error that called the latitude a fraction:
+  it checked each entry of `Fluid.composition` as an amount. A southern latitude
+  is accepted now, gives the values of the same latitude in the north, since both
+  pressure formulas read it through the square of its sine, and stays in
+  `composition["latitude_deg"]` with its sign. A negative salinity or depth is
+  still refused.
+- **A latitude past a pole is refused.** `fluids.sea_water`,
+  `fluids.sea_water_sound_speed`, `fluids.depth_to_gauge_pressure_mpa`,
+  `fluids.depth_to_absolute_pressure_pa` and `underwater.sound_speed_profile`
+  took 91 degrees for 89 and said nothing. They raise a `ValueError` outside -90
+  to 90 degrees, by the name each gives the argument. The sound speeds of
+  Mackenzie and Medwin, which read the depth and not the pressure, ask it too,
+  and no longer let a NaN through. No value moves for a latitude that exists.
+
 ## [4.2.0] - 2026-12-29
 
 This release changes how a measured impulse response is analysed in frequency

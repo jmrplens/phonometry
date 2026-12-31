@@ -606,6 +606,32 @@ def require_above_absolute_zero_array(
     return values
 
 
+#: The latitude of a pole, in degrees: the largest a latitude is, north or south.
+_POLE_LATITUDE_DEG = 90.0
+
+
+def require_latitude(value: float, name: str) -> float:
+    """Require a latitude in degrees, from -90 to 90, negative in the south.
+
+    A latitude past a pole is not a place, and the formulas that read one do
+    not say so: they take the square of its sine, so 91 degrees answers as 89
+    does.
+
+    :param value: The latitude to validate, in degrees.
+    :param name: Parameter name used in the error message.
+    :return: The validated latitude as a ``float``, with its sign.
+    :raises TypeError: for a ``value`` that is an array, a text, or something
+        else that is not a number.
+    :raises ValueError: for a non-finite latitude, or one beyond 90 degrees
+        north or south.
+    """
+    number = real_number(value, name)
+    if not math.isfinite(number) or abs(number) > _POLE_LATITUDE_DEG:
+        msg = f"'{name}' must be a latitude from -90 to 90 degrees."
+        raise ValueError(msg)
+    return number
+
+
 def require_non_negative(value: float, name: str) -> float:
     """Require a non-negative finite number (rejects NaN and infinities).
 

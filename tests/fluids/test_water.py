@@ -9,11 +9,18 @@ standard ocean on folio 28.
 
 from __future__ import annotations
 
+import dataclasses
+import math
 import warnings
+from typing import TYPE_CHECKING
 
 import pytest
+from scipy.optimize import brentq
 
-from phonometry import fluids
+from phonometry import fluids, underwater
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 #: Eq. (4.11) at the surface: 98 066.5 x 1.04, one atmosphere rather than zero.
 _SURFACE_ABSOLUTE_PA = 101989.16
@@ -216,3 +223,189 @@ def test_impossible_states_are_refused() -> None:
         )
     with pytest.raises(ValueError, match="'depth_m' must be non-negative"):
         fluids.depth_to_absolute_pressure_pa(depth_m=-1.0)
+
+
+@pytest.mark.parametrize("depth_m", [0.0, 1000.0, 5000.0])
+@pytest.mark.parametrize("latitude_deg", [1e-9, 1.0, 45.0, 90.0])
+def test_water_in_the_south_is_the_water_of_the_same_latitude_in_the_north(
+    depth_m: float, latitude_deg: float
+) -> None:
+    """Both pressures read the latitude through the square of its sine.
+
+    Leroy and Parthiot (1998) for the sound speed and Ainslie (2010), Eq.
+    (4.11), printed p. 128, for the density: so the two hemispheres agree to the
+    last bit, and only the record tells them apart.
+    """
+    north = fluids.sea_water(
+        temperature_c=10.0, depth_m=depth_m, latitude_deg=latitude_deg
+    )
+    south = fluids.sea_water(
+        temperature_c=10.0, depth_m=depth_m, latitude_deg=-latitude_deg
+    )
+    assert dict(south.properties) == dict(north.properties)
+    assert south.static_pressure_pa == north.static_pressure_pa
+    assert south.composition["latitude_deg"] == pytest.approx(-latitude_deg)
+    assert north.composition["latitude_deg"] == pytest.approx(latitude_deg)
+
+
+def test_the_south_pole_presses_more_than_the_equator() -> None:
+    """The term in latitude of Eq. (4.11) at 1000 m, from its printed coefficients.
+
+    98 066.5 x 0.102506 x 5.28e-3 x 1000 = 53 077 Pa: a southern latitude taken
+    for the default or for nought would not show it.
+    """
+    pole, equator = (
+        fluids.sea_water(temperature_c=10.0, depth_m=1000.0, latitude_deg=latitude_deg)
+        for latitude_deg in (-90.0, 0.0)
+    )
+    assert pole.static_pressure_pa - equator.static_pressure_pa == pytest.approx(
+        98066.5 * 0.102506 * 5.28e-3 * 1000.0, abs=1e-3
+    )
+
+
+def _leroy_parthiot_mpa(depth_m: float, latitude_deg: float) -> float:
+    """Leroy and Parthiot (1998), the standard ocean, from its printed coefficients.
+
+    The pressure at 45 degrees, h45(Z), scaled by the gravity of the latitude:
+    h45(Z) (g - 2e-5 Z) / (9.80612 - 2e-5 Z), with
+    g = 9.7803 (1 + 5.3e-3 sin^2).
+    """
+    z = depth_m
+    at_45 = 1.00818e-2 * z + 2.465e-8 * z**2 - 1.25e-13 * z**3 + 2.8e-19 * z**4
+    gravity = 9.7803 * (1.0 + 5.3e-3 * math.sin(math.radians(latitude_deg)) ** 2)
+    return at_45 * (gravity - 2e-5 * z) / (9.80612 - 2e-5 * z)
+
+
+@pytest.mark.parametrize(
+    ("latitude_deg", "printed_mpa"), [(0.0, 10.079660), (-90.0, 10.133192)]
+)
+def test_the_gauge_pressure_reads_the_latitude(
+    latitude_deg: float, printed_mpa: float
+) -> None:
+    """At 1000 m h45 is 10.106325 MPa, and the gravity takes it to these two."""
+    assert _leroy_parthiot_mpa(1000.0, latitude_deg) == pytest.approx(
+        printed_mpa, abs=1e-6
+    )
+    assert fluids.depth_to_gauge_pressure_mpa(
+        depth_m=1000.0, latitude_deg=latitude_deg
+    ) == pytest.approx(printed_mpa, abs=1e-6)
+
+
+def _speeds_at(model: str, depth_m: float, latitude_deg: float) -> list[float]:
+    """The sound speed of one point by the three calls that take a latitude."""
+    return [
+        fluids.sea_water_sound_speed(
+            10.0, 35.0, depth_m, model=model, latitude_deg=latitude_deg
+        ),
+        fluids.sea_water(
+            temperature_c=10.0,
+            depth_m=depth_m,
+            latitude_deg=latitude_deg,
+            sound_speed_model=model,
+        ).speed_of_sound,
+        underwater.sound_speed_profile(
+            [0.0, depth_m], 10.0, 35.0, model=model, latitude=latitude_deg
+        ).speeds_of_sound[-1],
+    ]
+
+
+@pytest.mark.parametrize("model", ["unesco", "del_grosso"])
+@pytest.mark.parametrize("latitude_deg", [0.0, -90.0])
+def test_the_sound_speed_is_the_one_of_the_pressure_at_that_latitude(
+    model: str, latitude_deg: float
+) -> None:
+    """These two equations read a pressure, so equal pressures give equal speeds.
+
+    The 1000 m of the equator weigh what 997.36 m do at 45 degrees, and those of
+    the south pole what 1002.64 m do. That depth is solved here from the printed
+    pressure formula. A latitude lost on the way moves the speed by 0.044 m/s.
+    """
+    asked = _leroy_parthiot_mpa(1000.0, latitude_deg)
+    same_pressure_m = brentq(
+        lambda z: _leroy_parthiot_mpa(z, 45.0) - asked, 900.0, 1100.0, xtol=1e-9
+    )
+    expected = fluids.sea_water_sound_speed(10.0, 35.0, same_pressure_m, model=model)
+    assert _speeds_at(model, 1000.0, latitude_deg) == pytest.approx(
+        [expected] * 3, abs=1e-6
+    )
+
+
+@pytest.mark.parametrize("model", ["mackenzie", "medwin"])
+def test_the_equations_of_a_depth_read_no_latitude(model: str) -> None:
+    """Mackenzie and Medwin print the depth itself, the same at every latitude."""
+    default = fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model=model)
+    for latitude_deg in (0.0, -90.0):
+        assert _speeds_at(model, 1000.0, latitude_deg) == pytest.approx(
+            [default] * 3, abs=1e-9
+        )
+
+
+def _sound_speed_at(model: str) -> Callable[[float], object]:
+    return lambda latitude_deg: fluids.sea_water_sound_speed(
+        10.0, 35.0, 1000.0, model=model, latitude_deg=latitude_deg
+    )
+
+
+#: The five calls that take a latitude, and what each names it. The sound speed
+#: is asked of every model, for two of them take the depth and read no latitude.
+_ASKED_OF_A_LATITUDE: list[tuple[str, Callable[[float], object], str]] = [
+    (
+        "depth_to_gauge_pressure_mpa",
+        lambda latitude_deg: fluids.depth_to_gauge_pressure_mpa(
+            depth_m=1000.0, latitude_deg=latitude_deg
+        ),
+        "latitude_deg",
+    ),
+    (
+        "depth_to_absolute_pressure_pa",
+        lambda latitude_deg: fluids.depth_to_absolute_pressure_pa(
+            depth_m=1000.0, latitude_deg=latitude_deg
+        ),
+        "latitude_deg",
+    ),
+    *(
+        (f"sea_water_sound_speed-{model}", _sound_speed_at(model), "latitude_deg")
+        for model in _DOMAINS
+    ),
+    (
+        "sea_water",
+        lambda latitude_deg: fluids.sea_water(
+            temperature_c=10.0, depth_m=1000.0, latitude_deg=latitude_deg
+        ),
+        "latitude_deg",
+    ),
+    (
+        "sound_speed_profile",
+        lambda latitude: underwater.sound_speed_profile(
+            [0.0, 1000.0], 10.0, 35.0, latitude=latitude
+        ),
+        "latitude",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("ask", "named"),
+    [case[1:] for case in _ASKED_OF_A_LATITUDE],
+    ids=[case[0] for case in _ASKED_OF_A_LATITUDE],
+)
+def test_a_latitude_past_a_pole_is_refused_by_the_name_the_caller_wrote(
+    ask: Callable[[float], object], named: str
+) -> None:
+    for pole in (-90.0, 90.0):
+        ask(pole)
+    for nowhere in (-90.001, 90.001, float("nan")):
+        with pytest.raises(
+            ValueError, match=f"^'{named}' must be a latitude from -90 to 90 degrees"
+        ):
+            ask(nowhere)
+
+
+def test_a_salinity_is_still_no_coordinate() -> None:
+    """The south excuses the sign of the latitude and of nothing else."""
+    south = fluids.sea_water(temperature_c=10.0, latitude_deg=-45.0)
+    with pytest.raises(ValueError, match="'salinity_psu' must be non-negative"):
+        fluids.sea_water(temperature_c=10.0, salinity_psu=-1.0, latitude_deg=-45.0)
+    for amount in ("salinity_psu", "depth_m"):
+        with pytest.raises(ValueError, match=rf"'composition\['{amount}'\]'"):
+            dataclasses.replace(south, composition={**south.composition, amount: -1.0})

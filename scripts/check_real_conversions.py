@@ -199,6 +199,7 @@ CHECKS: dict[str, frozenset[Refusal]] = {
     "require_count": _BOTH,
     "require_above_absolute_zero": _BOTH,
     "require_above_absolute_zero_array": _BOTH,
+    "require_latitude": _BOTH,
     "require_positive_array": _BOTH,
     "require_finite_array": _BOTH,
     "require_finite_matrix": _BOTH,

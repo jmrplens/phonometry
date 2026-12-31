@@ -471,7 +471,10 @@ equation (`model="unesco"`, the default, in the Wong & Zhu 1995 ITS-90 form),
 absorption models above), **Mackenzie** (`"mackenzie"`) or **Medwin**
 (`"medwin"`), all 1974-1981. Depth is converted to pressure with
 Leroy & Parthiot (1998), the conversion `fluids.depth_to_gauge_pressure_mpa`
-evaluates on its own (a gauge pressure in MPa, zero at the surface).
+evaluates on its own (a gauge pressure in MPa, zero at the surface). The latitude
+of that conversion is 45° unless you pass another, from −90° to 90° and negative
+in the south. From the equator to a pole it adds 0.09 m/s at 1000 m to the UNESCO
+and Del Grosso speeds, and nothing to the other two, which read the depth itself.
 **Inside the domain all four share they agree to about
 1 m/s**: 0.98 m/s at 25 °C, 35 ppt and 1000 m, and 0.52 m/s over the whole
 upper kilometre of the profile drawn below. The choice is about validity

@@ -3764,3 +3764,18 @@ toda fila que no puede guardar: escríbela en JSON, o quédate con las filas que
 cumplen `not row.misprinted`. El
 [catálogo de coeficientes de absorción](/es/reference/catalogues/absorption-coefficients/)
 enlaza la evidencia de cada celda.
+
+## Después de la 4.0: latitudes del sur en la 4.2.1
+
+La latitud de las funciones del agua de mar fija la gravedad con la que una
+profundidad se convierte en presión. Ningún valor se mueve para una latitud que
+exista.
+
+| Qué se movió | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| `fluids.sea_water` con un `latitude_deg` negativo | un `ValueError` que lo llamaba fracción | el fluido de la misma latitud en el norte, con el signo guardado en `composition["latitude_deg"]` |
+| `fluids.sea_water`, `fluids.sea_water_sound_speed`, `fluids.depth_to_gauge_pressure_mpa` y `fluids.depth_to_absolute_pressure_pa` con un `latitude_deg` más allá de 90°, y `underwater.sound_speed_profile` con un `latitude` así | 91° se leía como 89° | un `ValueError` que nombra el argumento |
+| `fluids.sea_water_sound_speed` y `underwater.sound_speed_profile` con el modelo de Mackenzie o el de Medwin y una latitud que no es un número finito | la latitud se ignoraba | un error que la nombra: `ValueError`, o `TypeError` si es un texto o un array |
+
+Si pasabas el valor absoluto de una latitud del sur para obtener respuesta, pasa
+la latitud tal cual: los números son los mismos.

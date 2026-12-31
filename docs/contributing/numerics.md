@@ -175,7 +175,7 @@ def spreading_loss(distance: float) -> float:
 
 **Enforced by:** `tests/test_scalar_guards.py::test_no_guard_in_the_tree_leaves_the_rank_to_numpy`, `tests/test_scalar_guards.py::test_every_public_scalar_parameter_refuses_an_array_or_a_text_by_name`
 
-**Exceptions.** The rank helpers are `is_scalar`, `require_real` and `require_scalar` (`phonometry._internal.validation`); the refusal is a `TypeError` naming the parameter ([A43](api.md#a43)). The shared guards (`require_positive`, `require_finite`, `require_non_negative`, `require_above_absolute_zero`, `require_fraction`, `require_count`) ask the rank themselves: hand them the caller's value, never `float()` of it. A guard split across functions is held by the public-call probe of the second test.
+**Exceptions.** The rank helpers are `is_scalar`, `require_real` and `require_scalar` (`phonometry._internal.validation`); the refusal is a `TypeError` naming the parameter ([A43](api.md#a43)). The shared guards (`require_positive`, `require_finite`, `require_non_negative`, `require_above_absolute_zero`, `require_latitude`, `require_fraction`, `require_count`) ask the rank themselves: hand them the caller's value, never `float()` of it. A guard split across functions is held by the public-call probe of the second test.
 
 <a id="x7"></a>
 ### X7. Read a whole-number parameter through `require_count`, never through `int()`

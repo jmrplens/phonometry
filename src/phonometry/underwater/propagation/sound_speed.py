@@ -22,6 +22,7 @@ from ..._internal.types import SoundSpeedModel  # noqa: TC001
 from ..._internal.validation import (
     real_array,
     require_above_absolute_zero_array,
+    require_latitude,
     require_ranks,
     require_same_length,
 )
@@ -129,11 +130,14 @@ def sound_speed_profile(
     :param salinities: Salinity per depth, in PSU (array or scalar).
     :param model: Sound-speed equation (see :func:`sea_water_sound_speed`). One of
         ``"unesco"``, ``"del_grosso"``, ``"mackenzie"`` or ``"medwin"``.
-    :param latitude: Latitude for the depth→pressure conversion, in degrees.
+    :param latitude: Latitude for the depth→pressure conversion, in degrees from
+        -90 to 90, negative in the south.
     :return: A :class:`SoundSpeedProfile`.
-    :raises ValueError: If the inputs are invalid.
-    :raises TypeError: if ``model`` is not a text, or ``depths``, ``salinities`` or
-        ``temperatures_c`` holds a text or a value that is not a real number.
+    :raises ValueError: If the inputs are invalid, a ``latitude`` outside -90 to
+        90 degrees among them.
+    :raises TypeError: if ``model`` is not a text, ``latitude`` is not a single
+        number, or ``depths``, ``salinities`` or ``temperatures_c`` holds a text or a
+        value that is not a real number.
     :warns FluidWarning: if a point of the column lies outside the domain of the
         chosen equation (see :func:`~phonometry.fluids.sea_water_sound_speed`),
         once for the whole column.
@@ -157,11 +161,14 @@ def sound_speed_profile(
     if np.any(sal < 0.0):
         msg = "'salinities' must be non-negative."
         raise ValueError(msg)
+    # Read here, by this function's name for it: sea_water_sound_speed calls it
+    # latitude_deg.
+    latitude_deg = require_latitude(latitude, "latitude")
     # One column, one call: the four fits live with the medium now, and this
     # asks them for the whole profile at once rather than restating the
     # dispatch and the pressure conversion a second time.
     c = np.asarray(
-        sea_water_sound_speed(temp, sal, z, model=model, latitude_deg=latitude),
+        sea_water_sound_speed(temp, sal, z, model=model, latitude_deg=latitude_deg),
         dtype=np.float64,
     )
     gradient_per_s = np.gradient(c, z)

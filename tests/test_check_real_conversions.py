@@ -222,6 +222,7 @@ _CALLS: dict[str, Callable[[object], object]] = {
     "require_above_absolute_zero_array": (
         lambda v: validation.require_above_absolute_zero_array(v, "x")
     ),
+    "require_latitude": lambda v: validation.require_latitude(v, "x"),
     "require_positive_array": lambda v: validation.require_positive_array(v, "x"),
     "require_finite_array": lambda v: validation.require_finite_array(v, "x"),
     "require_finite_matrix": lambda v: validation.require_finite_matrix(v, "x"),
@@ -249,6 +250,7 @@ _ONE_NUMBER = frozenset(
         "require_fraction",
         "require_count",
         "require_above_absolute_zero",
+        "require_latitude",
         "pair_of_floats",
     }
 )

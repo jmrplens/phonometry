@@ -371,6 +371,10 @@ OPEN: dict[tuple[str, str, str], str] = {
         "FilterComplianceResult.requirement_class",
         "requirement",
     ): _GRADED,
+    ("phonometry.fluids._state", "Fluid", "composition"): (
+        "the names of what a caller's fluid is made of, any of them accepted; the "
+        "set it is read against only says which one is a coordinate with a sign"
+    ),
     ("phonometry.fluids.catalogue", "gases_named", "name"): _CATALOGUE_NAME,
     ("phonometry.materials.absorbers.carpets", "carpets_named", "name"): (
         _CATALOGUE_NAME

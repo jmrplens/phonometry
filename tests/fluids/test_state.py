@@ -213,6 +213,32 @@ def test_a_composition_fraction_that_cannot_exist_is_refused(fraction: float) ->
         )
 
 
+def _water_at(latitude_deg: float) -> Fluid:
+    return Fluid(
+        temperature_c=10.0,
+        static_pressure_pa=1.0e7,
+        composition={"salinity_psu": 35.0, "latitude_deg": latitude_deg},
+        model="water read off a table",
+        validity="",
+        properties={"speed_of_sound": 1506.5, "density": 1031.0},
+    )
+
+
+def test_a_southern_latitude_is_a_coordinate_and_not_a_negative_amount() -> None:
+    """The record of a sea in the south keeps the sign it was given."""
+    assert _water_at(-45.0).composition["latitude_deg"] == pytest.approx(-45.0)
+
+
+@pytest.mark.parametrize("latitude_deg", [float("nan"), float("inf"), float("-inf")])
+def test_a_latitude_that_is_no_number_is_not_called_a_fraction(
+    latitude_deg: float,
+) -> None:
+    with pytest.raises(
+        ValueError, match=r"^'composition\['latitude_deg'\]' must be finite\.$"
+    ):
+        _water_at(latitude_deg)
+
+
 def test_a_composition_fraction_of_nought_is_accepted() -> None:
     """Dry air is a real air, and its water vapour fraction is nought."""
     dry = Fluid(

@@ -397,10 +397,18 @@ its own delay. A single click, all of whose sound is at $t = 0$, would read
 keeps the band: its $T_\mathrm{S}$ is the centre of gravity of the squared
 response filtered with the modulus of the filter's response and no phase,
 which is also the mean of the centres of the filter run forward and run
-backward. A click reads 0 ms in every band. A weak band whose arrivals all but
-cancel can have its centre of gravity before the start: of the 56 304
-one-third octaves from 50 Hz to 10 kHz of 2346 measured responses, 26 read
-under −2 ms.
+backward. A click reads 0 ms in every band. A weak band whose arrivals cancel
+one another in part, or whose noise was about all it held, can have its centre
+of gravity before the start: of the 56 304 one-third octaves from 50 Hz to
+10 kHz of 2346 measured responses, 176 read under zero and 26 under −2 ms. The
+integral opens 1 ms before the direct sound, and a centre earlier than that lies
+before every arrival counted in it: the filter spreads each arrival to both
+sides of its instant, and what is left where arrivals cancel, or where noise is
+taken off, can have its centre there. A `RoomAcousticsWarning` names the
+lowest band under that −1 ms, as in 42 of those responses, and says how many
+more there are. The value is kept: the noise taken off a band puts one early and
+another late, and a mean that leaves the early ones out is too long. Do not read
+one of them by itself.
 
 Two impulses make the case in closed form. A direct sound and one reflection
 of half its pressure 100 ms later hold four fifths of their energy before
@@ -552,11 +560,16 @@ The 500 Hz octave keeps its C80 (a share of 0.3) and loses C50 and D50 (3.4). It
 keeps its $T_\mathrm{S}$ too, 0.141 s where the room gives 0.134 s, for the cut
 at the start delivers next to nothing there. T20 and T30 are read from the band
 filtered whole, with no cut, and are not touched. The level of one half is this
-library's, and it is no test of accuracy: on 324 synthetic records of sources
-that roll off, each band set against the same record not rolled off, 89 % of the
-C80 kept lie within 1 dB, but in the bands with a share of 0.2 to 0.5 only a
-quarter to a third do. Read the share beside the value. Of the 304 C50 withheld
-there 71 were right, and of the 215 $T_\mathrm{S}$, 8.
+library's, and it is no test of accuracy. On three sets of synthetic records of
+sources that roll off, 324, 648 and 720 of them, each band set against the same
+record not rolled off, 86 to 89 in 100 of the C80 kept lie within 1 dB: 94 or
+95 in 100 with a share under 0.02, 47 to 68 from 0.02 to 0.1, 22 to 44 from 0.1
+to 0.2 and 17 to 33 from 0.2 to 0.5. The same share is worth more or less by the
+record: in the last set, from 0.1 to 0.2, 27 in 100 where the decay holds as
+much energy as the direct sound and 58 where there is no direct sound. No
+warning says so of a value that is given. Read the share beside it. A cut that
+takes energy out of the band counts as a share of zero. In the first set, 71 of
+the 304 C50 withheld were right, and 8 of the 215 $T_\mathrm{S}$.
 
 A computed response can hold as little. The arrivals of
 [`image_source_rir`](room-image-sources.md) all have one sign, so
@@ -1024,14 +1037,27 @@ read over 3 dB high in 4 of 100 bands, and the bound in 2 of 100.
 truncation leave on a decay that is a straight line. It does not bound a decay
 bent by a strong direct sound or by a second slope: `nonlinearity_edt`,
 `nonlinearity_t20`, `nonlinearity_t30` and `curvature` (ISO 3382-2, Annex B, above) tell those.
-And one record of a narrow band is still one draw: up to a $B\,T$ of about 100,
-1 to 4 in 100 of the T20 at the edge of their flag are more than 5 % off, by up
-to 12 %; in one-third octaves whose record ends within 0.2 s past where they
+And one record of a narrow band is still one draw. With noise of their own
+spectrum added to 66 measured responses at nine levels, four draws of each, 5
+in 100 of the 1722 T20 flagged valid within 2 dB over their level are more than
+5 % off the response without the noise, 2 in 100 from 2 dB to 4 dB over it, and
+none of 3139 from 10 dB. Two things make them so. In a narrow band it is the
+draw: where the decay is straight, with a `curvature` of 10 % or less without
+the noise, 9 in 100 are as far off under a $B\,T$ of 100, 7 in 100 from 100 to
+250 and 3 in 1000 over that, by up to 11 %. And where its `curvature` is over
+10 %, 36 in 100 are, most of them short, by up to 24 % and one by 68 %, because
+the noise hides the slower part of a decay of two slopes. In synthetic one-third octaves
+whose record ends within 0.2 s past where they
 meet their noise, 2 in 100 for a decay of 2 s, 5 in 100 for one of 1 s and 7
 in 100 for one of 0.5 s. A band the analysis reads with no tail of its own
 (separate arrivals, a second sound later in the record, a decay gated above
 its background) has no decay range to measure, `decay_range` is NaN, and its
 flags ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
+Nor is a value without its flag, or one that is not given, shown to be wrong:
+the 5 kHz one-third octave of a lecture room of the ACE set, whose authors read
+a T30 of 1.125 s, gives none for want of half a decibel of range. The levels are
+not moved for it, because what they keep out elsewhere has no published value to
+be checked against.
 
 **What an EDT without its flag is worth.** ISO 3382-1 gives the EDT no level
 of its own: A.2.2 reads it from the same integrated curve as the reverberation
@@ -1312,8 +1338,10 @@ broadband response, so a sound over the end of one band alone is not asked for
 where the rest of the record drowns it. Nor is anything asked of a record that
 starts at its direct sound, which holds no level to compare: the second record
 above, read from half a millisecond before that sound, gives $C_{80}$ 15.9 dB and
-27.8 dB in its 125 Hz and 250 Hz octaves, for the 13.8 dB and 12.5 dB of the record
-not cut, and its warnings speak only of how far the bands decay.
+27.8 dB in its 125 Hz and 250 Hz octaves, for the 13.8 dB and 12.5 dB of the
+record not cut, and its warnings speak only of how far the bands decay. A
+recording of the background put in front of such a record gives it that level
+([below](#what-one-record-cannot-tell)).
 
 What a record lost when it was cut does not come back either. Of 6144 octave and
 one-third-octave bands of synthetic decays of 1 s to 4 s cut 0.25 s to 1.6 s after
@@ -1918,9 +1946,16 @@ within its own reverberation time of it, as the direct sound and the
 first reflections of a hall are the early part of its reverberation: 8
 orders of image sources followed 0.3 s or 0.8 s later by a decay of
 $T$ = 1 s 15 dB louder, over a background 50 dB under that decay and 35 dB
-under the response's peak, read broadband EDT 3.5 s and 12.9 s and T20
-1.00 s, of which only T20 is flagged valid (the lines of EDT leave 368 ‰ and
-655 ‰), and of 216 records of a click followed within that
+under the response's peak, read broadband EDT 3.5 s and 12.9 s and T20 1.00 s,
+of which only T20 is flagged valid (the lines of EDT leave 368 ‰ and 655 ‰).
+That T20 is right, and it is that of the later decay. An EDT with no flag and
+over three times a T20 that has one is a reason to look at the record: it can
+hold two sounds, or one with a gap after its direct sound, as a hall of 1 s with
+200 ms there reads EDT 3.3 s beside T20 1.00 s. An EDT without its flag says
+nothing of the kind by itself
+([above](#how-much-decay-range-the-noise-floor-allows)): of the 18 768 octaves
+of 2346 measured responses, 1108 have one beside a T20 flagged valid, and it is
+over three times the T20 in 13. Of 216 records of a click followed within that
 time by a decay of $T$ = 0.3 s or 1 s, 210 read as one response, with a
 broadband EDT of 3.5 s to 8.8 s. Where the arrival holds more energy than
 the response that follows it, the first 5 dB of the decay curve end in the
@@ -1974,22 +2009,46 @@ $Q$ = 3, 6 and 12 with and without a 40 Hz to 16 kHz band-pass, over
 backgrounds 80 dB and 90 dB down, each over 20 draws of its background, 62 of
 480 read no decay time, all of $Q$ = 12 over the background 90 dB down, where
 4.2.0 read none in 230; the others read T20 0.98 s to 1.00 s. Of 160 of
-$Q$ = 24, 76 read none, 74 of them over the background 90 dB down. Nor is a
-resonance told that lies near the edge of the octave, as one of $Q$ = 12 at
-800 Hz, or two, as those of $Q$ = 24 at 1 kHz and 2 kHz, or one that rings
-for much longer than that of $Q$ = 24, as one of $Q$ = 36 over a background
-80 dB down. A reverberation of a third of an octave around
-1 kHz, in turn, is taken for a resonance where the background covers its skirts
-and it falls 60 dB in up to about 0.1 s, the 53 ms of one of $Q$ = 24 and the window over it, and a decay that
-follows it is read as the reverberation of the whole, its T20 flagged valid.
+$Q$ = 24, 76 read none, 74 of them over the background 90 dB down. A narrower
+one is not told from a louder background on: of ten such responses each,
+$Q$ = 30 takes the decay times of none over backgrounds 70 dB and 80 dB down,
+and $Q$ = 36 those of two and of all ten. Nor is a resonance told that lies near
+the edge of the octave, as one of $Q$ = 12 at 800 Hz over a background 80 dB
+down, one of $Q$ = 12 at 500 Hz beside one at 1 kHz, or two at 1 kHz and 2 kHz,
+of $Q$ = 24 over a background 70 dB down or of $Q$ = 16 over one 80 dB down;
+those of $Q$ = 12 are. A reverberation of a third of an octave around 1 kHz, in
+turn, can be taken for a resonance where the background covers its skirts, and a
+decay that follows it is then read as the reverberation of the whole, its T20
+flagged valid: of 12 such records each, with that reverberation 0 dB to 20 dB
+under the direct sound over backgrounds 60 dB to 90 dB down, two where it falls
+60 dB in 0.05 s to 0.07 s. One of the two, the weakest over the loudest
+background, reads so at every length tried up to 0.5 s, and did in 4.2.0, which
+asked nothing of a resonance.
+
 The harmonic distortion of a sweep leaves a copy of the response ahead of it,
-whose tail runs on under the direct sound: where it fills the gap after the direct sound
-without meeting the background, the direct sound, the gap and the
-reverberation are one stretch of the response, read as a decay that stops. Of
-32 responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct sound,
-deconvolved from a sweep of 4 s whose second harmonic lies 20 dB or 30 dB
-under it, the two of $T$ = 1 s with 200 ms and 30 dB over a background 90 dB
-down read no T30 broadband, where 4.1.0 read 1.01 s.
+whose tail runs on under the direct sound: where it fills the gap after the
+direct sound without meeting the background, the direct sound, the gap and the
+reverberation are one stretch of the response, read as a decay that stops. Of 32
+responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct sound,
+whose second harmonic lies 20 dB or 30 dB under the sweep, deconvolved by hand
+over backgrounds 60 dB to 90 dB down, 16 read a T30 after a sweep of 8 s or 12 s
+and only 12 of them after one of 4 s; the other four, with 200 ms over the two
+lowest backgrounds, read T20 and no T30, with nothing said, and with another
+draw of the hall two of the four read no T20 either. The longer sweep
+puts the copy further ahead. The result of
+[`impulse_response`](room-impulse-response.md) does not need it
+where the recording starts with the sweep, for the function leaves out what
+comes back before the first sample of the recording: of 32 such takes of 4 s,
+four halls with their noise 50 dB under the sweep, all read that T30. A
+recording that starts 0.1 s to 1 s before the sweep lets the copy or its tail
+back in: the eight of $T$ = 1 s with 200 ms read no T30 after 4 s, with nothing
+said, and all 32 read it after 8 s and after 12 s. What neither cures is a
+harmonic made in the samples, as by a digital
+overload: it folds back into the range of the sweep and has no copy of its own.
+One 20 dB under the sweep, computed at the 48 kHz of the record and deconvolved
+by `impulse_response`, gave a hall of 1 s a broadband T30 of 1.03 s after 4 s,
+1.16 s after 8 s and 1.56 s after 12 s, all flagged valid, with a `curvature` of
+2 %, 12 % and 50 %.
 Two more classes of record, not single records, are read as a decay, or as
 a decay that stops. A response of separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
 and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or
@@ -2300,7 +2359,8 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   1.15 s, flagged valid,
   for 1.04 s; over one 10 dB louder that fades for 3 s the 4 kHz octave of a
   0.5 s decay reads 0.67 s for 0.49 s, and a louder or longer fade reads
-  longer still. A noise seen to step down is the background up to the step:
+  longer still
+  ([what to do](#what-one-record-cannot-tell)). A noise seen to step down is the background up to the step:
   in the Ely Lady Chapel, whose noise at 8 kHz falls 2.5 s after the direct
   sound, five positions read a T30 of 1.60 s to 1.64 s in that one-third
   octave, two whose decay starts less than 45 dB over that noise read none,
@@ -2314,6 +2374,74 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   something is wrong are
   `nonlinearity_t30` over 10 permille and a `curvature` over 10 %. Look at the
   record, or record the background alone, and cut where it changes.
+
+### What one record cannot tell
+
+In the cases below the values are wrong, or missing, for what the record holds.
+In some no analysis could tell: a room, and the same room with something that is
+not it, leave the same samples. In others the record shows it, as a run of zeros
+does, and this analysis does not ask. The table says what gives each case away
+and what to do about it. The figures were measured
+on synthetic records, or on a measured chapel cut with noise added, against the
+same record without the fault.
+
+| The record | What is read | What shows it | What to do |
+| --- | --- | --- | --- |
+| A weak response, or one whose reverberation lies under 250 Hz, and a louder decay that starts within its own reverberation time of it | T20 of the later decay, and its T30 where the range allows, right and flagged valid; $C_{80}$ and $T_\mathrm{S}$ counted from the first sound | An EDT with no flag, 3.5 to 13 times a T20 that has one. A hall with a gap after its direct sound can show it too | Cut the record at the arrival of the sound you want |
+| A click 0.2 s before a hall of 1 s | T20 1.47 s and T30 1.20 s, flagged valid | An EDT of 81 s with no flag, and a `curvature` of −18 % in the broadband response, where a decay bends the other way | The same |
+| Cut while it decays, with nothing before its direct sound | In the chapel, $L_{pE}$ 2.1 dB to 2.4 dB low at 125 Hz and 4.0 dB to 4.5 dB at 500 Hz; $C_{80}$ up to 18 dB off in the synthetic halls below, or not given | The record starts at its direct sound | Record until the decay has met its background. A recording of the background in front, as below, gives part of it back: 125 Hz and 250 Hz in the chapel, and not 500 Hz |
+| Cut where its bands still stand 5 dB to 18 dB over their background | $C_{80}$ of the 1 kHz octave 4.8 dB to 7.7 dB, where the whole response reads 1.2 dB and what is left of it holds 2.3 dB | A warning that the band decays less than 15 dB. The level can be the decay going on or a louder background | Record until the decay has met its background |
+| A noise that fades for seconds after the decay | T30 of a decay of 0.5 s up to 1.5 s, flagged valid, with nothing said, over a noise 60 dB under the start of the decay, 10 dB louder at first and fading over 3 s; up to 2.3 s with that noise 5 dB higher, and 4 s to 6 s where it starts 20 dB louder, with a T20 of up to 1.1 s | As a rule T30 over T20 by more than 10 %, the `curvature` ISO 3382-2:2008, B.3 calls unreliable; of the T30 more than 10 % long, a few in 100 had less | Cut where the fade starts: every T30 flagged then lies within 5 %. Or take it again, or record longer |
+| A sound that comes in after the decay and lasts to the end | $C_{80}$ up to 19 dB low with the sound 10 dB under the start of the decay; no T20 or T30 that is flagged valid lies more than 10 % off | A warning in every record whose $C_{80}$ moves by more than 0.5 dB | Cut where the sound comes in, with some background left before the direct sound: $C_{80}$ is then within about 0.2 dB. With none, a decay of 2 s cut at 0.6 s is a record of the third row, up to 4.7 dB off |
+| Cut soon after a strong late reflection, or after the late energy of a coupled space | $C_{80}$ 9 dB to 13 dB for 0.0 dB to 0.4 dB | The warning that the band was read as the record cut before that sound | Record longer |
+| An echo of a long room that returns after the decay has met its background | No T20 and no T30; C50 4 dB to 24 dB high | The warning that the response sounds again | Nothing in the record says whose the echo is: judge it by the plan of the room |
+| A later sound after which the record is quieter than before it | Each band up to the background it met before that sound | The same warning | Cut before the sound and compare: the two can differ by more than a just noticeable difference, and which is right is not known |
+| A hall with a gap after its direct sound, measured with a sweep that distorts and deconvolved by hand | T20 and no T30, or neither, with nothing said | T30 missing with range to spare | A sweep of 8 s or more, or `impulse_response` on a recording that starts with the sweep |
+| Cut less than about 35 dB into its decay, with zeros after it and one sample at their end | At 18 dB, broadband T20 9 % to 34 % and T30 20 % to 38 % short, and an octave up to 47 % and 61 %; at 30 dB, broadband T20 1 % to 6 % and T30 3 % to 14 % short. All flagged valid, with nothing said | The run of zeros before the last sample | Take off what was added after the cut |
+
+**Put the background in front.** ISO 3382-1:2009, 5.3.3 starts from a background
+that is known. A record that starts at its direct sound holds none, and a
+recording of the background made apart supplies it: same microphone, gain and
+sample rate, and taken through the same deconvolution if the response was. Use
+half a second: 20 ms were not enough in the chapel.
+
+```python
+# `np`, `fs` and `room` are the imports of the first block.
+rng = np.random.default_rng(1)
+hall = rng.standard_normal(3 * fs) * 10 ** (-3 * np.arange(3 * fs) / fs / 2.0)  # T = 2 s
+hall[0] = np.sqrt(10 * np.sum(hall**2))                # a direct sound 10 dB over the rest
+hall /= hall[0]
+cut = hall[: fs // 2] + 1e-4 * rng.standard_normal(fs // 2)   # its first 0.5 s, over noise
+background = 1e-4 * rng.standard_normal(fs // 2)       # the noise alone, recorded apart
+
+three = {"limits": (125.0, 500.0)}                     # octaves at 125, 250 and 500 Hz
+whole = room.room_parameters(np.concatenate([np.zeros(fs // 10), hall]), fs, **three)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", room.RoomAcousticsWarning)   # both decay under 30 dB
+    alone = room.room_parameters(cut, fs, **three)
+    joined = room.room_parameters(np.concatenate([background, cut]), fs, **three)
+print(whole.c80.round(1))                              # [14.1 13.3 12.8] dB
+print(alone.c80.round(1))                              # [16.4 16.7 12.2] dB
+print(joined.c80.round(1))                             # [14.2 13.1 12.1] dB
+```
+
+It returns what the record lost by holding no background, not what the cut took
+away. Over 128 draws of that hall, in the 768 octaves from 125 Hz to 4 kHz,
+$C_{80}$ alone is not given in 45 and lies more than 1 dB off in 203, by up to
+17.7 dB in the 125 Hz and 250 Hz octaves. With the background in front it is
+given in all, and 120 are still more than 1 dB off, all but three of them by less
+than 3 dB and one by 17.4 dB: of the 248 wrong or missing alone, 133 come within
+1 dB. `sound_strength` and `sound_pressure_exposure_level` take a record joined
+so too. In the cut chapel the 125 Hz and 250 Hz octaves then lie within 0.6 dB
+of the whole response; that of 500 Hz stays 4.0 dB to 4.5 dB low and that of
+1 kHz 1.4 dB to 1.6 dB, and no warning names them. Only a longer record gives
+those back.
+
+The result of `impulse_response` cannot be joined: it carries its recording, and
+an array made of it is read as any array. For it, start recording half a second
+before the sweep does, and the response starts that much before its direct
+sound. Use a sweep of 8 s or more then, because what a chain that distorts
+leaves ahead of the response comes back with that half second.
 
 ### Below the Schroeder frequency: modes, not decay
 

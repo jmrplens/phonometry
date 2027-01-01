@@ -2935,25 +2935,6 @@ def low_reverberation_then_slow() -> np.ndarray:
     return reverberation_in_a_band(250.0, 0.4, 10.0, -70.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit: a response whose reverberation does not reach the "
-        "octave at 1 kHz over the noise of that octave is what a measuring "
-        "chain rings at its low edge, and its direct sound is taken for that "
-        "of a later sound. A direct sound, a reverberation of T = 0.4 s under "
-        "250 Hz that holds a tenth of its energy and, 0.3 s after that has "
-        "fallen 60 dB, a decay of T = 1 s as loud, over a background 70 dB "
-        "down, read broadband T20 1.00 s and T30 1.00 s, flagged valid, and "
-        "EDT 10.3 s, not flagged valid (611 permille). Over a background 90 dB down the octave holds the skirt of "
-        "that reverberation, and the record sounds again."
-    ),
-)
-def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
-    result, _ = analysed(low_reverberation_then_slow(), BROADBAND)
-    assert np.all(np.isnan(decay_times(result)))
-
-
 @pytest.mark.parametrize(
     ("record", "edt", "nonlinearity"),
     [
@@ -2966,13 +2947,26 @@ def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
 def test_the_early_decay_before_a_later_sound_is_not_flagged_valid(
     record: Callable[[], np.ndarray], edt: float, nonlinearity: float
 ) -> None:
-    """The later sound is not told, and its EDT is given without its flag.
+    """T20 is that of the later sound, and the EDT beside it has no flag.
 
-    The first 10 dB run over the end of the first sound and the start of the
-    second, 3.5 to 13 times the T20 of the second, and no line stands for
-    them. T20 is that of the second sound, 1.00 s, and keeps its flag.
+    Two sounds are read as one response, and nothing says so. 8 orders of image
+    sources 35 dB over their background, 0.3 s or 0.8 s before a decay of 1 s
+    15 dB louder, fall too little for a line of 5.3.3 to be told from the early part
+    of what follows within its own reverberation time. A reverberation of 0.4 s
+    under 250 Hz does not reach the octave at 1 kHz over its noise, as what a
+    measuring chain rings at its low edge does not.
+
+    The record holds a second decay of 1 s, and that is the T20, right and flagged
+    valid: it is no time of the first sound. The first 10 dB run over the end of
+    that one and the start of the second, 3.5 to 13 times the T20, and no line
+    stands for them. An EDT that long with no flag beside a T20 that has one is a
+    reason to look at the record, and no proof of two sounds: one hall with a gap
+    after its direct sound shows it too. C80 and Ts count from the first sound: the
+    later decay is all after 80 ms, and C80 is under -20 dB.
     """
-    result, _ = analysed(record(), BROADBAND)
+    result, advisories = analysed(record(), BROADBAND)
+    assert not said(advisories, RESOUNDS)
+    assert float(result.c80[0]) < -20.0
     assert result.nonlinearity_edt is not None
     assert float(result.edt[0]) == pytest.approx(edt, rel=0.01)
     assert float(result.nonlinearity_edt[0]) == pytest.approx(nonlinearity, abs=5.0)
@@ -3230,28 +3224,6 @@ def test_decays_closer_than_a_window_read_no_valid_time_in_any_octave(
     x = with_floor(held_decays(t60, gap_ms), floor_db)
     result, _ = analysed(x, OCTAVES)
     assert not flags(result).any()
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit: a response that stands too little over its background "
-        "to fall through the part a 5.3.3 line is fitted to is not told from "
-        "the early part of a louder sound that starts within its own "
-        "reverberation time of it, as the reflections before the "
-        "reverberation of a hall do. 8 orders of image sources followed 0.3 s "
-        "or 0.8 s later by a decay of T = 1 s 15 dB louder, over a background "
-        "50 dB under that decay, read broadband T20 1.00 s, flagged valid, and "
-        "EDT 3.5 s and 12.9 s, not flagged valid (368 and 655 permille). 1.2 s later the record sounds again."
-    ),
-)
-@pytest.mark.parametrize("lag_s", [0.3, 0.8])
-def test_a_weak_response_before_a_louder_slower_sound_reads_no_decay_time(
-    lag_s: float,
-) -> None:
-    x = with_floor(weak_then_slow(lag_s), -50.0)
-    result, _ = analysed(x, BROADBAND)
-    assert np.all(np.isnan(decay_times(result)))
 
 
 def weak_then_slow(lag_s: float) -> np.ndarray:
@@ -3517,27 +3489,52 @@ def test_a_hall_heard_through_a_damped_resonance_reads_its_decay_time() -> None:
         assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
 
 
+def sweep_phase(seconds: float, fs: float) -> tuple[np.ndarray, np.ndarray]:
+    """An exponential sweep from 20 Hz to 20 kHz, faded over 50 ms, and its envelope."""
+    t = np.arange(round(seconds * fs)) / fs
+    rate = seconds / math.log(1000.0)
+    envelope = np.minimum(1.0, np.minimum(t / 0.05, (seconds - t) / 0.05))
+    sweep = envelope * np.sin(2.0 * np.pi * 20.0 * rate * (np.exp(t / rate) - 1.0))
+    return sweep, envelope
+
+
+def distorted(distortion_db: float, seconds: float) -> np.ndarray:
+    """That sweep as a loudspeaker plays it, with its second and third harmonics.
+
+    The second is ``distortion_db`` under the sweep and the third 6 dB lower. They
+    are computed at four times the sample rate: what an interface records of a
+    loudspeaker holds no harmonic over half its rate, and one computed at that
+    rate folds back into the range of the sweep instead.
+    """
+    sweep, envelope = sweep_phase(seconds, 4.0 * FS)
+    second = 2.0 * 10.0 ** (distortion_db / 20.0)
+    third = 4.0 * 10.0 ** ((distortion_db - 6.0) / 20.0)
+    played = sweep + second * (sweep**2 - 0.5 * envelope**2) + third * sweep**3
+    return np.asarray(signal.resample_poly(played, 1, 4, window=("kaiser", 14.0)))
+
+
 def swept(h: np.ndarray, distortion_db: float, seconds: float = 4.0) -> np.ndarray:
     """The response ``h`` as an exponential sweep that distorts measures it.
 
-    A sweep from 20 Hz to 20 kHz played with a second harmonic
-    ``distortion_db`` under it and a third 6 dB lower, heard through ``h``
-    and deconvolved with the inverse sweep: each harmonic leaves a copy of
-    the response ahead of it, the second ``seconds`` ln(2)/ln(1000) before
-    it, whose tail runs on under the direct sound.
+    The sweep of :func:`distorted`, heard through ``h`` and deconvolved with the
+    inverse sweep: each harmonic leaves a copy of the response ahead of it, the
+    second ``seconds`` ln(2)/ln(1000) before it, whose tail runs on under the
+    direct sound.
     """
-    t = np.arange(round(seconds * FS)) / FS
+    sweep, _ = sweep_phase(seconds, FS)
     rate = seconds / math.log(1000.0)
-    sweep = np.sin(2.0 * np.pi * 20.0 * rate * (np.exp(t / rate) - 1.0))
-    sweep *= np.minimum(1.0, np.minimum(t / 0.05, (seconds - t) / 0.05))
-    second = 2.0 * 10.0 ** (distortion_db / 20.0)
-    third = 4.0 * 10.0 ** ((distortion_db - 6.0) / 20.0)
-    played = sweep + second * sweep**2 + third * sweep**3
-    inverse = sweep[::-1] * np.exp(-t / rate)
-    ir = signal.fftconvolve(signal.fftconvolve(played, h), inverse)
+    inverse = sweep[::-1] * np.exp(-np.arange(sweep.size) / FS / rate)
+    ir = signal.fftconvolve(
+        signal.fftconvolve(distorted(distortion_db, seconds), h), inverse
+    )
     peak = int(np.argmax(np.abs(ir)))
     lead = round((rate * math.log(4.0) + 0.1) * FS)
     return np.asarray(ir[max(0, peak - lead) : peak + h.size])
+
+
+def gap_then_hall() -> np.ndarray:
+    """A hall of T = 1 s from its direct sound on, with 200 ms after it."""
+    return response(t60=1.0, seconds=2.15, dr_db=0.0, gap_ms=200.0, seed=95)[PRE:]
 
 
 @pytest.mark.xfail(
@@ -3547,20 +3544,96 @@ def swept(h: np.ndarray, distortion_db: float, seconds: float = 4.0) -> np.ndarr
         "gap after the direct sound. A hall of T = 1 s with 200 ms after its "
         "direct sound, measured with a sweep of 4 s whose second harmonic "
         "lies 30 dB under it, over a background 90 dB down: the tail of the "
-        "copy the harmonic leaves fills the gap 14 dB to 16 dB over the "
+        "copy the harmonic leaves fills the gap 9 dB to 14 dB over the "
         "background, the direct sound, the gap and the reverberation are one "
-        "stretch that offers a line of 15 dB a second, and the record reads "
-        "as a decay that stops: T30 is withheld, where read as one decay it "
-        "is 1.02 s. The early decay time and T20 are read."
+        "stretch that offers a flat line, and the record reads as a decay that "
+        "stops: T30 is withheld. The early decay time and T20 are read. A sweep "
+        "of 8 s or more puts the copy further ahead and reads T30, and so does "
+        "impulse_response with the sweep of 4 s where the recording starts with it."
     ),
 )
 def test_a_hall_measured_with_a_sweep_that_distorts_reads_its_t30() -> None:
-    hall = response(t60=1.0, seconds=2.15, dr_db=0.0, gap_ms=200.0, seed=95)[PRE:]
-    measured = np.concatenate([np.zeros(PRE), swept(hall, -30.0)])
+    measured = np.concatenate([np.zeros(PRE), swept(gap_then_hall(), -30.0)])
     result, _ = analysed(with_floor(measured, -90.0, seed=12), BROADBAND)
     assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
     assert bool(result.t30_valid[0])
-    assert float(result.t30[0]) == pytest.approx(1.02, abs=0.02)
+    assert float(result.t30[0]) == pytest.approx(1.006, abs=0.02)
+
+
+def plain_t30(ir: np.ndarray) -> float:
+    """T30 of the backward integral of a response with no background, from its peak."""
+    energy = np.cumsum(ir[int(np.argmax(np.abs(ir))) :][::-1] ** 2)[::-1]
+    level = 10.0 * np.log10(energy / energy[0])
+    part = np.flatnonzero((level <= -5.0) & (level >= -35.0))
+    return float(-60.0 / np.polyfit(part / FS, level[part], 1)[0])
+
+
+@pytest.mark.parametrize("distortion_db", [-20.0, -30.0])
+def test_a_longer_sweep_that_distorts_reads_the_t30_of_the_hall(
+    distortion_db: float,
+) -> None:
+    """The same hall with a sweep of 12 s: the copy lies 1.2 s ahead, not 0.4 s.
+
+    The T of the copy is that of the hall, 1 s, so its tail is 48 dB lower under
+    the direct sound than with 4 s. The plain backward integral of the hall itself
+    gives the T30 to read, 1.006 s.
+    """
+    hall = gap_then_hall()
+    own = plain_t30(hall)
+    assert own == pytest.approx(1.006, abs=0.002)
+    measured = np.concatenate([np.zeros(PRE), swept(hall, distortion_db, 12.0)])
+    result, _ = analysed(with_floor(measured, -90.0, seed=12), BROADBAND)
+    assert result.t20_valid[0]
+    assert result.t30_valid[0]
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.01)
+    assert float(result.t30[0]) == pytest.approx(own, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "before_s"),
+    [
+        (4.0, 0.0),
+        pytest.param(
+            4.0,
+            0.5,
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason=(
+                    "Known limit: a recording that starts 0.5 s before a sweep of "
+                    "4 s holds the copy the second harmonic leaves 0.4 s ahead of "
+                    "the response, whose tail fills the gap after the direct sound, "
+                    "and no T30 is read. T20 is, and nothing is said."
+                ),
+            ),
+        ),
+        (8.0, 0.5),
+        (12.0, 0.5),
+    ],
+)
+def test_a_sweep_that_distorts_deconvolved_by_the_library_reads_its_t30(
+    seconds: float, before_s: float
+) -> None:
+    """The same take by ``impulse_response``, on a recording that starts before it.
+
+    What a sweep that rises in frequency plays too early comes back ahead of the
+    direct sound, and the function leaves out what comes back before the first
+    sample of the recording (ISO 18233:2006, B.5): the copies, where the recording
+    starts with the sweep. One that starts half a second before it holds that of a
+    sweep of 4 s, and not those of one of 8 s, 0.8 s ahead. The noise of the
+    recording lies 50 dB under the sweep in it.
+    """
+    hall = gap_then_hall()
+    played = distorted(-30.0, seconds)
+    heard = signal.fftconvolve(
+        np.concatenate([np.zeros(round(before_s * FS)), played]),
+        np.concatenate([hall, np.zeros(FS // 2)]),
+    )
+    power = float(np.mean(played**2)) * float(np.sum(hall**2)) * 1e-5
+    recorded = heard + white(heard.size, power, 12)
+    response_read = room.impulse_response(recorded, sweep_phase(seconds, FS)[0], FS)
+    result, _ = analysed(response_read, BROADBAND)
+    assert result.t30_valid[0]
+    assert float(result.t30[0]) == pytest.approx(plain_t30(hall), abs=0.01)
 
 
 def click_ring_burst(low: float, order: int, later_db: float) -> np.ndarray:

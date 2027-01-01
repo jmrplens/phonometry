@@ -215,14 +215,30 @@ levels read over stretches that short scatter. Three things can follow:
   starts with the source.
 
 An `AuditoriumWarning` names the band wherever the later sound left out, or the
-level kept, is worth more than 1 dB, the just noticeable difference of $G$, and says
-when a band kept a later sound because it could not be shown to hold it. A
+level kept, is worth more than 1 dB, the just noticeable difference of $G$, and
+says when a band kept a later sound because it could not be shown to hold it. A
 record with nothing before its direct sound gives the band no background to be
 asked against: the same chapel cut the same way with nothing before it still
 reads 125 Hz 2.1 dB to 2.4 dB low, and nothing is said. Leave some background
-before the direct sound, and leave it as it was recorded: a decay that meets a
-background louder than the one before the direct sound can still pass for a decay
-to the end of the record, and leave its band a few decibels high.
+before the direct sound, and leave it as it was recorded. Where the response
+has none, a recording of the background made with the same gain, put in front
+of it with `np.concatenate([background, ir])`, serves as well for that band:
+over four draws of that noise, half a second of it leaves it 0.4 dB to 0.6 dB
+low. It does not give back what the cut took: the 500 Hz octave is 4.0 dB to
+4.5 dB low with it and without it, and no warning names it
+([what one record cannot tell](room-acoustics.md#what-one-record-cannot-tell)).
+
+Join an array so, and not the result of `impulse_response`. Joined, that result is
+an array too, and is read on past what its recording holds of each band: in rooms
+of 5 s whose direct sound holds a tenth of the energy of the decay, recorded until
+0.05 s after a sweep of 3 s, the 4 kHz octave is then 0.8 dB low, with nothing
+said, where the result itself reads it within 0.3 dB of the room. With a direct
+sound as strong as the decay it is 0.4 dB low. For a result, start recording half
+a second before the sweep does, and give it as it comes.
+
+A decay that meets a background louder than the one before the direct sound can
+still pass for a decay to the end of the record, and leave its band a few
+decibels high.
 
 `onset_time_s` gives the start of the room response, in seconds from its first
 sample, and that start is then neither searched for nor warned about. It does

@@ -41,6 +41,7 @@ _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background no
 _OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
+_EARLY = "RoomAcousticsWarning: Ts in the # Hz band is # ms"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
 _ENDS_IN_IT = "RoomAcousticsWarning: The # Hz band ends in a later sound"
 _RISES = "RoomAcousticsWarning: The # Hz band rises to the level it ends at from a stretch it holds lower"
@@ -178,9 +179,11 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_MIT,
         (_NO_DECAY, _SHORT),
     ),
+    # Its 100 Hz one-third octave has its centre of gravity before the integral
+    # of Ts opens.
     "Audio/h088_Outside_SuburbanDriveway_2txts.wav": (
         oracle_data.RIR_MIT,
-        (_NO_DECAY, _SHORT),
+        (_NO_DECAY, _SHORT, _EARLY),
     ),
     "Audio/h093_Restaurant_2txts.wav": (oracle_data.RIR_MIT, ()),
     "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),

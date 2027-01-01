@@ -265,16 +265,33 @@ cortos. A partir de ahí hay tres casos:
   sonido directo. Lo tiene un registro cuya primera parte se limpió o pasó por
   una puerta de ruido, y también uno cuyo ruido empieza con la fuente.
 
-Un `AuditoriumWarning` nombra la banda siempre que el sonido posterior que queda
-fuera, o el nivel que se conserva, vale más de 1 dB, la diferencia apenas
-perceptible de $G$, y avisa cuando una banda conservó un sonido posterior porque
-no se pudo demostrar que lo contuviera. Un registro sin nada antes de su sonido directo no da a la banda
-un fondo con el que compararla: la misma capilla cortada igual y sin nada
-delante sigue dando 125 Hz de 2,1 dB a 2,4 dB baja, y no se avisa de nada. Deja
-algo de fondo antes del sonido directo, y déjalo como se grabó: un decaimiento
-que llega a un fondo más alto que el previo al sonido directo todavía puede pasar
-por un decaimiento hasta el final del registro y dejar su banda unos decibelios
-alta.
+Un `AuditoriumWarning` nombra la banda siempre que el sonido posterior que
+queda fuera, o el nivel que se conserva, vale más de 1 dB, la diferencia apenas
+perceptible de $G$, y avisa cuando una banda conservó un sonido posterior
+porque no se pudo demostrar que lo contuviera. Un registro sin nada antes de su
+sonido directo no da a la banda un fondo con el que compararla: la misma
+capilla cortada igual y sin nada delante sigue dando 125 Hz de 2,1 dB a 2,4 dB
+baja, y no se avisa de nada. Deja algo de fondo antes del sonido directo, y
+déjalo como se grabó. Donde la respuesta no lo tiene, sirve igual una grabación
+del fondo hecha con la misma ganancia y puesta delante con
+`np.concatenate([background, ir])`: en cuatro realizaciones de ese ruido, medio
+segundo deja esa banda de 0,4 dB a 0,6 dB baja. No devuelve lo que se llevó el
+corte: la octava de 500 Hz queda de 4,0 dB a 4,5 dB baja con él y sin él, y
+ningún aviso la nombra
+([lo que un registro no puede decir](/es/buildings/rooms/room-acoustics/#lo-que-un-registro-no-puede-decir)).
+
+Une así un array, y no el resultado de `impulse_response`. Unido, ese resultado
+también es un array, y se lee más allá de lo que su grabación contiene de cada
+banda: en salas de 5 s cuyo sonido directo contiene una décima parte de la energía
+del decaimiento, grabadas hasta 0,05 s después de un barrido de 3 s, la octava de
+4 kHz queda entonces 0,8 dB baja, sin que se avise de nada, cuando el propio
+resultado la da a menos de 0,3 dB de la de la sala. Con un sonido directo tan
+fuerte como el decaimiento queda 0,4 dB baja. Para un resultado, empieza a grabar
+medio segundo antes de que empiece el barrido, y dalo tal como sale.
+
+Un decaimiento que llega a un fondo más alto que el previo al sonido directo
+todavía puede pasar por un decaimiento hasta el final del registro y dejar su
+banda unos decibelios alta.
 
 `onset_time_s` da el inicio de la respuesta de la sala, en segundos desde su
 primera muestra, y entonces ese inicio no se busca ni da lugar a ningún aviso.

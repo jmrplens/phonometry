@@ -441,6 +441,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   window of `interaural_cross_correlation` opened after the direct sound and shorter than
   the 1 ms the ears are shifted by raised a `ValueError` about the shapes of two arrays.
   A lag as long as the window now adds nothing to it. In bands it was read already.
+- **A centre time before its integral opens is named.** Ts is integrated from 1 ms before
+  the direct sound, and a band whose arrivals cancel one another in part, or whose noise
+  was about all it held, can read one earlier than that, before any arrival counted in it:
+  the band filter spreads each arrival to both sides of its instant. Of the 56 304
+  one-third octaves of 2346 measured responses 59 do, in 42 of the responses, the earliest
+  11 ms before the direct sound. A `RoomAcousticsWarning` names the lowest such band, its
+  value and how many more there are. The value is kept, as it was in 4.2.0, because a mean
+  that leaves such bands out is too long. No value and no flag moves.
+- **The room guide says what one record cannot tell.** A new section lists the records
+  that read a wrong value or none for what they hold, with the sign of each and what to
+  do about it. A record that starts at its direct sound gets part of what it lost from a
+  recording of the background put in front of it: over 128 synthetic halls cut 0.5 s after
+  their direct sound, the C80 of 768 octaves not given go from 45 to none, and those more
+  than 1 dB off from 203 to 120. In a measured chapel it mends the exposure level at 125 Hz
+  and 250 Hz and leaves 500 Hz 4.0 dB to 4.5 dB low. A T20 flagged valid beside an EDT
+  over three times it and without its flag can be that of a later decay. A hall measured
+  with a sweep that distorts can need a sweep of 8 s or more to read T30, where the
+  result of `impulse_response` reads it after 4 s only if the recording starts with the
+  sweep. The shares of values that lie far off near the limit of a flag are measured
+  again: within 2 dB over the level of its flag, 5 in 100 T20 of measured responses are
+  more than 5 % off. Those where the cut of a window delivers part of the band are given
+  over three sets of decays and filters, for they move with them: C80 lies within 1 dB in
+  47 to 68, 22 to 44 and 17 to 33 of 100 bands with a cut share of 0.02 to 0.1, 0.1 to
+  0.2 and 0.2 to 0.5.
 
 ## [4.2.0] - 2026-12-29
 

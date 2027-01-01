@@ -123,6 +123,14 @@ and the cut. The
 [room acoustics guide](room-acoustics.md) shows how the share is
 measured and what it does not tell.
 
+A response gated or faded after its decay keeps these fractions. In 12
+synthetic pairs of decays of 0.5 s, 1 s and 2 s over a noise 35 dB down,
+lowered by 40 dB at 0.6 s, at once or little by little to the end of the
+record, $J_\mathrm{LF}$ moves by 0.0005 at most, $J_\mathrm{LFC}$ and the
+coefficient of two ears up to 80 ms by 0.0001, and the coefficient up to 1 s by
+0.005. What a gate takes from a record shows in its decay times and levels
+([what one record cannot tell](room-acoustics.md#what-one-record-cannot-tell)).
+
 ## 2. The modulus that a text layer deletes
 
 Equation (A.15) prints a modulus around $p_\mathrm{L}(t) \cdot p(t)$. It is easy to

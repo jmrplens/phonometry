@@ -1432,7 +1432,20 @@ one before the direct sound, and has it taken out. Shown to end over its
 background means over twice it, with 99 % confidence on the scatter of two
 mean powers read over stretches of those lengths. A record with nothing
 before its direct sound cannot be asked for the second, nor can the
-broadband response for either.
+broadband response for either. A recording of the background made with the
+same microphone, gain and sample rate, and deconvolved as the response was,
+put in front of it gives it that background:
+`np.concatenate([background, ir])`, half a second of it. It does not give
+back what the cut took: in a measured chapel cut 0.51 s after its direct
+sound it takes the 125 Hz octave from 2.1 dB to 2.4 dB low to 0.4 dB to
+0.6 dB, and leaves that of 500 Hz 4.0 dB to 4.5 dB low, with nothing said
+of it. That is for an array. An
+[`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) joined so becomes one, and is
+read on past what its recording holds of each band: in rooms of 5 s whose
+direct sound holds a tenth of the energy of the decay, recorded until 0.05 s
+after a sweep of 3 s, the 4 kHz octave is then 0.8 dB low, with nothing said,
+where the result reads it within 0.3 dB of the room. For a result, start
+recording half a second before the sweep does and join nothing.
 
 A.2.1 asks the upper limit to lie at or beyond the point where the decay curve has
 fallen 30 dB, and [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) raises [`AuditoriumWarning`](/reference/api/rooms/auditorium/#auditoriumwarning) with the

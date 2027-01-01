@@ -1907,6 +1907,10 @@ def _octave_ranges(
     return result
 
 
+#: What a recording on an offset is told by, with the parameter that cures it.
+ON_AN_OFFSET = r"^The recording ends on a constant offset .* Pass remove_dc=True"
+
+
 @pytest.mark.parametrize("method", ["spectral", "farina"])
 def test_an_offset_in_the_recording_is_taken_off_with_remove_dc(method: str) -> None:
     """An offset deconvolves into a low-frequency artefact, and remove_dc takes it off.
@@ -1914,8 +1918,10 @@ def test_an_offset_in_the_recording_is_taken_off_with_remove_dc(method: str) -> 
     A 5 s sweep from 20 Hz to 20 kHz, a room of T = 1 s, an offset of 1 % of
     the recording's peak. The offset does not deconvolve into an offset but
     into the offset through the inverse filter (Novak et al. 2015, A.2.3):
-    the 63 Hz octave keeps 57 dB of range and no T30 by the plain division, for
-    125 dB with no offset. The default division does not divide by the sweep at
+    the response of the plain division stands on a constant 63 dB under its peak,
+    43 dB over the one ``remove_dc`` leaves. The room analysis takes that constant
+    off, where the 63 Hz octave kept 57 dB of range and no T30 with it, for 130 dB
+    with no offset. The default division does not divide by the sweep at
     0 Hz and loses nothing. With ``remove_dc=True`` every octave from 63 Hz to
     8 kHz reads its offset-free range, or more, by either method.
     """
@@ -1933,10 +1939,18 @@ def test_an_offset_in_the_recording_is_taken_off_with_remove_dc(method: str) -> 
     assert np.all(ranges(offset, remove_dc=True) >= offset_free - 1.0)
     if method == "spectral":
         assert np.all(ranges(offset) >= offset_free - 1.0)
-        plain = ranges(offset, edge_fraction=0.0)
-        assert plain[0] < offset_free[0] - 20.0
-        cured = ranges(offset, edge_fraction=0.0, remove_dc=True)
-        assert cured[0] > plain[0] + 20.0
+        with pytest.warns(ImpulseResponseWarning, match=ON_AN_OFFSET):
+            plain = room.impulse_response(offset, sweep, FS, edge_fraction=0.0)
+        read = _octave_ranges(np.asarray(plain)[:n]).dynamic_range
+        assert np.all(np.asarray(read) >= offset_free - 1.0)
+        cured = room.impulse_response(
+            offset, sweep, FS, edge_fraction=0.0, remove_dc=True
+        )
+        plain_end, cured_end = (
+            abs(float(np.mean(np.asarray(each)[:n][-n // 10 :])))
+            for each in (plain, cured)
+        )
+        assert cured_end < 0.01 * plain_end
 
 
 def test_an_offset_under_a_noise_reference_is_taken_off_with_remove_dc() -> None:
@@ -1957,11 +1971,118 @@ def test_an_offset_under_a_noise_reference_is_taken_off_with_remove_dc() -> None
         )
 
     offset_free = low_range(clean)
-    kept = low_range(offset)
+    with pytest.warns(ImpulseResponseWarning, match=ON_AN_OFFSET):
+        kept = low_range(offset)
     removed = low_range(offset, remove_dc=True)
     assert kept < offset_free - 20.0
     assert removed > kept + 30.0
     assert removed == pytest.approx(offset_free, abs=10.0)
+
+
+@pytest.mark.parametrize(
+    ("offset_db", "told"), [(-60.0, False), (-45.0, False), (-35.0, True)]
+)
+def test_an_offset_is_told_where_it_stands_over_the_end(
+    offset_db: float, *, told: bool
+) -> None:
+    """Of a noise reference, over a background noise 40 dB under the peak.
+
+    At -45 dB the ten means of the end agree and the offset is under the noise, and
+    nothing is said. At -35 dB it stands over it.
+    """
+    rng = np.random.default_rng(3)
+    reference = 0.3 * rng.standard_normal(2 * FS)
+    heard = np.concatenate((reference, np.zeros(FS)))
+    peak = float(np.max(np.abs(heard)))
+    heard += 0.01 * peak * rng.standard_normal(heard.size)
+    recorded = heard + peak * 10.0 ** (offset_db / 20.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        room.impulse_response(recorded, reference, FS)
+    texts = [str(each.message) for each in caught]
+    said = [text for text in texts if "constant offset" in text]
+    assert len(said) == int(told)
+    assert all("offset 35 dB under its peak" in text for text in said)
+
+
+@pytest.mark.parametrize("zeros", [12, 16, 480])
+def test_an_offset_after_exact_zeros_is_told_with_what_cures_it(zeros: int) -> None:
+    """Zeros put before the recording are no part of it, however many they are.
+
+    16 of them or more passed for the digital silence of a computed response, and
+    nothing was said. They have to be left out before the mean is taken off: with them
+    it leaves a step where they end, and after 480 of them the 63 Hz octave gets none
+    of its range back from ``remove_dc``.
+    """
+    reference = 0.3 * np.random.default_rng(5).standard_normal(5 * FS)
+    clean, offset, n = _offset_take(reference)
+
+    def low_range(recorded: np.ndarray, *, remove_dc: bool = False) -> float:
+        response = room.impulse_response(recorded, reference, FS, remove_dc=remove_dc)
+        return float(
+            _octave_ranges(np.asarray(response)[:n], (63.0, 125.0)).dynamic_range[0]
+        )
+
+    with pytest.warns(
+        ImpulseResponseWarning, match=r"constant offset .* Leave out the exact zeros it"
+    ):
+        kept = low_range(np.pad(offset, (zeros, 0)))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ImpulseResponseWarning)
+        offset_free = low_range(np.pad(clean, (zeros, 0)))
+        half_cured = low_range(np.pad(offset, (zeros, 0)), remove_dc=True)
+        cured = low_range(offset, remove_dc=True)
+    assert kept < offset_free - 20.0
+    assert cured > kept + 30.0
+    if zeros == 480:
+        assert half_cured < kept + 3.0
+
+
+def test_a_length_that_is_no_count_is_refused_before_the_offset_is_told() -> None:
+    """Under ``-W error`` the offset hid the refusal of ``length=0.5``."""
+    reference = 0.3 * np.random.default_rng(5).standard_normal(FS)
+    recorded = reference + 1.0
+    with pytest.warns(ImpulseResponseWarning, match=ON_AN_OFFSET):
+        room.impulse_response(recorded, reference, FS, length=10)
+    refused: Any = 0.5
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(TypeError, match="slice indices must be integers"):
+            room.impulse_response(recorded, reference, FS, length=refused)
+
+
+@pytest.mark.parametrize(
+    ("method", "edge_fraction"),
+    [("spectral", 0.05), ("farina", 0.05), ("farina", 0.0)],
+)
+def test_an_offset_a_sweep_takes_out_by_itself_is_not_told(
+    method: str, edge_fraction: float
+) -> None:
+    """With an exponential sweep no octave loses range to an offset of any size.
+
+    The spectral division is held under its first frequency. The filter of Farina
+    does not divide, and is not held whatever ``edge_fraction`` says. What the deconvolution of
+    Farina leaves of the offset is a constant 100 dB or more under the peak, which the
+    room analysis takes off. An offset of 10 % of the peak leaves the 63 Hz and 125 Hz
+    octaves the range they had.
+    """
+    sweep = room.sweep_signal(FS, 20.0, 20000.0, 5.0)
+    clean, _, n = _offset_take(sweep)
+    raised = clean + 0.1 * np.max(np.abs(clean))
+    options: dict[str, Any] = {"method": method, "edge_fraction": edge_fraction}
+    if method == "farina":
+        options["f_range"] = (20.0, 20000.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ImpulseResponseWarning)
+        found, expected = (
+            np.asarray(room.impulse_response(recorded, sweep, FS, **options))[:n]
+            for recorded in (raised, clean)
+        )
+    lows = (63.0, 125.0)
+    kept = np.asarray(_octave_ranges(found, lows).dynamic_range)
+    assert np.all(
+        kept >= np.asarray(_octave_ranges(expected, lows).dynamic_range) - 1.0
+    )
 
 
 def test_remove_dc_is_off_by_default() -> None:

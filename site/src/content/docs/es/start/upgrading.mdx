@@ -3827,7 +3827,7 @@ bajos, y `edge_fraction=0` los lee como antes.
 | Lo mismo en una sala de 2,5 s tras un barrido de 3 s, con el ruido 5 dB por debajo | T20 3,21 s y T30 5,80 s, marcados como válidos | 2,52 s y 2,51 s |
 | `np.asarray(result)` tras un barrido de 30 s, 2 s de silencio y ruido blanco 30 dB por debajo | uno de cada cuatro arrays, tomado por uno que vuelve a sonar al final, con un T30 hasta un 59 % largo, marcado como válido | todas las octavas a menos de un 3 % |
 | Lo mismo tras un barrido de 6 s en una sala de 1 s, con 1,6 s grabados después | T30 3,8 s en la octava de 8 kHz, marcado como válido | 1,02 s. Con 1 s grabado después, 1,72 s: pasa a las funciones de sala el propio resultado |
-| Una grabación sobre un desplazamiento del 1 % de su pico, tras un barrido de 5 s | 91 dB de rango en la octava de 63 Hz | 125 dB, como sin desplazamiento |
+| Una grabación sobre un desplazamiento del 1 % de su pico, tras un barrido de 5 s | 91 dB de rango en la octava de 63 Hz | 130 dB, como sin desplazamiento |
 | Un barrido de 6 s desde 20 Hz reproducido sobre sí mismo | nada menos a 17 Hz y 23 dB menos a 10 Hz | 18 dB y 60 dB menos; el pico pasa de 0,7988 a 0,7986 |
 | C80 de las bandas contiguas al comienzo, en salas de 0,3 s a 2,5 s con poco ruido, porque el límite del rango resuena; C50, D50 y Ts se mueven con él | en la octava de 31,5 Hz, a 0,2 dB de media del de la sala tras un barrido de 1 s, a 1,0 dB tras 3 s y a 1,5 dB tras 10 s | a 1,7 dB, 1,7 dB y 1,8 dB, y hasta a 4 dB; a 0,2 dB en la octava de 63 Hz y a 0,1 dB en la de 125 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de 1,6 dB a 2,1 dB y hasta 7 dB, donde era de 0,4 dB como mucho de media. Empieza el barrido una octava por debajo del borde de banda más bajo que leas |
 | El EDT de esas mismas bandas | en la octava de 31,5 Hz, a un 0,1 % de media del de la sala tras un barrido de 1 s, a un 4 % tras 3 s y a un 6 % tras 10 s | a un 7 %, un 6 % y un 7 %, y hasta a un 16 %, un 17 % y un 19 %: dos o tres salas de cada doce lo dan con más de un 5 % de desvío y marcado como válido, donde lo hacían ninguna, ninguna y dos. A un 0,6 % en la octava de 63 Hz. En los tercios de octava de 25 Hz a 40 Hz tras 1 s, de un 9 % a un 25 % de media y hasta el doble del de la sala, ninguno marcado como válido; en el de 50 Hz, a un 3 %, con una sala de cada doce a un 17 % y marcada como válida. T20 y T30 se mantienen a menos de un 2,2 % |
@@ -4036,3 +4036,32 @@ corta un registro así donde se para. La respuesta de banda ancha no se lee de e
 ruidos que deja una deconvolución lineal acaban en una banda tras otra: con un barrido de unos
 segundos, con más de 40 ms entre ellos, y entonces no se buscan en ninguna otra; con uno de
 0,5 s o menos pueden tomarse por una sola bajada.
+
+## Después de la 4.0: un offset donde nada precede al sonido, en la 4.2.1
+
+La 4.2 solo restaba el offset constante de un registro si podía leerlo contra el fondo
+anterior al sonido directo. Un registro cortado en su sonido directo, como suele estarlo la
+referencia de campo libre de la fuerza sonora, no guarda ninguno, y conservaba su offset sin
+decir nada. La 4.2.1 lo lee solo del final del registro, donde este ya está en silencio y
+se apoya en una única constante, y lo resta.
+
+| Qué cambia | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| $L_{pE}$ de un altavoz cortado en su sonido directo, entre 0,3 s y 3 s con ruido blanco 70 dB bajo su pico, octava de 63 Hz, con un offset del signo del sonido directo 60 dB, 50 dB, 40 dB y 30 dB bajo el pico | 1 dB y 2 dB por debajo, 4 dB y 15 dB por encima (1 dB, 3 dB, 9 dB y 17 dB por encima con el otro signo) | como sin offset, a menos de 0,02 dB |
+| Lo mismo en la octava de 125 Hz | 0,3 dB y de 0,6 dB a 1,1 dB por debajo, 0,4 dB y 8,1 dB por encima | como sin offset, a menos de 0,01 dB |
+| $G$ con ese altavoz como `reference_ir` | se desvía lo mismo, en sentido contrario | como sin offset |
+| Una sala de 1 s cortada en su sonido directo, con ruido 80 dB bajo su pico y un offset 40 dB bajo él | sin T20 en 63 Hz y sin T30 en 63 Hz y 125 Hz, ni ninguno de los dos en banda ancha | cada valor como sin offset |
+| 2346 respuestas medidas, 66 de ellas sin fondo antes de su sonido directo | | no se mueve ninguna |
+
+De un offset restado así avisa un `RoomAcousticsWarning` o un `AuditoriumWarning` cuando
+movería la energía de una banda más de 0,5 dB, con la banda más baja y cuánto la movería.
+`room.impulse_response` da un `ImpulseResponseWarning` que nombra `remove_dc=True` cuando la
+grabación acaba en un offset que supera su ruido y la división no lo quita por sí sola.
+Si antes de la grabación se pusieron ceros exactos, dice que se quiten primero, porque
+la media se les resta también. `remove_dc` sigue siendo False por defecto.
+
+Un registro de menos de 0,2 s conserva su offset, y también uno cuyo offset queda a menos de
+20 dB de su pico o lo oculta su ruido: unos 7 dB o más por debajo de un ruido blanco, a
+48 kHz y en 1 s de registro o menos, y hasta unos 15 dB por encima de un ruido rosa o de un
+zumbido de 50 Hz. Conserva 20 ms o más del fondo anterior al sonido directo y también se
+corrigen un registro corto y uno con cualquiera de esos ruidos.

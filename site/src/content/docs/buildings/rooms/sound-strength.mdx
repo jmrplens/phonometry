@@ -177,6 +177,17 @@ $G$ as one of 300 ms, to 0.01 dB in every octave from 63 Hz, where up to
 light. What the window still has to hold is the response of the source
 itself.
 
+A constant offset, from a microphone or an interface, goes with every sample of
+the reference. One 40 dB under the peak of a loudspeaker's response cut at its
+direct sound adds 4 dB to its 63 Hz octave, or 9 dB if its sign is not that of
+the direct sound, and takes them off $G$ there. It is read from the end of the
+reference and taken off, and an `AuditoriumWarning` names the reference and the
+band. That asks 0.2 s of record, and a noise that does not hide the offset: a
+hum of 50 Hz, or a noise that rises towards low frequencies, can hide one up to
+some 15 dB over it. Keep 20 ms or more of background before the direct sound
+when you cut the reference, and its offset is read against that, however short
+it is and whatever its noise.
+
 A reference that does not stand clear of its noise is another matter. In a
 band where the free-field record stands less than 30 dB above its
 background, no decay can be fitted to say where the arrival ends, and

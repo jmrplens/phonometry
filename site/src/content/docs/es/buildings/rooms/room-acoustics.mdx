@@ -1297,12 +1297,37 @@ de uno binaural, lee su fondo hasta el sonido directo del registro
 omnidireccional, o del oído que lo oye primero: el pico que un micrófono en
 ocho encuentra en su propio registro puede ser una reflexión tardía con sonido
 antes. Un registro que acaba en sonido se lee tal como llega, porque la media
-de su final es sonido y no un offset; también uno que empieza en su sonido, o
-en silencio digital, que no tiene fondo con el que comparar su final. El offset
-de un registro así se queda, y también un offset a menos de unos 20 dB del
-pico, que puede tomarse por el sonido directo: en ese decaimiento con ruido
+de su final es sonido y no un offset. Un offset a menos de unos 20 dB del
+pico puede tomarse por el sonido directo y se queda: en ese decaimiento con ruido
 45 dB bajo su pico, un offset 20 dB bajo él se queda, y uno 26 dB bajo él se
 resta.
+
+Un registro que empieza en su sonido, o en silencio digital, no tiene fondo con el
+que comparar su final, y aquello sobre lo que se apoya se lee solo de su final: la
+media de su última décima parte, o de sus últimos 0,1 s si duran más. Es un offset
+si las medias de diez partes de ese tramo, y las de toda parte anterior igual de
+silenciosa, se dispersan menos de una décima de él. El ruido del viento entre 1 Hz y
+10 Hz no pasa por uno, y tampoco una respuesta tal como la dan las fuentes imagen,
+que guarda ceros exactos entre sus primeras llegadas. De un offset restado así avisa
+un `RoomAcousticsWarning`, o un `AuditoriumWarning`, cuando movería la energía de
+una banda más de 0,5 dB.
+
+Quedan cuatro casos. Un registro de menos de 0,2 s conserva su offset. También
+lo conserva uno cuyo ruido lo oculta. Un ruido blanco a 48 kHz oculta un offset
+unos 7 dB o más por debajo de él en un registro de 1 s o menos, que puede mover
+la octava de 63 Hz hasta 2,5 dB con ese ruido 45 dB bajo el pico. Un ruido de
+baja frecuencia oculta más: uno rosa, o un zumbido de 50 Hz, puede ocultar un
+offset hasta unos 15 dB por encima de él. Con uno u otro entre 45 dB y 60 dB
+bajo el pico de un altavoz, un offset que se quedó así movió la octava de 63 Hz
+hasta 9 dB con el ruido rosa y la de 125 Hz hasta 11 dB con el zumbido, sin
+ningún aviso. Una deriva más lenta que unos 0,5 Hz puede pasar por un offset en
+un registro de 1 s o menos, casi siempre de medio segundo o menos. Y también
+puede hacerlo el final de una respuesta calculada que se cortó en su primera
+llegada y otra vez antes de extinguirse, si un ruido, un filtro o un cambio de
+frecuencia de muestreo ha llenado los ceros entre sus llegadas: su claridad se
+mueve entonces, y con ruido casi siempre sin ningún aviso, porque la energía de
+la banda apenas lo hace. Conserva 20 ms o más del fondo anterior al sonido
+directo y nada de esto se pregunta.
 
 ```python
 # `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s con 50 ms

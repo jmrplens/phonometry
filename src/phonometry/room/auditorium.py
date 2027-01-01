@@ -49,6 +49,7 @@ hall, and this module does not make them follow the weather.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import KW_ONLY, dataclass, field, replace
 from types import MappingProxyType
@@ -81,6 +82,7 @@ from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from ..metrology import REFERENCE_VALUES
 from . import _decay
 from ._impulse_response import ImpulseResponseResult
+from ._offset import moved_by_an_offset, offset_text
 from ._shared import NOISE_TAIL_FRACTION, BandBank, given_onset, validate_ir
 from ._silence import MOVES_THE_RATIOS, BandsBeforeSilence, of_its_samples
 from ._window_cuts import (
@@ -236,7 +238,7 @@ class _Response:
         follows is digital silence, which holds no background noise; timed from
         the start of the direct sound. It answers what is asked of it as a whole
         once for all its bands (:class:`phonometry.room._decay.GivenRecord`).
-    :ivar offset: The constant offset of the background the record ends in
+    :ivar offset: The constant offset the record ends on
         (:func:`phonometry.room._decay.background_offset`), its background
         read up to the direct sound of ``onset``.
     :ivar centred: The record as it was given with ``offset`` taken from its
@@ -1910,6 +1912,34 @@ def _warn_onset(response: _Response, name: str, *, reference: bool = False) -> N
     )
 
 
+def _warn_offset(
+    response: _Response, name: str, bank: BandBank | None, fs: float
+) -> None:
+    """Warn of an offset taken off a record with nothing before its direct sound.
+
+    Only where it would move what a band holds, the integral its exposure level is
+    read from (:func:`_open_integral`), by more than 0.5 dB
+    (:func:`phonometry.room._offset.moved_by_an_offset`). An offset read against the
+    background before the direct sound is taken off with nothing said.
+    """
+    if response.given.holds_background_before or abs(response.offset) <= 0.0:
+        return
+
+    def energy_of(read: _Response, index: int) -> float:
+        return float(_open_integral(read, fs, bank, index).energy[0])
+
+    left_in = replace(response, offset=0.0, centred=response.x)
+    moved = moved_by_an_offset(
+        range(_n_bands(bank)),
+        functools.partial(energy_of, response),
+        functools.partial(energy_of, left_in),
+    )
+    if moved is not None:
+        band = _label(bank, moved.band)
+        text = offset_text(f"'{name}'", response.x, response.offset, band, moved.shift)
+        warn_caller(text, AuditoriumWarning)
+
+
 def _warn_edited_end(response: _Response, name: str) -> None:
     """Warn that a record was read before an end under its background.
 
@@ -2185,6 +2215,7 @@ def _band_exposure_levels(
             raise ValueError(msg)
         levels[index] = _level(energy, _T0 * _P0**2)
     _warn_onset(response, name, reference=reference)
+    _warn_offset(response, name, bank, fs)
     _warn_edited_end(response, name)
     _warn_open(response, name, bank, lowest)
     _warn_window_cuts(bank, cut)
@@ -2385,7 +2416,9 @@ def sound_pressure_exposure_level(
     :warns AuditoriumWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB
         above the noise before it, so that the start of the direct sound
-        cannot be told from the background; when the response ends under the
+        cannot be told from the background; when the response holds no
+        background before its direct sound and an offset was taken off it that
+        would move a band by more than 0.5 dB; when the response ends under the
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3);
         when a band is read up to a later sound, or before it rises to the
@@ -2850,7 +2883,9 @@ def sound_strength(
         that noise; when the start of the direct sound of either response
         was searched for and the maximum of that response is less than 35 dB
         above the noise before it, so that the start cannot be told from the
-        background; when either response ends under the background its decay
+        background; when either response holds no background before its direct
+        sound and an offset was taken off it that would move a band by more
+        than 0.5 dB; when either response ends under the background its decay
         met, faded out or gated, so that every band is integrated to where
         it is read to end (ISO 3382-1:2009, 4.2.2.3); in either response,
         when a band is read up to a later sound, or before it rises to the
@@ -3533,7 +3568,9 @@ def early_lateral_energy_fraction(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of ``ir`` is less than 35 dB above the noise
         before it, so that the start, which the 5 ms and the 80 ms are counted
-        from, cannot be told from the background; with the squared weighting,
+        from, cannot be told from the background; when either record holds no
+        background before its direct sound and an offset was taken off it that
+        would move a band by more than 0.5 dB; with the squared weighting,
         when ``ir`` or ``lateral_ir`` ends under the background its decay met,
         faded out or gated, so that its noise is read where it is read to end
         (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag
@@ -3623,6 +3660,8 @@ def early_lateral_energy_fraction(
             )
 
         _warn_onset(omni, "ir")
+        _warn_offset(omni, "ir", bank, fs)
+        _warn_offset(lateral, "lateral_ir", bank, fs)
         _warn_window_cuts(bank, cut)
         _warn_lateral_noise(bank, noisy)
         _warn_before_silence(silence)
@@ -3812,7 +3851,9 @@ def late_lateral_sound_level(
         ``ir`` or of ``reference_ir`` was searched for and the maximum of
         that response is less than 35 dB above the noise before it, so that
         the start, which the 80 ms are counted from, cannot be told from the
-        background; when ``lateral_ir`` or ``reference_ir`` ends under the
+        background; when ``lateral_ir`` or ``reference_ir`` holds no background
+        before its direct sound and an offset was taken off it that would move
+        a band by more than 0.5 dB; when ``lateral_ir`` or ``reference_ir`` ends under the
         background its decay met, faded out or gated, so that every band is
         integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in
         either of those two, when a band is read up to a
@@ -3891,6 +3932,7 @@ def late_lateral_sound_level(
                 lowest.setdefault(note, index)
             _note_open_silence(silence, bank, index, integral, boundary, "lateral_ir")
         _warn_onset(omni, "ir")
+        _warn_offset(lateral, "lateral_ir", bank, fs)
         _warn_unrecorded("'lateral_ir'", bank, unread, LATE_LATERAL_START_S, "opens")
         _warn_edited_end(lateral, "lateral_ir")
         _warn_open(lateral, "lateral_ir", bank, lowest)
@@ -4122,7 +4164,9 @@ def interaural_cross_correlation(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of the ear it is taken from is less than 35 dB
         above the noise before it, so that the start the window is counted
-        from cannot be told from the background; when the window runs to the
+        from cannot be told from the background; when an ear holds no background
+        before its direct sound and an offset was taken off it that would move a
+        band by more than 0.5 dB; when the window runs to the
         end and either ear ends under the background its decay met, faded out
         or gated, so that every band is correlated up to where it is read to
         end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
@@ -4219,6 +4263,8 @@ def interaural_cross_correlation(
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     # After every refusal: the advisory is for a result that stands.
     _warn_onset(left_ear, first_ear)
+    _warn_offset(left_ear, "left", bank, fs)
+    _warn_offset(right_ear, "right", bank, fs)
     _warn_window_cuts(bank, cut)
     if stop is None:
         _warn_unrecorded(_EITHER_EAR, bank, unread, start, "opens")
@@ -4946,7 +4992,9 @@ def stage_support(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of the response is less than 35 dB above the
         noise before it, so that the start, which the 10 ms, 20 ms and 100 ms
-        are counted from, cannot be told from the background; when the
+        are counted from, cannot be told from the background; when the response
+        holds no background before its direct sound and an offset was taken off
+        it that would move a band by more than 0.5 dB; when the
         response ends under the background its decay met, faded out or gated,
         so that its noise is read where it is read to end
         (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs
@@ -5005,6 +5053,7 @@ def stage_support(
             )
 
         _warn_onset(response, "ir")
+        _warn_offset(response, "ir", bank, fs)
         for support in (late, early):
             support.warn_unread(bank)
         for support in (early, late):

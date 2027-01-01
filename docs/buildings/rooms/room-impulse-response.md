@@ -558,10 +558,16 @@ et al. 2015, A.2.3), which takes the low octaves' dynamic range with it.
 deconvolves. An exponential sweep does not need it with the default method,
 which does not divide by the sweep at 0 Hz: after 5 s of sweep from 20 Hz
 through a room of $T = 1$ s, with an offset of 1 % of the recording's peak, the
-63 Hz octave keeps the 125 dB of range it has with no offset, and 57 dB and no
-T30 with `edge_fraction=0`. The Farina filter leaves it 121 dB for 138 dB. A
-noise reference, and a linear sweep, do play 0 Hz or next to it, and there the
-offset takes half of the range:
+63 Hz octave keeps the 130 dB of range it has with no offset. With
+`edge_fraction=0` that response stands on a constant 63 dB under its peak, which
+the room functions take off as they read it. What a sweep of 3 s or less leaves can
+lie within 20 dB of the peak, or vary too much to be read as a constant, and it
+then stays: `remove_dc=True` cures every one of them. A noise reference, and a
+linear sweep, do play 0 Hz or next to it, and there the offset can take half of the
+range. `impulse_response` gives an `ImpulseResponseWarning` that names
+`remove_dc=True` where the recording ends on a constant that stands over its noise,
+unless the reference is an exponential sweep and the method is the Farina filter or
+the default division:
 
 ```python
 import warnings
@@ -581,14 +587,20 @@ recorded += 1e-5 * np.std(recorded) * rng.standard_normal(recorded.size)
 offset = recorded + 0.01 * np.max(np.abs(recorded))               # 1 % of the peak
 
 def range_63(take, **options):
-    ir = np.asarray(room.impulse_response(take, noise, fs, **options))[: t.size]
     with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.ImpulseResponseWarning)   # it names remove_dc
         warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        ir = np.asarray(room.impulse_response(take, noise, fs, **options))[: t.size]
         result = room.room_parameters(ir, fs, limits=(63.0, 125.0))
     return round(float(result.dynamic_range[0]))
 
 print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 101 53 93
 ```
+
+Exact zeros put before the recording, to align it, never stood on the offset, and
+`remove_dc=True` takes the mean off them too: a step is left where they end, which can
+keep the lost range from coming back. Leave those zeros out and pass `remove_dc=True`,
+as the warning then says: the response starts that many samples earlier.
 
 It is not the default because the mean of a recording is also what the system
 passes at 0 Hz: taken off a take with no offset, it changes the response where

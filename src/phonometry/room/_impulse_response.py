@@ -79,6 +79,7 @@ from .._internal.resolve import (
 from .._internal.utils import _apply_fade, _typesignal
 from .._internal.validation import (
     arrays_of,
+    exactly_nonzero,
     real_array,
     real_number,
     refuse_text_beside_choice,
@@ -91,6 +92,8 @@ from .._internal.validation import (
     require_scalar,
 )
 from .._internal.warnings import PhonometryWarning, published_by, warn_caller
+from ._offset import constant_at_the_end
+from ._shared import NOISE_TAIL_FRACTION
 
 #: How an impulse response was measured: by spectral division or the Farina
 #: deconvolution of a swept sine, by a maximum-length sequence, or by a
@@ -902,6 +905,91 @@ def _farina_deconvolve(
     return response
 
 
+def _divide_spectra(
+    rec: NDArray[np.float64],
+    ref: NDArray[np.float64],
+    regularization: float,
+    edge_fraction: float,
+) -> NDArray[np.float64]:
+    """The recording deconvolved by the spectrum of its reference.
+
+    :param rec: The recording.
+    :param ref: The reference.
+    :param regularization: What is added to the power of the reference, over its
+        largest.
+    :param edge_fraction: The limit at the edges of a sweep, 0 for none.
+    :return: The response, its negative times at the end.
+    """
+    n = rec.size + ref.size - 1
+    spec_x = np.fft.rfft(ref, n=n)
+    spec_y = np.fft.rfft(rec, n=n)
+    power = np.abs(spec_x) ** 2
+    reg = regularization * float(power.max())
+    divisor = _spectral_divisor(power, ref, n, edge_fraction)
+    return np.fft.irfft(spec_y * np.conj(spec_x) / (divisor + reg), n=n)
+
+
+def _warn_offset(
+    rec: NDArray[np.float64],
+    ref: NDArray[np.float64],
+    fs: float | None,
+    *,
+    method: str,
+    edge_fraction: float,
+) -> None:
+    """Warn of a recording on an offset that the division makes a tail of.
+
+    The offset is what a record cut at its direct sound is read for
+    (:func:`phonometry.room._offset.constant_at_the_end`), and is told where it
+    stands over what the end of the recording holds about it. At that level it took at
+    most 2.6 dB of the range of the 63 Hz octave in 72 recordings of a room of 1 s with
+    a noise reference, their background 40 dB to 80 dB under the peak. One ten times
+    over it takes 6 dB to 13 dB.
+
+    Two divisions take it out, and no octave from 63 Hz up loses anything: the one
+    held under the first frequency of an exponential sweep
+    (:func:`_held_under_a_sweep`), and that of Farina, by a sweep too, which leaves a
+    constant 100 dB or more under the peak.
+
+    Exact zeros put before the recording, as where it is aligned, never stood on the
+    offset. They are left out of where it is read, and have to be left out before the
+    mean is taken off, which would leave a step where they end: under a noise reference
+    and after 480 of them ``remove_dc`` gives the 63 Hz octave back none of its range.
+
+    :param rec: The recording, as it is deconvolved.
+    :param ref: The reference.
+    :param fs: Sample rate in Hz, or ``None``.
+    :param method: How it is deconvolved.
+    :param edge_fraction: The limit of the spectral division, 0 for none.
+    """
+    if method == "farina":
+        return
+    padding = int(np.argmax(exactly_nonzero(rec)))
+    rec = rec[padding:]
+    offset = constant_at_the_end(rec, fs)
+    end = rec[-max(round(NOISE_TAIL_FRACTION * rec.size), 1) :]
+    stands_over = abs(offset) > float(np.std(end))
+    if not stands_over:
+        return
+    if edge_fraction > 0.0 and _exponential_law(ref) is not None:
+        return
+    under_peak = 20.0 * math.log10(float(np.max(np.abs(rec))) / abs(offset))
+    cure = (
+        "Leave out the exact zeros it starts with, which never stood on it, and pass "
+        "remove_dc=True to subtract the mean of the rest: the response then starts "
+        "that many samples earlier."
+        if padding
+        else "Pass remove_dc=True to subtract the mean of the recording."
+    )
+    warn_caller(
+        f"The recording ends on a constant offset {under_peak:.0f} dB under its peak. "
+        "It does not deconvolve into an offset but into the offset through the inverse "
+        "filter, a low-frequency artefact along the whole response that can take the "
+        f"range of its low bands. {cure}",
+        ImpulseResponseWarning,
+    )
+
+
 @overload
 def impulse_response(
     recorded: Signal | NumericArrayLike,
@@ -1056,9 +1144,14 @@ def impulse_response(
         low-frequency artefact along the whole response (Novak et al. 2015,
         Sec. A.2.3). An exponential sweep is not divided by at 0 Hz
         (``edge_fraction``), so it is for the Farina filter and for the other
-        references. Default False: the mean of a recording is also what the
-        system passes at 0 Hz, so taking it off a take with no offset changes
-        it where the reference reaches 0 Hz and the system passes it.
+        references. A recording that ends on an offset over its noise is told
+        of with those other references, and not with the Farina filter, where
+        it costs the octaves from 63 Hz up less than 1 dB of range. The mean
+        is taken off every sample, so leave out first any exact zeros put before
+        the recording, which never stood on its offset. Default
+        False: the mean of a recording is also what the system passes at 0 Hz,
+        so taking it off a take with no offset changes it where the reference
+        reaches 0 Hz and the system passes it.
     :param length: Number of samples of the causal IR to return. Defaults to
         ``len(recorded)``. Ignored when ``return_full`` is True.
     :param return_full: If True, return the full deconvolution sequence
@@ -1079,6 +1172,10 @@ def impulse_response(
     :raises ValueError: if ``edge_fraction`` is not in [0, 1), if a record
         is empty or not one-dimensional, or if ``method="farina"`` is not
         given ``fs`` and ``f_range`` or is given a zero-padded reference.
+    :warns ImpulseResponseWarning: with ``method="spectral"`` and without
+        ``remove_dc``, when the recording ends on a constant offset over its
+        noise and the reference is no exponential sweep, or
+        ``edge_fraction`` is 0.
     """
     require_scalar(regularization, "regularization")
     edge_fraction = require_fraction(edge_fraction, "edge_fraction")
@@ -1095,18 +1192,11 @@ def impulse_response(
         msg = "'recorded' and 'reference' must be non-empty."
         raise ValueError(msg)
     out_len = length if length is not None else rec.size
-    n = rec.size + ref.size - 1
     if remove_dc:
         rec = rec - float(np.mean(rec))
 
     if method == "spectral":
-        spec_x = np.fft.rfft(ref, n=n)
-        spec_y = np.fft.rfft(rec, n=n)
-        power = np.abs(spec_x) ** 2
-        reg = regularization * float(power.max()) if power.size else 0.0
-        divisor = _spectral_divisor(power, ref, n, edge_fraction)
-        h_spec = spec_y * np.conj(spec_x) / (divisor + reg)
-        full = np.fft.irfft(h_spec, n=n)
+        full = _divide_spectra(rec, ref, regularization, edge_fraction)
     elif method == "farina":
         if fs is None:
             msg = (
@@ -1121,14 +1211,19 @@ def impulse_response(
         raise ValueError(msg)
 
     if return_full:
-        return ImpulseResponseResult(ir=np.asarray(full), fs=fs, method=method)
-    return ImpulseResponseResult(
-        ir=np.asarray(full[:out_len]),
-        fs=fs,
-        method=method,
-        reference=ref,
-        n_recorded_samples=rec.size,
-    )
+        result = ImpulseResponseResult(ir=np.asarray(full), fs=fs, method=method)
+    else:
+        result = ImpulseResponseResult(
+            ir=np.asarray(full[:out_len]),
+            fs=fs,
+            method=method,
+            reference=ref,
+            n_recorded_samples=rec.size,
+        )
+    # After every refusal: the advisory is for a result that stands.
+    if not remove_dc:
+        _warn_offset(rec, ref, fs, method=method, edge_fraction=edge_fraction)
+    return result
 
 
 def mls_signal(order: int | np.integer[Any]) -> NDArray[np.float64]:

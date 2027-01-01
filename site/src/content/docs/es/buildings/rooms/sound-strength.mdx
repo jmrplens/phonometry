@@ -181,6 +181,15 @@ hasta la 4.1.0 una ventana de 20 ms se quedaba 0,7 dB corta a 125 Hz y una de
 10 ms, 11 dB. Lo que la ventana sí tiene que contener es la respuesta de la
 propia fuente.
 
+Un offset constante, de un micrófono o de una interfaz, va en cada muestra de la
+referencia. Uno 40 dB bajo el pico de la respuesta de un altavoz cortada en su sonido
+directo suma 4 dB a su octava de 63 Hz, o 9 dB si su signo no es el del sonido directo, y se los quita a $G$ ahí. Se lee del final de la
+referencia y se resta, y un `AuditoriumWarning` nombra la referencia y la banda. Hacen
+falta 0,2 s de registro y un ruido que no oculte el offset: un zumbido de 50 Hz, o un
+ruido que crece hacia las bajas frecuencias, puede ocultar uno hasta unos 15 dB por
+encima de él. Conserva 20 ms o más de fondo antes del sonido directo al cortar la
+referencia, y su offset se lee contra él, por corta que sea y sea cual sea su ruido.
+
 Una referencia que no queda despejada de su ruido es otra cosa. En una banda
 en la que el registro de campo libre queda a menos de 30 dB de su fondo no se
 puede ajustar un decaimiento que diga dónde acaba la llegada, e integrada

@@ -621,10 +621,15 @@ media de la grabación antes de que cualquiera de los dos métodos deconvolucion
 Un barrido exponencial no lo necesita con el método por defecto, que no divide
 por el barrido a 0 Hz: tras 5 s de barrido desde 20 Hz a través de una sala de
 $T = 1$ s, con un desplazamiento del 1 % del pico de la grabación, la octava de
-63 Hz conserva los 125 dB de rango que tiene sin desplazamiento, y se queda en
-57 dB y sin T30 con `edge_fraction=0`. El filtro de Farina le deja 121 dB de
-138 dB. Una referencia de ruido, y un barrido lineal, sí reproducen 0 Hz o casi, y
-ahí el desplazamiento se lleva la mitad del rango:
+63 Hz conserva los 130 dB de rango que tiene sin desplazamiento. Con `edge_fraction=0`
+esa respuesta queda sobre una constante 63 dB bajo su pico, que las funciones de sala
+restan al leerla. Lo que deja un barrido de 4 s o menos puede quedar a menos de 20 dB
+del pico, o variar demasiado para leerse como una constante, y entonces no se resta:
+`remove_dc=True` los corrige todos. Una referencia de ruido, y un barrido lineal, sí
+reproducen 0 Hz o casi, y ahí el desplazamiento puede llevarse la mitad del rango.
+`impulse_response` da un `ImpulseResponseWarning` que nombra `remove_dc=True` cuando
+la grabación acaba en una constante que supera su ruido, salvo si la referencia es un
+barrido exponencial y el método es el filtro de Farina o la división por defecto:
 
 ```python
 import warnings
@@ -644,14 +649,21 @@ recorded += 1e-5 * np.std(recorded) * rng.standard_normal(recorded.size)
 offset = recorded + 0.01 * np.max(np.abs(recorded))               # el 1 % del pico
 
 def range_63(take, **options):
-    ir = np.asarray(room.impulse_response(take, noise, fs, **options))[: t.size]
     with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.ImpulseResponseWarning)   # nombra remove_dc
         warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        ir = np.asarray(room.impulse_response(take, noise, fs, **options))[: t.size]
         result = room.room_parameters(ir, fs, limits=(63.0, 125.0))
     return round(float(result.dynamic_range[0]))
 
 print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 101 53 93
 ```
+
+Los ceros exactos puestos antes de la grabación, para alinearla, nunca estuvieron sobre
+el desplazamiento, y `remove_dc=True` les resta también la media: queda un escalón donde
+acaban, que puede impedir que se recupere el rango perdido. Hay que quitar esos ceros
+y pasar `remove_dc=True`, como dice entonces el aviso: la respuesta empieza ese número de
+muestras antes.
 
 No es el valor por defecto porque la media de una grabación es también lo que
 el sistema deja pasar a 0 Hz: quitada de una toma sin desplazamiento, cambia la

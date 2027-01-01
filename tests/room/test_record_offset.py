@@ -10,10 +10,9 @@ backward integral of ISO 3382-1:2009, 5.3.3 reads from the last tenth.
 The standards print no example of this, and the anchor is an invariance: a
 record that ends in its background reads the same with an offset as without
 it, the background noise of both drawn alike. Where a test compares two runs
-of the library, that is the claim. A record that ends in sound, or holds no
-background before its sound, says nothing of an offset and is read as it was
-given; an offset on a record with no background before its sound is not told
-from that sound, and it stays.
+of the library, that is the claim. A record that ends in sound says nothing of
+an offset and is read as it was given. What a record that holds no background
+before its sound says of one, by its end alone, is in ``test_offset_at_the_end``.
 """
 
 from __future__ import annotations
@@ -505,14 +504,13 @@ def test_a_record_with_no_background_before_its_sound_has_no_offset(
     assert background_offset(record()) == 0.0
 
 
-def test_an_offset_with_no_background_before_the_sound_stays() -> None:
-    """The limit: a record that starts on its sound does not say what its offset is.
+def test_an_offset_with_no_background_before_the_sound_is_read_from_the_end() -> None:
+    """A record that starts on its sound says what its offset is by its end alone.
 
-    With nothing before the direct sound to compare its end with, the record
-    is not known to end in its background, and the mean of its end could be
-    sound. The offset is left in.
+    The 0.01 added to every sample, with nothing before the direct sound to compare
+    the end with: the record has gone quiet there, and stands on one constant.
     """
-    assert background_offset(starts_at_its_sound()) == 0.0
+    assert background_offset(starts_at_its_sound()) == pytest.approx(0.01, rel=0.01)
 
 
 # ---------------------------------------------------------------------------

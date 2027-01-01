@@ -95,6 +95,72 @@ def test_a_response_that_keeps_a_level_is_not_read_as_decaying() -> None:
         assert cut.goes_on(ears, ears[0].size, FS / 2) is goes_on
 
 
+def in_stretches(*stretches: tuple[float, float]) -> NDArray[np.float64]:
+    """40 ms at a power of one, and then each rate for so many seconds."""
+    rates = [np.zeros(round(0.04 * FS))]
+    rates += [np.full(round(seconds * FS), rate) for rate, seconds in stretches]
+    return np.exp(-np.cumsum(np.concatenate(rates)) / FS)
+
+
+#: What a band does in the 0.8 s the response falls in at 10/s, over the 707 Hz of an
+#: octave, and whether it has settled by then. By two standard deviations it has to be
+#: shown to fall at less than 5/s from 0.4 s on, of 0.44 s in which the rate scatters by
+#: 0.32/s, and over the 0.4 s of the second half to fall at less by its best estimate.
+SETTLED = {
+    "keeps its level": ([(30.0, 0.36), (0.0, 0.44)], True),
+    "falls with the response": ([(30.0, 0.36), (10.0, 0.44)], False),
+    "falls too fast to tell": ([(30.0, 0.36), (4.8, 0.44)], False),
+    "rises and falls again": ([(30.0, 0.36), (-15.0, 0.16), (10.0, 0.28)], False),
+}
+
+
+@pytest.mark.parametrize(("band", "settled"), SETTLED.values(), ids=SETTLED.keys())
+def test_a_band_settles_by_its_own_rate_while_the_response_falls(
+    band: list[tuple[float, float]], *, settled: bool
+) -> None:
+    """A level met 0.4 s after the direct sound, in a response that decays on."""
+    response, power = in_stretches((10.0, 0.8)), in_stretches(*band)
+    cut = _cut_decay.CutDecay((response, response), 0, FS)
+    stretch = round(0.4 * FS), power.size
+    for early in (True, False):
+        found = cut.has_settled((power, power), stretch, 707.0, early=early)
+        assert found is settled
+
+
+def test_a_band_is_not_said_to_settle_over_what_it_falls_through_before() -> None:
+    """At 30/s up to the level and at none after it, it falls by 17/s over the record."""
+    response = in_stretches((10.0, 0.8))
+    power = in_stretches((30.0, 0.36), (0.0, 0.44))
+    cut = _cut_decay.CutDecay((response, response), 0, FS)
+    for met, settled in ((0.4, True), (0.0, False)):
+        stretch = round(met * FS), power.size
+        found = cut.has_settled((power, power), stretch, 707.0, early=True)
+        assert found is settled
+
+
+def test_a_level_met_early_is_held_against_the_rate_of_the_whole_record() -> None:
+    """Early reflections make the first half of a response steeper than its decay.
+
+    It falls at 24/s for 0.3 s and at 2/s for 0.5 s: at 20/s over its first half, and at
+    just under 10/s over the whole. A band that falls at 8/s falls less than half as fast
+    as the first half, and not as the whole.
+    """
+    response = in_stretches((24.0, 0.3), (2.0, 0.5))
+    power = in_stretches((8.0, 0.8))
+    cut = _cut_decay.CutDecay((response, response), 0, FS)
+    stretch = round(0.06 * FS), power.size
+    assert cut.has_settled((power, power), stretch, 707.0, early=False)
+    assert not cut.has_settled((power, power), stretch, 707.0, early=True)
+
+
+def test_a_stretch_too_short_to_tell_does_not_settle() -> None:
+    """Ten samples after the level the band met."""
+    response, power = in_stretches((10.0, 0.8)), in_stretches((0.0, 0.8))
+    cut = _cut_decay.CutDecay((response, response), 0, FS)
+    stretch = power.size - 10, power.size
+    assert not cut.has_settled((power, power), stretch, 707.0, early=True)
+
+
 @pytest.mark.parametrize(
     ("first", "then", "keeps", "falls"),
     [

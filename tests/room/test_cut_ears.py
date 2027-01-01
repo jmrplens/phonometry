@@ -92,6 +92,51 @@ def over_noise(
     return [(ear + level * rng.standard_normal(ear.size))[:last] for ear in ears]
 
 
+def two_rates(
+    seed: int, slow: float, fast: float, direct_db: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64], float]:
+    """Two ears as those of :func:`two_ears`, of one rate under 500 Hz and one over it.
+
+    :param seed: Of the three noises.
+    :param slow: Reverberation time under 500 Hz, in seconds.
+    :param fast: That from 500 Hz up.
+    :param direct_db: As for :func:`two_ears`, of a reverberation of the fast one.
+    :return: Both ears, and the amplitude of the reverberation at its start.
+    """
+    size = BEFORE + round(WHOLE_S * FS)
+    held = size - BEFORE - GAP
+    spectra = np.fft.rfft(np.random.default_rng(seed).standard_normal((3, held)))
+    low = np.fft.rfftfreq(held, 1.0 / FS) < 500.0
+    t = np.arange(held) / FS
+    common, *own = sum(
+        np.fft.irfft(spectra * band, held) * np.exp(-A60 * t / t60)
+        for band, t60 in ((low, slow), (~low, fast))
+    )
+    power = 10.0 ** (-direct_db / 10.0) * -math.expm1(-2.0 * A60 / (fast * FS))
+    ears = []
+    for mine in own:
+        ear = np.zeros(size)
+        ear[BEFORE] = 1.0
+        ear[BEFORE + GAP :] = math.sqrt(power) * (0.6 * common + 0.8 * mine)
+        ears.append(ear)
+    return ears[0], ears[1], math.sqrt(power)
+
+
+def over_a_noise_from_the_sound_on(
+    ears: tuple[NDArray[np.float64], NDArray[np.float64]],
+    level: float,
+    noise_db: float,
+    cut: float,
+    seed: int,
+) -> list[NDArray[np.float64]]:
+    """Each ear cut, over a noise of its own that starts with the direct sound."""
+    recorded = over_noise(ears, level * 1e-3, cut)
+    noises = np.random.default_rng(seed).standard_normal((2, ears[0].size))
+    for ear, noise in zip(recorded, noises, strict=True):
+        ear[BEFORE:] += level * 10.0 ** (noise_db / 20.0) * noise[BEFORE : ear.size]
+    return recorded
+
+
 def below(hertz: float, noise: NDArray[np.float64]) -> NDArray[np.float64]:
     """What a noise holds under a frequency, at a mean square of one."""
     spectrum = np.fft.rfft(noise)
@@ -412,6 +457,40 @@ def test_a_window_closes_where_the_response_is_shown_to_have_stopped_falling(
     """Each of the things that show it closes the window, and is needed to."""
     found, _ = read(*louder.ears(), FS, louder.opens)
     assert np.all(louder.off(found) <= room.IACC_JND)
+
+
+@pytest.mark.parametrize("cut", [0.5, 0.8])
+def test_a_band_that_met_its_noise_is_closed_while_a_slower_one_falls_on(
+    cut: float,
+) -> None:
+    """T = 0.15 s from 500 Hz up and 2 s under it, over a noise 20 dB down.
+
+    The response falls up to the cut by its low octaves. Those from 1 kHz up met the noise
+    within 60 ms, in both ears, and correlated into it read up to 0.23 away from the two
+    decays. From 80 ms on they hold nothing else, and read up to 0.55 away: they are NaN,
+    and the low octaves are not.
+    """
+    left, right, level = two_rates(4, 2.0, 0.15, -3.0)
+    ears = over_a_noise_from_the_sound_on((left, right), level, -20.0, cut, 104)
+    found, _ = read(*ears, FS, 0.0)
+    expected = coefficients(left, right, 0.0)
+    np.testing.assert_allclose(found[3:], expected[3:], rtol=0.0, atol=room.IACC_JND)
+    late, _ = read(*ears, FS, OPENS[1])
+    assert np.all(np.isnan(late[3:]))
+    assert np.all(np.isfinite(late[:3]))
+
+
+def test_a_band_that_met_its_noise_after_80_ms_is_closed_there() -> None:
+    """T = 0.25 s from 500 Hz up and 3 s under it, over a noise 30 dB down.
+
+    Correlated from 80 ms to the cut, the 1 kHz octave reads 0.18 away from the two
+    decays, and 0.02 up to the level it met.
+    """
+    left, right, level = two_rates(3, 3.0, 0.25, 3.0)
+    ears = over_a_noise_from_the_sound_on((left, right), level, -30.0, 0.5, 103)
+    found, _ = read(*ears, FS, OPENS[1])
+    expected = coefficients(left, right, OPENS[1])
+    assert found[3] == pytest.approx(expected[3], abs=room.IACC_JND)
 
 
 @pytest.mark.parametrize(
@@ -764,6 +843,48 @@ def test_separate_arrivals_read_to_where_their_recording_stops_hold_their_decay(
     np.testing.assert_allclose(
         result.coefficient[2:], expected, rtol=0.0, atol=room.IACC_JND
     )
+
+
+@pytest.mark.parametrize("opens", OPENS)
+def test_what_an_ear_holds_past_its_recording_does_not_tell_how_the_other_falls(
+    opens: float,
+) -> None:
+    """One ear recorded for 1 s after the direct sound and the other for 0.35 s.
+
+    Both responses have one length, and past the end of its recording the second holds
+    something else: a noise as strong as the reverberation at its start, or one 30 dB over
+    it that falls. The coefficients and the bands named are those of the first 0.35 s.
+    """
+    left, right, level = two_ears(1, 1.0, 3.0)
+    ears = over_noise((left, right), level, 1.0)
+    noise = np.random.default_rng(101).standard_normal(ears[0].size - BEFORE)
+    for ear in ears:
+        ear[BEFORE:] += level * 1e3 * 10.0 ** (-15.0 / 20.0) * noise
+    stop = BEFORE + round(0.35 * FS)
+    after = np.random.default_rng(1).standard_normal(ears[1].size - stop)
+    falls = 30.0 * np.exp(-20.0 * np.arange(after.size) / FS)
+    found = []
+    for past in (
+        ears[1][stop:].copy(),
+        level * 1e3 * after,
+        level * 1e3 * falls * after,
+    ):
+        ears[1][stop:] = past
+        recorded = [
+            room.ImpulseResponseResult(
+                ear, FS, "spectral", reference=[1.0], n_recorded_samples=samples
+            )
+            for ear, samples in zip(ears, (ears[0].size, stop), strict=True)
+        ]
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.interaural_cross_correlation(
+                *recorded, FS, window=(opens, None)
+            )
+        found.append((result.coefficient, [str(each.message) for each in caught]))
+    for coefficient, said in found[1:]:
+        np.testing.assert_allclose(coefficient, found[0][0], rtol=0.0, atol=1e-12)
+        assert said == found[0][1]
 
 
 def dummy_head(cut: float | None) -> tuple[NDArray[np.float64], list[str]]:

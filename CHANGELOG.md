@@ -416,8 +416,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a second after the direct sound that line can be the one of the direct sound, and the
   level it meets 5 ms to 10 ms later is the decay itself: the window held the direct
   sound alone, the coefficient read 1.00 for 0.78, and a window from 80 ms on was NaN.
-  Such a band is now correlated to the last sample, unless the two ears are shown to have
-  stopped falling.
+  Such a band is now correlated to the last sample, or to where the other ear meets its
+  background if it does before. The window still closes at the level where the two ears, or
+  the band by itself, are shown to have stopped falling: a band that decays much faster than
+  the rest meets its noise while the response falls on by the others.
 
   Of 432 octaves of synthetic pairs of ears of 1 s, 2 s and 4 s cut 0.15 s to 1 s after
   their direct sound, 54 read more than 0.075 off the pair not cut, the just noticeable
@@ -437,6 +439,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   from 0.5 s on. A short record with nothing before its direct sound, or cut with its
   decay less than about 10 dB over the background it holds there, can still close the
   window on the direct sound, with no warning unless the other ear is shown to decay on.
+
+  A band that decays much faster than the rest can be read into its noise, where the record
+  holds too few samples past the level it met to show that it has settled. In 18 synthetic
+  pairs of 2 s or 3 s under 350 Hz and 0.15 s to 0.4 s from 700 Hz up, cut so over a noise
+  10 dB to 40 dB under their reverberation, 34 of 5184 octaves from 1 kHz up that 4.2.0 read
+  within 0.075 of the pair without noise leave it, by up to 0.20; from 80 ms on 56 do, by up
+  to 0.40, and 169 that were NaN read up to 0.81 off it, with no warning that says so.
 - **A correlation window shorter than 1 ms is read with no bands.** With `limits=None` a
   window of `interaural_cross_correlation` opened after the direct sound and shorter than
   the 1 ms the ears are shifted by raised a `ValueError` about the shapes of two arrays.

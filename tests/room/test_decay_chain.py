@@ -380,6 +380,29 @@ def test_a_centre_time_before_its_integral_opens_is_told_and_kept(
     assert all(f"is {1000.0 * gravity:.1f} ms" in text for text in named)
 
 
+@pytest.mark.parametrize(
+    ("ts", "told"),
+    [(-0.001, False), (math.nextafter(-0.001, -1.0), False), (-0.001001, True)],
+    ids=["on the limit", "one bit under it", "a microsecond under it"],
+)
+def test_a_centre_time_on_the_limit_is_not_told(
+    monkeypatch: pytest.MonkeyPatch, ts: float, *, told: bool
+) -> None:
+    """Where the integral of Ts opens, 1 ms before the direct sound, is not before it.
+
+    Ts is the ratio of two sums, and its last bit is theirs and not of the band: the
+    value is settled to be compared with the limit, and given as it is.
+    """
+    monkeypatch.setattr(_decay, "_centre_time", lambda *_, **__: ts)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            opposed_pair(0.5), FS, limits=(99.0, 101.0), fraction=3
+        )
+    assert result.ts.tolist() == [ts]
+    assert any("Ts in the 100 Hz" in str(w.message) for w in caught) is told
+
+
 def test_the_centre_times_before_their_integral_opens_are_told_once() -> None:
     """One message names the lowest band and counts the others.
 

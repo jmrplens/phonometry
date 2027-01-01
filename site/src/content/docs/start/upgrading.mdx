@@ -3995,6 +3995,7 @@ in one `RoomAcousticsWarning`.
 | 2346 measured responses, in octaves and one-third octaves from 50 Hz to 10 kHz | 60 bands of 42 responses under −1 ms, with no warning that says so | the same values, and a warning in each of the 42 |
 
 No value and no flag moves. If your code turns warnings into errors, those records stop
-there: filter that warning by its message, or leave the band out by its `ts`. The value is
-kept because the noise puts some bands early and others late, and a mean over positions or
-bands without the early ones is too long.
+there, before there is a `ts` to look at: filter that warning by its message first, and then
+leave the band out by its `ts` if it must not count. The value is kept because the noise
+puts some bands early and others late, and a mean over positions or bands without the early
+ones is too long.

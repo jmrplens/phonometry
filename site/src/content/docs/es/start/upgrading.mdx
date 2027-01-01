@@ -4118,6 +4118,7 @@ cuántas más hay, en un solo `RoomAcousticsWarning`.
 | 2346 respuestas medidas, en octavas y en tercios de octava de 50 Hz a 10 kHz | 60 bandas de 42 respuestas por debajo de −1 ms, sin ningún aviso que lo diga | los mismos valores, y un aviso en cada una de las 42 |
 
 No se mueve ningún valor ni ningún indicador. Si tu código convierte los avisos en errores,
-esos registros se detienen ahí: filtra ese aviso por su mensaje, o deja fuera la banda por su
-`ts`. El valor se conserva porque el ruido adelanta unas bandas y retrasa otras, y una media
-de posiciones o de bandas sin las adelantadas sale demasiado larga.
+esos registros se detienen ahí, antes de que haya un `ts` que mirar: filtra primero ese
+aviso por su mensaje y después deja fuera la banda por su `ts` si no debe contar. El valor
+se conserva porque el ruido adelanta unas bandas y retrasa otras, y una media de posiciones
+o de bandas sin las adelantadas sale demasiado larga.

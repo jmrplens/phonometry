@@ -2404,7 +2404,7 @@ class _Record:
 
         :param ts: Ts of each band, in seconds.
         """
-        early = np.flatnonzero(ts < -_decay.ONSET_GUARD_S)
+        early = np.flatnonzero(settled(ts) < -_decay.ONSET_GUARD_S)
         if not early.size:
             return
         index, others = int(early[0]), early.size - 1

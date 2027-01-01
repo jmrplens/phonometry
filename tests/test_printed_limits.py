@@ -682,6 +682,12 @@ _READ_OVER_THE_ARITHMETIC = (
     "the verdict does not hold; it chooses whether the record is cut where it "
     "sounds again, and no result reports it"
 )
+_MET_LEVEL_CAN_BE_THE_DECAY = (
+    "whether the level the line of a band met stands over what the band holds "
+    "before its direct sound, in a record that ends over its background, read "
+    "from samples the integral does not hold; it chooses what the window of an "
+    "interaural correlation asks of the response, and no result reports it"
+)
 _CUT_RECORD_MEETS_ITS_NOISE = (
     "whether the decay of the band meets its background on the record cut at "
     "its first later sound, a fact of that record the witness does not hold; it "
@@ -825,6 +831,7 @@ _STATED_FLAGS = {
     "phonometry.room._decay.BandDecay.buried": _BURIED_RECORD,
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.GivenRecord.of_one_band": _PART_FOR_ONE_BAND,
+    "phonometry.room._decay.Integration.can_be_own": _MET_LEVEL_CAN_BE_THE_DECAY,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room._decay.LaterSound.met": _CUT_RECORD_MEETS_ITS_NOISE,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,

@@ -410,6 +410,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   20 Hz. What a sweep of 4 s or less leaves can lie within 20 dB of the peak of the
   response, or vary too much to be read as a constant, and it then stays: `remove_dc=True`
   cures it.
+- **The interaural correlation of a record cut while it decays is not that of its direct
+  sound.** The open window of `interaural_cross_correlation` closes where the decay line
+  of a band meets its background (ISO 3382-1:2009, 5.3.3). In a record cut some tenths of
+  a second after the direct sound that line can be the one of the direct sound, and the
+  level it meets 5 ms to 10 ms later is the decay itself: the window held the direct
+  sound alone, the coefficient read 1.00 for 0.78, and a window from 80 ms on was NaN.
+  Such a band is now correlated to the last sample, unless the two ears are shown to have
+  stopped falling.
+
+  Of 432 octaves of synthetic pairs of ears of 1 s, 2 s and 4 s cut 0.15 s to 1 s after
+  their direct sound, 54 read more than 0.075 off the pair not cut, the just noticeable
+  difference of B.4, up to 0.46; now 36 do, up to 0.21. Of 1752 octaves of 73 measured
+  pairs cut so, 116 were as far off, up to 0.56; now 86 are, up to 0.17. From 80 ms on
+  the NaN are gone, 31 and 52 of them, and the largest errors stay at 0.36 and 0.23: 33
+  and 110 octaves were more than 0.075 off, and 39 and 115 are. In these sets
+  no value that was within 0.075 leaves it, and none of 440 measured pairs moves as
+  recorded.
+
+  What is still off lacks the decay the record does not hold, which no reading of its
+  samples gives back. An `AuditoriumWarning` now names the bands where it can move the
+  coefficient by more than 0.075, by the rate the two ears fall at: all 36 of the
+  synthetic octaves and 72 of the 86 measured ones, and from 80 ms on 35 of 39 and 81 of
+  115. It can miss a band of a room with strong reflections later than 40 ms, and it
+  also names octaves that are not so far off: about half in records cut after 0.15 s, few
+  from 0.5 s on. A short record with nothing before its direct sound, or cut with its
+  decay less than about 10 dB over the background it holds there, can still close the
+  window on the direct sound, with no warning unless the other ear is shown to decay on.
+- **A correlation window shorter than 1 ms is read with no bands.** With `limits=None` a
+  window of `interaural_cross_correlation` opened after the direct sound and shorter than
+  the 1 ms the ears are shifted by raised a `ValueError` about the shapes of two arrays.
+  A lag as long as the window now adds nothing to it. In bands it was read already.
 
 ## [4.2.0] - 2026-12-29
 

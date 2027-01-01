@@ -4065,3 +4065,40 @@ Un registro de menos de 0,2 s conserva su offset, y también uno cuyo offset que
 48 kHz y en 1 s de registro o menos, y hasta unos 15 dB por encima de un ruido rosa o de un
 zumbido de 50 Hz. Conserva 20 ms o más del fondo anterior al sonido directo y también se
 corrigen un registro corto y uno con cualquiera de esos ruidos.
+
+## Después de la 4.0: dos oídos cortados mientras decaen, en la 4.2.1
+
+La ventana abierta de `interaural_cross_correlation` se cierra donde la recta de
+decaimiento de una banda alcanza su fondo. En un registro cortado unas décimas de segundo
+después del sonido directo, esa recta puede ser la del propio sonido directo, y el nivel que
+alcanza unos milisegundos después es el decaimiento. La 4.2 cerraba ahí la ventana y
+correlaba el sonido directo solo, que es un mismo sonido en los dos oídos. La 4.2.1 correla
+una banda así hasta la última muestra.
+
+| Qué cambia | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Dos oídos de $T$ = 4 s cortados 0,3 s después del sonido directo, en las octavas de 250 Hz a 4 kHz, que dan de 0,77 a 0,79 sin cortar | de 0,99 a 1,00 | de 0,82 a 0,85 |
+| 18 pares de oídos sintéticos de 1 s, 2 s y 4 s cortados entre 0,15 s y 1 s después del sonido directo, frente a los mismos sin cortar, en las octavas de 125 Hz a 4 kHz, 432 valores | 54 a más de 0,075, hasta 0,46, sin decir nada | 36, hasta 0,21, todos nombrados en un aviso |
+| Lo mismo desde los 80 ms | 33 a más de 0,075, hasta 0,36, y 31 NaN | 39, hasta 0,36 como antes, 35 de ellos nombrados, y ningún NaN |
+| Los mismos pares en los tercios de octava de 100 Hz a 5 kHz, 1296 valores | 161 a más de 0,075, hasta 0,44 | 120, hasta 0,35, todos nombrados menos uno |
+| Lo mismo desde los 80 ms | 192 a más de 0,075, hasta 0,67, y 67 NaN | 192, hasta 0,48, 188 de ellos nombrados, y ningún NaN |
+| 73 pares de oídos medidos y cortados igual, frente al registro entero, en octavas, 1752 valores | 116 a más de 0,075, hasta 0,56 | 86, hasta 0,17, 72 de ellos nombrados |
+| Lo mismo desde los 80 ms | 110 a más de 0,075, hasta 0,23, y 52 NaN | 115, hasta 0,23 como antes, 81 de ellos nombrados, y ningún NaN |
+| 440 pares de oídos medidos, tal como se grabaron | | no se mueve ninguno, y ninguno recibe el aviso nuevo |
+
+En estos conjuntos ningún valor que estuviera a menos de 0,075 del par sin cortar deja de
+estarlo. A lo que sigue desviado le falta el decaimiento que el registro no contiene, y
+ninguna lectura de sus muestras lo devuelve. Un `AuditoriumWarning` nombra las bandas en las que eso puede mover el
+coeficiente más de 0,075, según el ritmo al que caen los dos oídos. Dice lo que puede faltar
+y no lo que falta: de las octavas que no están tan desviadas nombra también cerca de la mitad
+en los registros cortados a los 0,15 s, una de cada diez, más o menos, en los cortados a los
+0,3 s y pocas a partir de 0,5 s, y más tercios de octava que octavas. Puede callar una banda
+de una sala con reflexiones fuertes posteriores a los 40 ms.
+
+La ventana aún puede cerrarse sobre el sonido directo, sin decir nada salvo que se demuestre
+que el otro oído sigue decayendo, cuando un registro corto no tiene nada antes de su sonido
+directo y cuando se corta con su decaimiento a menos de unos 10 dB del fondo que hay ahí:
+conserva algo de fondo antes del sonido directo y graba hasta que el decaimiento lo alcance.
+También se cierra en el nivel que alcanza una banda cuando se demuestra que los dos oídos
+han dejado de caer en la segunda mitad del registro, como sobre un fondo que empieza con el
+sonido directo.

@@ -129,6 +129,14 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_3D_MARCO,
         (),
     ),
+    # The two ears of its dummy head (tests/room/test_cut_ears.py).
+    **{
+        f"3D-MARCo Impulse Responses/08_Speaker_-15deg_4m/-15deg_05{ear}.wav": (
+            oracle_data.RIR_3D_MARCO,
+            (),
+        )
+        for ear in ("7_KU100_1_L", "8_KU100_2_R")
+    },
     "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R02_Bformat.wav": (
         oracle_data.RIR_ELY,
         (),

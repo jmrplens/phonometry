@@ -81,6 +81,7 @@ from .._internal.validation import (
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from ..metrology import REFERENCE_VALUES
 from . import _decay
+from ._cut_decay import CutDecay
 from ._impulse_response import ImpulseResponseResult
 from ._offset import moved_by_an_offset, offset_text
 from ._shared import NOISE_TAIL_FRACTION, BandBank, given_onset, validate_ir
@@ -637,12 +638,8 @@ def _warn_unsettled_windows(
     """
     if not bands:
         return
-    held = "broadband response"
-    if bank is not None:
-        labels = ", ".join(f"{bank.labels[index]} Hz" for index in bands)
-        held = f"{labels} band{'s' if len(bands) > 1 else ''}"
     warn_caller(
-        f"{name} shows no decay to fit in the {held}, and the record ends over the "
+        f"{name} shows no decay to fit in the {_labels(bank, bands)}, and the record ends over the "
         "background it holds before its direct sound, so it does not show the final "
         "background level there (ISO 3382-1:2009, 4.2.2.3): the level it ends at is "
         "the response still decaying, a later sound or a louder background, and the "
@@ -3372,6 +3369,13 @@ def _label(bank: BandBank | None, index: int) -> str:
     return "broadband response" if bank is None else f"{bank.labels[index]} Hz band"
 
 
+def _labels(bank: BandBank | None, bands: Sequence[int]) -> str:
+    """How a warning names one band or more (:func:`_label`)."""
+    if bank is None or len(bands) == 1:
+        return _label(bank, bands[0])
+    return ", ".join(f"{bank.labels[index]} Hz" for index in bands) + " bands"
+
+
 def early_lateral_energy_fraction(
     ir: Signal | NumericArrayLike,
     lateral_ir: Signal | NumericArrayLike,
@@ -4111,8 +4115,36 @@ def interaural_cross_correlation(
     reverberation time"; here it is the point at which the fitted decay of
     the band meets the noise (5.3.3) in the ear that reaches it first, past
     which the two ears hold their own noise and nothing of the room. A band
-    that never reaches its noise is correlated to the end of the record. A band
-    shown to hold a later sound in an ear is read there as the record cut before
+    that never reaches its noise is correlated to the end of the record.
+
+    **So is a band whose line met its own decay.** In a record cut some tenths of a
+    second after the direct sound the line can be that of the direct sound, and the
+    level it meets a few milliseconds later the decay itself. A level met in the first
+    80 ms is taken for that unless the response is shown to keep a level by then; one
+    no more than 10 dB over what the band holds before its direct sound, or met in a
+    record that holds nothing there to compare with, only where the response is shown
+    to fall over the second half of the record. A level met later is taken for it
+    where it stands those 10 dB over and nothing shows that the response has stopped
+    falling. A short record is seldom shown to fall: with nothing before its direct
+    sound, or cut where its decay stands within those 10 dB, its window can still close
+    on the direct sound, with a coefficient near 1, and with no warning unless the
+    other ear is shown to decay on.
+
+    The coefficient of a record cut while it decays is that of the samples it holds.
+    From the direct sound on it comes out high, for the direct sound and the first
+    reflections weigh more in it than in that of the whole response: two ears of
+    T = 4 s cut after 0.15 s read about 0.2 over it. From 80 ms on it can come out
+    either way. A warning names the bands where the decay that is missing, counted from
+    the rate the two ears fall at, can move the coefficient by more than 0.075. It says
+    what can be missing and not what is: of the octaves that lie within 0.075 of the
+    whole response it names about half in records cut 0.15 s after the direct sound,
+    about one in ten in those cut after 0.3 s and few from 0.5 s on. It can also miss
+    a band, where strong reflections that come in after the first 40 ms make the
+    response fall faster than its decay does: of 73 measured pairs of ears cut from
+    0.15 s to 1 s, it names 72 of the 86 octaves that are off from the direct sound on,
+    and 81 of the 115 that are off from 80 ms on.
+
+    A band shown to hold a later sound in an ear is read there as the record cut before
     that sound, as :func:`phonometry.room.room_parameters` reads it, so an open
     window closes before it, with a warning.
 
@@ -4143,7 +4175,8 @@ def interaural_cross_correlation(
         :class:`~phonometry.io.Signal` brings its own.
     :param window: ``(t_1, t_2)`` in seconds from the direct sound, with
         ``t_2`` ``None`` for the open end: the point at which the band meets
-        its background noise, or the end of the response where it never does.
+        its background noise, or the end of the response where it never does or
+        the record ends before it has.
     :param limits: ``(f_min, f_max)`` band-centre limits in Hz; default the
         octave bands 125 Hz to 4 kHz, which is the range B.4 names. ``None``
         correlates the broadband responses.
@@ -4172,14 +4205,15 @@ def interaural_cross_correlation(
         end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
         band is shown to hold a later sound in either ear, or to rise to the
         level the record ends at over its background, so that the window
-        closes before it; when digital silence follows a record that ends over
-        its background, and a band of either ear keeps, within the window, a
-        sound it rises to or the level its decay line met, or an open window leaves
-        out what the band holds after a background it met before its end; when a window that
-        closes runs past
-        the lag up to which the recording either ear was deconvolved from
-        holds what its reference played in a band, or one that runs to the
-        end opens past it, which leaves that band unread (NaN)
+        closes before it; when the window runs to the end of a record cut while a
+        band decays in either ear, and the decay it lacks can move the coefficient of
+        that band by more than 0.075, said once, of every such band; when digital
+        silence follows a record that ends over its background, and a band of either
+        ear keeps, within the window, a sound it rises to or the level its decay line
+        met, or an open window leaves out what the band holds after a background it met
+        before its end; when a window that closes runs past the lag up to which the recording
+        either ear was deconvolved from holds what its reference played in a band, or
+        one that runs to the end opens past it, which leaves that band unread (NaN)
         (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a
         sound that is not the decay of the response and moves the coefficient of a
         band by more than 0.075, or the level of a window that opens after it by
@@ -4193,17 +4227,7 @@ def interaural_cross_correlation(
     onset = left_ear.onset
     start, stop = _correlation_window(window)
     bank = _bands(fs, limits, fraction)
-    delay = round(start * fs)
-    first = onset.index + delay if delay else onset.start
-    size = left_ear.x.size
-    last = size if stop is None else min(size, left_ear.sample(stop, fs))
-    if first >= last:
-        msg = (
-            f"The window {start:g} s to "
-            f"{stop if stop is not None else float('inf'):g} s holds no "
-            f"samples of the response at fs={fs} Hz."
-        )
-        raise ValueError(msg)
+    first, last = _correlated_samples(left_ear, start, stop, fs)
     reach = round(IACC_SEARCH_S * fs)
     lags = np.arange(-reach, reach + 1, dtype=np.int64)
 
@@ -4213,11 +4237,14 @@ def interaural_cross_correlation(
     silence = BandsBeforeSilence()
     cut: list[_CutBand] = []
     other: list[int] = []
+    lacking: list[int] = []
+    both = _BothEars((left_ear, right_ear), bank, fs)
     for index in range(curves.shape[0]):
         read = (
             _analysed(left_ear, bank, index),
             _analysed(right_ear, bank, index),
         )
+        decays_on = both.end_as_they_decay(index, read, closed=stop is not None)
         closes, recorded, later = _correlation_end(
             (left_ear, right_ear),
             read,
@@ -4225,6 +4252,7 @@ def interaural_cross_correlation(
             index,
             (first, last),
             closed=stop is not None,
+            decays_on=decays_on,
         )
         bounds = _ear_windows(
             (left_ear, right_ear), read, bank, index, fs, (start, stop)
@@ -4247,6 +4275,14 @@ def interaural_cross_correlation(
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
+        if both.lack_more_than_is_noticed(
+            index,
+            (first, closes),
+            curves[index],
+            decays_on=decays_on,
+            late=start >= IACC_LATE_START_S,
+        ):
+            lacking.append(index)
         if _correlates_another_sound(
             (left_ear, right_ear),
             read,
@@ -4266,13 +4302,10 @@ def interaural_cross_correlation(
     _warn_offset(left_ear, "left", bank, fs)
     _warn_offset(right_ear, "right", bank, fs)
     _warn_window_cuts(bank, cut)
-    if stop is None:
-        _warn_unrecorded(_EITHER_EAR, bank, unread, start, "opens")
-        _warn_ear_ends(left_ear, "left", bank, held["left"])
-        _warn_ear_ends(right_ear, "right", bank, held["right"])
-    else:
+    if stop is not None:
         _warn_unrecorded(_EITHER_EAR, bank, unread, stop)
         _warn_other_sound(_EITHER_EAR, bank, other, stop, _CORRELATED_WHOLE)
+    _warn_open_ends(both, start, unread, held, lacking, closed=stop is not None)
     _warn_before_silence(silence, "correlation", MOVES_THE_RATIOS)
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
@@ -4344,6 +4377,80 @@ def _warn_ear_ends(
     )
 
 
+def _warn_open_ends(
+    both: _BothEars,
+    start: float,
+    unread: list[int],
+    held: Mapping[str, Mapping[OpenNote, int]],
+    lacking: Sequence[int],
+    *,
+    closed: bool,
+) -> None:
+    """Warn of what an open window was closed by, or lacks.
+
+    :param both: The two ears.
+    :param start: Seconds from the direct sound the window opens at.
+    :param unread: The bands the recording stops holding before that.
+    :param held: For each ear, what closes its bands and the first of them.
+    :param lacking: The bands that lack a part of the decay that would move them.
+    :param closed: Whether the window closes, of which there is nothing to say here.
+    """
+    if closed:
+        return
+    _warn_unrecorded(_EITHER_EAR, both.bank, unread, start, "opens")
+    for name, ear in zip(("left", "right"), both.ears, strict=True):
+        _warn_ear_ends(ear, name, both.bank, held[name])
+    _warn_lacking_decay(both.bank, lacking)
+
+
+def _warn_lacking_decay(bank: BandBank | None, bands: Sequence[int]) -> None:
+    """Warn of an open window that lacks a part of the decay that would move it.
+
+    :param bank: The bands of the analysis, or ``None`` for the broadband response.
+    :param bands: Those bands (:meth:`_BothEars.lack_more_than_is_noticed`).
+    """
+    if not bands:
+        return
+    decay = "decays" if len(bands) == 1 else "decay"
+    warn_caller(
+        f"The {_labels(bank, bands)} still {decay} where 'left' and 'right' are "
+        "read to end, or where the first of them meets its background, so the open "
+        "window lacks the rest of the decay, and no reading of the samples gives it "
+        "back. By the rate the two ears fall at, what is missing can move the "
+        f"coefficient by more than {IACC_JND:g}, the just "
+        "noticeable difference B.4 of ISO 3382-1:2009 assumes. The value given is "
+        "that of the samples there are: record until the decay has met its background "
+        "(4.2.2.3).",
+        AuditoriumWarning,
+    )
+
+
+def _correlated_samples(
+    ear: _Response, start: float, stop: float | None, fs: float
+) -> tuple[int, int]:
+    """The samples a window of the correlation holds, before the noise closes it.
+
+    :param ear: Either ear, timed from the direct sound of the first.
+    :param start: Seconds from the direct sound the window opens at.
+    :param stop: Seconds it closes at, or ``None`` for an open one.
+    :param fs: Sample rate in Hz.
+    :return: The first of them and one past the last.
+    :raises ValueError: if it holds none.
+    """
+    delay = round(start * fs)
+    first = ear.onset.index + delay if delay else ear.onset.start
+    size = ear.x.size
+    last = size if stop is None else min(size, ear.sample(stop, fs))
+    if first >= last:
+        msg = (
+            f"The window {start:g} s to "
+            f"{stop if stop is not None else float('inf'):g} s holds no "
+            f"samples of the response at fs={fs} Hz."
+        )
+        raise ValueError(msg)
+    return first, last
+
+
 def _correlation_window(
     window: tuple[float, float | None],
 ) -> tuple[float, float | None]:
@@ -4375,11 +4482,192 @@ def _correlation_window(
     return start, stop
 
 
+@dataclass(frozen=True)
+class _BothEars:
+    """Two ears read together to where their records end, one rate for both.
+
+    :ivar ears: The left-ear and right-ear responses.
+    :ivar bank: The bands of the analysis, or ``None`` for the broadband response.
+    :ivar fs: Sample rate in Hz.
+    """
+
+    ears: tuple[_Response, _Response]
+    bank: BandBank | None
+    fs: float
+
+    @functools.cached_property
+    def _cut(self) -> CutDecay:
+        """The broadband decay of the two."""
+        left, right = (ear.measured.x[: ear.covered] ** 2 for ear in self.ears)
+        return CutDecay((left, right), self.ears[0].onset.index, self.fs)
+
+    def _increments(
+        self, index: int
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+        """What each sample adds to the energy of a band, in each ear."""
+        kernel = None if self.bank is None else _decay.band_kernel(self.bank, index)
+        left, right = (ear.measured.band(kernel).early for ear in self.ears)
+        return left, right
+
+    def end_as_they_decay(
+        self,
+        index: int,
+        analyses: tuple[_decay.BandDecay | None, _decay.BandDecay | None],
+        *,
+        closed: bool,
+    ) -> tuple[bool, bool]:
+        """Whether a band ends in each ear before its decay has met its background.
+
+        :param index: Which band.
+        :param analyses: The analysis of the band in each ear (:func:`_analysed`).
+        :param closed: Whether the window closes, for which nobody asks.
+        """
+        if closed:
+            return False, False
+        left, right = (
+            analysis is not None
+            and _may_end_as_it_decays(ear, analysis)
+            and self._decays_past_its_level(index, ear, analysis)
+            for ear, analysis in zip(self.ears, analyses, strict=True)
+        )
+        return left, right
+
+    def _decays_past_its_level(
+        self, index: int, ear: _Response, analysis: _decay.BandDecay
+    ) -> bool:
+        """Whether the level the line of a band met is no end of its decay.
+
+        What is asked of the response, of the two ears together, goes by where the
+        line met it:
+
+        - before :data:`IACC_LATE_START_S`, or nowhere, the line is that of the direct
+          sound and the first reflections, and so is the rate the response falls at up
+          to there. The decay goes on past the level unless the response is shown to
+          keep one (:attr:`phonometry.room._cut_decay.CutDecay.keeps_a_level`); past
+          one no more than 10 dB over what the band holds before its direct sound, or
+          with nothing there to compare with, where it is shown to fall
+          (:attr:`phonometry.room._cut_decay.CutDecay.is_shown_to_fall`);
+        - after it, where the level stands those 10 dB over, and neither the response
+          nor the band falls less than half as fast at the end as the response does
+          at the start (:meth:`phonometry.room._cut_decay.CutDecay.goes_on`).
+
+        :param index: Which band.
+        :param ear: The response of the ear.
+        :param analysis: The analysis of the band in it.
+        """
+        met = analysis.integration
+        late = ear.sample(IACC_LATE_START_S, self.fs)
+        if met.seen and _crossing(ear, met) >= late:
+            return met.can_be_own and self._cut.goes_on(
+                self._increments(index),
+                _band_end(ear, analysis),
+                self._bandwidth(index),
+            )
+        if met.can_be_own or not met.seen:
+            return not self._cut.keeps_a_level
+        return self._cut.is_shown_to_fall
+
+    def _bandwidth(self, index: int) -> float:
+        """Bandwidth of a band in Hz; infinite for the broadband response."""
+        return math.inf if self.bank is None else float(self.bank.bandwidths[index])
+
+    def _last(self, index: int) -> int:
+        """One past the last sample of a band the records of both ears hold."""
+        stops = (ear.stop(self.bank, index) for ear in self.ears)
+        return min(
+            ear.x.size if stop is None else stop
+            for ear, stop in zip(self.ears, stops, strict=True)
+        )
+
+    def lack_more_than_is_noticed(
+        self,
+        index: int,
+        window: tuple[int, int],
+        curve: NDArray[np.float64],
+        *,
+        decays_on: tuple[bool, bool],
+        late: bool,
+    ) -> bool:
+        """Whether the decay a window lacks can move its coefficient noticeably.
+
+        By more than :data:`IACC_JND`, of a window that runs to where the band ends as
+        it decays (:meth:`end_as_they_decay`), or to the background one ear meets while
+        the band decays on in the other.
+
+        A band that ends as it decays in one ear alone is said to lack nothing where
+        the response slows down (:attr:`phonometry.room._cut_decay.CutDecay.slows`): the
+        other ear has met its background, and the rate at the end is that of a noise and
+        not of a decay. Nor is it where the record does not tell the rate the two fall
+        at, unless the other ear closed the window.
+
+        The part that is missing has a coefficient nobody has measured. A window from
+        the direct sound is asked for the most it can do, since the direct sound and
+        the first reflections say nothing of the reverberation; a window of the
+        reverberation alone, for what it does on average
+        (:class:`phonometry.room._cut_decay.LostTail`).
+
+        :param index: Which band.
+        :param window: First sample of the window and one past its last.
+        :param curve: The correlation function of the band over it.
+        :param decays_on: Whether the band ends as it decays in each ear.
+        :param late: Whether the window holds the reverberation alone.
+        """
+        first, closes = window
+        both = all(decays_on)
+        if not any(decays_on) or first >= closes or (not both and self._cut.slows):
+            return False
+        tail = self._cut.lost(self._increments(index), window, self._bandwidth(index))
+        if tail is None:
+            return both or closes < self._last(index)
+        lags = np.arange(curve.size) - curve.size // 2
+        left, right = (ear.centred for ear in self.ears)
+        middle = (first + closes) // 2
+        # A second half shorter than the lags, or that an ear holds only zeros of, has
+        # no coefficient to tell the tail from.
+        if closes - middle <= lags[-1] or not (
+            np.any(left[middle:closes]) and np.any(right[middle:closes])
+        ):
+            return True
+        half = _correlation_curve(left, right, (middle, closes), lags, self.bank, index)
+        whole, second = float(np.max(np.abs(curve))), float(np.max(np.abs(half)))
+        moved = tail.expected(whole, second) if late else tail.bound(whole, second)
+        return bool(settled(moved) > IACC_JND)
+
+
+def _may_end_as_it_decays(ear: _Response, analysis: _decay.BandDecay) -> bool:
+    """Whether a band of an ear can end before its decay has met its background.
+
+    One whose decay line met a level, which can be its own decay; and one that met
+    none, in a record that ends over the background it holds before its direct sound,
+    or that holds none there to compare with. A band read as the record cut before a
+    later sound has been given an end of its own, one of a record that sounds again
+    after its decay has met its background, and one that digital silence follows was
+    recorded whole.
+
+    :param ear: The response of the ear.
+    :param analysis: The analysis of the band.
+    """
+    if ear.complete or analysis.later is not None or analysis.kind == "resounds":
+        return False
+    return (
+        analysis.integration.seen
+        or ear.part.ends_over_its_background
+        or not ear.part.holds_background_before
+    )
+
+
+def _band_end(response: _Response, analysis: _decay.BandDecay) -> int:
+    """One past the last sample of the record a band is read to."""
+    return response.x.size if analysis.ends is None else analysis.ends
+
+
 def _noise_crossing(
     response: _Response,
     bank: BandBank | None,
     index: int,
     analysis: _decay.BandDecay | None,
+    *,
+    decays_on: bool,
 ) -> tuple[int, _decay.LaterSound | None]:
     """Sample at which a band of a response meets its background noise.
 
@@ -4402,6 +4690,9 @@ def _noise_crossing(
         response.
     :param index: Which band.
     :param analysis: The analysis of the band (:func:`_analysed`).
+    :param decays_on: Whether the band ends as it decays in this ear
+        (:meth:`_BothEars.end_as_they_decay`): the level its line met is its own
+        decay, and it runs to where it is read to end.
     :return: That sample, and the later sound the band is shown to hold.
     """
     if analysis is None:
@@ -4409,13 +4700,13 @@ def _noise_crossing(
         return (response.x.size if stop is None else stop), None
     integration = analysis.integration
     if (
-        integration.whole
+        decays_on
+        or integration.whole
         or analysis.recorded
         or not integration.seen
         or not math.isfinite(integration.decay_constant)
     ):
-        ends = response.x.size if analysis.ends is None else analysis.ends
-        return ends, analysis.later
+        return _band_end(response, analysis), analysis.later
     return _crossing(response, integration), analysis.later
 
 
@@ -4427,6 +4718,7 @@ def _correlation_end(
     window: tuple[int, int],
     *,
     closed: bool,
+    decays_on: tuple[bool, bool],
 ) -> tuple[int, bool, dict[str, _decay.LaterSound]]:
     """Where a band stops being correlated, and whether the recording held it.
 
@@ -4434,7 +4726,8 @@ def _correlation_end(
     either ear was deconvolved from stops holding the band inside it
     (:func:`_unrecorded`), it closes on its own first sample, which leaves
     nothing to correlate. A window that runs to the end closes where the
-    first of the two ears meets its noise (:func:`_noise_crossing`), and the
+    first of the two ears meets its noise (:func:`_noise_crossing`), or where the
+    record ends for a band that ends as it decays, and the
     recording did not hold it only where the recording, and not the noise,
     closed it before it opened.
 
@@ -4445,6 +4738,8 @@ def _correlation_end(
     :param index: Which band.
     :param window: First sample of the window and one past its last.
     :param closed: Whether the window closes, or runs to the end.
+    :param decays_on: Whether the band ends in each ear as it decays
+        (:meth:`_BothEars.end_as_they_decay`).
     :return: One past the last sample correlated, whether the recording held
         the window, and, for one that runs to the end, the later sound each ear
         is shown to hold in the band, by the name of the ear.
@@ -4454,8 +4749,8 @@ def _correlation_end(
         recorded = not _unrecorded(ears, bank, index, last)
         return (last if recorded else first), recorded, {}
     left, right = (
-        _noise_crossing(ear, bank, index, analysis)
-        for ear, analysis in zip(ears, analyses, strict=True)
+        _noise_crossing(ear, bank, index, analysis, decays_on=on)
+        for ear, analysis, on in zip(ears, analyses, decays_on, strict=True)
     )
     closes = min(last, left[0], right[0])
     shut = first >= closes and _unrecorded(ears, bank, index, closes + 1)
@@ -4551,7 +4846,9 @@ def _correlation_curve(
     length = left_band.size
     for position, lag in enumerate(lags):
         shift = int(lag)
-        low, high = max(0, -shift), min(length, length - shift)
+        low = max(0, -shift)
+        # A lag as long as the window leaves nothing of the two to multiply.
+        high = max(low, min(length, length - shift))
         products[position] = _decay.sum_of_products(
             left_band[low:high], right_band[low + shift : high + shift]
         )

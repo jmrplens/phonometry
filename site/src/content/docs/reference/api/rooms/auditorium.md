@@ -623,8 +623,36 @@ limit as infinity and reads it as "a time of the order of the
 reverberation time"; here it is the point at which the fitted decay of
 the band meets the noise (5.3.3) in the ear that reaches it first, past
 which the two ears hold their own noise and nothing of the room. A band
-that never reaches its noise is correlated to the end of the record. A band
-shown to hold a later sound in an ear is read there as the record cut before
+that never reaches its noise is correlated to the end of the record.
+
+**So is a band whose line met its own decay.** In a record cut some tenths of a
+second after the direct sound the line can be that of the direct sound, and the
+level it meets a few milliseconds later the decay itself. A level met in the first
+80 ms is taken for that unless the response is shown to keep a level by then; one
+no more than 10 dB over what the band holds before its direct sound, or met in a
+record that holds nothing there to compare with, only where the response is shown
+to fall over the second half of the record. A level met later is taken for it
+where it stands those 10 dB over and nothing shows that the response has stopped
+falling. A short record is seldom shown to fall: with nothing before its direct
+sound, or cut where its decay stands within those 10 dB, its window can still close
+on the direct sound, with a coefficient near 1, and with no warning unless the
+other ear is shown to decay on.
+
+The coefficient of a record cut while it decays is that of the samples it holds.
+From the direct sound on it comes out high, for the direct sound and the first
+reflections weigh more in it than in that of the whole response: two ears of
+T = 4 s cut after 0.15 s read about 0.2 over it. From 80 ms on it can come out
+either way. A warning names the bands where the decay that is missing, counted from
+the rate the two ears fall at, can move the coefficient by more than 0.075. It says
+what can be missing and not what is: of the octaves that lie within 0.075 of the
+whole response it names about half in records cut 0.15 s after the direct sound,
+about one in ten in those cut after 0.3 s and few from 0.5 s on. It can also miss
+a band, where strong reflections that come in after the first 40 ms make the
+response fall faster than its decay does: of 73 measured pairs of ears cut from
+0.15 s to 1 s, it names 72 of the 86 octaves that are off from the direct sound on,
+and 81 of the 115 that are off from 80 ms on.
+
+A band shown to hold a later sound in an ear is read there as the record cut before
 that sound, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it, so an open
 window closes before it, with a warning.
 
@@ -652,7 +680,7 @@ for the 0.73 of the two decays.
 | `left` | Impulse response at the entrance to the left ear canal (1D). |
 | `right` | Impulse response at the entrance to the right ear canal (1D), of the same length. Either ear may be an [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5). |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
-| `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the open end: the point at which the band meets its background noise, or the end of the response where it never does. |
+| `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the open end: the point at which the band meets its background noise, or the end of the response where it never does or the record ends before it has. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz, which is the range B.4 names. `None` correlates the broadband responses. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of both records. `None` finds it in each ear, the first sample of its squared broadband response within 20 dB of its maximum, and takes the earlier of the two. |
@@ -670,7 +698,7 @@ for the 0.73 of the two decays.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when an ear holds no background before its direct sound and an offset was taken off it that would move a band by more than 0.5 dB; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a sound that is not the decay of the response and moves the coefficient of a band by more than 0.075, or the level of a window that opens after it by more than 1 dB, said once, of every such band; and when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when an ear holds no background before its direct sound and an offset was taken off it that would move a band by more than 0.5 dB; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, or to rise to the level the record ends at over its background, so that the window closes before it; when the window runs to the end of a record cut while a band decays in either ear, and the decay it lacks can move the coefficient of that band by more than 0.075, said once, of every such band; when digital silence follows a record that ends over its background, and a band of either ear keeps, within the window, a sound it rises to or the level its decay line met, or an open window leaves out what the band holds after a background it met before its end; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when a window that closes holds, in either ear, a sound that is not the decay of the response and moves the coefficient of a band by more than 0.075, or the level of a window that opens after it by more than 1 dB, said once, of every such band; and when the coefficient of a band is withheld (NaN) because the cuts of the window deliver more than half of what the band holds of an ear (A.3.4), said of the lowest such band. |
 
 ## InterauralCorrelationResult
 

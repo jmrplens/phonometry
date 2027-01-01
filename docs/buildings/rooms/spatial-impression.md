@@ -311,6 +311,32 @@ background after, of one inside the first 80 ms, or of one so loud that the band
 no decay beside it: with those sounds 6 dB over the first 50 ms of the decay, the 125
 Hz octave reads 0.13 up to 1 s, for 0.73.
 
+**Record until the decay has met its background.** In a record that ends while the room
+still decays, the level the decay line of a band meets first can be its own decay and
+not its noise. Such a band is correlated to the last sample, and its coefficient is that
+of the samples there are. From the direct sound on it comes out high, for the direct
+sound, which reaches both ears alike, weighs more without the rest of the reverberation:
+two ears of $T$ = 4 s cut 0.3 s after the direct sound read 0.82 to 0.86 in the octaves
+from 125 Hz to 4 kHz, for 0.77 to 0.80 in the whole response. From 80 ms on it can come
+out either way.
+
+An `AuditoriumWarning` names the bands where what is missing, counted from the rate the
+two ears fall at, can move the coefficient by more than 0.075. It says what can be
+missing and not what is: of the octaves that lie within 0.075 of the whole response it
+names about half in records cut 0.15 s after the direct sound, about one in ten in those
+cut after 0.3 s and few from 0.5 s on. It can also miss a band, where strong reflections
+later than 40 ms make the response fall faster than its decay does: of 73 measured pairs
+of ears cut from 0.15 s to 1 s it names 72 of the 86 octaves that are more than 0.075
+off, and 81 of 115 from 80 ms on.
+
+Two kinds of cut records can still close the window on the direct sound alone, with a
+coefficient near 1, and with no warning unless the other ear is shown to decay on: one
+with nothing before its direct sound, where no level tells a decay from a noise, and
+one cut where its decay stands less than about 10 dB over the background before the
+direct sound. Both are correlated to their end where the response is shown to fall up
+to there, which a short record seldom shows. Keep some background before the direct
+sound, and record until the decay has met it.
+
 A broadband correlation is a spike and says very little. Measure in bands,
 which is what the default does and what the right-hand panel above draws.
 

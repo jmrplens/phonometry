@@ -3946,3 +3946,37 @@ A record of less than 0.2 s keeps its offset, and so does one whose offset lies 
 48 kHz and in 1 s of record or less, and up to some 15 dB over a pink noise or a hum of
 50 Hz. Keep 20 ms or more of the background before the direct sound, and a short record
 and one of any of those noises are cured too.
+
+## After 4.0: two ears cut while they decay in 4.2.1
+
+The open window of `interaural_cross_correlation` closes where the decay line of a band
+meets its background. In a record cut some tenths of a second after the direct sound that
+line can be the one of the direct sound, and the level it meets a few milliseconds later is
+the decay itself. 4.2 closed the window there and correlated the direct sound alone, which
+is one sound in both ears. 4.2.1 correlates such a band to the last sample.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| Two ears of $T$ = 4 s cut 0.3 s after the direct sound, in the octaves from 250 Hz to 4 kHz, which read 0.77 to 0.79 not cut | 0.99 to 1.00 | 0.82 to 0.85 |
+| 18 synthetic pairs of ears of 1 s, 2 s and 4 s cut 0.15 s to 1 s after the direct sound against the same not cut, in the octaves from 125 Hz to 4 kHz, 432 values | 54 more than 0.075 off, up to 0.46, with nothing said | 36, up to 0.21, all of them named in a warning |
+| The same from 80 ms on | 33 more than 0.075 off, up to 0.36, and 31 NaN | 39, up to 0.36 as before, 35 of them named, and none NaN |
+| The same pairs in the one-third octaves from 100 Hz to 5 kHz, 1296 values | 161 more than 0.075 off, up to 0.44 | 120, up to 0.35, all but one named |
+| The same from 80 ms on | 192 more than 0.075 off, up to 0.67, and 67 NaN | 192, up to 0.48, 188 of them named, and none NaN |
+| 73 measured pairs of ears cut the same way against the whole record, in octaves, 1752 values | 116 more than 0.075 off, up to 0.56 | 86, up to 0.17, 72 of them named |
+| The same from 80 ms on | 110 more than 0.075 off, up to 0.23, and 52 NaN | 115, up to 0.23 as before, 81 of them named, and none NaN |
+| 440 measured pairs of ears, as recorded | | none moves, and none has the new warning |
+
+In these sets no value within 0.075 of the pair not cut leaves it. What is still off lacks
+the decay the record does not hold, and no reading of its samples gives it back. An
+`AuditoriumWarning` names the bands where that can move the coefficient by more than 0.075, by the rate the two
+ears fall at. It says what can be missing and not what is: of the octaves that are not so
+far off it also names about half in records cut after 0.15 s, about one in ten in those cut
+after 0.3 s and few from 0.5 s on, and more one-third octaves than octaves. It can miss a
+band of a room with strong reflections later than 40 ms.
+
+The window can still close on the direct sound, with nothing said unless the other ear is
+shown to decay on, where a short record holds nothing before its direct sound, and where it
+is cut with its decay less than about 10 dB over the background it holds there: keep some
+background before the direct sound, and record until the decay has met it. It closes too at
+the level a band meets where the two ears are shown to have stopped falling by the second
+half of the record, as over a background that starts with the direct sound.

@@ -348,6 +348,30 @@ def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> Non
     assert not outside
 
 
+def test_two_ears_cut_while_they_decay_ask_no_more_of_the_record(
+    done: Counter[str],
+) -> None:
+    """Whether a band ends as it decays is told from what its analysis has read.
+
+    The two ears are cut 0.3 s after their direct sound, after half a second of
+    background. Each question of the record is asked once for an ear or a part of it,
+    as of the whole one, and each band is filtered once more, for the correlation of
+    the second half of its window.
+    """
+    x = decaying(1.0, 3.0)[: round(0.32 * FS)]
+    before = 1e-3 * np.random.default_rng(3).standard_normal((2, FS // 2))
+    left = np.concatenate((before[0], x))
+    right = np.concatenate((before[1], 0.4 * np.roll(x, 5) + 0.1 * x))
+    room.interaural_cross_correlation(left, right, FS, **OCTAVES)
+    done.clear()
+    room.interaural_cross_correlation(left, right, FS, **OCTAVES)
+    assert 16 <= done["band readings"] <= 24
+    assert done["questions of the background before"] <= 6
+    assert done["questions of the offset"] <= 4
+    assert done["questions of the arrivals"] <= 4
+    assert done["filterings"] <= 6 * 8
+
+
 def ending_where_each_low_band_starts_again(
     fs: int, seconds: float, seed: int
 ) -> NDArray[np.float64]:

@@ -638,6 +638,11 @@ class Integration:
         still decays where the record ends and the band falls by its best
         estimate, ``"arrivals"`` where the record holds separate arrivals.
         Empty for every other band.
+    :ivar can_be_own: Whether the line of the band met a level that can be its own
+        decay, and the integral takes it for noise all the same: it stands over what
+        the band holds before its direct sound, in a record that ends over its
+        background (:func:`_can_be_its_own`) or before a stop its reference sets
+        (:func:`_over_its_background`), and nothing shows it to be that decay.
     :ivar silenced: For a band whose line met a level in a record that ends over
         its background and that digital silence follows
         (:func:`_level_before_silence`): ``"under"`` where that level lies 10 dB
@@ -670,6 +675,7 @@ class Integration:
     last_tenth: float = 0.0
     first_crossing: int | None = None
     unmet: OwnLevel = ""
+    can_be_own: bool = False
     silenced: SilencedLevel = ""
 
     def with_floor_of(self, held: Integration) -> Self:
@@ -9863,22 +9869,26 @@ def _past_its_own_level(
     :param silence: As for :func:`_integrated_band`.
     :return: That integral, or ``read`` where the band met its noise,
         offers no line down to its last sample, or is of a record that digital
-        silence follows, with what its line met noted.
+        silence follows, with what its line met noted, or what it can have
+        (:attr:`Integration.can_be_own`).
     """
     own: OwnLevel = ""
     integration, reading = read.integration, squared.verdict
     if record.stopped_short:
-        unmet = (
-            reading.kind == "decay"
+        can_be_own = (
+            reading.kind in {"decay", "arrivals"}
             and integration.seen
             and _over_its_background(record, integration)
         )
+        read = read._replace(integration=replace(integration, can_be_own=can_be_own))
+        unmet = can_be_own and reading.kind == "decay"
     elif silence:
         met = _level_before_silence(record, integration, squared)
         return read._replace(integration=integration.before_silence(met))
     else:
         if _can_be_its_own(record, integration, reading):
             own = _own_level(record, integration, reading, squared.q, squared.span.stop)
+            read = read._replace(integration=replace(integration, can_be_own=True))
         unmet = own != ""
     if not unmet:
         return read

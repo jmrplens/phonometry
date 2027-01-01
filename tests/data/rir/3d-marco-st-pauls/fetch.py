@@ -5,9 +5,10 @@ From Zenodo record 3477602 (version 1.0.1), into
 ``tests/data-local/3d-marco-st-pauls/``, checking each file against its
 SHA-256 below: the front centre omnidirectional microphone of the 2L-Cube
 array (a DPA 4006) for the sources at 0 and +90 degrees, its front right
-one for the source at -30 degrees and two rear ones of the Decca Cuboid for
-the source at +15 degrees, St Paul's Hall, University of Huddersfield.
-``03 3D-MARCo Impulse Responses.zip`` is 741 MB; only the five are kept.
+one for the source at -30 degrees, two rear ones of the Decca Cuboid for the
+source at +15 degrees and the two ears of the dummy head (a Neumann KU 100)
+for the source at -15 degrees, St Paul's Hall, University of Huddersfield.
+``03 3D-MARCo Impulse Responses.zip`` is 741 MB; only the seven are kept.
 CC BY-NC 3.0, so none is committed; see the README.
 
     python -I tests/data/rir/3d-marco-st-pauls/fetch.py [--verify] [--dest DIR]
@@ -44,6 +45,12 @@ COLLECTION = rirdata.Collection(
         ),
         "3D-MARCo Impulse Responses/09_Speaker_-30deg_3m/-30deg_020_2LCube_2_FR.wav": (
             "458e175a4bbdc5d7bbb3f5713298301f868a9a19b735929a1d8221e8c14ab3b4"
+        ),
+        "3D-MARCo Impulse Responses/08_Speaker_-15deg_4m/-15deg_057_KU100_1_L.wav": (
+            "11783a84b5b6f8d48efec341a0cd857fc4dc7d69a895bd45348c457e93973b9c"
+        ),
+        "3D-MARCo Impulse Responses/08_Speaker_-15deg_4m/-15deg_058_KU100_2_R.wav": (
+            "c24295f9b836ef2051a0d74d3b865c0be993d4b3d99863303909501dbaef3f70"
         ),
     },
     committed=False,

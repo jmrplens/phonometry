@@ -385,6 +385,34 @@ uno dentro de los primeros 80 ms, ni de uno tan fuerte que la banda no muestra n
 decaimiento a su lado: con esos sonidos 6 dB por encima de los primeros 50 ms del
 decaimiento, la octava de 125 Hz da 0,13 hasta 1 s, frente a 0,73.
 
+**Graba hasta que el decaimiento alcance su fondo.** En un registro que acaba mientras la
+sala aún decae, el primer nivel que alcanza la recta de decaimiento de una banda puede ser
+su propio decaimiento y no su ruido. Una banda así se correla hasta la última muestra, y
+su coeficiente es el de las muestras que hay. Desde el sonido directo sale alto, porque el
+sonido directo, que llega igual a los dos oídos, pesa más sin el resto de la
+reverberación: dos oídos de $T$ = 4 s cortados 0,3 s después del sonido directo dan de
+0,82 a 0,86 en las octavas de 125 Hz a 4 kHz, frente a los 0,77 a 0,80 de la respuesta
+entera. Desde los 80 ms puede desviarse en los dos sentidos.
+
+Un `AuditoriumWarning` nombra las bandas en las que lo que falta, contado a partir del
+ritmo al que caen los dos oídos, puede mover el coeficiente más de 0,075. Dice lo que
+puede faltar y no lo que falta: de las octavas que quedan a menos de 0,075 de la respuesta
+entera nombra cerca de la mitad en los registros cortados 0,15 s después del sonido
+directo, una de cada diez, más o menos, en los cortados a los 0,3 s y pocas a partir de
+0,5 s. También puede callar una banda, cuando unas reflexiones fuertes posteriores a los
+40 ms hacen que la respuesta caiga más deprisa que su decaimiento: de 73 pares de oídos
+medidos y cortados entre 0,15 s y 1 s nombra 72 de las 86 octavas que se desvían más de
+0,075, y 81 de 115 desde los 80 ms.
+
+Hay dos clases de registros cortados en los que la ventana aún puede cerrarse sobre el
+sonido directo solo, con un coeficiente cercano a 1 y sin aviso, salvo que se demuestre que
+el otro oído sigue decayendo: el que no tiene nada antes de su sonido directo, en el que
+ningún nivel distingue un decaimiento de un ruido, y el que se corta cuando su decaimiento
+está a menos de unos 10 dB del fondo anterior al sonido directo. Los dos se correlan hasta
+su final si se demuestra que la respuesta cae hasta ahí, cosa que un registro corto rara
+vez permite. Conserva algo de fondo antes del sonido directo y graba hasta que el
+decaimiento lo alcance.
+
 Una correlación de banda ancha es un pico y dice muy poco. Hay que medir por
 bandas, que es lo que hace la opción por defecto y lo que dibuja el panel de
 la derecha de arriba.

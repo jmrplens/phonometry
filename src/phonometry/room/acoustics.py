@@ -633,8 +633,11 @@ class RoomAcousticsResult(OwnsArrays):
     the delay of its filter, about 31 ms in the 100 Hz one-third octave and
     3 ms at 1 kHz for a filter of six poles, and apart by what a filter of
     another shape lets through beside the band. A weak band whose arrivals nearly
-    cancel can have its centre of gravity before the direct sound, and its
-    ``ts`` is then negative.
+    cancel, or whose noise was about all it held, can have its centre of gravity
+    before the direct sound, and its ``ts`` is then negative: of 56 304 one-third
+    octaves of 2346 measured responses, 176 are, and 59 lie more than the 1 ms
+    before it at which the integral opens. :func:`room_parameters` names the lowest
+    of those in a warning and keeps its value.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared
     band impulse response in dB. ``decay_range`` is how far the decay curve
@@ -765,10 +768,11 @@ class RoomAcousticsResult(OwnsArrays):
     than half of what the band holds from there on. A reading is NaN where its
     share is over 0.5. Under it the reading is given, and is less sure the
     larger its own share: on a source that rolls off, against the same response
-    not rolled off, C80 lay within 1 dB in 94 % of the bands with its share
-    under 0.02, 64 % from 0.02 to 0.1, 36 % from 0.1 to 0.2 and 25 % to 33 %
-    from 0.2 to 0.5, and a valid EDT within 10 % in 97 % under 0.02 and in 50 %
-    to 73 % from 0.02 to 0.5. A cut that takes energy out of the band counts as
+    not rolled off, C80 lay within 1 dB in 94 % or 95 % of the bands with its
+    share under 0.02, 47 % to 68 % from 0.02 to 0.1, 22 % to 44 % from 0.1 to 0.2
+    and 17 % to 33 % from 0.2 to 0.5, and a valid EDT within 10 % in 86 % to 97 %
+    under 0.02 and in 42 % to 78 % from 0.02 to 0.5, over three sets of decays and
+    filters. A cut that takes energy out of the band counts as
     zero. The four are NaN for a broadband analysis, which no filter spreads a
     cut in, and in a band that holds nothing.
 
@@ -1063,9 +1067,13 @@ class RoomAcousticsResult(OwnsArrays):
         straight line stands for the decay (Clause 6), and the level is this
         library's.
 
-        At the level asked, 95 % of the values a straight decay reads under
-        noise lie within 5 % of those it reads without it. Up to a product
-        of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
+        Within 2 dB over the level asked, of the T20 that the straight decays of
+        measured responses read under noise of their own spectrum, 9 in 100 lie
+        more than 5 % off the one read without it up to a product of 100, 7 in
+        100 from 100 to 250 and 3 in 1000 over that, by up to 11 %. Where the
+        decay is not straight, its curvature over 10 %, 36 in 100 do, most of
+        them short, by up to 24 % and one by 68 %, for the noise hides its
+        slower part.
 
         Neither T20 nor T30 is flagged where T20 is over 1.25 times T30 and that
         excess is over four standard deviations of the ratio of the two, whatever
@@ -2380,6 +2388,39 @@ class _Record:
             "stops, or a simulation that runs out of reflections. If what follows a "
             "click is the response to be read, cut the record at its arrival and "
             f"read it again.{rest}",
+            RoomAcousticsWarning,
+        )
+
+    def warn_centre_time(self, ts: NDArray[np.float64]) -> None:
+        """The lowest band whose Ts lies before its integral opens.
+
+        The integral of Ts opens :data:`~phonometry.room._decay.ONSET_GUARD_S`
+        before the direct sound, so a Ts under that is earlier than any arrival
+        counted in it. The band filter, its modulus and no phase, spreads each
+        arrival to both sides of its instant, and what is left where arrivals
+        cancel in part, or where noise is taken off, can have its centre there. The
+        value is kept: the noise that takes one band early takes another late, and
+        a mean without the early ones is long.
+
+        :param ts: Ts of each band, in seconds.
+        """
+        early = np.flatnonzero(ts < -_decay.ONSET_GUARD_S)
+        if not early.size:
+            return
+        index, others = int(early[0]), early.size - 1
+        more = ""
+        if others:
+            more = f" So does that of {others} more band{'s' if others > 1 else ''}."
+        warn_caller(
+            f"Ts in the {self.label(index)} is {1000.0 * ts[index]:.1f} ms: it lies "
+            f"before its integral opens, {1000.0 * _decay.ONSET_GUARD_S:.0f} ms ahead "
+            f"of the direct sound (ISO 3382-1:2009, A.2.3).{more} That is earlier than "
+            "any arrival counted in it: the band filter spreads each arrival to both "
+            "sides of its instant, and arrivals that cancel one another in part, or "
+            "noise taken off that was about all the band held, can leave the centre "
+            "there. The value is kept, because a mean of bands or positions that "
+            "leaves such values out comes out too long; do not read it by itself as "
+            "the centre time of the room.",
             RoomAcousticsWarning,
         )
 
@@ -3934,8 +3975,12 @@ def room_parameters(
     told from the early part of a louder sound that starts within its own
     reverberation time of it: 8 orders of image sources followed 0.3 s or
     0.8 s later by a decay of T = 1 s 15 dB louder, over a background
-    50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20
-    1.00 s, the T20 flagged valid. A response whose reverberation does not reach the
+    50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20 1.00 s,
+    the T20 flagged valid. That T20 is the one of the later decay. An EDT with no
+    flag and over three times a T20 that has one is a reason to look at the
+    record, which can hold two sounds, or one with a gap after its direct
+    sound; an EDT without its flag says nothing of the kind by itself. A
+    response whose reverberation does not reach the
     octave at 1 kHz over the noise of that octave is not told from a direct
     sound with what a chain rings at its low edge: a direct sound, a
     reverberation of T = 0.4 s under 250 Hz that holds a tenth of its
@@ -3959,15 +4004,20 @@ def room_parameters(
     reverberation of a third of an octave around 1 kHz whose skirts the
     background covers, in turn, is taken for what a resonance rings where
     it falls 60 dB in up to about 0.1 s, the 53 ms of one of Q = 24 and
-    the window over it, and a decay that follows it is read as the reverberation of the whole: of
-    T = 0.05 s, 20 dB under its direct sound over a background 70 dB down,
-    and followed by a decay of T = 1 s, it reads broadband T20 and T30
-    1.00 s, flagged valid. The tail of the copy that the
+    the window over it, and a decay that follows it is read as the
+    reverberation of the whole: of T = 0.05 s, 20 dB under its direct sound
+    over a background 70 dB down, and followed by a decay of T = 1 s, it
+    reads broadband T20 and T30 1.00 s, flagged valid. The tail of the copy that the
     harmonic distortion of a sweep leaves ahead of the response can fill
     the gap after the direct sound, and the record then reads as a decay
     that stops: a hall of T = 1 s with 200 ms after its direct sound,
-    deconvolved from a sweep of 4 s whose second harmonic lies 30 dB
-    under it, over a background 90 dB down, reads no T30 broadband.
+    deconvolved by hand from a sweep of 4 s whose second harmonic lies 30 dB
+    under it, over a background 90 dB down, reads no T30 broadband. A sweep of
+    8 s or more puts that copy further ahead and gives it. So does the result of
+    :func:`phonometry.room.impulse_response` after 4 s where the recording starts
+    with the sweep, for the function leaves out what comes back before the first
+    sample of the recording; one that starts 0.1 s or more before the sweep holds
+    the copy or its tail, and needs the 8 s too.
     Two more classes of record, not single records, read as a decay, or as
     a decay that stops. A response of separate impulses
     repeated and stopped is one: 18 of 24 responses of image sources
@@ -4092,7 +4142,9 @@ def room_parameters(
         when a band's own T20 or T30 range holds a steady sound that stops;
         when T20 or T30 loses its flag to the other, the first over 1.25 times
         the second beyond their scatter, with the two times of the lowest such
-        band and what to do;
+        band and what to do; when Ts lies more than 1 ms before the direct sound,
+        where its integral opens, with the lowest such band and its value, which
+        is kept;
         when a band is shown to hold a later sound and is read as the record
         cut before it reads it, with what was left out and what C, D and Ts
         rest on where that record shows no decay to fit in the band, or under
@@ -4191,6 +4243,7 @@ def room_parameters(
         ratios = _without_energies(record, (c50, c80, d50))
         record.warn_window_cuts(_decay_times_beside(record, result, ratios, lineless))
         record.warn_steepening(result)
+        record.warn_centre_time(ts)
         # How long the recording runs says nothing of a line that is not
         # straight, nor of a decay that steepens: the advisory asks the rest of
         # the two flags.

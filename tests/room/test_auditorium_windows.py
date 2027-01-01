@@ -1073,7 +1073,8 @@ class TestWhatABandEndsAt:
             "Known limit. A record that holds nothing before its direct sound "
             "has no background to ask a band against: what the 125 Hz octave "
             "of the cut chapel ends at is taken off every sample, and the "
-            "octave reads 2.08 to 2.41 dB low, with nothing said."
+            "octave reads 2.08 to 2.41 dB low, with nothing said. A background "
+            "recorded apart and put in front of the record tells the band its level."
         ),
     )
     @pytest.mark.parametrize("seed", range(4))
@@ -1083,13 +1084,31 @@ class TestWhatABandEndsAt:
         levels, _ = told(cut_chapel(seed, 0.0), FS, self.LIMITS)
         np.testing.assert_allclose(levels, (43.898, 41.130), atol=1.0)
 
+    @pytest.mark.parametrize("seed", range(4))
+    def test_a_background_recorded_apart_and_put_in_front_gives_it_back(
+        self, seed: int
+    ) -> None:
+        # Half a second of another draw of the same noise, joined to the start of
+        # the record that holds nothing before its direct sound. Without it the two
+        # octaves read 2.1 to 2.4 dB and 1.4 to 1.7 dB under the whole response. The
+        # 500 Hz octave, 4.0 to 4.5 dB low, and those over it do not move with it:
+        # what they lost went with the cut.
+        background = CHAPEL_NOISE_RMS * np.random.default_rng(
+            1000 + seed
+        ).standard_normal(round(0.5 * FS))
+        record = np.concatenate([background, cut_chapel(seed, 0.0)])
+        levels, _ = told(record, FS, self.LIMITS)
+        np.testing.assert_allclose(levels, (43.898, 41.130), atol=0.6)
+
     @pytest.mark.xfail(
         strict=True,
         reason=(
             "Known limit: a decay cut where it stands at the level of what the "
             "record holds before it is read with the line of its direct sound and "
-            "its last tenth taken off as noise; nothing in the record says the "
-            "decay went on."
+            "its last tenth taken off as noise. Its bands end 5 to 18 dB over what "
+            "each holds before the direct sound, and that says the level is not "
+            "that background; not whether it is the decay going on or a louder "
+            "background. A warning says how little the band decays."
         ),
     )
     @pytest.mark.parametrize("seed", range(4))

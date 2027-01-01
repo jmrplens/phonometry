@@ -3979,3 +3979,22 @@ is cut with its decay less than about 10 dB over the background it holds there: 
 background before the direct sound, and record until the decay has met it. It closes too at
 the level a band meets where the two ears are shown to have stopped falling by the second
 half of the record, as over a background that starts with the direct sound.
+
+## After 4.0: centre times before the integral opens are named in 4.2.1
+
+The centre time of a band can come out before the direct sound, where its arrivals cancel
+one another in part or where the noise taken off it was about all it held. $T_\mathrm{S}$
+is integrated from 1 ms before the direct sound, so a value earlier than that lies before
+any arrival counted in it: the band filter spreads each arrival to both sides of its
+instant, and what is left can have its centre there. 4.2.0 gave such values with nothing said. 4.2.1 gives the same
+values and names the lowest band under −1 ms, with its value and how many more there are,
+in one `RoomAcousticsWarning`.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| 2346 measured responses, in octaves and one-third octaves from 50 Hz to 10 kHz | 60 bands of 42 responses under −1 ms, with no warning that says so | the same values, and a warning in each of the 42 |
+
+No value and no flag moves. If your code turns warnings into errors, those records stop
+there: filter that warning by its message, or leave the band out by its `ts`. The value is
+kept because the noise puts some bands early and others late, and a mean over positions or
+bands without the early ones is too long.

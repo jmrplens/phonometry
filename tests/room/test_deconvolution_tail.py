@@ -725,6 +725,52 @@ def test_the_open_integrals_of_annex_a_read_each_band_as_far_as_it_was_recorded(
     assert late == pytest.approx(late_exact, abs=0.01)
 
 
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize(("direct", "low"), [(0.1, 0.80), (1.0, 0.42)])
+def test_a_background_goes_before_the_sweep_and_not_before_the_result(
+    direct: float, low: float, seed: int
+) -> None:
+    """A result joined to a background is an array, and loses its recording.
+
+    A room of 5 s, its direct sound 5 ms into the record, recorded for 0.05 s
+    after a sweep of 3 s. The exposure level of the 4 kHz octave is that of the
+    room within 0.21 dB as the result gives it and where the recording starts
+    0.5 s before the sweep. With 0.5 s of another draw of the noise, deconvolved
+    alike, joined to the start of the result it is low, and nothing is said of
+    it: by about 0.8 dB where the direct sound holds a tenth of the energy of the
+    decay, and by about 0.4 dB where it holds as much as the decay.
+    """
+    rng = np.random.default_rng(seed)
+    n = round(7.5 * FS)
+    hall = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / FS / 5.0)
+    hall[0] = np.sqrt(direct * np.sum(hall**2))
+    hall = np.concatenate([np.zeros(round(0.005 * FS)), hall / hall[0]])
+    sweep = room.sweep_signal(FS, 50.0, 12000.0, 3.0)
+    size = sweep.size + round(0.05 * FS)
+    level = 1e-3 * np.std(sweep)
+    take = signal.fftconvolve(sweep, hall)[:size] + level * rng.standard_normal(size)
+    result = room.impulse_response(take, sweep, FS)
+    apart = room.impulse_response(level * rng.standard_normal(size), sweep, FS)
+    joined = np.concatenate([apart.ir[: FS // 2], result])
+    before = level * rng.standard_normal(FS // 2)
+    started_before = room.impulse_response(np.concatenate([before, take]), sweep, FS)
+
+    def read(response: object) -> float:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            return float(
+                room.sound_pressure_exposure_level(
+                    response, FS, limits=(3500.0, 4500.0)
+                )[0]
+            )
+
+    silence = np.zeros(FS // 10)
+    whole = read(np.concatenate([silence, hall, silence]))
+    assert read(result) == pytest.approx(whole, abs=0.3)
+    assert read(started_before) == pytest.approx(whole, abs=0.3)
+    assert whole - read(joined) == pytest.approx(low, abs=0.05)
+
+
 def test_a_closed_window_past_a_band_s_stop_is_not_read_there() -> None:
     """The late support window closes 1 s after the direct sound; the 8 kHz octave stops sooner.
 

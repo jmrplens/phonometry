@@ -4102,3 +4102,22 @@ conserva algo de fondo antes del sonido directo y graba hasta que el decaimiento
 También se cierra en el nivel que alcanza una banda cuando se demuestra que los dos oídos
 han dejado de caer en la segunda mitad del registro, como sobre un fondo que empieza con el
 sonido directo.
+
+## Después de la 4.0: la 4.2.1 nombra los tiempos centrales de antes de la integral
+
+El tiempo central de una banda puede salir antes del sonido directo, donde sus llegadas se
+cancelan en parte o donde el ruido que se le resta era casi todo lo que contenía.
+$T_\mathrm{S}$ se integra desde 1 ms antes del sonido directo, así que un valor anterior a eso
+queda antes de todas las llegadas que cuentan en él: el filtro de banda reparte cada llegada
+a los dos lados de su instante, y lo que queda puede tener ahí su centro. La 4.2.0 daba esos valores sin avisar de nada. La
+4.2.1 da los mismos valores y nombra la banda más baja por debajo de −1 ms, con su valor y
+cuántas más hay, en un solo `RoomAcousticsWarning`.
+
+| Qué cambia | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| 2346 respuestas medidas, en octavas y en tercios de octava de 50 Hz a 10 kHz | 60 bandas de 42 respuestas por debajo de −1 ms, sin ningún aviso que lo diga | los mismos valores, y un aviso en cada una de las 42 |
+
+No se mueve ningún valor ni ningún indicador. Si tu código convierte los avisos en errores,
+esos registros se detienen ahí: filtra ese aviso por su mensaje, o deja fuera la banda por su
+`ts`. El valor se conserva porque el ruido adelanta unas bandas y retrasa otras, y una media
+de posiciones o de bandas sin las adelantadas sale demasiado larga.

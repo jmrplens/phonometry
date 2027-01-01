@@ -330,6 +330,89 @@ def test_two_equal_impulses_read_half_their_distance(
     assert result.ts[0] == pytest.approx(0.5 * lag / FS, abs=1e-9)
 
 
+def opposed_pair(amplitude: float) -> np.ndarray:
+    """1 and, 10 ms later, minus ``amplitude``: one period of 100 Hz apart."""
+    ir = np.zeros(round(1.5 * FS))
+    ir[2400] = 1.0
+    ir[2400 + round(0.01 * FS)] = -amplitude
+    return ir
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(
+    ("amplitude", "ts_ms"), [(0.5, -5.9), (0.88, -1.3), (0.89, -0.8), (0.95, 2.3)]
+)
+def test_a_centre_time_before_its_integral_opens_is_told_and_kept(
+    amplitude: float, ts_ms: float, decay_filtering: str
+) -> None:
+    """Ts of two arrivals that nearly cancel in the band lies before them.
+
+    With r the autocorrelation of the filter at the lag d of the two, the
+    centre of gravity of 1 and -a is a d (a - r)/(1 + a^2 - 2 a r), which is
+    under zero for a < r. Here r is that of a Butterworth band of sixth order
+    between the edges of the third at 100 Hz, |H|^2 = 1/(1 + ((f^2 - fc^2)/(B f))^12),
+    integrated over f. The integral of Ts opens 1 ms before the direct sound: a
+    value earlier than that is named in a warning, and it is given either way.
+    """
+    f = np.linspace(20.0, 500.0, 200_000)
+    width = 100.0 * (G ** (1.0 / 6.0) - G ** (-1.0 / 6.0))
+    power = 1.0 / (1.0 + ((f * f - 1e4) / (width * f)) ** 12)
+    r = float(np.sum(power * np.cos(2.0 * np.pi * f * 0.01)) / np.sum(power))
+    held = 1.0 + amplitude**2 - 2.0 * amplitude * r
+    gravity = amplitude * 0.01 * (amplitude - r) / held
+    assert 1000.0 * gravity == pytest.approx(ts_ms, abs=0.06)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            opposed_pair(amplitude),
+            FS,
+            limits=(99.0, 101.0),
+            fraction=3,
+            decay_filtering=decay_filtering,
+        )
+    assert result.ts[0] == pytest.approx(gravity, abs=5e-5)
+    named = [
+        str(warning.message)
+        for warning in caught
+        if "Ts in the 100 Hz band is" in str(warning.message)
+    ]
+    assert len(named) == (gravity < -1e-3)
+    assert all(f"is {1000.0 * gravity:.1f} ms" in text for text in named)
+
+
+def test_the_centre_times_before_their_integral_opens_are_told_once() -> None:
+    """One message names the lowest band and counts the others.
+
+    Opposed and 10 ms apart, one period of 100 Hz and two of 200 Hz, the two
+    arrivals cancel in part in those two thirds and not in the four others of
+    the range (:func:`pair_centre_s`).
+    """
+    centres = 1000.0 * G ** (np.arange(-11, -5) / 3.0)
+    exact = np.array(
+        [
+            pair_centre_s(
+                band_impulse((0.99 * centre, 1.01 * centre), 3), round(0.01 * FS), -0.5
+            )
+            for centre in centres
+        ]
+    )
+    assert np.flatnonzero(exact < -1e-3).tolist() == [1, 4]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            opposed_pair(0.5), FS, limits=(75.0, 255.0), fraction=3
+        )
+    np.testing.assert_allclose(result.ts, exact, atol=1e-8)
+    texts = [str(w.message) for w in caught if "Ts in the" in str(w.message)]
+    assert len(texts) == 1
+    assert texts[0].startswith(
+        "Ts in the 100 Hz band is -5.9 ms: it lies before its integral opens, 1 ms "
+        "ahead of the direct sound (ISO 3382-1:2009, A.2.3). So does that of 1 more "
+        "band. That is earlier than any arrival counted in it: the band filter "
+        "spreads each arrival to both sides of its instant"
+    )
+
+
 @pytest.mark.parametrize("band", BANDS, ids=BAND_IDS)
 def test_a_band_whose_arrivals_cancel_has_its_centre_before_the_start(
     band: Band,
@@ -341,16 +424,20 @@ def test_a_band_whose_arrivals_cancel_has_its_centre_before_the_start(
     between them, takes more out of the band than the second puts in after it:
     the centre of gravity of what is left (:func:`pair_centre_s`) lies 1.14 ms
     before the first in the 125 Hz octave and 4.34 ms in the 100 Hz third. The
-    result gives it as it is, to 1e-9 s.
+    result gives it as it is, to 1e-9 s, and names the band: the integral opens
+    1 ms before the first.
     """
     fraction, limits, fc, _ = band
     lag = round(0.5 * FS / fc)
     ir = np.zeros(round(1.5 * FS))
     ir[2400] = 1.0
     ir[2400 + lag] = 0.5
-    result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
     exact = pair_centre_s(band_impulse(limits, fraction), lag, 0.5)
     assert exact < -0.001
+    with pytest.warns(
+        room.RoomAcousticsWarning, match=rf"^Ts in the .* is {1000.0 * exact:.1f} ms"
+    ):
+        result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
     assert result.ts[0] == pytest.approx(exact, abs=1e-9)
 
 

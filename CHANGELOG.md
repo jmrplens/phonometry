@@ -123,7 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   1 s or less may be too short to be told, and the lowest one-third octaves it
   plays then come back low: use `edge_fraction=0` with it. An offset in the
   recording costs an exponential sweep nothing any more (the 63 Hz octave of a
-  5 s sweep keeps 125 dB of range with 1 % of offset, where it kept 91 dB), and
+  5 s sweep keeps 130 dB of range with 1 % of offset, where it kept 91 dB), and
   the array of a 30 s sweep, taken without its result, is no longer read as
   sounding again at its end, which gave a T30 up to 59 % long.
 
@@ -360,6 +360,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   0.5 s or less they can be taken for one fall. The broadband response is not read so. In 2346
   measured responses, read in octaves and in one-third octaves, no band is read to a fall
   the others show, and no value, flag or warning moves.
+- **An offset is taken off a record that holds nothing before its direct sound.** A
+  microphone or an interface can add a constant to every sample. 4.2.0 took it off where
+  it could be read against the background before the direct sound, and a record cut at
+  its direct sound, as the free-field reference of the sound strength often is, kept it
+  with nothing said. For a loudspeaker's response with white noise 70 dB under its peak,
+  an offset of the sign of its direct sound 60 dB and 50 dB under it made the 63 Hz
+  octave of `sound_pressure_exposure_level` 1 dB and 2 dB low, and one 40 dB and 30 dB
+  under it 4 dB and 15 dB high, 8 dB at 125 Hz. One of the other sign made it 1 dB, 3 dB,
+  9 dB and 17 dB high. By that reference `sound_strength` was off by the same, the other
+  way. A hall of 1 s on an offset 40 dB under its peak lost its T20 and T30 at 63 Hz and
+  broadband.
+
+  The offset is now read from the end of the record alone, the mean of its last tenth or
+  of its last 0.1 s, the longer, where the means of ten parts of it, and of every earlier
+  part that is as quiet, scatter by less than a tenth of it. Those levels are then within
+  0.02 dB of the same record's with no offset, for records of 0.2 s to 3 s; its noise
+  alone puts them up to 0.2 dB from the loudspeaker's at 63 Hz. A `RoomAcousticsWarning`
+  or an `AuditoriumWarning` names the record, the lowest band the offset would move by
+  more than 0.5 dB and by how much. The noise of wind between 1 Hz and 10 Hz, decays with
+  no offset and responses as image sources give them, which hold exact zeros between their
+  first arrivals, are left as they are, and exact zeros put before a record stay zero.
+  None of 2346 measured responses moves, 66 of which hold no background before their
+  direct sound.
+
+  What is left: a record of less than 0.2 s keeps its offset, and so does one whose
+  offset lies within 20 dB of its peak or is hidden by its noise. A white noise at 48 kHz
+  hides one some 7 dB or more under it in a record of 1 s or less, which can move the 63
+  Hz octave by up to 2.5 dB with noise 45 dB under the peak. A pink noise, or a hum of 50
+  Hz, can hide one up to some 15 dB over it: with either 45 dB to 60 dB under the peak,
+  that moved the 63 Hz octave by up to 9 dB with the pink noise and the 125 Hz octave by
+  up to 11 dB with the hum, with nothing said. A drift slower than about 0.5 Hz can pass
+  for an offset in a record of 1 s or less, mostly of half a second or less. So can the
+  end of a computed response cut at its first arrival and again before it died away, once
+  noise, a filter or a change of sample rate has filled the zeros between its arrivals:
+  its C80 then moves, and with noise mostly with nothing said. Keep 20 ms or more of the
+  background before the direct sound and the offset is read against it, whatever the
+  length of the record and its noise.
+- **A recording on an offset is told of, with what cures it.** An offset in a recording
+  deconvolves into an artefact along the whole response, and with a noise reference one of
+  1 % of the peak halves the range of the 63 Hz octave. `impulse_response` now gives an
+  `ImpulseResponseWarning` that names `remove_dc=True` where the recording ends on a
+  constant over its noise, but not where the deconvolution takes it out by itself, that of
+  an exponential sweep with the default `edge_fraction` or with the Farina filter. The
+  default of `remove_dc` stays False. Where exact zeros were put before the recording, the
+  warning says to leave them out first, since `remove_dc=True` takes the mean off them
+  too. With `edge_fraction=0` the artefact of a sweep can
+  be a constant too, and the room functions then take it off, as after 5 s of sweep from
+  20 Hz. What a sweep of 4 s or less leaves can lie within 20 dB of the peak of the
+  response, or vary too much to be read as a constant, and it then stays: `remove_dc=True`
+  cures it.
 
 ## [4.2.0] - 2026-12-29
 

@@ -41,9 +41,11 @@ ends in its background (:attr:`GivenRecord.ends_in_its_background`), with nothin
 own in its last tenth over the offset, has the mean of that last tenth taken
 from every sample whose energy is measured (:func:`background_offset`). A
 record that ends in sound is left as it is: the mean of its end is sound,
-not offset. The tests that read the record itself, where it ends, where its
-sound starts and whether a stretch is digital silence, read it as it was
-given.
+not offset. One cut at its direct sound, with no background before it, has the
+constant it ends on taken off where its end alone shows one
+(:attr:`GivenRecord.offset_at_its_end`). The tests that read the record itself,
+where it ends, where its sound starts and whether a stretch is digital silence,
+read it as it was given.
 
 **A response that ends in separate arrivals**, a direct sound and reflections
 with digital silence between them (:func:`ends_in_arrivals`), holds neither a
@@ -181,8 +183,10 @@ from scipy import fft, optimize, signal, special
 from .._internal.boundary import settled, settled_net_share, settled_ratio
 from .._internal.frozen import read_only
 from .._internal.validation import exactly_nonzero
+from ._offset import constant_at_the_end
 from ._shared import (
     MIN_LINE_FIT_POINTS,
+    MIN_SILENCE_SAMPLES,
     NO_DECAY_SLOPE_DB_PER_S,
     NOISE_TAIL_FRACTION,
     TRUST_MARGIN_DB,
@@ -291,12 +295,6 @@ SilencedLevel = Literal["", "under", "before", "end"]
 #: Whether a record was cut from another one where a band of it is read to end,
 #: and whether digital silence followed that one (:func:`analyse_band`).
 CutFrom = Literal["", "record", "silence"]
-
-#: Exact zeros a record must end with for them to be digital silence put
-#: after it, which says it was recorded whole, and not a sample of its own
-#: sound that rounded to zero: one record of 3.5 s in 16 bits, of a hall
-#: whose noise stands 66 dB under its peak, ends in a single zero.
-_MIN_SILENCE_SAMPLES = 16
 
 #: The median of a squared Gaussian variable over its mean.
 _MEDIAN_OVER_MEAN_OF_SQUARE = 0.4549
@@ -902,10 +900,11 @@ def followed_by_silence(size: int, live: int) -> bool:
         included.
     :param live: Samples up to the last one that is not zero
         (:func:`live_length`).
-    :return: Whether at least :data:`_MIN_SILENCE_SAMPLES` exact zeros
+    :return: Whether at least
+        :data:`~phonometry.room._shared.MIN_SILENCE_SAMPLES` exact zeros
         follow the last sample that is not zero.
     """
-    return size - live >= _MIN_SILENCE_SAMPLES
+    return size - live >= MIN_SILENCE_SAMPLES
 
 
 #: Share of the energy a reference plays in a band that a recording must still
@@ -1203,17 +1202,28 @@ class GivenRecord:
     def centred(self, offset: float) -> CentredRecord:
         """The record with the offset of its background taken off, one for its bands.
 
+        Exact zeros put before a record cut at its direct sound stay zero: they never
+        stood on its offset.
+
         :param offset: That offset (:func:`background_offset`).
         """
         asked = (self.x.size, offset)
         if asked not in self._last_centred:
             self._last_centred.clear()
-            x = read_only(self.x - offset)
-            self._last_centred[asked] = CentredRecord(x, self.onset.start, offset)
+            x = self.x - offset
+            if not self.holds_background_before:
+                x[: self._padding] = 0.0
+            self._last_centred[asked] = CentredRecord(
+                read_only(x), self.onset.start, offset
+            )
         return self._last_centred[asked]
 
     def bands(self, how: _HowRead) -> _BandsTogether:
         """The bands of the record read one way, and where each is found to fall.
+
+        The offset taken off is a part of how they are read, so what an offset would
+        move, which is asked with it left in
+        (:func:`phonometry.room._offset.moved_by_an_offset`), shares none of them.
 
         :param how: Which bands, and how they are read.
         """
@@ -1260,6 +1270,35 @@ class GivenRecord:
         return bool(float(np.mean(tail * tail)) <= ceiling)
 
     @cached_property
+    def _padding(self) -> int:
+        """How many exact zeros the record starts with, before its first sample."""
+        return int(np.argmax(exactly_nonzero(self.x))) if self.x.size else 0
+
+    @cached_property
+    def offset_at_its_end(self) -> float:
+        """The offset a record that holds no background before its sound ends on.
+
+        Read from its end alone (:func:`phonometry.room._offset.constant_at_the_end`),
+        from the direct sound on. In the ear the sound reaches last, and in a lateral
+        record, the direct sound it is timed from is that of the other record, and exact
+        zeros put between that and its own first sample are left out: they never stood on
+        its offset (:meth:`centred`). ``0.0`` where the record holds a background before
+        its direct sound, which says it better (:func:`background_offset`), where it
+        shows no constant, and where its end reaches the level the start of the direct
+        sound is found at, :data:`ONSET_BELOW_PEAK_DB` under the peak: whether a sound
+        comes later in such a record cannot be told. Nor is any read in a lateral
+        record that ends before the direct sound it is timed from.
+        """
+        held = self.x[max(self.onset.index, self._padding) :]
+        if self.holds_background_before or held.size == 0:
+            return 0.0
+        end = float(np.max(np.abs(held[-samples_of_a_tenth(held.size) :])))
+        peak = float(np.max(np.abs(self.x)))
+        if end >= peak * 10.0 ** (-ONSET_BELOW_PEAK_DB / 20.0):
+            return 0.0
+        return constant_at_the_end(held, self.fs)
+
+    @cached_property
     def about_its_offset(self) -> _AboutItsOffset | None:
         """The end of the record about the offset it stands on, if it stands on one."""
         return _AboutItsOffset.of(self.x, self.fs, self.onset)
@@ -1296,19 +1335,22 @@ def background_offset(record: GivenRecord) -> float:
 
     The mean of the last :data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`
     of the record when it ends in its background
-    (:attr:`GivenRecord.ends_in_its_background`), and exactly ``0.0`` otherwise. A
+    (:attr:`GivenRecord.ends_in_its_background`). A record that holds a background
+    before its sound and ends over it has none taken, exactly ``0.0``. A
     record that ends in sound holds sound there, whose mean is no offset: a
     decay cut 80 ms after its direct sound, with the mean of its last tenth
     taken off, lost the early decay time of its 100 Hz one-third octave and
     moved C50 of its 50 Hz one by 1.8 dB. The mean of the whole record holds
-    the sound too, and is no offset
-    either. An offset on a record that holds no background before its sound
-    is not told from that sound and stays. So does an offset within about
-    20 dB of the peak: :func:`broadband_onset` reads the raw record and can
-    take the offset for the direct sound, and with the onset on the first
-    samples the record holds no background before its sound to end in. An
-    offset 20 dB under the peak of a decay with noise 45 dB under it stays;
-    one 26 dB under it is taken off.
+    the sound too, and is no offset either.
+
+    A record that holds no background before its sound has nothing to compare its
+    end with. It has the constant it ends on taken off where its end alone shows one
+    (:attr:`GivenRecord.offset_at_its_end`): that asks 0.2 s of it, and the offset of
+    a shorter one stays. So does an offset within about 20 dB of the peak:
+    :func:`broadband_onset` reads the raw record and can take the offset for the
+    direct sound, and with the onset on the first samples the record holds no
+    background before its sound to end in. An offset 20 dB under the peak of a
+    decay with noise 45 dB under it stays; one 26 dB under it is taken off.
 
     The offset counts in the power :attr:`GivenRecord.ends_in_its_background` compares
     on both sides, and a sound that rides on it can pass that test: 50 ms
@@ -1324,6 +1366,8 @@ def background_offset(record: GivenRecord) -> float:
     :return: The offset to take from every sample whose energy is measured.
     :raises TypeError: if the record is not an array of ``float64``.
     """
+    if not record.holds_background_before:
+        return record.offset_at_its_end
     if not record.ends_in_its_background:
         return 0.0
     tail = record.x[-samples_of_a_tenth(record.x.size) :]

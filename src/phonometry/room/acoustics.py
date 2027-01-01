@@ -125,6 +125,7 @@ from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from . import _decay
 from . import auditorium as _auditorium
 from ._impulse_response import ImpulseResponseResult
+from ._offset import moved_by_an_offset, offset_text
 from ._shared import (
     NOISE_TAIL_FRACTION,
     TRUST_MARGIN_DB,
@@ -1640,8 +1641,8 @@ class _Record:
     from its direct sound, and answers what is asked of it as a whole once for
     all its bands (:class:`phonometry.room._decay.GivenRecord`).
     ``size`` counts the samples given, the digital silence after the last
-    non-zero one included. ``offset`` is the constant offset of the
-    background the record ends in, taken from every sample whose energy is
+    non-zero one included. ``offset`` is the constant offset the record ends
+    on, taken from every sample whose energy is
     measured (:func:`phonometry.room._decay.background_offset`); ``given``
     stays as it was. ``verdict`` is what its broadband response says of its
     decay (:func:`phonometry.room._decay.record_verdict`), read once for all
@@ -1999,6 +2000,29 @@ class _Record:
             "onset_time_s.",
             RoomAcousticsWarning,
         )
+
+    def _energy(self, index: int) -> float:
+        """What a band holds from the direct sound on, as :meth:`analyse` reads it."""
+        energies = self.analyse(index).energies
+        return math.nan if energies is None else float(energies.energy[0])
+
+    def warn_offset(self, bands: Sequence[int]) -> None:
+        """An offset taken off a record with nothing before its direct sound.
+
+        Only where it would move what a band holds by more than 0.5 dB
+        (:func:`phonometry.room._offset.moved_by_an_offset`). An offset read against
+        the background before the direct sound is taken off with nothing said.
+
+        :param bands: The bands read, the lowest first.
+        """
+        if self.given.holds_background_before or abs(self.offset) <= 0.0:
+            return
+        left_in = replace(self, offset=0.0)
+        moved = moved_by_an_offset(bands, self._energy, left_in._energy)
+        if moved is not None:
+            band = self.label(moved.band)
+            text = offset_text("The record", self.x, self.offset, band, moved.shift)
+            warn_caller(text, RoomAcousticsWarning)
 
     def warn_unresolved(
         self,
@@ -2926,7 +2950,9 @@ def decay_curve(
         not one of its options, or ``onset_time_s`` falls outside the record.
     :warns RoomAcousticsWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB above
-        the noise before it; when the record ends under the background its
+        the noise before it; when the record holds no background before its
+        direct sound and an offset was taken off it that would move the energy
+        of a band by more than 0.5 dB; when the record ends under the background its
         decay met, faded out or gated, with where the band is read to end
         (ISO 3382-1:2009, 4.2.2.3); when the band is read as the record cut
         before a later sound, or before it rises to the level it ends at, with
@@ -2988,6 +3014,7 @@ def decay_curve(
         )
         _deprecated_zero_phase("decay_curve", zero_phase=zero_phase)
         record.warn_onset()
+        record.warn_offset((index,))
         record.warn_edited_end(read=not analysis.integration.whole)
         if analysis.early is not None:
             record.warn_cut_curve(index, analysis.early)
@@ -4029,7 +4056,9 @@ def room_parameters(
         falls outside the record.
     :warns RoomAcousticsWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB above
-        the noise before it; when a band cannot resolve its T20 or T30
+        the noise before it; when the record holds no background before its
+        direct sound and an offset was taken off it that would move the energy
+        of a band by more than 0.5 dB; when a band cannot resolve its T20 or T30
         (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before
         its noise, so that C, D and Ts rest on an extrapolated tail; when a
         band decays less than 15 dB, so that C, D and Ts are read with no tail
@@ -4121,6 +4150,7 @@ def room_parameters(
         )
         _deprecated_zero_phase("room_parameters", zero_phase=zero_phase)
         record.warn_onset()
+        record.warn_offset(range(record.n_bands))
         if not record.warn_unresolved("T20", t20, bandwidth, _T20_RANGE):
             record.warn_unresolved("T30", t30, bandwidth, _T30_RANGE)
         # A band read as the record cut before a later sound has its own
@@ -4405,7 +4435,9 @@ def decay_time(
         of its options, or ``onset_time_s`` falls outside the record.
     :warns RoomAcousticsWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB above
-        the noise before it; when a band cannot resolve its decay time over
+        the noise before it; when the record holds no background before its
+        direct sound and an offset was taken off it that would move the energy
+        of a band by more than 0.5 dB; when a band cannot resolve its decay time over
         a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the
         response holds no decay to read, with the cause, or a band's own
         range, or the T20 and T30 ranges, holds a steady sound that stops,
@@ -4459,6 +4491,7 @@ def decay_time(
             decay_range_is_lower_bound=bounded > 0.0,
         )
         record.warn_onset()
+        record.warn_offset(range(record.n_bands))
         if not early:
             record.warn_unresolved("The decay time", times, bandwidth, (upper, lower))
         record.warn_no_decay_held()

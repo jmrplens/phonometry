@@ -1225,12 +1225,36 @@ binaural one, reads its background up to the direct sound of the
 omnidirectional record, or of the ear that hears it first: the peak a
 figure-of-eight microphone finds on its own record can be a late reflection
 with sound before it. A record that ends in sound is read as it was given,
-because the mean of its end is sound and not an offset; so is a record that
-starts on its sound, or on digital silence, which has no background to compare
-its end with. An offset on such a record stays in, and so does an offset within
-about 20 dB of the peak, which can be taken for the direct sound: on that decay
+because the mean of its end is sound and not an offset. An offset within
+about 20 dB of the peak can be taken for the direct sound and stays: on that decay
 with noise 45 dB under its peak, an offset 20 dB under it stays, and one 26 dB
 under it is taken off.
+
+A record that starts on its sound, or on digital silence, has no background to
+compare its end with, and what it stands on is read from its end alone: the mean of
+its last tenth, or of its last 0.1 s if that is longer. That is an offset where the
+means of ten parts of it, and of every earlier part that is as quiet, scatter by
+less than a tenth of it. The noise of wind between 1 Hz and 10 Hz does not pass for
+one, and neither does a response as image sources give it, which holds exact zeros
+between its first arrivals. An offset taken off so is told in a
+`RoomAcousticsWarning`, or an `AuditoriumWarning`, where it would move the energy
+of a band by more than 0.5 dB.
+
+Four things are left. A record of less than 0.2 s keeps its offset. So does one
+whose noise hides it. A white noise at 48 kHz hides an offset some 7 dB or more
+under it in a record of 1 s or less, which can move the 63 Hz octave by up to
+2.5 dB with that noise 45 dB under the peak. A noise of low frequencies hides
+more: a pink one, or a hum of 50 Hz, can hide an offset up to some 15 dB over
+it. With either of them 45 dB to 60 dB under the peak of a loudspeaker, an
+offset left in so moved the 63 Hz octave by up to 9 dB with the pink noise and
+the 125 Hz octave by up to 11 dB with the hum, with nothing said. A drift slower
+than about 0.5 Hz can pass for an offset in a record of 1 s or less, mostly of
+half a second or less. And so can the end of a computed response that was cut at
+its first arrival and again before it died away, once noise, a filter or a
+change of sample rate has filled the zeros between its arrivals: its clarity
+then moves, and with noise mostly with nothing said, because the energy of the
+band hardly does. Keep 20 ms or more of the background before the direct sound
+and none of this is asked.
 
 ```python
 # `np`, `fs` and `room` come from the first block. A decay of 1 s with 50 ms

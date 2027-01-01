@@ -115,6 +115,15 @@ def heard_through_a_resonance(x: NDArray[np.float64]) -> NDArray[np.float64]:
     return rung + 1e-3 * np.random.default_rng(5).standard_normal(y.size)
 
 
+def cut_at_its_sound_on_an_offset(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The same from its direct sound on, with a constant 26 dB down on every sample.
+
+    It holds no background to read the constant against. What it would move is asked
+    with the constant left in, which reads the energy of every band once more.
+    """
+    return x[round(0.02 * FS) :] + 0.3
+
+
 class _CountedNumpy:
     """numpy, but for ``log10``, which adds the samples it is given."""
 
@@ -280,6 +289,13 @@ WORK = {
         bands=8,
         most=(4.0, 10, 2, 1, 1, 33, 220, 2.5, 5, 4.7, 0),
     ),
+    "room parameters of a record on an offset": _Work(
+        lambda x, _: room.room_parameters(
+            cut_at_its_sound_on_an_offset(x), FS, **OCTAVES
+        ),
+        bands=8,
+        most=(4.7, 25, 3, 0, 1, 45, 660, 4.0, 1, 9.2, 0),
+    ),
     "sound strength": _Work(
         lambda x, _: room.sound_strength(x, x[: round(1.2 * FS)], FS, **OCTAVES),
         bands=8,
@@ -304,7 +320,11 @@ WORK = {
 
 
 @pytest.mark.parametrize("name", list(WORK))
-@pytest.mark.filterwarnings("ignore:The response sounds again", "ignore:.*band rises")
+@pytest.mark.filterwarnings(
+    "ignore:The response sounds again",
+    "ignore:.*band rises",
+    "ignore:The record holds no background before its direct sound and ends on",
+)
 def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> None:
     """The second call, with the filters of the first at hand, does no more than this."""
     work = WORK[name]
@@ -398,7 +418,11 @@ OF_A_RECORD = {"GivenRecord", "CentredRecord", "BandIncrements", "_RecordTransfo
 
 
 @pytest.mark.parametrize("name", list(WORK))
-@pytest.mark.filterwarnings("ignore:The response sounds again", "ignore:.*band rises")
+@pytest.mark.filterwarnings(
+    "ignore:The response sounds again",
+    "ignore:.*band rises",
+    "ignore:The record holds no background before its direct sound and ends on",
+)
 @pytest.mark.usefixtures("collected_cycles")
 def test_nothing_of_a_record_outlives_its_analysis(name: str) -> None:
     """What the analysis keeps of a record goes when it ends, with no collector.

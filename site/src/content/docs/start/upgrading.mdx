@@ -3719,7 +3719,7 @@ octaves it plays then come back low, and `edge_fraction=0` reads them as before.
 | The same in a room of 2.5 s after a 3 s sweep, with the noise 5 dB under | T20 3.21 s and T30 5.80 s, flagged valid | 2.52 s and 2.51 s |
 | `np.asarray(result)` after a sweep of 30 s, 2 s of silence and white noise 30 dB under | one array in four taken to sound again at its end, with a T30 up to 59 % long, flagged valid | every octave within 3 % |
 | The same after a 6 s sweep in a room of 1 s, 1.6 s recorded after it | T30 3.8 s in the 8 kHz octave, flagged valid | 1.02 s. With 1 s recorded after it, 1.72 s: give the room functions the result itself |
-| A recording on an offset of 1 % of its peak, after a 5 s sweep | 91 dB of range in the 63 Hz octave | 125 dB, as with no offset |
+| A recording on an offset of 1 % of its peak, after a 5 s sweep | 91 dB of range in the 63 Hz octave | 130 dB, as with no offset |
 | A 6 s sweep from 20 Hz played back to itself | not a bin down at 17 Hz, 23 dB at 10 Hz | 18 dB and 60 dB down; the peak goes from 0.7988 to 0.7986 |
 | C80 of the bands next to the start, in rooms of 0.3 s to 2.5 s with little noise, for the limit of the range rings; C50, D50 and Ts move with it | in the 31.5 Hz octave 0.2 dB from the room's on average after a sweep of 1 s, 1.0 dB after 3 s and 1.5 dB after 10 s | 1.7 dB, 1.7 dB and 1.8 dB, and up to 4 dB; 0.2 dB in the 63 Hz octave and 0.1 dB in the 125 Hz one. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 1.6 dB to 2.1 dB and up to 7 dB, where it was 0.4 dB at most on average. Start the sweep an octave under the lowest band edge you read |
 | EDT of the same bands | in the 31.5 Hz octave 0.1 % from the room's on average after a sweep of 1 s, 4 % after 3 s and 6 % after 10 s | 7 %, 6 % and 7 %, and up to 16 %, 17 % and 19 %: two or three rooms in twelve read it more than 5 % off and flagged valid, where none, none and two did. 0.6 % in the 63 Hz octave. In the one-third octaves from 25 Hz to 40 Hz after 1 s, 9 % to 25 % on average and up to twice the room's, none flagged valid; in the 50 Hz one 3 %, with one room in twelve 17 % off and flagged valid. T20 and T30 stay within 2.2 % |
@@ -3916,3 +3916,32 @@ over that noise is as in 4.2.0: cut such a record where it stops. The broadband 
 not read so. The noises a linear deconvolution leaves end in one band after another, further
 apart than 40 ms after a sweep of some seconds, and are then asked of no other band; after a
 sweep of 0.5 s or less they can be taken for one fall.
+
+## After 4.0: an offset where nothing precedes the sound in 4.2.1
+
+4.2 took a constant offset off a record only where it could be read against the
+background before the direct sound. A record cut at its direct sound, as the free-field
+reference of the sound strength often is, holds none, and kept its offset with nothing
+said. 4.2.1 reads it from the end of the record alone, where the record has gone quiet and
+stands on one constant, and takes it off.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| $L_{pE}$ of a loudspeaker cut at its direct sound, 0.3 s to 3 s of it with white noise 70 dB under its peak, 63 Hz octave, with an offset of the sign of the direct sound 60 dB, 50 dB, 40 dB and 30 dB under the peak | 1 dB and 2 dB low, 4 dB and 15 dB high (1 dB, 3 dB, 9 dB and 17 dB high with the other sign) | as with no offset, within 0.02 dB |
+| The same in the 125 Hz octave | 0.3 dB and 0.6 dB to 1.1 dB low, 0.4 dB and 8.1 dB high | as with no offset, within 0.01 dB |
+| $G$ with that loudspeaker as `reference_ir` | off by the same, the other way | as with no offset |
+| A hall of 1 s cut at its direct sound, noise 80 dB under its peak and an offset 40 dB under it | no T20 at 63 Hz and no T30 at 63 Hz and 125 Hz, nor either of them broadband | every value as with no offset |
+| 2346 measured responses, 66 of them with no background before their direct sound | | none moves |
+
+An offset taken off so gives a `RoomAcousticsWarning` or an `AuditoriumWarning` where it
+would move the energy of a band by more than 0.5 dB, with the lowest band and by how much.
+`room.impulse_response` gives an `ImpulseResponseWarning` that names `remove_dc=True` where
+the recording ends on an offset over its noise and the division does not take it out by
+itself. Where exact zeros were put before the recording, it says to leave them out
+first, since the mean is taken off them too. `remove_dc` is still False by default.
+
+A record of less than 0.2 s keeps its offset, and so does one whose offset lies within
+20 dB of its peak or is hidden by its noise: some 7 dB or more under a white noise, at
+48 kHz and in 1 s of record or less, and up to some 15 dB over a pink noise or a hum of
+50 Hz. Keep 20 ms or more of the background before the direct sound, and a short record
+and one of any of those noises are cured too.

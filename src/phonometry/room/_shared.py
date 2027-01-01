@@ -51,6 +51,12 @@ BANK_PAD_BANDWIDTHS = 8.0
 #: background-noise level from its tail.
 NOISE_TAIL_FRACTION = 0.1
 
+#: Exact zeros in a row that are digital silence, put there by whoever computed,
+#: padded or edited a record, and not samples of its own sound that rounded to zero:
+#: one record of 3.5 s in 16 bits, of a hall whose noise stands 66 dB under its peak,
+#: ends in a single zero. That many after a record say it was recorded whole.
+MIN_SILENCE_SAMPLES = 16
+
 
 def validate_ir(ir: Signal | NumericArrayLike, fs: float) -> NDArray[np.float64]:
     """Accept a one-dimensional, non-silent impulse response, calibrated.

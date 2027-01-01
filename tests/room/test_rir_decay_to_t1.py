@@ -1619,7 +1619,9 @@ def test_a_church_time_of_10_s_to_35_s_is_read_and_not_flagged_valid(
     and its curve is no line over that range: 422 to 562 permille, over the 300
     past which no reverberation time is specified from it (ISO 3382-1:2009,
     Clause 6). The values are kept. The 125 Hz one is read to where the level the
-    band holds falls, and not to the end of the record, where it read 21.677 s.
+    band holds falls, and not to the end of the record, where it read 21.677 s. The
+    250 Hz one shows no such fall of its own, and too few of the other bands show one
+    for it to be read to theirs.
     """
     result, _ = _measured(
         oracle_data.RIR_OPENAIR_LOCAL, _ALL_SAINTS, *analysis, "time_reversed"

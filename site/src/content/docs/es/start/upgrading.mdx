@@ -3849,7 +3849,7 @@ aviso la nombra.
 | Qué se movió | 4.2.0 | 4.2.1 |
 | --- | --- | --- |
 | T20 y T30 de 216 decaimientos de 0,6 s y 2 s con un ruido que entra de 40 dB a 60 dB por debajo de su comienzo, mantiene su nivel y se detiene, en las siete octavas de 125 Hz a 8 kHz | 2323 válidos de 3024, 356 de ellos con más de un 5 % de desvío y sin aviso, hasta 2,9 veces el de la sala | 2223 válidos, dos de ellos con más de un 5 %, un T20 a 125 Hz un 17 % y un 6 % largo en registros en los que el aviso nombra las demás octavas. De los 356, 256 salen bien, 61 no se leen y 37 salen a menos de un 5 % y no son válidos |
-| Los mismos decaimientos en la octava de 63 Hz | 328 válidos de 432, 44 de ellos con más de un 5 % de desvío, hasta un 39 % | 322 válidos, 40 de ellos con más de un 5 %, hasta un 39 %, 32 sin aviso |
+| Los mismos decaimientos en la octava de 63 Hz | 328 válidos de 432, 44 de ellos con más de un 5 % de desvío, hasta un 39 % | 307 válidos, 7 de ellos con más de un 5 %, hasta un 30 %, uno sin aviso |
 | 48 de esos decaimientos en los tercios de octava hasta 250 Hz | 533 válidos, 68 de ellos con más de un 5 % de desvío | 529 válidos, 64 de ellos con más de un 5 %, hasta 3,6 veces el de la sala |
 | 72 de esos decaimientos en banda ancha | 111 válidos de 144, 18 de ellos con más de un 5 % de desvío y sin aviso | 101 válidos, 8 de ellos con más de un 5 % y sin aviso, el T20 hasta un 27 % y el T30 hasta un 13 % largos |
 | T30 de un decaimiento de 1 s con las octavas cortadas 40 dB una tras otra, de 2 kHz a los 3 s a 125 Hz a los 7 s | 1,08 s a 250 Hz y 1,14 s a 500 Hz, marcados como válidos; 7,14 s a 125 Hz, marcado como no válido | 0,95 s, 1,01 s y 1,05 s, como sin los cortes |
@@ -4004,3 +4004,35 @@ y lo que lo muestra es una `curvature` del -18 %. Una respuesta ya filtrada a un
 leerse con esa banda como `limits`, para que se cuente su dispersión. Si un clic o un
 sonido directo fuerte llega bastante antes que la respuesta que quieres, corta el registro
 en la llegada del segundo sonido y vuelve a leerlo.
+
+## Después de la 4.0: un fondo que baja, buscado en las bandas que no lo muestran, en la 4.2.1
+
+Una máquina que se para mientras se graba deja de sonar en todas las bandas a la vez. La 4.2
+leía cada banda hasta donde ella misma muestra que baja su fondo, y las bandas graves y las
+estrechas contienen muy pocas celdas de ese ruido para mostrarlo: se leían hasta el ruido
+más débil del final del registro, que su decaimiento nunca llegó a cortar. Donde un tercio de
+las bandas analizadas juntas, y dos como mínimo, muestran una bajada, cada una a 40 ms como
+mucho de la central de ellas, la 4.2.1 la busca en las demás en ese momento, y cada una de
+esas bajadas por turno donde varias máquinas se paran una tras otra. Una banda cuyo nivel baja ahí 3 dB o más
+por encima de lo que su decaimiento venía perdiendo, y cuyo decaimiento queda 10 dB o más por
+debajo del nivel que mantenía, se lee hasta ella.
+
+| Qué cambia | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| T30 de un decaimiento de 1 s sobre un ruido 50 dB por debajo, 10 dB más fuerte hasta los 1,6 s de un registro de 3,55 s, en la octava de 125 Hz | 2,8 s, marcado válido y sin aviso | ninguno: el ruido más fuerte deja muy poco rango para él |
+| T20 y T30 de 252 decaimientos de 0,6 s, 1 s y 2 s sobre un ruido 50 dB por debajo, entre 8 dB y 28 dB más fuerte durante el primer 40 % a 45 % del registro, en las seis octavas de 125 Hz a 4 kHz | 657 válidos de 3024, 192 de ellos con más de un 5 % de desvío, hasta 6,7 veces el de la sala | 512 válidos, 12 de ellos con más de un 5 % de desvío: nueve T20 en un 5 % a un 12 %, y en 125 Hz un T20 de 5,9 veces el de la sala, un T30 de 2,2 veces y otro un 7 % largo. De los 192, 138 dejan de ser válidos y 43 son correctos. De los 465 que eran correctos, 8 dejan de ser válidos y un T20 queda un 5 % corto |
+| EDT de los mismos decaimientos | 595 válidos de 1512, 26 de ellos con más de un 5 % de desvío | 560 válidos, 10 de ellos con más de un 5 % de desvío. De los 569 que eran correctos, 18 dejan de ser válidos y uno queda un 6 % corto |
+| 63 de esos decaimientos en los tercios de octava de 100 Hz a 5 kHz | 554 válidos de 2268, 295 de ellos con más de un 5 % de desvío, hasta 9 veces el de la sala | 325 válidos, 57 de ellos con más de un 5 % de desvío, hasta 4,2 veces el de la sala, 39 de ellos en los decaimientos de 0,6 s |
+| 36 decaimientos con el ruido 6 dB más fuerte, en octavas | 395 válidos de 432, 80 de ellos con más de un 5 % de desvío, hasta 1,3 veces el de la sala | 386 válidos, 72 de ellos con más de un 5 % de desvío |
+| Un decaimiento de 0,5 s sobre un ruido que pierde 10 dB en 0,6 s, desde los 3 s de un registro de 4 s, T30 en las octavas de 125 Hz a 4 kHz | de 7,7 s a 10,9 s en cuatro de las seis, marcados no válidos | de 0,48 s a 0,54 s en las seis |
+| 2346 respuestas medidas, en octavas y tercios de octava | | no se mueve ningún valor, indicador ni aviso |
+
+Una banda analizada sola no tiene a cuál preguntar y se lee como en la 4.2.0.
+`room.decay_curve` de una banda, o unos límites que solo contienen una, pueden así diferir del
+análisis de todas: analiza juntas las bandas de un registro así. Una máquina que se para antes
+de que el decaimiento quede entre 10 dB y 15 dB por debajo de su ruido no se detecta, por
+muchas bandas que lo muestren, y lo que se lee sobre ese ruido es lo mismo que en la 4.2.0:
+corta un registro así donde se para. La respuesta de banda ancha no se lee de esta manera. Los
+ruidos que deja una deconvolución lineal acaban en una banda tras otra: con un barrido de unos
+segundos, con más de 40 ms entre ellos, y entonces no se buscan en ninguna otra; con uno de
+0,5 s o menos pueden tomarse por una sola bajada.

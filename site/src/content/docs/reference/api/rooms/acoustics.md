@@ -110,7 +110,9 @@ decay_curve(
 Decay curve of an impulse response.
 
 The curve a decay time of [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) is read from, so that
-what is drawn and what is reported cannot disagree.
+what is drawn and what is reported agree. They part in one case: a band whose
+background falls at once while the record runs and that does not show it is read
+there to the fall the other bands show, and this function reads one band alone.
 
 `quantity="reverberation"` is the backward integral of the squared
 impulse response (ISO 3382-1:2009, 5.3.3, Equation (1)), with noise
@@ -841,11 +843,29 @@ then also have stood for the time the decay takes to fall 60 dB, for the
 slower part of a decay fluctuates. A band read as the record cut before
 the later sound is read to a fall before that cut in the same way.
 
+A band that shows no fall of its own is read to the one the others show: where a
+third of the bands analysed together, and two at least, fall, each within 40 ms of
+the middle one of them, and the level of the band falls there by 3 dB or more over
+what its decay was losing just before, with that decay 10 dB or more under the level
+it held. Where machines stop one after another, each such fall is asked of it. The
+low and the narrow bands hold too few cells of a noise that stops to show it. A
+noise that stops before the decay lies some 10 dB to 15 dB under it is not found,
+however many bands show it: one 8 dB or 10 dB louder that stops 0.9 s into a decay
+of 1 s leaves T30 up to 29 % long, flagged valid. The noises that a linear
+deconvolution leaves end one after another, further apart than those 40 ms after a
+sweep of some seconds; after one of 0.5 s or less they can be taken for one fall. A
+band analysed alone, as [`decay_curve`](/reference/api/rooms/acoustics/#decay_curve) does, has no other to ask: over a noise
+50 dB under a decay of T = 1 s, 10 dB louder until 1.6 s of a record of 3.55 s, the
+125 Hz octave reads T30 2.8 s alone, flagged valid, and none with the octaves up
+to 4 kHz.
+
 The broadband response is not read so, nor is a background that falls
 steadily in decibels, in two steps, by less than 5 dB or inside the last
 tenth. One that fades slowly beside the cells may not be shown to fall:
 10 dB lost over 0.4 s of a record of 4 s are read as a fall in the five
-octaves from 250 Hz to 4 kHz, and over 0.6 s in two of them. Read to the end of the record, over a noise 6 dB louder that
+octaves from 250 Hz to 4 kHz, and over 0.6 s in two of them, to which the other
+octaves of the analysis are then read. Read to the end of the record, over a
+noise 6 dB louder that
 dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
 reads T30 1.15 s with `decay_filtering="forward"`, flagged valid, for
 1.04 s, and over one 10 dB louder that fades for 3 s the 4 kHz octave of

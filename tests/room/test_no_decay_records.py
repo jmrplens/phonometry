@@ -41,7 +41,7 @@ from phonometry import room
 from phonometry.room import _decay, acoustics, auditorium
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
 FS = 48000
 
@@ -4517,21 +4517,48 @@ def test_a_noise_louder_while_the_band_decays_can_pass_for_a_slower_part(
     level that stands does not pass for one: the line through all the band
     holds over the noise must fall and meet it before the last tenth, and a
     level that stands and then steps down is told from a slower part
-    (:func:`test_a_noise_that_steps_down_is_not_drawn_as_a_slower_part`).
+    (:func:`test_a_noise_that_steps_down_is_not_drawn_as_a_slower_part`). Each octave
+    is analysed alone: with the others, the fall they show is asked of it
+    (:func:`test_a_step_of_6_db_the_other_octaves_show_is_not_a_slower_part`).
     """
     x, alone = louder_before_its_last_tenth(t60, shape)
-    octaves = ((125.0, 4000.0), 1)
+    octave = ((0.9 * band, 1.1 * band), 1)
     options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
-    at = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0].index(band)
-    result, _ = analysed(x, octaves, **options)
-    without, _ = analysed(alone, octaves, **options)
-    np.testing.assert_allclose(getattr(result, name)[at], read, rtol=2e-3)
-    np.testing.assert_allclose(getattr(without, name)[at], clean, rtol=2e-3)
-    assert getattr(result, f"{name}_valid")[at] == (not math.isnan(read))
+    result, _ = analysed(x, octave, **options)
+    without, _ = analysed(alone, octave, **options)
+    np.testing.assert_allclose(getattr(result, name), read, rtol=2e-3)
+    np.testing.assert_allclose(getattr(without, name), clean, rtol=2e-3)
+    assert getattr(result, f"{name}_valid")[0] == (not math.isnan(read))
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_decay, "_representative_line", lambda line, *_, **__: line)
-        one_slope, _ = analysed(x, octaves, **options)
-    np.testing.assert_allclose(getattr(one_slope, name)[at], before, rtol=2e-3)
+        one_slope, _ = analysed(x, octave, **options)
+    np.testing.assert_allclose(getattr(one_slope, name), before, rtol=2e-3)
+
+
+@pytest.mark.parametrize(
+    ("t60", "decay_filtering"),
+    [(0.5, "time_reversed"), (0.5, "forward"), (1.0, "forward")],
+)
+def test_a_step_of_6_db_the_other_octaves_show_is_not_a_slower_part(
+    t60: float, decay_filtering: str
+) -> None:
+    """The records of the test above whose noise steps down, in six octaves at once.
+
+    The upper octaves show the step, at 85 % of the record, and the lower ones are
+    read to it. Alone, or in 4.2.0, the 125 Hz one read T20 11 % or 12 % long at
+    T = 0.5 s and, filtered forward, T30 10 % long at 1 s, and the 500 Hz one T30 8 %
+    long.
+    """
+    x, alone = louder_before_its_last_tenth(t60, "step")
+    options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
+    result, _ = analysed(x, FROM_125_HZ, **options)
+    without, _ = analysed(alone, FROM_125_HZ, **options)
+    for name in ("t20", "t30"):
+        read = getattr(result, f"{name}_valid")
+        np.testing.assert_allclose(
+            getattr(result, name)[read], getattr(without, name)[read], rtol=0.05
+        )
+    assert np.count_nonzero(result.t20_valid) >= 5
 
 
 def decay_over_a_changing_noise(
@@ -4786,25 +4813,424 @@ def test_a_band_with_no_line_read_to_a_fall_ends_in_its_background_too() -> None
 
 
 @pytest.mark.parametrize(
-    ("fade_s", "read_to_it"), [(0.0, 5), (0.15, 5), (0.4, 5), (0.6, 2)]
+    ("fade_s", "show_it"), [(0.0, 5), (0.15, 5), (0.4, 5), (0.6, 2)]
 )
 def test_a_noise_that_fades_within_some_cells_is_read_to_its_fall(
-    fade_s: float, read_to_it: int
+    fade_s: float, show_it: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A fall is told by the levels before and after it, however long the cells.
 
     T = 0.5 s over a noise 10 dB louder until 3 s of a record of 4 s, that
-    then fades. The octaves from 250 Hz up are read to the fall up to a fade
+    then fades. The octaves from 250 Hz up show the fall up to a fade
     of 0.4 s, some 9 to 15 cells, and two of them at 0.6 s; the rest, and the
-    125 Hz octave, whose cells are 94 ms long, read a T30 over 7 s.
+    125 Hz octave, whose cells are 94 ms long, read a T30 over 7 s by themselves.
+    Two are enough to say when it falls to the others: together the six read the
+    T30 of the decay alone.
     """
     at = np.arange(4 * 16000) / 16000.0
     noise = np.interp(at, [3.0, 3.0 + max(fade_s, 1e-5)], [-50.0, -60.0])
-    x, _ = decay_over_a_changing_noise(0.5, noise)
+    x, alone = decay_over_a_changing_noise(0.5, noise)
     result, _ = analysed(x, FROM_125_HZ, fs=16000)
-    right = np.abs(result.t30 / 0.5 - 1.0) < 0.05
-    assert np.count_nonzero(right) == read_to_it
-    assert result.t30[~right].min() > 7.0
+    without, _ = analysed(alone, FROM_125_HZ, fs=16000)
+    np.testing.assert_allclose(result.t30, without.t30, rtol=0.05)
+    assert np.count_nonzero(result.t30_valid) == 5
+    monkeypatch.setattr(_decay._ReadToItsEnd, "may_hide_a_fall", lambda _: False)
+    by_itself, _ = analysed(x, FROM_125_HZ, fs=16000)
+    right = np.abs(by_itself.t30 / 0.5 - 1.0) < 0.05
+    assert np.count_nonzero(right) == show_it
+    assert by_itself.t30[~right].min() > 7.0
+
+
+#: The 125 Hz octave alone, the first of those from 125 Hz up.
+THE_125_HZ_OCTAVE = ((110.0, 140.0), 1)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize("draw", [0, 1, 2])
+@pytest.mark.parametrize("louder_db", [8.0, 10.0, 15.0])
+def test_a_band_is_read_to_the_fall_of_the_background_the_others_show(
+    louder_db: float, draw: int, decay_filtering: str
+) -> None:
+    """A machine that is switched off is heard to stop in the upper octaves.
+
+    T = 1 s over a noise 50 dB under its start, louder until 1.6 s of a record of
+    3.55 s. The lower octaves hold too few cells of the louder noise, or their line is
+    bent by it, and show no fall. Read down to the noise of the end of the record, the
+    125 Hz one gave a T30 1.26 to 3.8 times that of the decay alone, flagged valid,
+    in 13 of these 18 analyses, and a T20 up to 2.9 times; the 250 Hz and 500 Hz
+    ones up to 2.2 times. No octave holds the 45 dB a T30 asks for over the louder
+    noise.
+    """
+    until, seconds = 1.6, 3.55
+    before = np.arange(round(seconds * 16000)) < until * 16000
+    x, alone = decay_over_a_changing_noise(1.0, -50.0 + louder_db * before, draw=draw)
+    options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
+    result, _ = analysed(x, FROM_125_HZ, **options)
+    without, _ = analysed(alone, FROM_125_HZ, **options)
+    assert not np.any(result.t30_valid)
+    read = result.t20_valid
+    assert np.count_nonzero(read) >= 2
+    np.testing.assert_allclose(result.t20[read], without.t20[read], rtol=0.05)
+    np.testing.assert_allclose(result.ts, without.ts, atol=1.6e-3)
+
+
+def test_the_fall_of_the_others_leaves_a_band_whose_noise_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A hum that stays on when the machine stops is the background of its band.
+
+    The noise of the record over 250 Hz falls 15 dB at 1.6 s, and the one under it,
+    as loud, goes on to the end. The octaves from 500 Hz up show the fall; the
+    125 Hz one is asked too, and reads the 5.3.3 line to the noise it does end in,
+    as it reads it alone.
+    """
+    fs, size, t60 = 16000, round(3.55 * 16000), 1.0
+    _, decay = decay_over_a_changing_noise(t60, np.full(size, -200.0))
+    noise = 10.0 ** (-35.0 / 20.0) * np.random.default_rng(4).standard_normal(size)
+    low, high = (
+        signal.sosfilt(signal.butter(8, 250.0, kind, fs=fs, output="sos"), noise)
+        for kind in ("lowpass", "highpass")
+    )
+    high[round(1.6 * fs) :] *= 10.0 ** (-15.0 / 20.0)
+    monkeypatch.setattr(_decay._ReadToItsEnd, "may_hide_a_fall", lambda _: True)
+    alone, _ = analysed(decay + low + high, THE_125_HZ_OCTAVE, fs=fs)
+    result, _ = analysed(decay + low + high, FROM_125_HZ, fs=fs)
+    kept, _ = analysed(decay + noise, FROM_125_HZ, fs=fs)
+    for name in ("edt", "t20", "ts", "c80", "truncation_level"):
+        np.testing.assert_array_equal(getattr(result, name)[0], getattr(alone, name)[0])
+    # The noise that goes on is the level the band is read to, as where all of it does.
+    assert result.dynamic_range[0] == pytest.approx(kept.dynamic_range[0], abs=0.5)
+
+
+def test_a_band_analysed_alone_has_no_other_to_ask() -> None:
+    """The fall is found in the bands of one call: one of them alone keeps its reading.
+
+    The first record of the table above, 10 dB: the 125 Hz octave alone reads a
+    T30 over twice that of the decay alone, flagged valid, and with the others none.
+    """
+    x, alone = noise_until(1.0, -50.0, 10.0, 1.6, 3.55)
+    by_itself, _ = analysed(x, THE_125_HZ_OCTAVE, fs=16000)
+    without, _ = analysed(alone, THE_125_HZ_OCTAVE, fs=16000)
+    assert by_itself.t30_valid[0]
+    assert by_itself.t30[0] > 2.0 * without.t30[0]
+    together, _ = analysed(x, FROM_125_HZ, fs=16000)
+    assert not together.t30_valid[0]
+    assert together.t20[0] == pytest.approx(without.t20[0], rel=0.05)
+
+
+@pytest.mark.parametrize(
+    ("louder_db", "draw"), [(20.0, 4), (22.0, 10), (25.0, 0), (25.0, 8), (28.0, 10)]
+)
+def test_a_band_with_little_range_is_read_to_the_fall_the_others_show(
+    louder_db: float, draw: int
+) -> None:
+    """A noise far louder than what follows it leaves a short line, and is found too.
+
+    T = 0.6 s from the first sample, over a noise 50 dB under its start and louder
+    until 0.87 s of 2.15 s. The 125 Hz octave holds 22 dB to 30 dB over the louder noise.
+    Read down to the noise of the end it gave a T20 3.8 to 7.7 times that of the decay
+    alone, flagged valid, with no warning that names it.
+    """
+    before = np.arange(35200) < 0.924 * 16000
+    noise = -50.0 + louder_db * before
+    x, alone = (
+        each[800:] for each in decay_over_a_changing_noise(0.6, noise, draw=draw)
+    )
+    result, _ = analysed(x, FROM_125_HZ, fs=16000)
+    without, _ = analysed(alone, FROM_125_HZ, fs=16000)
+    for name in ("t20", "t30"):
+        valid = getattr(result, f"{name}_valid")
+        read, clean = getattr(result, name)[valid], getattr(without, name)[valid]
+        np.testing.assert_allclose(read, clean, rtol=0.05)
+    assert not result.t20_valid[0]
+
+
+def in_bands(
+    x: np.ndarray, *edges: tuple[float, float], fs: float = 16000.0
+) -> np.ndarray:
+    """What a signal holds in some bands, 48 dB an octave down outside them."""
+    parts = [
+        signal.sosfilt(signal.butter(8, each, "bandpass", fs=fs, output="sos"), x)
+        for each in edges
+    ]
+    return np.asarray(np.sum(parts, axis=0))
+
+
+#: All but the 125 Hz octave of the response, and the rest of it.
+OVER_300_HZ, UNDER_300_HZ = (300.0, 7600.0), (20.0, 300.0)
+
+
+@pytest.mark.parametrize(
+    ("slower_s", "under_db", "draw"),
+    [(3.0, -20.0, 3), (4.0, -25.0, 1), (5.0, -30.0, 3), (5.0, -30.0, 5)],
+)
+def test_a_second_slope_is_not_cut_where_the_others_lose_their_background(
+    slower_s: float, under_db: float, draw: int
+) -> None:
+    """A low octave that decays on is not one whose machine stopped.
+
+    Under 300 Hz a decay of 1 s and then a slower one, as in two coupled rooms, over a
+    steady noise 60 dB down. Over 300 Hz a decay of 1 s, with a hiss 15 dB louder until
+    1.6 s. The octaves over 300 Hz show the hiss fall. The 125 Hz one always lies
+    lower after 1.6 s than before, for it goes on decaying, and cut there it read a T30
+    of 1.45 s for 1.72 s, 1.11 s for 1.71 s and 1.09 s for 1.80 s, valid, or none. It
+    reads what it does under the same hiss with no fall, whose T30 is that of both
+    slopes.
+    """
+    fs, at = 16000, np.arange(4 * 16000) / 16000.0
+    rng = np.random.default_rng(draw)
+    decays, noise, high, hiss = rng.standard_normal((4, at.size))
+    low = 10.0 ** (-6.0 * at) + 10.0 ** (under_db / 10.0 - 6.0 * at / slower_s)
+    x = in_bands(decays * np.sqrt(low) + 1e-3 * noise, UNDER_300_HZ)
+    x += in_bands(high * 10.0 ** (-3.0 * at), OVER_300_HZ)
+    hiss = in_bands(hiss * 10.0 ** (-50.0 / 20.0), OVER_300_HZ)
+    louder = np.where(at < 1.6, 10.0 ** (15.0 / 20.0), 1.0)
+    steady, _ = analysed(x + hiss, FROM_125_HZ, fs=fs)
+    result, _ = analysed(x + hiss * louder, FROM_125_HZ, fs=fs)
+    assert steady.t30_valid[0]
+    assert result.t30_valid[0]
+    assert result.t20[0] == pytest.approx(steady.t20[0], rel=0.02)
+    assert result.t30[0] == pytest.approx(steady.t30[0], rel=0.02)
+
+
+@pytest.mark.parametrize(
+    ("limits", "at_125_hz", "over_db"),
+    [
+        pytest.param((125.0, 4000.0), 0, 10.0, id="two of six"),
+        pytest.param((31.5, 4000.0), 2, 0.0, id="two of eight"),
+    ],
+)
+def test_a_third_of_the_bands_have_to_show_the_fall(
+    limits: tuple[float, float],
+    at_125_hz: int,
+    over_db: float,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two of six octaves say when the background falls, and two of eight do not.
+
+    A noise 17 dB over that of the record in the 125 Hz octave and in the middle of
+    those at 2 kHz and 4 kHz, until 1.6 s: the last two show it fall, and the first
+    does not. The noise a band is read to is what its dynamic range counts from: the
+    125 Hz octave loses over 10 dB of it where it is read to the louder one, and no
+    octave any where it is not.
+    """
+    at = np.arange(round(3.55 * 16000)) / 16000.0
+    decays, noise, louder = np.random.default_rng(4).standard_normal((3, at.size))
+    louder = in_bands(louder, (88.0, 177.0), (1900.0, 2300.0), (3600.0, 4400.0))
+    x = decays * 10.0 ** (-3.0 * at) + 1e-3 * noise
+    x += 10.0 ** (-43.0 / 20.0) * louder * (at < 1.6)
+    asked, _ = analysed(x, (limits, 1), fs=16000)
+    monkeypatch.setattr(_decay._ReadToItsEnd, "may_hide_a_fall", lambda _: False)
+    not_asked, _ = analysed(x, (limits, 1), fs=16000)
+    lost = not_asked.dynamic_range - asked.dynamic_range
+    if over_db > 0.0:
+        assert lost[at_125_hz] > over_db
+    else:
+        np.testing.assert_array_equal(lost, 0.0)
+
+
+@pytest.mark.parametrize("draw", [1, 9])
+def test_a_record_that_sounds_again_is_read_to_the_fall_the_others_show(
+    draw: int,
+) -> None:
+    """A quiet second sound over 1 kHz does not keep a low octave from asking.
+
+    T = 1 s over a noise 12 dB louder until 1.6 s, with a sound that dies away
+    in 0.3 s from 2.6 s on. The bands it sounds again in are read as the record cut
+    before it, and the octaves under it to its end: that at 63 Hz read a T20 of 1.31 s
+    and 1.40 s, flagged valid, for the 0.92 s and 0.87 s of the decay alone.
+    """
+    fs, size, later = 16000, round(3.55 * 16000), round(2.6 * 16000)
+    at = np.arange(size) / fs
+    rng = np.random.default_rng(draw)
+    alone = rng.standard_normal(size) * 10.0 ** (-3.0 * at)
+    noise = rng.standard_normal(size) * 10.0 ** ((-50.0 + 12.0 * (at < 1.6)) / 20.0)
+    x = alone + noise
+    after = at[: size - later]
+    sound = rng.standard_normal(after.size) * 10.0 ** (-3.0 * after / 0.3)
+    high = signal.butter(6, 1000.0, "highpass", fs=fs, output="sos")
+    x[later:] += 10.0 ** (-32.0 / 20.0) * signal.sosfilt(high, sound)
+    assert auditorium._response(x, float(fs)).verdict.kind == "resounds"
+    octaves = ((63.0, 4000.0), 1)
+    result, _ = analysed(x, octaves, fs=fs)
+    without, _ = analysed(alone, octaves, fs=fs)
+    assert result.t20[0] == pytest.approx(without.t20[0], rel=0.03)
+    assert not result.t20_valid[0]
+    assert result.ts[0] == pytest.approx(without.ts[0], rel=0.02)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(
+    ("apart_s", "together"),
+    [
+        pytest.param(0.0, 1.6, id="switched off together"),
+        pytest.param(0.2, None, id="one after another"),
+    ],
+)
+def test_bands_whose_noises_end_one_after_another_share_no_fall(
+    apart_s: float,
+    together: float | None,
+    decay_filtering: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What a deconvolution leaves in each band ends at another time in each.
+
+    A noise 60 dB under a decay of 0.5 s in each octave from 250 Hz to 4 kHz, which ends
+    in the middle one at 1.6 s and in each of the others 0.2 s after that of the
+    octave above it, as the noise under a sweep of some 2 s to the octave does
+    (ISO 18233:2006, B.5). The 125 Hz octave holds no such noise and asks them. One
+    after another they show no fall together, and every value is that of a band that
+    asks nothing.
+    """
+    fs, size = 16000, 4 * 16000
+    rng = np.random.default_rng(8)
+    x, _ = decay_over_a_changing_noise(0.5, np.full(size, -75.0))
+    for index, centre in enumerate((250.0, 500.0, 1000.0, 2000.0, 4000.0)):
+        edges = np.array([centre / 2**0.5, centre * 2**0.5])
+        noise = signal.sosfilt(
+            signal.butter(6, edges, "bandpass", fs=fs, output="sos"),
+            1e-3 * rng.standard_normal(size),
+        )
+        noise[round((1.6 + (2 - index) * apart_s) * fs) :] = 0.0
+        x += noise
+    found: list[list[int]] = []
+    ask = _decay._BandsTogether._falls_together
+
+    def spied(
+        bands: _decay._BandsTogether, record: _decay._BandRecord, count: int
+    ) -> Iterator[int]:
+        found.append(list(ask(bands, record, count)))
+        yield from found[-1]
+
+    monkeypatch.setattr(_decay._BandsTogether, "_falls_together", spied)
+    monkeypatch.setattr(_decay._ReadToItsEnd, "may_hide_a_fall", lambda _: True)
+    options: dict[str, Any] = {"fs": fs, "decay_filtering": decay_filtering}
+    asked, _ = analysed(x, FROM_125_HZ, **options)
+    monkeypatch.setattr(_decay._ReadToItsEnd, "may_hide_a_fall", lambda _: False)
+    not_asked, _ = analysed(x, FROM_125_HZ, **options)
+    assert found
+    if together is not None:
+        # The one fall, once to each band that asks.
+        assert {len(falls) for falls in found} == {1}
+        times = np.array(found) / fs
+        np.testing.assert_allclose(times, together, atol=0.01)
+        return
+    assert not any(found)
+    for name in ("edt", "t20", "t30", "ts", "c80", "truncation_level"):
+        np.testing.assert_array_equal(getattr(asked, name), getattr(not_asked, name))
+
+
+@pytest.mark.parametrize(
+    ("machines", "draw"),
+    [
+        pytest.param(
+            [(2828.0, 7000.0, 1.6), (1414.0, 2828.0, 2.2), (707.0, 1414.0, 2.6)],
+            2,
+            id="three octaves each at a time of its own",
+        ),
+        pytest.param([(1414.0, 7000.0, 1.8)], 1, id="two octaves together"),
+        pytest.param([(1414.0, 7000.0, 1.8)], 4, id="two octaves together, again"),
+    ],
+)
+def test_machines_that_stop_earlier_in_other_bands_hide_no_later_fall(
+    machines: Sequence[tuple[float, float, float]], draw: int
+) -> None:
+    """The bands that fall together say so whatever the rest of them show.
+
+    A decay of 1 s over a noise 50 dB under it, and machines 12 dB louder that stop one
+    after another: one in the octaves under the others at 3 s, and those of the upper
+    octaves before it. The 125 Hz octave shows no fall, and its Ts was 17 % to 23 % long
+    where its background was not read up to the 3 s that two octaves and more show.
+    """
+    fs, size = 16000, 5 * 16000
+    at = np.arange(size) / fs
+    rng = np.random.default_rng(draw)
+    alone = rng.standard_normal(size) * 10.0 ** (-3.0 * at)
+    x = alone + 10.0 ** (-50.0 / 20.0) * rng.standard_normal(size)
+    for low, high, until_s in [*machines, (60.0, min(m[0] for m in machines), 3.0)]:
+        octave = signal.butter(6, [low, high], "bandpass", fs=fs, output="sos")
+        machine = signal.sosfiltfilt(octave, rng.standard_normal(size))
+        x += 10.0 ** (-38.0 / 20.0) * machine * (at < until_s)
+    result, _ = analysed(x, FROM_125_HZ, fs=fs)
+    without, _ = analysed(alone, FROM_125_HZ, fs=fs)
+    assert result.ts[0] == pytest.approx(without.ts[0], rel=0.02)
+
+
+@pytest.mark.parametrize(
+    ("falls", "enough", "middle"),
+    [
+        pytest.param([100], 2, None, id="too few"),
+        pytest.param([100, 300, 301], 2, 300, id="an earlier one"),
+        pytest.param([10, 20, 25, 30, 32], 2, 31, id="the closest two"),
+        pytest.param([0, 41, 42, 500, 540, 580], 3, 540, id="closest to the middle"),
+        pytest.param([100, 139, 179], 3, 139, id="40 ms from the middle one"),
+        pytest.param([100, 139, 179], 2, 120, id="two of them"),
+        pytest.param([100, 139, 180], 3, None, id="41 ms from the middle one"),
+    ],
+)
+def test_the_falls_of_enough_bands_are_one_within_40_ms_of_the_middle_one(
+    falls: list[int], enough: int, middle: int | None
+) -> None:
+    """In samples at 1 kHz: what the other bands show at other times does not count."""
+    found = _decay._one_fall(falls, enough, 40.0)
+    assert found == middle
+
+
+def test_a_record_read_with_another_offset_reads_its_bands_again() -> None:
+    """What one band has the others read for it is of the offset it was asked with.
+
+    The 125 Hz octave asks the others where their background falls, and their readings
+    are kept for their turn. Read with the offset left in, each is what a record asked
+    nothing before gives.
+    """
+    x, _ = noise_until(1.0, -50.0, 10.0, 1.6, 3.55)
+    bank = auditorium._bands(16000.0, *FROM_125_HZ)
+    kept = auditorium._response(x + 0.01, 16000.0)
+    assert kept.offset == pytest.approx(0.01, abs=1e-4)
+    assert auditorium._analysed(kept, bank, 0) is not None
+    left_in = replace(kept, offset=0.0)
+    fresh = replace(auditorium._response(x + 0.01, 16000.0), offset=0.0)
+    for index in range(6):
+        band = auditorium._analysed(left_in, bank, index)
+        alone = auditorium._analysed(fresh, bank, index)
+        assert band is not None
+        assert alone is not None
+        assert band.ends == alone.ends
+        np.testing.assert_array_equal(band.integration.energy, alone.integration.energy)
+
+
+@pytest.mark.parametrize("order", [(True, False, True), (False, True, False)])
+def test_the_part_cut_for_one_band_is_not_the_one_its_bands_are_read_on(
+    order: Sequence[bool],
+) -> None:
+    """A record cut at one sample for a band alone and for all of them, in either order."""
+    x, _ = noise_until(1.0, -50.0, 10.0, 1.6, 3.55)
+    record = auditorium._response(x, 16000.0).given
+    for alone in order:
+        part = record.cut_at(3 * 16000, of_one_band=alone)
+        assert part.of_one_band is alone
+        assert part is record.cut_at(3 * 16000, of_one_band=alone)
+        assert part.x.size == 3 * 16000
+
+
+@pytest.mark.parametrize("order", [range(6), range(5, -1, -1), (2, 0, 5, 1, 4, 3)])
+def test_what_a_band_is_read_to_does_not_hang_on_the_bands_read_before(
+    order: Sequence[int],
+) -> None:
+    """The bands of a record give each other one answer, whichever asks first.
+
+    Against each band read from the record by itself, with nothing kept.
+    """
+    x, _ = noise_until(1.0, -50.0, 10.0, 1.6, 3.55)
+    bank = auditorium._bands(16000.0, *FROM_125_HZ)
+    kept = auditorium._response(x, 16000.0)
+    for index in order:
+        band = auditorium._analysed(kept, bank, index)
+        fresh = auditorium._analysed(auditorium._response(x, 16000.0), bank, index)
+        assert band is not None
+        assert fresh is not None
+        assert band.ends == fresh.ends
+        np.testing.assert_array_equal(band.integration.energy, fresh.integration.energy)
 
 
 def test_a_record_of_separate_arrivals_is_not_read_to_where_they_thin_out() -> None:
@@ -4973,6 +5399,21 @@ def test_a_level_that_climbs_before_it_falls_is_no_level() -> None:
         assert (40 in falls_found(levels, None, least=40)) is held
 
 
+def test_what_the_filter_moves_across_a_fall_is_left_out_of_its_levels() -> None:
+    """A noise that steps down 3.5 dB in the band 0.1 s before the others, or after.
+
+    A reversed filter brings the fall forward by the samples it leaves unused at the
+    end of a record, and one that rings holds it back by up to a smoothing window. The
+    levels are read over 0.38 s and 0.4 s on each side, and 0.1 s of the other level
+    in one of them would leave under 3 dB of the step.
+    """
+    fell = np.array([round(2.0 * 8000)])
+    for falls_s, moved in ((1.9, {"guard": 800}), (2.1, {"smooth": 800})):
+        noise = over_a_noise(3.5, falls_s)
+        assert decay_held_over_a_level(noise, **moved).falls_at(fell)[0]
+        assert not decay_held_over_a_level(noise, guard=0).falls_at(fell)[0]
+
+
 def test_a_band_is_read_to_a_level_its_decay_lies_10_db_under() -> None:
     """A decay of 40 dB a second that meets a level 50 dB down, cut some time after.
 
@@ -4989,6 +5430,158 @@ def test_a_band_is_read_to_a_level_its_decay_lies_10_db_under() -> None:
     for under_db, is_under in ((5.0, False), (8.0, True), (15.0, True)):
         cut = signal_of(band).read_to(round((50.0 + under_db) / 40.0 * fs))
         assert _decay._decay_is_under(cut.band) is is_under
+
+
+def decay_held_over_a_level(
+    levels: Callable[[np.ndarray], np.ndarray],
+    *,
+    bandwidth: float = 1000.0,
+    guard: int = 50,
+    smooth: int = 80,
+    verdict: _decay.Verdict | None = None,
+) -> _decay._ReadToItsEnd:
+    """A band of 4 s of a given power at 8 kHz, with no scatter, that shows no fall.
+
+    It leads its record by 100 samples, and its filter leaves ``guard`` of the end
+    unused.
+    """
+    fs, lead = 8000, 100
+    q = levels(np.arange(4 * fs) / fs)
+    span = _decay.BandSpan(
+        start=0,
+        record_start=0,
+        record_stop=q.size,
+        guard=guard,
+        smooth=smooth,
+        origin=0,
+    )
+    setup = _decay._BandSetup(
+        bandwidth=bandwidth, lead=lead, guard=guard, start=0, smooth=smooth, kernel=None
+    )
+    read = _decay.SquaredBand(q, fs, span, verdict or _decay.Verdict())
+    return _decay._ReadToItsEnd(setup, read, read, None)
+
+
+def over_a_noise(
+    fall_db: float,
+    until_s: float,
+    decays: Sequence[tuple[float, float]] = ((0.0, 1.0),),
+) -> Callable[[np.ndarray], np.ndarray]:
+    """Decays of a level and a time each, over a noise 60 dB down, louder at first."""
+
+    def power(at: np.ndarray) -> np.ndarray:
+        falling = [10.0 ** (db / 10.0 - 6.0 * at / t60) for db, t60 in decays]
+        noise = 1e-6 * 10.0 ** (fall_db * (at < until_s) / 10.0)
+        return np.asarray(np.sum(falling, axis=0) + noise)
+
+    return power
+
+
+EVERY_10_MS = np.arange(800, 32000, 80)
+
+
+@pytest.mark.parametrize(
+    "decays",
+    [
+        pytest.param([(0.0, 1.0)], id="one slope"),
+        pytest.param([(0.0, 1.0), (-20.0, 3.0)], id="two slopes"),
+        pytest.param([(0.0, 0.5), (-25.0, 5.0)], id="two slopes far apart"),
+        pytest.param([(0.0, 0.3), (-15.0, 1.0), (-35.0, 6.0)], id="three slopes"),
+    ],
+)
+def test_a_decay_falls_nowhere_by_more_than_it_was_falling(
+    decays: list[tuple[float, float]],
+) -> None:
+    """A sum of decays over a steady background is convex in level."""
+    band = decay_held_over_a_level(over_a_noise(0.0, 0.0, decays))
+    assert not band.falls_at(EVERY_10_MS).any()
+    assert not band.may_hide_a_fall()
+
+
+def test_a_band_falls_where_its_background_loses_3_db() -> None:
+    """A noise that steps down 4 dB and one that steps 2 dB, and the same 4 dB hidden.
+
+    By a decay of 5 s that still stands 9 dB over the louder noise, by the last
+    tenth of the band, and by the chance scatter of a band 8 Hz wide: its level over
+    the 0.48 s compared stands on 8 degrees of freedom, and moves by over 2 dB.
+    """
+    fell = np.array([round(2.4 * 8000)])
+    assert decay_held_over_a_level(over_a_noise(4.0, 2.4)).falls_at(fell)[0]
+    assert decay_held_over_a_level(over_a_noise(4.0, 2.4)).may_hide_a_fall()
+    assert not decay_held_over_a_level(over_a_noise(2.0, 2.4)).falls_at(fell)[0]
+    hidden = over_a_noise(4.0, 2.4, [(0.0, 1.0), (-18.0, 5.0)])
+    assert not decay_held_over_a_level(hidden).falls_at(fell)[0]
+    narrow = decay_held_over_a_level(over_a_noise(4.0, 2.4), bandwidth=8.0)
+    assert not narrow.falls_at(fell)[0]
+    late = decay_held_over_a_level(over_a_noise(20.0, 3.7))
+    assert not late.falls_at(np.array([round(3.7 * 8000)]))[0]
+
+
+def test_a_band_is_read_to_the_fall_of_the_others_less_the_end_of_its_filter() -> None:
+    """The sample they fall at, 100 later in the signal of the band, less 50.
+
+    A reversed filter brings what follows the fall forward by the samples it leaves
+    unused at the end of a record.
+    """
+    at = round(1.6 * 8000) - 100
+    band = decay_held_over_a_level(over_a_noise(10.0, 1.6))
+    short = band.to_the_fall_of_others(at)
+    assert short is not None
+    assert short.span.stop == at + 100 - 50
+    # The level it then ends at is the noise it stood on, 50 dB down.
+    assert 10.0 * math.log10(short.band.noise) == pytest.approx(-50.0, abs=0.01)
+
+
+def test_a_band_its_decay_has_not_left_is_not_read_to_the_fall_of_the_others() -> None:
+    """A decay of 60 dB a second, over a noise 40 dB down that stops soon after it.
+
+    At 0.75 s the decay lies 5 dB under the noise and at 1.1 s 26 dB. The band falls
+    by more than 3 dB at both, and only the second is the background its decay met.
+    """
+    for until_s, met in ((0.75, False), (1.1, True)):
+        band = decay_held_over_a_level(over_a_noise(20.0, until_s))
+        fell = round(until_s * 8000)
+        assert band.falls_at(np.array([fell]))[0]
+        assert (band.to_the_fall_of_others(fell - 100) is not None) is met
+
+
+def test_a_band_of_a_record_that_stops_is_read_to_the_fall_as_one_decay() -> None:
+    """What is read of a band up to the fall holds one decay, and it is read as one."""
+    stops = _decay.Verdict(lacking=-30.0, stops=3.0)
+    assert stops.kind == "stopped"
+    band = decay_held_over_a_level(over_a_noise(10.0, 1.6), verdict=stops)
+    short = band.to_the_fall_of_others(round(1.6 * 8000) - 100)
+    assert short is not None
+    assert short.verdict.kind == "decay"
+
+
+@pytest.mark.parametrize("why", ["read to a stop", "cut for one band"])
+def test_a_band_read_by_itself_does_not_ask_the_others(why: str) -> None:
+    """A band read to a stop of its own, and one a part of the record is cut for.
+
+    The first record of the table above, 10 dB, cut at 3 s: the 125 Hz octave of it is
+    read to the fall of the others, 1.6 s, unless the record is cut for it alone or
+    its recording goes on past the cut.
+    """
+    x, _ = noise_until(1.0, -50.0, 10.0, 1.6, 3.55)
+    bank = auditorium._bands(16000.0, *FROM_125_HZ)
+    whole = auditorium._response(x, 16000.0).given
+    cut = whole.cut_at(3 * 16000)
+    how = _decay._HowRead(
+        bank, time_reversed=True, verdict=_decay.Verdict(), offset=0.0
+    )
+
+    def read_to(given: _decay.GivenRecord, source: _decay.GivenRecord) -> float:
+        record = _decay._BandRecord(given, source.centred(0.0), bank, 0)
+        band = _decay._BandsTogether(how).read(record)
+        return (band.squared.span.stop - band.setup.lead) / 16000.0
+
+    assert read_to(cut, cut) == pytest.approx(1.6, abs=0.05)
+    if why == "read to a stop":
+        assert read_to(cut, whole) == pytest.approx(3.0, abs=0.05)
+    else:
+        alone = replace(cut, of_one_band=True)
+        assert read_to(alone, alone) == pytest.approx(3.0, abs=0.05)
 
 
 def test_a_level_is_looked_for_from_the_peak_of_the_band() -> None:
@@ -6314,6 +6907,21 @@ def test_nor_is_one_that_falls_near_the_background_of_the_record(seed: int) -> N
     assert said(advisories, RESOUNDS), advisories
     assert result.t30_valid[1]
     np.testing.assert_allclose(result.t30[1], t30, rtol=0.05)
+
+
+@pytest.mark.parametrize("seed", [0, 12, 13])
+def test_nor_is_one_read_to_the_fall_the_other_octaves_show(seed: int) -> None:
+    """Nor where other octaves take the level for a background and fall with it.
+
+    The level falls in every octave at once. Of the four, those at 2 kHz and 4 kHz
+    pass it over as a part of their decay: read to the fall the other two show, T30
+    was 10 % to 12 % short in both, flagged valid in one of them or in both.
+    """
+    x, t30 = decay_that_stands_and_falls_on(0.44, 10.0**-5.8, 0.03, seed)
+    result, advisories = analysed(x, ((500.0, 4000.0), 1))
+    assert said(advisories, RESOUNDS), advisories
+    assert np.all(result.t30_valid[2:])
+    np.testing.assert_allclose(result.t30[2:], t30, rtol=0.05)
 
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])

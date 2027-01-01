@@ -85,7 +85,9 @@ decay that stops above its background, read decay times only 10 dB clear of
 what the later sound holds or of the decay the record lacks; the second is
 read as a record that ends where its sound stops. A band whose own decay meets a
 background of its own is read up to where that background falls, whatever the
-broadband response does after it (:func:`_ends_where_its_background_falls`).
+broadband response does after it (:func:`_ends_where_its_background_falls`), and
+one that does not show that fall to where the other bands show it together
+(:class:`_BandsTogether`).
 The direct sound of a
 hall, which rings through its measuring chain into the background, or up
 to the first reflections, before they arrive, is no decay before the one
@@ -167,6 +169,7 @@ exponential decay.
 
 from __future__ import annotations
 
+import bisect
 import math
 from dataclasses import dataclass, field, replace
 from functools import cached_property
@@ -190,7 +193,7 @@ from ._shared import (
 from ._window_cuts import WindowCuts, window_cuts
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
     from numpy.typing import NDArray
 
@@ -395,6 +398,34 @@ _LEVEL_UNDER_PEAK_DB = 35.0
 #: the recording holds nothing of what the sweep played in them. It decides what a
 #: record or a band is asked, and is taken off nothing.
 _ARITHMETIC_UNDER_PEAK_DB = 140.0
+
+#: The background of a record is taken to fall at once in several bands where this
+#: share of the bands read together, and two at least, show it to.
+_BANDS_THAT_FALL = 1.0 / 3.0
+
+#: Falls no further than this from the middle one, in seconds, are one: the time of
+#: a fall at once is read within some milliseconds in the octaves from 500 Hz up, and
+#: that of a noise that fades over half a second further apart.
+_ONE_FALL_S = 0.040
+
+#: A band that shows no fall is read to the one the others show where it loses this many
+#: decibels there over what a decay would (:func:`_loses_more_than_a_decay`).
+_SHARED_FALL_DB = 3.0
+
+#: And is shown to with this confidence. The time is known from the other bands, so that
+#: each fall is asked of it once: less is asked than of one looked for along the band.
+_SHARED_FALL_CONFIDENCE = 0.95
+
+#: The levels compared are those of stretches of this many tenths of the band up to the
+#: fall: two of them before it and one after.
+_SHARED_FALL_TENTHS = 2
+
+#: At how many places a band is asked whether it can hold a fall, before the others are
+#: read for one.
+_SHARED_FALL_PLACES = 256
+
+#: The readings of the other bands are kept for their turn up to this many bytes.
+_BYTES_OF_BANDS_HELD = 64 * 2**20
 
 #: Variance of a least-squares line through k levels where it is continued k
 #: cells past their middle, over that of their mean: 1 for the mean and 12 for
@@ -1123,34 +1154,51 @@ class GivenRecord:
     :ivar x: The record, cut at its live length (:func:`live_length`).
     :ivar fs: Sample rate in Hz.
     :ivar onset: Where the direct sound starts (:func:`broadband_onset`).
+    :ivar of_one_band: Whether it is a part cut for one of its bands, the only one read
+        on it.
     """
 
     x: NDArray[np.float64]
     fs: float
     onset: Onset
+    of_one_band: bool = False
     _parts: dict[int, GivenRecord] = field(default_factory=dict, init=False, repr=False)
+    _parts_of_one_band: dict[int, GivenRecord] = field(
+        default_factory=dict, init=False, repr=False
+    )
     _last_centred: dict[tuple[int, float], CentredRecord] = field(
         default_factory=dict, repr=False, compare=False
     )
     _last_centred_part: dict[tuple[int, float], CentredRecord] = field(
         default_factory=dict, repr=False, compare=False
     )
+    _bands: dict[_HowRead, _BandsTogether] = field(
+        default_factory=dict, init=False, repr=False
+    )
 
-    def cut_at(self, stop: int) -> GivenRecord:
+    def cut_at(self, stop: int, *, of_one_band: bool = False) -> GivenRecord:
         """The record up to a sample, timed from the same direct sound.
 
         :param stop: One past the last sample kept.
+        :param of_one_band: Whether one band alone is to be read on it. The part its
+            bands are read on together is another, whichever is asked for first.
         :return: That part; this record where it ends there or before.
         """
         if stop >= self.x.size:
             return self
-        if stop not in self._parts:
+        parts = self._parts_of_one_band if of_one_band else self._parts
+        if stop not in parts:
             # Its parts and theirs hold one centred record between them.
             held = self._last_centred_part
-            self._parts[stop] = GivenRecord(
-                self.x[:stop], self.fs, self.onset, held, held
+            parts[stop] = GivenRecord(
+                self.x[:stop],
+                self.fs,
+                self.onset,
+                of_one_band=of_one_band,
+                _last_centred=held,
+                _last_centred_part=held,
             )
-        return self._parts[stop]
+        return parts[stop]
 
     def centred(self, offset: float) -> CentredRecord:
         """The record with the offset of its background taken off, one for its bands.
@@ -1161,8 +1209,17 @@ class GivenRecord:
         if asked not in self._last_centred:
             self._last_centred.clear()
             x = read_only(self.x - offset)
-            self._last_centred[asked] = CentredRecord(x, self.onset.start)
+            self._last_centred[asked] = CentredRecord(x, self.onset.start, offset)
         return self._last_centred[asked]
+
+    def bands(self, how: _HowRead) -> _BandsTogether:
+        """The bands of the record read one way, and where each is found to fall.
+
+        :param how: Which bands, and how they are read.
+        """
+        if how not in self._bands:
+            self._bands[how] = _BandsTogether(how)
+        return self._bands[how]
 
     @cached_property
     def _noise_before(self) -> float | None:
@@ -1742,10 +1799,12 @@ class CentredRecord:
 
     :ivar x: The samples.
     :ivar start: First sample of the integrals from t = 0 (:attr:`Onset.start`).
+    :ivar offset: The offset taken off.
     """
 
     x: NDArray[np.float64]
     start: int
+    offset: float = 0.0
     _last: list[BandIncrements] = field(default_factory=list, init=False, repr=False)
 
     @cached_property
@@ -2348,8 +2407,7 @@ class _Cells:
 
     def scatter(self) -> float:
         """Variance of the level of one cell of noise of the band's width, in dB^2."""
-        neper = 10.0 / math.log(10.0)
-        return neper * neper * float(special.polygamma(1, 0.5 * self.dof))
+        return float(_level_scatter(self.dof))
 
 
 def _holds_a_level(power: NDArray[np.float64], dof: float) -> bool:
@@ -2465,7 +2523,7 @@ def _held_levels(
     :param steady: Whether the last two conditions are asked.
     :return: The levels, one for each s and k, the largest fall first.
     """
-    cells = _Cells.of(band, bandwidth, first)
+    cells = band.cells(bandwidth, first)
     if cells is None:
         return []
     before_tail = band.span.stop - band.span.start - band.tail
@@ -2697,9 +2755,380 @@ def _ends_where_its_background_falls(
     short = _background_falls(squared, bandwidth)
     if short is None or not (kind == "decay" or _decay_is_under(short.band)):
         return squared
-    if kind == "stopped":
-        return short.of_one_decay()
-    return short
+    return _as_one_decay_if_it_stops(short)
+
+
+def _as_one_decay_if_it_stops(short: SquaredBand) -> SquaredBand:
+    """A band read to the fall of its background, as one decay in a record that stops."""
+    return short.of_one_decay() if short.verdict.kind == "stopped" else short
+
+
+def _falls_at(squared: SquaredBand, short: SquaredBand) -> int:
+    r"""The sample of a band signal at which the level it is read to falls.
+
+    A band is read to the start of a cell the fall lies in or after
+    (:func:`_held_levels`), and the cells of two bands are not the same. Of a signal
+    of band noise whose mean power steps from one value to another, the likeliest
+    sample of the step is the one up to which the powers less
+
+    .. math::
+
+       \frac{u v}{u - v} \ln\frac{u}{v}
+
+    add up to most, with u and v the mean power before and after.
+
+    :param squared: The squared band signal.
+    :param short: The same, read to the fall.
+    """
+    stop, last = short.span.stop, squared.span.stop
+    cell = max(squared.span.smooth, squared.span.usable // _STEP_CELLS)
+    end = min(stop + 2 * cell, last)
+    before, after = short.band.noise, _mean_power(squared.q, end, last)
+    if not before > after > 0.0:
+        return stop
+    even = before * after / (before - after) * math.log(before / after)
+    first = max(stop - cell, squared.span.start)
+    return first + 1 + int(np.argmax(np.cumsum(squared.q[first:end] - even)))
+
+
+class _Stretches(NamedTuple):
+    """Stretches of a band of noise: one, or as many as places are asked about.
+
+    :ivar power: The mean power of each.
+    :ivar dof: Its degrees of freedom, 2 B T.
+    """
+
+    power: NDArray[np.float64]
+    dof: NDArray[np.float64]
+
+    @property
+    def levels(self) -> NDArray[np.float64]:
+        """Their levels in dB."""
+        return _levels_of(self.power)
+
+    @property
+    def scatter(self) -> NDArray[np.float64]:
+        """The variance of those levels, in dB^2 (:func:`_level_scatter`)."""
+        return _level_scatter(self.dof)
+
+
+def _level_scatter(dof: float | NDArray[np.float64]) -> NDArray[np.float64]:
+    """Variance of the level of a mean power of band noise, in dB^2.
+
+    :param dof: Its degrees of freedom, 2 B T.
+    """
+    neper = 10.0 / math.log(10.0)
+    return np.asarray(neper * neper * special.polygamma(1, 0.5 * np.asarray(dof)))
+
+
+def _loses_more_than_a_decay(
+    before: _Stretches, held: _Stretches, after: _Stretches, ahead: NDArray[np.float64]
+) -> NDArray[np.bool_]:
+    r"""Whether a band falls between two stretches as no decay does.
+
+    A sum of decays over a steady background is convex in level, and so is its mean over
+    a stretch of one length as that stretch moves on: it never loses more than it lost
+    just before. With L the levels of three stretches, the last of them starting *ahead*
+    times as far after the second as the second after the first, what
+
+    .. math::
+
+       L_2 - L_3 - a \max(L_1 - L_2, 0)
+
+    holds over zero is a fall of the background. The slower part of a decay of two
+    slopes, which loses as much on both sides, holds none. It is one where it holds
+    :data:`_SHARED_FALL_DB` or more, and more than noise of the bandwidth of the band
+    leaves by chance with :data:`_SHARED_FALL_CONFIDENCE`.
+
+    :param before: The first of the three.
+    :param held: The second, that ends at the fall.
+    :param after: The third, that starts after it.
+    :param ahead: How far the third starts after the second, over the way from the first
+        to the second.
+    """
+    lost = before.levels - held.levels
+    carried = np.where(lost > 0.0, ahead, 0.0)
+    fall = settled(held.levels - after.levels - carried * lost)
+    variance = (
+        carried**2 * before.scatter
+        + (1.0 + carried) ** 2 * held.scatter
+        + after.scatter
+    )
+    by_chance = float(special.ndtri(_SHARED_FALL_CONFIDENCE)) * np.sqrt(variance)
+    return np.asarray((fall >= _SHARED_FALL_DB) & (fall > by_chance))
+
+
+class _HowRead(NamedTuple):
+    """How the bands of a record are read together.
+
+    :ivar bank: The bands.
+    :ivar time_reversed: Whether they are filtered with the time-reversal technique.
+    :ivar verdict: What the broadband response says of the record.
+    :ivar offset: The offset taken off it (:class:`CentredRecord`).
+    """
+
+    bank: BandBank | None
+    time_reversed: bool
+    verdict: Verdict
+    offset: float
+
+
+@dataclass(frozen=True)
+class _ReadToItsEnd:
+    """One band of a record, filtered, squared and read to where it ends.
+
+    :ivar setup: Where its integral starts.
+    :ivar recorded: The squared band signal, as it was recorded.
+    :ivar squared: The same up to where the band ends
+        (:func:`_ends_where_the_record_does`,
+        :func:`_ends_where_its_background_falls`).
+    :ivar falls: The sample of the record its background falls at
+        (:func:`_falls_at`); ``None`` where it shows no fall.
+    """
+
+    setup: _BandSetup
+    recorded: SquaredBand
+    squared: SquaredBand
+    falls: int | None
+
+    @classmethod
+    def of(cls, record: _BandRecord, how: _HowRead) -> Self:
+        """The band of a record, read as its own samples say.
+
+        :param record: The record and the band.
+        :param how: How it is read.
+        """
+        setup, recorded = record.squared(how.verdict, time_reversed=how.time_reversed)
+        whole = _ends_where_the_record_does(recorded)
+        short = _ends_where_its_background_falls(whole, setup.bandwidth)
+        falls = None if short is whole else _falls_at(whole, short) - setup.lead
+        return cls(setup, recorded, short, falls)
+
+    @cached_property
+    def _energy_from(self) -> NDArray[np.float64]:
+        """The energy the band holds from each sample of its signal on, times fs."""
+        q = self.squared.q[: self.squared.span.stop]
+        energy = np.zeros(q.size + 1)
+        np.cumsum(q[::-1], out=energy[-2::-1])
+        return energy
+
+    def _stretch(self, first: NDArray[np.intp], last: NDArray[np.intp]) -> _Stretches:
+        """The band from samples of its signal to others."""
+        size = np.maximum(last - first, 1)
+        power = (self._energy_from[first] - self._energy_from[last]) / size
+        dof = 2.0 * self.setup.bandwidth * size / self.squared.fs
+        return _Stretches(power, np.asarray(dof, dtype=np.float64))
+
+    def falls_at(self, falls: NDArray[np.intp]) -> NDArray[np.bool_]:
+        """Whether the band falls at samples of its signal by more than its decay does.
+
+        What it holds over :data:`_SHARED_FALL_TENTHS` tenths of what is read of it up to
+        there is compared with as much before it, and with as much from one smoothing
+        window after the fall on (:func:`_loses_more_than_a_decay`). The fall lies
+        before the last tenth of the band, as one of its own does.
+
+        :param falls: The samples.
+        """
+        span = self.squared.span
+        tail = span.stop - self.squared.band.tail
+        stop = falls - self.setup.guard
+        inside = (span.start + _MIN_BAND_SAMPLES <= stop) & (stop < tail)
+        size = _SHARED_FALL_TENTHS * NOISE_TAIL_FRACTION * (stop - span.start)
+        size = np.where(inside, np.maximum(np.rint(size), 1.0), 1.0).astype(np.intp)
+        stop = np.where(inside, stop, span.start + 2)
+        resumes = np.minimum(falls + span.smooth, tail)
+        lost = _loses_more_than_a_decay(
+            self._stretch(stop - 2 * size, stop - size),
+            self._stretch(stop - size, stop),
+            self._stretch(resumes, np.minimum(resumes + size, span.stop)),
+            (resumes - stop + size) / size,
+        )
+        return np.asarray(inside & lost)
+
+    def may_hide_a_fall(self) -> bool:
+        """Whether a band that shows no fall of its background can hold one.
+
+        Asked before the other bands are read for it: whether it falls
+        (:meth:`falls_at`) at one of :data:`_SHARED_FALL_PLACES` places, from where it
+        first lies as far under its peak as a 5.3.3 line needs to be drawn, which starts
+        5 dB under the peak and ends 10 dB over the level the band falls from.
+        """
+        band, span = self.squared.band, self.squared.span
+        if span.usable < _MIN_BAND_SAMPLES:
+            return False
+        peak = int(np.argmax(band.levels))
+        least = float(band.levels[peak]) - _LINE_START_BELOW_PEAK_DB - TRUST_MARGIN_DB
+        low = np.flatnonzero(band.levels[peak:] <= least)
+        if not low.size:
+            return False
+        places = np.linspace(
+            span.start + peak + int(low[0]),
+            span.stop - band.tail + self.setup.guard,
+            _SHARED_FALL_PLACES,
+        )
+        return bool(np.any(self.falls_at(places.astype(np.intp))))
+
+    def _falls_by_its_own_decay(self) -> bool:
+        """Whether the level it holds before a fall can be a slower part of its decay.
+
+        Such a level is no background of the band (:func:`_is_its_own_decay`), which
+        it is in a record known to hold one decay alone.
+        """
+        band, bandwidth = self.squared, self.setup.bandwidth
+        if band.verdict.kind == "decay":
+            return False
+        one = SquaredBand(band.q, band.fs, band.span, Verdict(), known=band.band)
+        return (
+            _background_falls(band, bandwidth) is None
+            and _background_falls(one, bandwidth) is not None
+        )
+
+    def ending_as(self, squared: SquaredBand) -> Self:
+        """The same band of the record, ending where another reading of it does."""
+        return type(self)(self.setup, self.recorded, squared, self.falls)
+
+    def to_the_fall_of_others(self, at: int) -> SquaredBand | None:
+        """The band read to where the background falls in the other ones.
+
+        Up to there less the samples at the end of a record that a reversed filter
+        leaves unused (:data:`END_GUARD_BANDWIDTHS`), for it brings the fall that much
+        forward. The band has to fall there itself (:meth:`falls_at`), and the level it
+        then ends at to be the one its decay met, which lies under it
+        (:func:`_decay_is_under`).
+
+        :param at: The sample of the record they fall at.
+        :return: The signal up to the fall; ``None`` for a band that does not fall.
+        """
+        falls = self.setup.lead + at
+        if not self.falls_at(np.array([falls]))[0]:
+            return None
+        short = self.squared.read_to(falls - self.setup.guard)
+        if not _decay_is_under(short.band) or self._falls_by_its_own_decay():
+            return None
+        return _as_one_decay_if_it_stops(short)
+
+
+def _one_fall(falls: Sequence[int], enough: int, within: float) -> int | None:
+    """The middle of the falls of enough bands that lie close together, if they do.
+
+    Of as many falls as are enough, those that lie closest to their middle one, so that
+    what other bands show at other times does not count.
+
+    :param falls: The samples the bands fall at, in order.
+    :param enough: How many bands have to fall together.
+    :param within: How far, in samples, each can lie from the middle one.
+    """
+    furthest, one = within, None
+    for first in range(len(falls) - enough + 1):
+        near = falls[first : first + enough]
+        middle = float(np.median(near))
+        apart = max(middle - near[0], near[-1] - middle)
+        if apart <= furthest:
+            furthest, one = apart, round(middle)
+    return one
+
+
+@dataclass
+class _BandsTogether:
+    """The bands of a record, and the fall of its background that several show.
+
+    A background that falls at once, as that of a machine that is switched off while
+    the record runs, falls in every band at one time. The narrow bands at the bottom
+    of an analysis hold too few cells of the level, or their line is bent by it, and
+    show nothing (:func:`_background_falls`): their decay is then read down to the
+    level the record ends at, which it never met. What the other bands show says when.
+
+    Asked of a band that shows no fall and can hold one
+    (:meth:`_ReadToItsEnd.may_hide_a_fall`). The others are then read, the highest
+    first, until enough of them agree and the band falls where they do: machines can
+    stop one after another, each heard in some of the bands. Where each falls is kept in
+    every case, and its reading for its own turn as long as the readings kept fit in
+    :data:`_BYTES_OF_BANDS_HELD`; a band past that is read again on its turn. An
+    analysis that reads its bands from the highest down
+    (:meth:`phonometry.room.acoustics._Record.of_each_band`) finds those over the
+    one that asks read already.
+
+    The noise that a linear deconvolution leaves in each band ends at another time in
+    each (ISO 18233:2006, B.5), and so do bands gated one after another: further apart
+    than :data:`_ONE_FALL_S` they show no fall together, as after a sweep of some
+    seconds. After one of half a second or less they can. A band read alone has no other
+    to ask, nor has the one a part of a record is cut for.
+
+    :ivar how: How they are read.
+    """
+
+    how: _HowRead
+    _falls: dict[int, int | None] = field(default_factory=dict, init=False, repr=False)
+    _held: dict[int, _ReadToItsEnd] = field(
+        default_factory=dict, init=False, repr=False
+    )
+
+    def read(self, record: _BandRecord) -> _ReadToItsEnd:
+        """One band, read to where its background falls, in it or in the others.
+
+        :param record: The record and the band.
+        """
+        band = self._held.pop(record.index, None)
+        if band is None:
+            band = _ReadToItsEnd.of(record, self.how)
+        self._falls[record.index] = band.falls
+        if (
+            band.falls is not None
+            or record.bank is None
+            or record.stopped_short
+            or record.given.of_one_band
+            or band.squared.verdict.kind not in _ASKED_WHERE_THEIR_BACKGROUND_FALLS
+            or not band.may_hide_a_fall()
+        ):
+            return band
+        for at in self._falls_together(record, record.bank.n_bands):
+            short = band.to_the_fall_of_others(at)
+            if short is not None:
+                return band.ending_as(short)
+        return band
+
+    def _falls_together(self, record: _BandRecord, bands: int) -> Iterator[int]:
+        """The samples of the record at which enough of its bands fall together.
+
+        Enough are :data:`_BANDS_THAT_FALL` of the bands, and two at least
+        (:func:`_one_fall`). Machines switched off one after another are a fall each, and
+        what falls in some bands at other times takes nothing from those that fall
+        together. Each fall is given once, when enough bands are found to show it, and no
+        more bands are read for the next one unless it is asked for. None are once those
+        left are too few.
+
+        :param record: The record, and the band that asks.
+        :param bands: How many bands are read together.
+        """
+        enough = max(2, math.ceil(_BANDS_THAT_FALL * bands))
+        within = _ONE_FALL_S * record.fs
+        falls: list[int] = []
+        found: list[int] = []
+        for index in reversed(range(bands)):
+            at = self._fall_of(
+                _BandRecord(record.given, record.source, record.bank, index)
+            )
+            if at is not None and all(abs(at - fall) > within for fall in found):
+                bisect.insort(falls, at)
+                together = _one_fall(falls, enough, within)
+                if together is not None:
+                    yield together
+                    found.append(together)
+                    falls = [fall for fall in falls if abs(fall - together) > within]
+            if len(falls) + index < enough:
+                return
+
+    def _fall_of(self, record: _BandRecord) -> int | None:
+        """The sample of the record at which one of its bands shows a fall."""
+        index = record.index
+        if index not in self._falls:
+            band = _ReadToItsEnd.of(record, self.how)
+            self._falls[index] = band.falls
+            # Of a band the squared signal, what it is smoothed to and its levels.
+            size = 3 * sum(each.recorded.q.nbytes for each in self._held.values())
+            if size + 3 * band.recorded.q.nbytes <= _BYTES_OF_BANDS_HELD:
+                self._held[index] = band
+        return self._falls[index]
 
 
 def _last_fall(
@@ -4151,7 +4580,6 @@ class _MidOctave:
             bank,
             0,
             time_reversed=True,
-            early=False,
             arrivals=False,
         )
         window = self._window
@@ -5773,11 +6201,25 @@ class _Band:
     noise: float
     after: int | None
     dynamic_range: float
+    _cells: dict[tuple[float, int], _Cells | None] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
     @cached_property
     def line(self) -> tuple[float, float] | None:
         """The 5.3.3 line of the whole band (:func:`_decay_line`)."""
         return self.line_through(self.smoothed.size, after=self.after)
+
+    def cells(self, bandwidth: float, first: int) -> _Cells | None:
+        """The cells of the band from a sample on (:meth:`_Cells.of`), read once.
+
+        :param bandwidth: Its bandwidth in Hz.
+        :param first: Sample of the smoothed band the first of them starts at.
+        """
+        asked = (bandwidth, first)
+        if asked not in self._cells:
+            self._cells[asked] = _Cells.of(self, bandwidth, first)
+        return self._cells[asked]
 
     def line_through(
         self, stop: int, *, after: int | None = None, cut: bool = False
@@ -7033,6 +7475,15 @@ class LaterSound:
     level: float
     verdict: Verdict
 
+    @property
+    def cut_for_it_alone(self) -> bool:
+        """Whether the record was cut for this band and no other is read on that part.
+
+        Before it rises, and not where the record sounds again, which cuts it for all
+        the bands that hold that sound.
+        """
+        return self.witness == "rises"
+
 
 class PastItsBackground(NamedTuple):
     """What a band holds after a background it met inside its record.
@@ -7094,10 +7545,11 @@ class BandDecay:
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
         (:attr:`Verdict.faded`), where the background the band rests on after
-        its decay falls (:func:`_background_falls`), or where the band is read
-        as the record cut at its first later sound, or before it rises to the
-        level it ends at (``later``): what both curves hold ends there at the
-        latest. ``None`` where the record is read whole.
+        its decay falls, in it (:func:`_background_falls`) or in the other bands
+        (:class:`_BandsTogether`), or where the band is read as the record cut
+        at its first later sound, or before it rises to the level it ends at
+        (``later``): what both curves hold ends there at the latest. ``None``
+        where the record is read whole.
     :ivar buried: Whether the band shows no decay line and the record shows
         that it lies in its noise from where it meets it
         (:func:`_lies_in_its_noise`): its energies are then those of its
@@ -7242,9 +7694,10 @@ class _BandSetup:
     :ivar ends: One past the last sample of the record the band is read to,
         where the record ends under the background its decay met
         (:attr:`Verdict.faded`), or where the background the band rests on
-        after its decay falls (:func:`_background_falls`): the level it ends
-        at is then that background, whatever follows the record. ``None``
-        where it is read whole.
+        after its decay falls, in it (:func:`_background_falls`) or in the other
+        bands (:class:`_BandsTogether`): the level it ends at is then that
+        background, whatever follows the record. ``None`` where it is read
+        whole.
     """
 
     bandwidth: float
@@ -7264,7 +7717,6 @@ def _band_energy(
     index: int,
     *,
     time_reversed: bool,
-    early: bool,
     arrivals: bool,
 ) -> tuple[_BandSetup, NDArray[np.float64]]:
     """Filter and square one band of a record (see :func:`analyse_band`).
@@ -7306,7 +7758,7 @@ def _band_energy(
         guard=guard,
         start=start,
         smooth=round(max(MIN_SMOOTH_S, SMOOTH_BANDWIDTHS / bandwidth) * fs),
-        kernel=band_kernel(bank, index) if early else None,
+        kernel=None,
     )
     return setup, band * band
 
@@ -8280,7 +8732,6 @@ def another_sound_from(
         bank,
         index,
         time_reversed=True,
-        early=False,
         arrivals=False,
     )
     first = max(setup.start, setup.lead)
@@ -8377,7 +8828,6 @@ class _BandReader:
             self.bank,
             self.index,
             time_reversed=self.time_reversed,
-            early=False,
             arrivals=False,
         )
         first = max(setup.start, setup.lead)
@@ -8412,7 +8862,7 @@ class _BandReader:
         live = live_length(self.record.x[:cut])
         if live <= self.record.onset.start:
             return None
-        part = self.record.cut_at(live)
+        part = self.record.cut_at(live, of_one_band=True)
         # The part has transforms of its own, of about the same size, and the cut is
         # of this band alone: both held at once are where the analysis takes most.
         self.record.centred(self.offset).without_its_transforms()
@@ -8491,7 +8941,8 @@ class _BandReader:
         :param limit: The integration limit of the caller.
         """
         if limit is not None:
-            return self.read(self.record.cut_at(short.live), short.verdict, limit=limit)
+            part = self.record.cut_at(short.live, of_one_band=True)
+            return self.read(part, short.verdict, limit=limit)
         return short.analysis if self.early else short.analysis.without_early_curves()
 
     def with_curves(self) -> Self:
@@ -8678,7 +9129,8 @@ def _before_it_rises(
     kept: float | None = None
     for short in reader.before_it_rises(unlimited, verdict, complete=complete):
         seconds = (short.cut - record.onset.index) / record.fs
-        if complete and record.cut_at(short.live).ends_over_its_background:
+        part = record.cut_at(short.live, of_one_band=True)
+        if complete and part.ends_over_its_background:
             kept = seconds if kept is None else kept
             continue
         read = reader.up_to_the_limit(short, limit)
@@ -8847,7 +9299,6 @@ class _TwoReadings:
             self.bank,
             self.index,
             time_reversed=self.time_reversed,
-            early=False,
             arrivals=arrivals,
         )
 
@@ -9040,6 +9491,38 @@ class _BandRecord:
         """A squared band signal, ``lead`` samples of lead first, read to the stop."""
         return q[: lead + self.x.size] if self.stopped_short else q
 
+    def squared(
+        self, reading: Verdict, *, time_reversed: bool, arrivals: bool = False
+    ) -> tuple[_BandSetup, SquaredBand]:
+        """The band filtered and squared, read to the stop.
+
+        :param reading: What the broadband response says of the record.
+        :param time_reversed: Filter with the time-reversal technique.
+        :param arrivals: Whether the record ends in separate arrivals.
+        :return: Where its integral starts, and the squared band signal.
+        """
+        setup, q = _band_energy(
+            self.source.x,
+            self.fs,
+            self.onset,
+            self.bank,
+            self.index,
+            time_reversed=time_reversed,
+            arrivals=arrivals or reading.kind != "decay",
+        )
+        q = self.read(q, setup.lead)
+        record_stop = setup.lead + self.x.size
+        span = BandSpan(
+            start=setup.start,
+            record_start=setup.lead,
+            record_stop=record_stop,
+            guard=setup.guard,
+            smooth=setup.smooth,
+            origin=setup.lead + self.onset.index,
+            ringing=q.size - record_stop,
+        )
+        return setup, SquaredBand(q, self.fs, span, reading)
+
     def rung_out(self, q: NDArray[np.float64]) -> NDArray[np.float64]:
         """The squared band signal of the forward filter with all its ringing.
 
@@ -9166,37 +9649,23 @@ def _integrated_band(
     :return: Where the integral starts, the integral, and what the band was read as:
         *reading*, or one decay (:attr:`BandDecay.kind`).
     """
-    x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
-    setup, q = _band_energy(
-        record.source.x,
-        fs,
-        onset,
-        bank,
-        record.index,
-        time_reversed=time_reversed,
-        early=early,
-        arrivals=arrivals or reading.kind != "decay",
-    )
-    q = record.read(q, setup.lead)
-    record_stop = setup.lead + x.size
-    recorded = SquaredBand(
-        q,
-        fs,
-        BandSpan(
-            start=setup.start,
-            record_start=setup.lead,
-            record_stop=record_stop,
-            guard=setup.guard,
-            smooth=setup.smooth,
-            origin=setup.lead + onset.index,
-            ringing=q.size - record_stop,
-        ),
-        reading,
-    )
+    if arrivals:
+        setup, recorded = record.squared(
+            reading, time_reversed=time_reversed, arrivals=True
+        )
+        squared = _ends_where_the_record_does(recorded)
+    else:
+        how = _HowRead(
+            record.bank,
+            time_reversed=time_reversed,
+            verdict=reading,
+            offset=record.source.offset,
+        )
+        ended = record.given.bands(how).read(record)
+        setup, recorded, squared = ended.setup, ended.recorded, ended.squared
+    if early:
+        setup = replace(setup, kernel=record.kernel(setup))
     whole = setup
-    squared = _ends_where_the_record_does(recorded)
-    if not arrivals:
-        squared = _ends_where_its_background_falls(squared, setup.bandwidth)
     if squared is not recorded:
         setup = replace(setup, ends=squared.span.stop - setup.lead)
         reading = squared.verdict
@@ -9230,10 +9699,11 @@ def _integrated_band(
         return setup, own.with_floor_of(read.integration), reading
     if not _ends_in_digital_silence(record, read.integration, recorded.verdict, setup):
         return setup, read.up_to(integration_limit), reading
+    q = recorded.q
     if not time_reversed and not arrivals:
         q = record.rung_out(q)
     integration = integrate(
-        SquaredBand(q, fs, recorded.span),
+        SquaredBand(q, record.fs, recorded.span),
         whole=True,
         last_arrival=record.last_arrival(),
     )

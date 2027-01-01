@@ -3740,7 +3740,7 @@ holds from there, and is named.
 | What moved | 4.2.0 | 4.2.1 |
 | --- | --- | --- |
 | T20 and T30 of 216 decays of 0.6 s and 2 s with a noise that enters 40 dB to 60 dB under their start, keeps its level and stops, in the seven octaves from 125 Hz to 8 kHz | 2323 of 3024 valid, 356 of them more than 5 % off with no warning, up to 2.9 times the room's | 2223 valid, two of them more than 5 % off, a T20 at 125 Hz 17 % and 6 % long in records whose other octaves are named. Of the 356, 256 read right, 61 are not read and 37 read within 5 % and are not valid |
-| The same decays in the 63 Hz octave | 328 of 432 valid, 44 of them more than 5 % off, up to 39 % | 322 valid, 40 of them more than 5 % off, up to 39 %, 32 with no warning |
+| The same decays in the 63 Hz octave | 328 of 432 valid, 44 of them more than 5 % off, up to 39 % | 307 valid, 7 of them more than 5 % off, up to 30 %, one with no warning |
 | 48 of those decays in the one-third octaves up to 250 Hz | 533 valid, 68 of them more than 5 % off | 529 valid, 64 of them more than 5 % off, up to 3.6 times the room's |
 | 72 of those decays broadband | 111 of 144 valid, 18 of them more than 5 % off with no warning | 101 valid, 8 of them more than 5 % off with no warning, T20 up to 27 % and T30 up to 13 % long |
 | T30 of a decay of 1 s with its octaves gated 40 dB one after another, 2 kHz at 3 s to 125 Hz at 7 s | 1.08 s at 250 Hz and 1.14 s at 500 Hz, flagged valid; 7.14 s at 125 Hz, flagged invalid | 0.95 s, 1.01 s and 1.05 s, as without the gates |
@@ -3887,3 +3887,33 @@ the hall, T20 1.47 s and T30 1.20 s stay flagged valid in the broadband response
 with that band as `limits`, so that its scatter is counted. If a click or a strong
 direct sound comes well before the response you want, cut the record at the arrival of the
 second sound and read it again.
+
+## After 4.0: a background that falls, asked of the bands that do not show it, in 4.2.1
+
+A machine that stops while the record runs falls silent in every band at once. 4.2 read
+each band to where it shows its own background to fall, and the low and the narrow bands
+hold too few cells of that noise to show it: they were read down to the quieter noise of
+the end of the record, which their decay never met. Where a third of the bands analysed
+together, and two at least, show a fall, each within 40 ms of the middle one of them, 4.2.1
+asks the others for it at that time, and for each such fall in turn where machines stop one
+after another. A band whose level falls there by 3 dB or more over what its decay was
+losing just before, with that decay 10 dB or more under the level it held, is read to it.
+
+| What moved | 4.2.0 | 4.2.1 |
+| --- | --- | --- |
+| T30 of a decay of 1 s over a noise 50 dB under it, 10 dB louder until 1.6 s of a record of 3.55 s, in the 125 Hz octave | 2.8 s, flagged valid with no warning | none: the louder noise leaves too little range for it |
+| T20 and T30 of 252 decays of 0.6 s, 1 s and 2 s over a noise 50 dB down, 8 dB to 28 dB louder for the first 40 % to 45 % of the record, in the six octaves from 125 Hz to 4 kHz | 657 of 3024 valid, 192 of them more than 5 % off, up to 6.7 times the room's | 512 valid, 12 of them more than 5 % off: nine T20 by 5 % to 12 %, and at 125 Hz a T20 5.9 times the room's, a T30 2.2 times and another 7 % long. Of the 192, 138 are no longer valid and 43 are right. Of the 465 that were right, 8 are no longer valid and one T20 is 5 % short |
+| EDT of the same decays | 595 of 1512 valid, 26 of them more than 5 % off | 560 valid, 10 of them more than 5 % off. Of the 569 that were right, 18 are no longer valid and one is 6 % short |
+| 63 of those decays in the one-third octaves from 100 Hz to 5 kHz | 554 of 2268 valid, 295 of them more than 5 % off, up to 9 times the room's | 325 valid, 57 of them more than 5 % off, up to 4.2 times the room's, 39 of them in the decays of 0.6 s |
+| 36 decays with the noise 6 dB louder, in octaves | 395 of 432 valid, 80 of them more than 5 % off, up to 1.3 times the room's | 386 valid, 72 of them more than 5 % off |
+| A decay of 0.5 s over a noise that loses 10 dB in 0.6 s, from 3 s of a record of 4 s, T30 in the octaves from 125 Hz to 4 kHz | 7.7 s to 10.9 s in four of the six, flagged invalid | 0.48 s to 0.54 s in the six |
+| 2346 measured responses, in octaves and one-third octaves | | no value, flag or warning moves |
+
+A band analysed alone has no other to ask and reads as in 4.2.0. `room.decay_curve` of one
+band, or limits that hold a single one, can so differ from the analysis of all of them:
+analyse the bands of such a record together. A machine that stops before the decay lies some
+10 dB to 15 dB under its noise is not found, however many bands show it, and what is read
+over that noise is as in 4.2.0: cut such a record where it stops. The broadband response is
+not read so. The noises a linear deconvolution leaves end in one band after another, further
+apart than 40 ms after a sweep of some seconds, and are then asked of no other band; after a
+sweep of 0.5 s or less they can be taken for one fall.

@@ -89,6 +89,17 @@ def holding_a_sound_that_stops(x: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.concatenate((x[:first], x[first:last] + held, x[last:]))
 
 
+def over_a_background_that_falls(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The same with a noise 50 dB down up to 1.4 s, 10 dB over the background.
+
+    The octaves at 125 Hz and 250 Hz, which show no fall of it, ask the others for it:
+    those over them, which the same analysis has read by then.
+    """
+    louder = 10.0 ** (-50.0 / 20.0) * np.random.default_rng(5).standard_normal(x.size)
+    louder[round(1.4 * FS) :] = 0.0
+    return x + louder
+
+
 def heard_through_a_resonance(x: NDArray[np.float64]) -> NDArray[np.float64]:
     """The same 80 ms after a direct sound, through a source that rings at 1 kHz.
 
@@ -255,7 +266,14 @@ WORK = {
     "room parameters of a record that holds a sound that stops": _Work(
         lambda x, _: room.room_parameters(holding_a_sound_that_stops(x), FS, **OCTAVES),
         bands=8,
-        most=(4.0, 15, 2, 1, 1, 35, 220, 2.5, 2, 4.6, 0),
+        most=(4.0, 17, 2, 1, 1, 35, 290, 2.5, 2, 4.6, 0),
+    ),
+    "room parameters of a record whose background falls": _Work(
+        lambda x, _: room.room_parameters(
+            over_a_background_that_falls(x), FS, **OCTAVES
+        ),
+        bands=8,
+        most=(5.0, 17, 2, 1, 1, 35, 110, 2, 1, 4.6, 0),
     ),
     "room parameters of a hall heard through a resonance": _Work(
         lambda x, _: room.room_parameters(heard_through_a_resonance(x), FS, **OCTAVES),
@@ -308,6 +326,71 @@ def test_a_band_and_a_record_are_read_once(name: str, done: Counter[str]) -> Non
         if not least[kind] <= count <= most[kind]
     }
     assert not outside
+
+
+def ending_where_each_low_band_starts_again(
+    fs: int, seconds: float, seed: int
+) -> NDArray[np.float64]:
+    """A decay over a noise that stops and starts again, at another time in each band.
+
+    Of the one-third octaves from 31.5 Hz to 1 kHz, over a steady noise from 1.5 kHz up:
+    each of them rises to the noise it ends in, and is read as the record cut before it.
+    """
+    rng = np.random.default_rng(seed)
+    at = np.arange(round(seconds * fs)) / (fs * seconds)
+    x = rng.standard_normal(at.size) * 10.0 ** (-30.0 * at)
+    for third in range(16):
+        centre = 31.5 * 2.0 ** (third / 3.0)
+        edges = np.array([centre / 2.0 ** (1 / 6), centre * 2.0 ** (1 / 6)])
+        band = signal.butter(3, edges, "bandpass", fs=fs, output="sos")
+        noise = signal.sosfilt(band, rng.standard_normal(x.size))
+        quiet = (at > 0.3) & (at < 0.55 + 0.3 * rng.random())
+        level = np.where(quiet, -52.0, -40.0) + 10.0 * np.log10(400.0 / centre)
+        x += noise * 10.0 ** (level / 20.0)
+    high = signal.butter(6, 1500.0, "highpass", fs=fs, output="sos")
+    x += 1e-2 * signal.sosfilt(high, rng.standard_normal(x.size))
+    before = 10.0 ** (-75.0 / 20.0) * rng.standard_normal(fs // 4)
+    return np.concatenate((before, x))
+
+
+def test_a_band_cut_for_itself_does_not_have_the_others_filtered(
+    done: Counter[str],
+) -> None:
+    """The part of a record that one band is read on is read for that band alone.
+
+    The low ones of 25 one-third octaves are cut at a sample of their own, some at two:
+    four or five readings for each band of the record in all. To ask the others on each
+    part where their background falls would read all of them on it, over 400 times.
+
+    The bands are read from the highest down, and the warning names the lowest of those
+    that rise all the same, the first of the analysis.
+    """
+    x = ending_where_each_low_band_starts_again(16000, 6.0, 3)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        room.room_parameters(x, 16000, limits=(25.0, 6300.0), fraction=3)
+    assert str(caught[0].message).startswith("The 25 Hz band rises")
+    assert 25 < done["band readings"] <= 122
+    assert 25 < done["filterings"] <= 177
+
+
+@pytest.mark.parametrize("held", [None, 0])
+def test_the_bands_read_for_a_fall_are_those_whose_turn_comes_next(
+    held: int | None, done: Counter[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A band asks those over it, which are read already, however long the record.
+
+    The readings of the bands read ahead are kept up to 64 MB, which 24 one-third
+    octaves of 48 kHz fill in 2.3 s of record. With none kept, as past that, no more
+    bands are read than with all of them.
+    """
+    if held is not None:
+        monkeypatch.setattr(_decay, "_BYTES_OF_BANDS_HELD", held)
+    x = over_a_background_that_falls(decaying(1.0, 3.0))
+    room.room_parameters(x, FS, **THIRDS)
+    done.clear()
+    room.room_parameters(x, FS, **THIRDS)
+    assert 24 <= done["band readings"] <= 45
 
 
 #: What holds the samples of a record, their transform and the products of its bands.
@@ -367,8 +450,10 @@ def test_a_part_of_a_record_goes_when_the_next_is_read(
     records, transforms = _Held(), _Held()
     centred, transform = _decay.CentredRecord, fft.rfft
 
-    def followed(x: NDArray[np.float64], start: int) -> _decay.CentredRecord:
-        record = centred(x, start)
+    def followed(
+        x: NDArray[np.float64], start: int, offset: float
+    ) -> _decay.CentredRecord:
+        record = centred(x, start, offset)
         records.add(record)
         return record
 

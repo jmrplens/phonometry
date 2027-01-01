@@ -163,10 +163,32 @@ from. The band is read in up to 64 cells, and shows a fall in one of two ways:
 
 A decay of 0.5 s in a record of 4 s, over a noise 60 dB under it that is 10 dB
 louder until 3.4 s, read a T30 of 10.6 s in the 500 Hz octave in 4.1.0, flagged
-valid; it reads 0.51 s. A fall the band does not show so is drawn as a slower
+valid; it reads 0.51 s. A fall that no band shows so is drawn as a slower
 part: with noise that steps down by 6 dB near the end of the record, the 125 Hz
-octave of a decay of 1 s, filtered forward, reads T30 1.15 s where its first
-line gave 1.07 s.
+octave of a decay of 1 s, analysed alone and filtered forward, reads T30 1.15 s
+where its first line gave 1.07 s.
+
+A machine that stops falls silent in every band at once, but a low or a narrow
+band can hold too few cells of its noise to show it, or decay on a line that the
+noise bends. The other bands say when. Where a third of the bands analysed
+together, and two at least, show a fall, each within 40 ms of the middle one of
+them, each of the rest is read to that time too, if its level falls there by 3 dB
+or more over what its decay was losing just before, and that decay lies 10 dB or
+more under the level it held. Where machines stop one after another, each such fall
+is looked for in the band in turn, and what other bands show at other times does not
+count. A low octave in the slower part of a decay of two slopes goes on falling
+as it did, and is left as it is; in 2 of 80 synthetic records it still lost its T30, and
+its T20 read 6 % and 7 % short. A
+decay of 1 s over a noise 50 dB under it, 10 dB louder until 1.6 s of a record of
+3.55 s, read a T30 of 2.8 s in the 125 Hz octave in 4.2.0, flagged valid, for the
+1.0 s of the same decay without the noise. It reads none now, for that noise leaves
+the band too little range for one.
+What a deconvolution leaves in each band ends in one after another: further apart
+than those 40 ms after a sweep of some seconds, so that it is asked of no other band.
+After a sweep of 0.5 s or less the ends can be taken for one fall. A band analysed
+alone can ask no other: `decay_curve(ir, fs,
+band=125.0)`, or `room_parameters` with limits that hold one band, still reads the
+2.8 s. Analyse the bands of such a record together.
 
 **The early measures are windowed before they are filtered.** EDT, clarity
 and definition depend on *when* energy arrives, and the delay of
@@ -2199,9 +2221,8 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   same takes with only 1 s of silence, 39 T20 and T30
   are still more than 5 % off and flagged valid, for 143 in 4.2.0: 36 at 8 kHz after
   the sweeps of 20 s and 30 s, up to 24 times the room's. A 24-bit array of a 30 s
-  sweep with noise 5 dB under it reads T20 up to 58 times too long, as in 4.2.0. A noise
-  held for 0.4 s after a decay of 1 s, 40 dB down, still leaves the 63 Hz octave a
-  T30 twice as long, flagged valid. Hand over the result of `impulse_response()`
+  sweep with noise 5 dB under it reads T20 up to 58 times too long, as in 4.2.0. Hand
+  over the result of `impulse_response()`
   itself, or [build it again from its file](room-impulse-response.md#what-the-room-functions-read-of-a-deconvolved-sweep),
   or cut such a record by hand where its edit begins.
 - **A noise held after the decay, in the low bands and broadband.** In 216 synthetic
@@ -2209,12 +2230,33 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   keeps its level and stops, 2 of the 2223 T20 and T30 flagged valid in the octaves
   from 125 Hz to 8 kHz are more than 5 % off: a T20 at 125 Hz 17 % and 6 % long, in
   records whose other octaves are named. Another such record gave one 25 % long. In
-  the 63 Hz octave 40 of 322 are, up to 39 %, and 32 of them come with no warning. In
+  the 63 Hz octave 7 of 307 are, up to 30 %, and one of them comes with no warning. In
   the one-third octaves up to 250 Hz of 48 of those decays 64 of 529 are, up to 3.6
   times the room's. The broadband response of 72 of them, which is read to the stop
   unless it is shown to sound again, reads 8 of 101 long with no warning, T20 by up
   to 27 % and T30 by up to 13 %. Record again without the noise, or cut the record
   before it.
+- **A background that falls and that its band does not show.** In 252 synthetic decays
+  of 0.6 s, 1 s and 2 s over a noise 50 dB down, 8 dB to 28 dB louder for the first 40 % to
+  45 % of the record, 12 of the 512 T20 and T30 flagged valid in the octaves from 125 Hz to
+  4 kHz are more than 5 % off, where 4.2.0 gave 192 of 657, up to 6.7 times the room's:
+  nine T20 by 5 % to 12 %, and at 125 Hz a T20 5.9 times the room's, a T30 2.2 times and
+  another 7 % long. A short decay under a far louder noise can leave the 125 Hz octave no
+  decay line: in 7 of 96 more decays of 0.6 s, with the noise 20 dB to 28 dB louder, one
+  octave reads a T20 4.1 to 5.7 times the room's, flagged valid, with no warning that names it. In
+  the one-third octaves from 100 Hz to 5 kHz of 63 decays 57 of 325 are off, up to 4.2
+  times the room's, 39 of them in the decays of 0.6 s, and in 4.2.0 295 of 554 were. A
+  fall of 6 dB is shown by fewer bands: 72 of 386 are off in the octaves, up to 1.3 times
+  the room's, for 80 of 395 in 4.2.0.
+- **A machine that stops soon after the decay meets its noise.** No band is read to the
+  fall of a noise its decay does not yet lie some 10 dB to 15 dB under, however many bands
+  show it. Over a decay of 1 s and a noise 50 dB down, 8 dB or 10 dB louder at first, 110 of
+  the 141 valid T30 are more than 5 % long, up to 29 %, where it stops at 0.8 s or 0.9 s;
+  27 of 28 are where it stops at 1.0 s, 11 of 11 at 1.1 s and 3 of 4 at 1.2 s, up to 1.8
+  times the room's. A noise 40 dB down that starts where such a decay meets it and stops
+  after 0.4 s or 0.5 s, while the decay goes on, leaves every octave from 63 Hz to 8 kHz a
+  T30 1.3 to 2.4 times the room's. All are flagged valid with no warning, as in 4.2.0. Cut
+  the record where the machine stops, or record again without it.
 - **A slower part the record does not follow into its noise.** The line of a
   decay of two slopes is drawn again only where the record shows the slower
   part 10 dB under the noise before its last tenth begins. The decay above,
@@ -2243,7 +2285,9 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   steps or inside the last tenth of the record, one that held for fewer
   than four cells or was not steady, and one that fades slowly beside the
   cells: 10 dB lost over 0.4 s of a record of 4 s are read as a fall in the
-  octaves from 250 Hz to 4 kHz, and over 0.6 s in two of the five. Two signs that something is wrong are
+  octaves from 250 Hz to 4 kHz, and over 0.6 s in two of the five, and the other
+  octaves of the same analysis are read to the time those show. Two signs that
+  something is wrong are
   `nonlinearity_t30` over 10 permille and a `curvature` over 10 %. Look at the
   record, or record the background alone, and cut where it changes.
 
@@ -2288,7 +2332,10 @@ quantity="reverberation")` returns the decay curve of one band or of the
 broadband response, a `DecayCurve` read by name as `.times` and `.levels`,
 with the `truncation_level` it was compensated at;
 `quantity="early_decay"` returns the curve of the windowed response that
-EDT is read from (`room.DECAY_CURVE_QUANTITIES` holds the two values).
+EDT is read from (`room.DECAY_CURVE_QUANTITIES` holds the two values). It is the
+curve `room_parameters` reads the same band from, unless that band is read there to
+a [fall of the background](#how-the-decay-is-analysed) that only the
+other bands show.
 
 **About `zero_phase`.** Up to 4.1.0, `zero_phase=True` filtered each band
 forward and backward, and this page presented it as the technique of the

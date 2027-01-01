@@ -244,10 +244,34 @@ maneras:
 
 Un decaimiento de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo
 de él que es 10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s
-en la octava de 500 Hz, marcado como válido; ahora da 0,51 s. La bajada que la banda no muestra así se traza como una
-parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
-registro, la octava de 125 Hz de un decaimiento de 1 s, filtrada hacia delante,
-da un T30 de 1,15 s donde su primera recta daba 1,07 s.
+en la octava de 500 Hz, marcado como válido; ahora da 0,51 s. La bajada que
+ninguna banda muestra así se traza como una parte más lenta: con un ruido que baja
+6 dB de golpe cerca del final del registro, la octava de 125 Hz de un decaimiento
+de 1 s, analizada sola y filtrada hacia delante, da un T30 de 1,15 s donde su
+primera recta daba 1,07 s.
+
+Una máquina que se para deja de sonar en todas las bandas a la vez, pero una banda
+grave o estrecha puede contener muy pocas celdas de su ruido para mostrarlo, o
+decaer sobre una recta que el ruido tuerce. Las demás bandas dicen cuándo. Donde un
+tercio de las bandas analizadas juntas, y dos como mínimo, muestran una bajada, cada
+una a 40 ms como mucho de la central de ellas, cada una de las restantes se lee
+también hasta ese momento, si su nivel baja ahí 3 dB o más por encima de lo que su
+decaimiento venía perdiendo y ese decaimiento queda 10 dB o más por debajo del nivel
+que mantenía. Donde varias máquinas se paran una tras otra, cada una de esas bajadas
+se busca en la banda por turno, y lo que otras bandas muestran en otros momentos no
+cuenta. Una octava grave en la parte más lenta de un decaimiento de dos pendientes sigue bajando
+como venía, y se deja como está; en 2 de 80 registros sintéticos perdió aun así su T30, y
+su T20 salió un 6 % y un 7 % corto. Un
+decaimiento de 1 s sobre un ruido 50 dB por debajo, 10 dB más fuerte hasta los 1,6 s
+de un registro de 3,55 s, daba en la 4.2.0 un T30 de 2,8 s en la octava de 125 Hz,
+marcado como válido, donde el mismo decaimiento sin el ruido da 1,0 s. Ahora no da
+ninguno, porque ese ruido deja a la banda muy poco rango para él. Lo que una deconvolución deja en cada banda
+acaba en una tras otra: con un barrido de unos segundos, con más de esos 40 ms entre
+una y otra, así que no se busca en ninguna otra. Con un barrido de 0,5 s o menos los
+finales pueden tomarse por una sola bajada. Una banda analizada sola no puede
+preguntar a ninguna: `decay_curve(ir, fs, band=125.0)`, o
+`room_parameters` con unos límites que solo contienen una banda, siguen dando los
+2,8 s. Analiza juntas las bandas de un registro así.
 
 **Las medidas tempranas se enventanan antes de filtrarse.** El EDT, la
 claridad y la definición dependen de *cuándo* llega la
@@ -2428,9 +2452,7 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   8 kHz tras los barridos de 20 s y 30 s, hasta 24 veces los de la sala. Un array de
   24 bits de un barrido de 30 s con un ruido 5 dB por debajo da un T20 hasta 58 veces
   demasiado largo, como en la 4.2.0.
-  Un ruido que se mantiene 0,4 s tras un decaimiento de 1 s, 40 dB por debajo,
-  todavía deja en la octava de 63 Hz un T30 el doble de largo, marcado como
-  válido. Entrega el propio resultado de `impulse_response()`, o
+  Entrega el propio resultado de `impulse_response()`, o
   [vuelve a construirlo desde su fichero](/es/buildings/rooms/room-impulse-response/#que-leen-las-funciones-de-sala-de-un-barrido-deconvolucionado),
   o corta a mano un registro así donde empieza su edición.
 - **Un ruido que se mantiene tras el decaimiento, en las bandas graves y en banda
@@ -2439,12 +2461,35 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   marcados como válidos en las octavas de 125 Hz a 8 kHz se desvían más de un 5 %: un
   T20 a 125 Hz un 17 % y un 6 % largo, en registros en los que el aviso nombra las
   demás octavas. Otro registro así dio uno un 25 % largo. En la octava de 63 Hz se
-  desvían 40 de 322, hasta un 39 %, y 32 de ellos salen sin aviso. En los tercios de
+  desvían 7 de 307, hasta un 30 %, y uno de ellos sale sin aviso. En los tercios de
   octava hasta 250 Hz de 48 de esos decaimientos se desvían 64 de 529, hasta 3,6 veces
   el de la sala. La respuesta de banda ancha de 72 de ellos, que se lee hasta el corte
   salvo que se vea que vuelve a sonar, da 8 de 101 largos y sin aviso, el T20 hasta un
   27 % y el T30 hasta un 13 %. Vuelve a medir sin el ruido, o corta el registro antes
   de que entre.
+- **Un fondo que baja sin que su banda lo muestre.** En 252 decaimientos sintéticos
+  de 0,6 s, 1 s y 2 s sobre un ruido 50 dB por debajo, entre 8 dB y 28 dB más fuerte
+  durante el primer 40 % a 45 % del registro, 12 de los 512 T20 y T30 marcados como válidos
+  en las octavas de 125 Hz a 4 kHz se desvían más de un 5 %, donde la 4.2.0 daba 192 de
+  657, hasta 6,7 veces el de la sala: nueve T20 en un 5 % a un 12 %, y en 125 Hz un T20 de
+  5,9 veces el de la sala, un T30 de 2,2 veces y otro un 7 % largo. Un decaimiento corto
+  bajo un ruido mucho más fuerte puede dejar la octava de 125 Hz sin recta de decaimiento:
+  en 7 de otros 96 decaimientos de 0,6 s, con el ruido entre 20 dB y 28 dB más fuerte, una
+  octava da un T20 de 4,1 a 5,7 veces el de la sala, marcado como válido y sin ningún aviso
+  que la nombre. En los tercios de octava de 100 Hz a 5 kHz de 63 decaimientos se desvían
+  57 de 325, hasta 4,2 veces el de la sala, 39 de ellos en los decaimientos de 0,6 s, y en
+  la 4.2.0 eran 295 de 554. Una bajada de 6 dB la muestran menos bandas: en las octavas se
+  desvían 72 de 386, hasta 1,3 veces el de la sala, donde la 4.2.0 daba 80 de 395.
+- **Una máquina que se para poco después de que el decaimiento alcance su ruido.** Ninguna
+  banda se lee hasta la bajada de un ruido si su decaimiento no queda ya entre 10 dB y 15 dB
+  por debajo de él, por muchas bandas que la muestren. Sobre un decaimiento de 1 s y un
+  ruido 50 dB por debajo, 8 dB o 10 dB más fuerte al principio, 110 de los 141 T30 válidos
+  son más de un 5 % largos, hasta un 29 %, si se para a los 0,8 s o 0,9 s; lo son 27 de 28
+  si se para a 1,0 s, 11 de 11 a 1,1 s y 3 de 4 a 1,2 s, hasta 1,8 veces el de la sala. Un
+  ruido 40 dB por debajo que empieza donde un decaimiento así lo alcanza y se para a los
+  0,4 s o 0,5 s, mientras el decaimiento sigue, deja en todas las octavas de 63 Hz a 8 kHz
+  un T30 de 1,3 a 2,4 veces el de la sala. Todos salen marcados como válidos y sin aviso,
+  como en la 4.2.0. Corta el registro donde se para la máquina, o graba de nuevo sin ella.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
   un decaimiento de dos pendientes solo se traza otra vez donde el registro
   muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece
@@ -2478,8 +2523,9 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   última décima parte del registro, el que se mantuvo menos de cuatro celdas
   o no era estable, y el que se apaga despacio al lado de las celdas: 10 dB
   perdidos en 0,4 s de un registro de 4 s se leen como una bajada en las octavas
-  de 250 Hz a 4 kHz, y en 0,6 s en dos de las cinco. Dos señales de que algo falla son una `nonlinearity_t30` por
-  encima de 10 por mil y una `curvature` por encima del 10 %. Mira el registro,
+  de 250 Hz a 4 kHz, y en 0,6 s en dos de las cinco, y las demás octavas del mismo
+  análisis se leen hasta el momento que muestran esas. Dos señales de que algo falla
+  son una `nonlinearity_t30` por encima de 10 por mil y una `curvature` por encima del 10 %. Mira el registro,
   o graba el fondo solo, y corta donde cambie.
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
@@ -2530,7 +2576,9 @@ quantity="reverberation")` devuelve la curva de decaimiento de una banda o de
 la respuesta de banda ancha, un `DecayCurve` que se lee por nombre como
 `.times` y `.levels`, con el `truncation_level` en el que se compensó;
 `quantity="early_decay"` devuelve la curva de la respuesta enventanada de la
-que sale el EDT (`room.DECAY_CURVE_QUANTITIES` guarda los dos valores).
+que sale el EDT (`room.DECAY_CURVE_QUANTITIES` guarda los dos valores). Es la curva de la
+que `room_parameters` lee esa misma banda, salvo que allí se lea hasta una
+[bajada del fondo](#como-se-analiza-el-decaimiento) que solo muestran las demás bandas.
 
 **Sobre `zero_phase`.** Hasta la 4.1.0, `zero_phase=True` filtraba cada banda
 hacia delante y hacia atrás, y esta página lo presentaba como la técnica de

@@ -295,9 +295,18 @@ class _Response:
         """The live samples read as a whole (``covered``)."""
         return self.given.cut_at(self.covered)
 
-    def cut_at(self, stop: int, verdict: _decay.Verdict) -> Self:
-        """The same record up to the sample ``stop``, with the verdict it has of it."""
-        given = self.given.cut_at(_decay.live_length(self.x[:stop]))
+    def cut_at(
+        self, stop: int, verdict: _decay.Verdict, *, of_one_band: bool = False
+    ) -> Self:
+        """The same record up to a sample.
+
+        :param stop: One past the last sample kept.
+        :param verdict: What its broadband response says of that part.
+        :param of_one_band: Whether one band alone is to be read on it
+            (:meth:`phonometry.room._decay.GivenRecord.cut_at`).
+        """
+        live = _decay.live_length(self.x[:stop])
+        given = self.given.cut_at(live, of_one_band=of_one_band)
         return replace(
             self,
             x=self.x[:stop],
@@ -731,7 +740,9 @@ def _band_cuts(
         if analysis is not None and analysis.ends is not None:
             ends = analysis.ends
         if analysis is not None and analysis.later is not None:
-            part = response.given.cut_at(analysis.later.cut)
+            later = analysis.later
+            alone = later.cut_for_it_alone
+            part = response.given.cut_at(later.cut, of_one_band=alone)
             increments = part.centred(response.offset).band(kernel).early
         held = np.cumsum(increments[response.onset.start : ends][::-1])[::-1]
         cuts.append(delivered.beside(np.asarray(held, dtype=np.float64)))
@@ -1324,7 +1335,9 @@ def _open_integral(
 
     A filtered band whose background stands after its decay and falls at once
     while the record runs ends at that fall too, and the level it held is the
-    noise taken from it (:func:`phonometry.room._decay._background_falls`).
+    noise taken from it (:func:`phonometry.room._decay._background_falls`). So does
+    one that does not show the fall, where the other bands of the analysis show it
+    together (:class:`phonometry.room._decay._BandsTogether`).
 
     :param response: The response, timed from the direct sound the integral
         counts from.
@@ -1343,7 +1356,8 @@ def _open_integral(
         later = analysis.later
         if later is not None:
             left_out = float(np.sum(increments[later.cut :])) / fs
-            cut = response.cut_at(later.cut, later.verdict)
+            alone = later.cut_for_it_alone
+            cut = response.cut_at(later.cut, later.verdict, of_one_band=alone)
             return _open_integral(cut, fs, bank, index).leaving_out(left_out, later)
         # Up to where the band is read to end, for a record edited past it.
         increments = increments[: analysis.ends]

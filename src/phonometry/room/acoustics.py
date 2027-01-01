@@ -88,6 +88,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass, field, replace
+from operator import itemgetter
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
@@ -153,7 +154,7 @@ from ._window_cuts import (
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -1593,6 +1594,24 @@ class _Causes:
     unmet: dict[int, _decay.OwnLevel] = field(default_factory=dict)
     silence: BandsBeforeSilence = field(default_factory=BandsBeforeSilence)
 
+    def lowest_first(self) -> None:
+        """Put the bands in order, whatever order they were read in.
+
+        A warning names the first of them.
+        """
+        for bands in (
+            self.applied,
+            self.stopped,
+            self.steady,
+            self.withheld,
+            self.lined,
+            self.shortened,
+        ):
+            bands.sort()
+        self.again.sort(key=itemgetter(0))
+        self.later.sort(key=itemgetter(0))
+        self.cut.sort(key=itemgetter(0))
+
 
 #: What shows that the level the line of a band met is its own decay
 #: (:attr:`_Causes.unmet`), as the advisory of its short decay says it.
@@ -1708,10 +1727,27 @@ class _Record:
         """Whether digital silence follows it, which says it was recorded whole."""
         return _decay.followed_by_silence(self.size, self.x.size)
 
-    def cut_ends_over_its_background(self, cut: int) -> bool:
-        """The same of the record cut at a sample, where a band of it is read to end."""
-        live = _decay.live_length(self.x[:cut])
-        return self.given.cut_at(live).ends_over_its_background
+    def cut_ends_over_its_background(self, later: _decay.LaterSound) -> bool:
+        """The same of the record cut at a later sound a band of it is read without."""
+        live = _decay.live_length(self.x[: later.cut])
+        part = self.given.cut_at(live, of_one_band=later.cut_for_it_alone)
+        return part.ends_over_its_background
+
+    def of_each_band(
+        self, read: Callable[[int], tuple[float, ...]]
+    ) -> NDArray[np.float64]:
+        """What is read of every band, a row for each, the lowest first.
+
+        They are read from the highest down. A low band is the one that asks the others
+        where their background falls
+        (:class:`phonometry.room._decay._BandsTogether`), and those over it, which show
+        it best, are then read already.
+
+        :param read: What reads one band.
+        """
+        rows = [read(index) for index in reversed(range(self.n_bands))]
+        self.causes.lowest_first()
+        return np.array(rows[::-1])
 
     def analyse(
         self,
@@ -2077,7 +2113,7 @@ class _Record:
                 "this library holds C, D and Ts to the same."
             )
         for met in (True, False):
-            bands = [index for index, band in untailed.items() if band.met is met]
+            bands = sorted(index for index, band in untailed.items() if band.met is met)
             if bands:
                 said[bands[0]] = untailed_text([untailed[index] for index in bands])
         if not said:
@@ -2780,7 +2816,9 @@ def decay_curve(
     """Decay curve of an impulse response.
 
     The curve a decay time of :func:`room_parameters` is read from, so that
-    what is drawn and what is reported cannot disagree.
+    what is drawn and what is reported agree. They part in one case: a band whose
+    background falls at once while the record runs and that does not show it is read
+    there to the fall the other bands show, and this function reads one band alone.
 
     ``quantity="reverberation"`` is the backward integral of the squared
     impulse response (ISO 3382-1:2009, 5.3.3, Equation (1)), with noise
@@ -3560,11 +3598,29 @@ def room_parameters(
     slower part of a decay fluctuates. A band read as the record cut before
     the later sound is read to a fall before that cut in the same way.
 
+    A band that shows no fall of its own is read to the one the others show: where a
+    third of the bands analysed together, and two at least, fall, each within 40 ms of
+    the middle one of them, and the level of the band falls there by 3 dB or more over
+    what its decay was losing just before, with that decay 10 dB or more under the level
+    it held. Where machines stop one after another, each such fall is asked of it. The
+    low and the narrow bands hold too few cells of a noise that stops to show it. A
+    noise that stops before the decay lies some 10 dB to 15 dB under it is not found,
+    however many bands show it: one 8 dB or 10 dB louder that stops 0.9 s into a decay
+    of 1 s leaves T30 up to 29 % long, flagged valid. The noises that a linear
+    deconvolution leaves end one after another, further apart than those 40 ms after a
+    sweep of some seconds; after one of 0.5 s or less they can be taken for one fall. A
+    band analysed alone, as :func:`decay_curve` does, has no other to ask: over a noise
+    50 dB under a decay of T = 1 s, 10 dB louder until 1.6 s of a record of 3.55 s, the
+    125 Hz octave reads T30 2.8 s alone, flagged valid, and none with the octaves up
+    to 4 kHz.
+
     The broadband response is not read so, nor is a background that falls
     steadily in decibels, in two steps, by less than 5 dB or inside the last
     tenth. One that fades slowly beside the cells may not be shown to fall:
     10 dB lost over 0.4 s of a record of 4 s are read as a fall in the five
-    octaves from 250 Hz to 4 kHz, and over 0.6 s in two of them. Read to the end of the record, over a noise 6 dB louder that
+    octaves from 250 Hz to 4 kHz, and over 0.6 s in two of them, to which the other
+    octaves of the analysis are then read. Read to the end of the record, over a
+    noise 6 dB louder that
     dies down before the last tenth, the 125 Hz octave of a decay of T = 1 s
     reads T30 1.15 s with ``decay_filtering="forward"``, flagged valid, for
     1.04 s, and over one 10 dB louder that fades for 3 s the 4 kHz octave of
@@ -4027,9 +4083,7 @@ def room_parameters(
     """
     with advisories_held():
         record = _record(ir, fs, limits, fraction, decay_filtering, onset_time_s)
-        values = np.array(
-            [_band_parameters(record, index) for index in range(record.n_bands)]
-        )
+        values = record.of_each_band(lambda index: _band_parameters(record, index))
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
@@ -4082,7 +4136,7 @@ def room_parameters(
                 lineless=bool(np.isposinf(truncation_level[index])),
                 untailed=bool(untailed[index] > 0.0),
                 buried=bool(buried[index] > 0.0),
-                over=record.cut_ends_over_its_background(left_out[index].cut),
+                over=record.cut_ends_over_its_background(left_out[index]),
                 met=left_out[index].met,
             )
             for index in np.flatnonzero(cut_short & ~emptied).tolist()
@@ -4383,11 +4437,10 @@ def decay_time(
     early = upper >= 0.0
     with advisories_held():
         record = _record(ir, fs, limits, fraction, decay_filtering, onset_time_s)
-        values = np.array(
-            [
-                _decay_time_of_band(record, index, (upper, lower), integration_limit)
-                for index in range(record.n_bands)
-            ]
+        values = record.of_each_band(
+            lambda index: _decay_time_of_band(
+                record, index, (upper, lower), integration_limit
+            )
         )
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         times, dynamic_range, truncation_level, bandwidth, nonlinearity = columns[:5]

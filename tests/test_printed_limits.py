@@ -640,6 +640,10 @@ _CONVERGENCE = (
     "without it is refused"
 )
 _ROW = "a column of a published table row, as the table prints it"
+_PART_FOR_ONE_BAND = (
+    "stated by the band that cuts the record for itself, for the part does not hold "
+    "what it is read for: nothing in it tells that no other band is read on it"
+)
 _SILENT_RECORD = (
     "whether the record a band was integrated from ends in separate arrivals "
     "with digital silence between them, a fact of that record the integral "
@@ -820,6 +824,7 @@ _STATED_FLAGS = {
     "phonometry.noise_control.silencer_in_situ.InstallationCase.source_area_rule": _ROW,
     "phonometry.room._decay.BandDecay.buried": _BURIED_RECORD,
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
+    "phonometry.room._decay.GivenRecord.of_one_band": _PART_FOR_ONE_BAND,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room._decay.LaterSound.met": _CUT_RECORD_MEETS_ITS_NOISE,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,

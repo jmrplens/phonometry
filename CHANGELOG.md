@@ -166,11 +166,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the 250 Hz and 500 Hz T30 read 13 % long, flagged valid.
 
   The lower and narrower bands and the broadband response of the same decays can still
-  read long, flagged valid. In the 63 Hz octave 40 of 322 T20 and T30 are more than
-  5 % off, up to 39 %, 32 of them with no warning; in the one-third octaves up to
-  250 Hz of 48 of those decays 64 of 529 are, up to 3.6 times the room's; and in the
-  broadband response of 72 of them, which is read to the stop unless it is shown to
-  sound again, 8 of 101 are, T20 up to 27 % and T30 up to 13 % long, with no warning.
+  read long, flagged valid. In the 63 Hz octave 7 of 307 T20 and T30 are more than 5 %
+  off, up to 30 %, one of them with no warning, where 44 of 328 were; in the one-third
+  octaves up to 250 Hz of 48 of those decays 64 of 529 are, up to 3.6 times the
+  room's; and in the broadband response of 72 of them, which is read to the stop
+  unless it is shown to sound again, 8 of 101 are, T20 up to 27 % and T30 up to 13 %
+  long, with no warning.
 - **What is shown to sound again before the stop of a record keeps clear of that
   sound.** No decay time of such a band, or of the broadband response, is read within
   10 dB of all it holds from where it falls lowest before that sound, as in a record
@@ -317,6 +318,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Four orders of image sources repeated every 3 ms and stopped, and four decays of 40 ms
   that begin 20 ms apart, no longer read a valid broadband decay time. In some of their
   octaves they still do, because the scatter of the two times is as wide there.
+- **A background that falls while the record runs is found in the bands that do not show
+  it.** 4.2.0 read each band to where its own background falls (ISO 3382-1:2009, 5.3.3). A
+  machine that stops falls silent in every band at once, but the low and the narrow bands
+  hold too few cells of its noise to show it, and were read down to the quieter noise of
+  the end of the record, which their decay never met: the 125 Hz octave of a decay of 1 s
+  over a noise 50 dB under it, 10 dB louder until 1.6 s of a record of 3.55 s, read T30
+  2.8 s, flagged valid with no warning. Where a third of the bands analysed together, and
+  two at least, show a fall, each within 40 ms of the middle one of them, the others are
+  asked for it there, and for each such fall in turn where machines stop one after another.
+  A band is read to it if its level falls there by 3 dB or more over what its decay was
+  losing just before, and that decay lies 10 dB or more under the level the band held. A
+  low octave in the slower part of a decay of two slopes goes on falling as it did, and is
+  left as it is, but for 2 of 80 records with a hiss that stops over the slower part: their
+  125 Hz octave loses its T30, and its T20 reads 6 % and 7 % short.
+
+  In 252 synthetic decays of 0.6 s, 1 s and 2 s over a noise 50 dB down, 8 dB to 28 dB louder
+  for the first 40 % to 45 % of the record, 192 of the 657 T20 and T30 given as valid in the
+  six octaves from 125 Hz to 4 kHz were more than 5 % off, up to 6.7 times the room's. Now 12
+  of 512 are: nine T20 by 5 % to 12 %, and in the 125 Hz octave of three records a T20 5.9
+  times the room's, a T30 2.2 times and another 7 % long. Of the 192, 138 are no longer given
+  as valid, for the louder noise leaves little or no range for them, and 43 read right. Some
+  that were right are not kept: 8 of 465 T20 and T30 and 18 of 569 EDT are no longer valid, and
+  a T20 and an EDT read 5 % and 6 % short. In the one-third octaves of 63 of those decays 295
+  of 554 were off and 57 of 325 are, up to 4.2 times the room's, 39 of them in decays of
+  0.6 s. A noise 6 dB louder is shown by fewer bands: 72 of 386 are still off, for 80 of 395.
+  All the measures of a room or an auditorium that read bands follow: EDT, C50, C80, D50, Ts,
+  G and the lateral and support measures.
+
+  Three cases read as in 4.2.0, flagged valid with no warning that names the band. A band too
+  short of range for a decay line over the louder noise: in 7 of 96 more decays of 0.6 s, with
+  a noise 20 dB to 28 dB louder, one octave reads T20 4.1 to 5.7 times the room's, where 73
+  read it 3.4 to 7.9 times. A machine that stops before the decay lies some 10 dB to 15 dB
+  under its noise, however many bands show it: over a decay of 1 s with that noise 8 dB or 10
+  dB louder until 0.8 s or 0.9 s, 110 of the 141 valid T30 are more than 5 % long, up to 29 %.
+  And a band analysed alone, which has no other to ask: `decay_curve` of one band, or limits
+  that hold one, can differ from the analysis of all of them, and its docstring says so.
+
+  What a deconvolution leaves in each band ends in one after another. After a sweep of some
+  seconds the ends lie further apart than 40 ms and are asked of no other band; after one of
+  0.5 s or less they can be taken for one fall. The broadband response is not read so. In 2346
+  measured responses, read in octaves and in one-third octaves, no band is read to a fall
+  the others show, and no value, flag or warning moves.
 
 ## [4.2.0] - 2026-12-29
 

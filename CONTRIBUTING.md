@@ -927,9 +927,11 @@ Releases are fully automated from the repository-root `VERSION` file:
    - Write the new version into the citations of the About page by hand, the
      APA line and the BibTeX `version`, in its two site editions
      (`site/src/content/docs/start/about.md` and
-     `site/src/content/docs/es/start/about.md`):
+     `site/src/content/docs/es/start/about.md`), and the year of both beside
+     it in the first release of a year:
      `site/src/data/citation.mjs` fails the build when either names a
-     version other than `VERSION`. The GitHub edition,
+     version other than `VERSION` or a year other than that of its CHANGELOG
+     heading. The GitHub edition,
      `docs/start/about.md`, is written from the English page by `make llms`,
      run last as below.
    - Write the new version into the `__version__` row of

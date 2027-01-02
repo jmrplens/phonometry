@@ -633,7 +633,28 @@ no more than 10 dB over what the band holds before its direct sound, or met in a
 record that holds nothing there to compare with, only where the response is shown
 to fall over the second half of the record. A level met later is taken for it
 where it stands those 10 dB over and nothing shows that the response has stopped
-falling. A short record is seldom shown to fall: with nothing before its direct
+falling. Either ear closes the window for both: it runs to the end where neither has
+met its background before.
+
+A response falls on by its slowest bands, and a band that decays much faster can have
+met its noise by then. Its window closes there where, from the level it met to its last
+sample, it falls less than half as fast as the response and no decay is seen in it.
+Few samples past that level can mislead this either way, with no warning that says so:
+
+- A band that met its noise can be correlated into it. In 18 synthetic pairs of T = 2 s
+  or 3 s under 350 Hz and 0.15 s to 0.4 s from 700 Hz up, cut 0.15 s to 1 s after the
+  direct sound over a noise 10 dB to 40 dB under their reverberation, that takes 34 of
+  5184 octaves from 1 kHz up more than 0.075 off the pair without noise, by up to
+  0.20. From 80 ms on it takes 59, by up to 0.40, and 178 more, by up to 0.81, of
+  windows that would be NaN closed at the level.
+- A band that decays more than about twice as slowly as the response can be closed at
+  the level it met while it decays, and holds then little but the direct sound. In 160
+  synthetic pairs of five rooms whose T is four to seven times as long in one octave
+  as in another from 63 Hz to 8 kHz, cut 0.12 s to 0.6 s after the direct sound over a
+  noise 50 dB down, that takes 8 of 6720 octaves more than 0.075 off the pair without
+  noise, by up to 0.23, and leaves 11 as NaN from 80 ms on.
+
+A short record is seldom shown to fall: with nothing before its direct
 sound, or cut where its decay stands within those 10 dB, its window can still close
 on the direct sound, with a coefficient near 1, and with no warning unless the
 other ear is shown to decay on.

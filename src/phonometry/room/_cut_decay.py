@@ -259,7 +259,7 @@ class CutDecay:
     fs: float
 
     def _stretch(
-        self, power: Sequence[NDArray[np.float64]], last: int
+        self, power: Sequence[NDArray[np.float64]], last: int, first: int = 0
     ) -> tuple[NDArray[np.float64], float] | None:
         """The power of both ears past the first reflections, and its seconds.
 
@@ -268,8 +268,9 @@ class CutDecay:
 
         :param power: The power of each ear, one value a sample of the record.
         :param last: One past the last sample read.
+        :param first: The first one, where it comes after those reflections.
         """
-        first = self.onset + round(_FALL_FROM_S * self.fs)
+        first = max(first, self.onset + round(_FALL_FROM_S * self.fs))
         last = min(last, *(ear.size for ear in power))
         stretches = [ear[first:last] for ear in power]
         if stretches[0].size < _FEWEST_SAMPLES:
@@ -283,7 +284,11 @@ class CutDecay:
         return self._rates(self.power, self.power[0].size, math.inf)
 
     def _rates(
-        self, power: Sequence[NDArray[np.float64]], last: int, bandwidth: float
+        self,
+        power: Sequence[NDArray[np.float64]],
+        last: int,
+        bandwidth: float,
+        first: int = 0,
     ) -> _Rates | None:
         """How the power of both ears falls; ``None`` for too short a stretch.
 
@@ -296,8 +301,9 @@ class CutDecay:
         :param last: One past the last sample read.
         :param bandwidth: Bandwidth of the band in Hz; infinite for the broadband
             response.
+        :param first: The first sample read, as :meth:`_stretch` takes it.
         """
-        read = self._stretch(power, last)
+        read = self._stretch(power, last, first)
         if read is None:
             return None
         cells, seconds = read
@@ -376,6 +382,56 @@ class CutDecay:
             settled(each.late.found - least.found)
             >= -2.0 * math.hypot(each.late.scatter, least.scatter)
             for each in (broad, band)
+        )
+
+    def has_settled(
+        self,
+        power: Sequence[NDArray[np.float64]],
+        stretch: tuple[int, int],
+        bandwidth: float,
+        *,
+        early: bool,
+    ) -> bool:
+        """Whether a band looks to keep the level it met while the response falls on.
+
+        The response can go on falling by another band, which decays more slowly, and
+        says nothing then of the noise this one has met. The band says it itself: from
+        that level to the last sample it is shown, by two standard deviations, to fall
+        less than half as fast as the response does (:data:`_GOES_ON`), or more slowly
+        than any decay (:data:`_SLOWEST_FALL`), and the most likely rate of the second
+        half of the record is under that too. Late reflections can hold the level of a
+        band up in a short record and let it fall at the end.
+
+        That alone is also said of the slowest band of a response that falls by its
+        fast ones, which decays at a rate of its own. So no decay is to be seen in it
+        either: from the level on it falls more slowly than any, within one standard
+        deviation. Two would take more than twice as many slow decays for a noise, and
+        find less than a tenth more of the noises.
+
+        The response falls, for this, as it does over its first half
+        (:meth:`goes_on`). Where the band met its level among the early reflections
+        those make that half steeper than the decay, and the rate over the whole record
+        is taken.
+
+        :param power: The increments of the band in each ear.
+        :param stretch: The sample the later ear met its level at, and one past the
+            last read.
+        :param bandwidth: Bandwidth of the band in Hz; infinite for the broadband
+            response.
+        :param early: Whether an ear met it among the early reflections.
+        """
+        met, last = stretch
+        broad, record = self._broadband, self._rates(power, last, bandwidth)
+        after = self._rates(power, last, bandwidth, met)
+        if broad is None or record is None or after is None:
+            return False
+        falls = broad.whole if early else broad.early
+        least = max(_GOES_ON * falls.found, _SLOWEST_FALL)
+        level = after.whole
+        return bool(
+            settled(level.most) < least
+            and settled(record.late.found) < least
+            and settled(level.found - level.scatter) < _SLOWEST_FALL
         )
 
     def lost(

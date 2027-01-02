@@ -4138,7 +4138,28 @@ def interaural_cross_correlation(
     record that holds nothing there to compare with, only where the response is shown
     to fall over the second half of the record. A level met later is taken for it
     where it stands those 10 dB over and nothing shows that the response has stopped
-    falling. A short record is seldom shown to fall: with nothing before its direct
+    falling. Either ear closes the window for both: it runs to the end where neither has
+    met its background before.
+
+    A response falls on by its slowest bands, and a band that decays much faster can have
+    met its noise by then. Its window closes there where, from the level it met to its last
+    sample, it falls less than half as fast as the response and no decay is seen in it.
+    Few samples past that level can mislead this either way, with no warning that says so:
+
+    - A band that met its noise can be correlated into it. In 18 synthetic pairs of T = 2 s
+      or 3 s under 350 Hz and 0.15 s to 0.4 s from 700 Hz up, cut 0.15 s to 1 s after the
+      direct sound over a noise 10 dB to 40 dB under their reverberation, that takes 34 of
+      5184 octaves from 1 kHz up more than 0.075 off the pair without noise, by up to
+      0.20. From 80 ms on it takes 59, by up to 0.40, and 178 more, by up to 0.81, of
+      windows that would be NaN closed at the level.
+    - A band that decays more than about twice as slowly as the response can be closed at
+      the level it met while it decays, and holds then little but the direct sound. In 160
+      synthetic pairs of five rooms whose T is four to seven times as long in one octave
+      as in another from 63 Hz to 8 kHz, cut 0.12 s to 0.6 s after the direct sound over a
+      noise 50 dB down, that takes 8 of 6720 octaves more than 0.075 off the pair without
+      noise, by up to 0.23, and leaves 11 as NaN from 80 ms on.
+
+    A short record is seldom shown to fall: with nothing before its direct
     sound, or cut where its decay stands within those 10 dB, its window can still close
     on the direct sound, with a coefficient near 1, and with no warning unless the
     other ear is shown to decay on.
@@ -4517,9 +4538,20 @@ class _BothEars:
     def _increments(
         self, index: int
     ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-        """What each sample adds to the energy of a band, in each ear."""
+        """What each sample adds to the energy of a band, in each ear.
+
+        Up to the last sample both recordings hold it at (:meth:`_last`). The band is
+        filtered from the samples up to there alone, for the filter spreads those after
+        it to before it.
+        """
         kernel = None if self.bank is None else _decay.band_kernel(self.bank, index)
-        left, right = (ear.measured.band(kernel).early for ear in self.ears)
+        last = self._last(index)
+        left, right = (
+            ear.measured.band(kernel).early
+            if last >= ear.live.size
+            else _decay.early_increments(ear.measured.x[:last], kernel)
+            for ear in self.ears
+        )
         return left, right
 
     def end_as_they_decay(
@@ -4543,7 +4575,42 @@ class _BothEars:
             and self._decays_past_its_level(index, ear, analysis)
             for ear, analysis in zip(self.ears, analyses, strict=True)
         )
+        if self._has_settled(index, analyses, (left, right)):
+            return False, False
         return left, right
+
+    def _has_settled(
+        self,
+        index: int,
+        analyses: tuple[_decay.BandDecay | None, _decay.BandDecay | None],
+        decays_on: tuple[bool, bool],
+    ) -> bool:
+        """Whether a band taken to decay on looks by itself to have met its noise.
+
+        Of the samples from the later level the two ears met to where the first of them
+        ends (:meth:`phonometry.room._cut_decay.CutDecay.has_settled`).
+
+        :param index: Which band.
+        :param analyses: The analysis of the band in each ear.
+        :param decays_on: Whether it is taken to decay on in each
+            (:meth:`_decays_past_its_level`).
+        """
+        met, ends, opened = [], [], []
+        for ear, analysis, on in zip(self.ears, analyses, decays_on, strict=True):
+            if analysis is None:
+                continue
+            ends.append(_band_end(ear, analysis))
+            if analysis.integration.seen:
+                met.append(_crossing(ear, analysis.integration))
+                opened += met[-1:] if on else []
+        if not opened:
+            return False
+        return self._cut.has_settled(
+            self._increments(index),
+            (max(met), min(ends)),
+            self._bandwidth(index),
+            early=min(opened) < self.ears[0].sample(IACC_LATE_START_S, self.fs),
+        )
 
     def _decays_past_its_level(
         self, index: int, ear: _Response, analysis: _decay.BandDecay
@@ -4563,6 +4630,9 @@ class _BothEars:
         - after it, where the level stands those 10 dB over, and neither the response
           nor the band falls less than half as fast at the end as the response does
           at the start (:meth:`phonometry.room._cut_decay.CutDecay.goes_on`).
+
+        A band that looks by itself to have met its noise is not taken to decay past it
+        in either ear, whatever this says (:meth:`_has_settled`).
 
         :param index: Which band.
         :param ear: The response of the ear.

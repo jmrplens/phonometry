@@ -386,12 +386,12 @@ Hz octave reads 0.13 up to 1 s, for 0.73.
 
 **Record until the decay has met its background.** In a record that ends while the room
 still decays, the level the decay line of a band meets first can be its own decay and
-not its noise. Such a band is correlated to the last sample, and its coefficient is that
-of the samples there are. From the direct sound on it comes out high, for the direct
-sound, which reaches both ears alike, weighs more without the rest of the reverberation:
-two ears of $T$ = 4 s cut 0.3 s after the direct sound read 0.82 to 0.86 in the octaves
-from 125 Hz to 4 kHz, for 0.77 to 0.80 in the whole response. From 80 ms on it can come
-out either way.
+not its noise. Such a band is correlated to the last sample, or to where the other ear
+meets its background if it does before, and its coefficient is that of the samples there
+are. From the direct sound on it comes out high, for the direct sound, which reaches
+both ears alike, weighs more without the rest of the reverberation: two ears of $T$ = 4
+s cut 0.3 s after the direct sound read 0.82 to 0.86 in the octaves from 125 Hz to 4
+kHz, for 0.77 to 0.80 in the whole response. From 80 ms on it can come out either way.
 
 An `AuditoriumWarning` names the bands where what is missing, counted from the rate the
 two ears fall at, can move the coefficient by more than 0.075. It says what can be
@@ -409,6 +409,27 @@ one cut where its decay stands less than about 10 dB over the background before 
 direct sound. Both are correlated to their end where the response is shown to fall up
 to there, which a short record seldom shows. Keep some background before the direct
 sound, and record until the decay has met it.
+
+A cut record can also carry a band into its noise. The response falls on by its slowest
+bands, and one that decays much faster can have met its noise by then. Its window closes
+there where, from that level on, it falls less than half as fast as the response and no
+decay is seen in it. With few samples past that level the record does not tell a noise
+from a slow decay, and no warning says so. A fast band can then be read into its noise.
+In 18 synthetic pairs of ears of $T$ = 2 s or 3 s under 350 Hz and 0.15 s to 0.4 s from
+700 Hz up, cut 0.15 s to 1 s after the direct sound over a noise 10 dB to 40 dB under
+their reverberation, that takes 34 of 5184 octaves from 1 kHz up more than 0.075 off the
+pair without noise, by up to 0.20. From 80 ms on it takes 59, by up to 0.40, and 178
+more, by up to 0.81, of windows that would be NaN closed at that level. Where the
+reverberation times of the bands differ that much, give the window a closing time before
+the fast bands meet their noise.
+
+The slowest bands can fail the other way. One that decays more than about twice as slowly
+as the response can be closed at the level it met while it still decays, and its
+coefficient is then close to 1, that of the direct sound. In 160 synthetic pairs of five
+rooms whose $T$ is four to seven times as long in one octave as in another from 63 Hz to
+8 kHz, cut 0.12 s to 0.6 s after the direct sound over a noise 50 dB down, that takes 8
+of 6720 octaves more than 0.075 off the pair without noise, by up to 0.23, and leaves 11
+as NaN from 80 ms on. A window with a closing time is not closed before it.
 
 A broadband correlation is a spike and says very little. Measure in bands,
 which is what the default does and what the right-hand panel above draws.

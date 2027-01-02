@@ -106,10 +106,14 @@ def in_stretches(*stretches: tuple[float, float]) -> NDArray[np.float64]:
 #: octave, and whether it has settled by then. By two standard deviations it has to be
 #: shown to fall at less than 5/s from 0.4 s on, of 0.44 s in which the rate scatters by
 #: 0.32/s, and over the 0.4 s of the second half to fall at less by its best estimate.
+#: By one standard deviation it has to leave room for the 0.69/s of half a T of 10 s.
 SETTLED = {
     "keeps its level": ([(30.0, 0.36), (0.0, 0.44)], True),
     "falls with the response": ([(30.0, 0.36), (10.0, 0.44)], False),
     "falls too fast to tell": ([(30.0, 0.36), (4.8, 0.44)], False),
+    "falls as a slow decay": ([(30.0, 0.36), (3.0, 0.44)], False),
+    "falls by one deviation": ([(30.0, 0.36), (1.2, 0.44)], False),
+    "falls within one": ([(30.0, 0.36), (0.9, 0.44)], True),
     "rises and falls again": ([(30.0, 0.36), (-15.0, 0.16), (10.0, 0.28)], False),
 }
 
@@ -142,15 +146,31 @@ def test_a_level_met_early_is_held_against_the_rate_of_the_whole_record() -> Non
     """Early reflections make the first half of a response steeper than its decay.
 
     It falls at 24/s for 0.3 s and at 2/s for 0.5 s: at 20/s over its first half, and at
-    just under 10/s over the whole. A band that falls at 8/s falls less than half as fast
-    as the first half, and not as the whole.
+    just under 10/s over the whole. Over the last 0.2 s the rate of a band 89 Hz wide
+    scatters by 2.9/s, so one that keeps its level is shown to fall less than half as
+    fast as the first half, and not as the whole.
     """
     response = in_stretches((24.0, 0.3), (2.0, 0.5))
-    power = in_stretches((8.0, 0.8))
+    power = in_stretches((0.0, 0.8))
     cut = _cut_decay.CutDecay((response, response), 0, FS)
-    stretch = round(0.06 * FS), power.size
-    assert cut.has_settled((power, power), stretch, 707.0, early=False)
-    assert not cut.has_settled((power, power), stretch, 707.0, early=True)
+    stretch = power.size - round(0.2 * FS), power.size
+    assert cut.has_settled((power, power), stretch, 89.0, early=False)
+    assert not cut.has_settled((power, power), stretch, 89.0, early=True)
+
+
+def test_a_band_that_falls_at_the_end_has_not_settled() -> None:
+    """Late reflections hold its level up, and it decays at 10/s once they are over.
+
+    It rises at 10/s for as long as it falls, and is level over the two together.
+    """
+    response = in_stretches((10.0, 0.76))
+    cut = _cut_decay.CutDecay((response, response), 0, FS)
+    for falls, settled in ((10.0, False), (0.0, True)):
+        power = in_stretches((-falls, 0.38), (falls, 0.38))
+        stretch = round(0.04 * FS), power.size
+        for early in (True, False):
+            found = cut.has_settled((power, power), stretch, 707.0, early=early)
+            assert found is settled
 
 
 def test_a_stretch_too_short_to_tell_does_not_settle() -> None:

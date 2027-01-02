@@ -4102,17 +4102,21 @@ directo y cuando se corta con su decaimiento a menos de unos 10 dB del fondo que
 conserva algo de fondo antes del sonido directo y graba hasta que el decaimiento lo alcance.
 También se cierra en el nivel que alcanza una banda cuando se demuestra que los dos oídos
 han dejado de caer en la segunda mitad del registro, como sobre un fondo que empieza con el
-sonido directo, y cuando la banda demuestra por sí misma que se ha estabilizado mientras las
-más lentas siguen cayendo.
+sonido directo, y cuando la banda cae desde ahí a menos de la mitad del ritmo de la
+respuesta y no se ve en ella ningún decaimiento.
 
-Una banda que decae mucho más deprisa que el resto aún puede leerse hasta dentro de su
-ruido, sin decir nada, cuando el registro contiene muy pocas muestras después del nivel que
-alcanzó para demostrar que se ha estabilizado.
+Con pocas muestras después de ese nivel el registro no distingue un ruido de un decaimiento
+lento, y no se dice nada. Una banda que decae mucho más deprisa que el resto puede leerse
+entonces hasta dentro de su ruido, y una que decae a menos de la mitad, más o menos, del
+ritmo de la respuesta aún puede cerrarse mientras decae, como la cerraba 4.2.0, con un
+coeficiente cercano a 1.
 
 | Qué cambia | 4.2.0 | 4.2.1 |
 | --- | --- | --- |
 | 18 pares de oídos sintéticos de 2 s o 3 s por debajo de 350 Hz y de 0,15 s a 0,4 s a partir de 700 Hz, cortados entre 0,15 s y 1 s después del sonido directo sobre un ruido de 10 dB a 40 dB por debajo de su reverberación, en las octavas de 1 kHz a 4 kHz, 5184 valores | 855 a más de 0,075 del par sin ruido, hasta 0,63 | 881, hasta 0,63 como antes: 34 que estaban a menos de 0,075 dejan de estarlo, hasta 0,20, y 8 pasan a estarlo |
-| Lo mismo desde los 80 ms | 2936 a más de 0,075, hasta 0,89, y 589 NaN | 3146, hasta 0,89 como antes, y 416 NaN: 56 que estaban a menos de 0,075 dejan de estarlo, hasta 0,40, 15 pasan a estarlo, y 169 que eran NaN se desvían hasta 0,81 |
+| Lo mismo desde los 80 ms | 2936 a más de 0,075, hasta 0,89, y 589 NaN | 3157, hasta 0,89 como antes, y 406 NaN: 59 que estaban a menos de 0,075 dejan de estarlo, hasta 0,40, 16 pasan a estarlo, y 178 que eran NaN se desvían hasta 0,81 |
+| 160 pares de oídos sintéticos de cinco salas cuyo $T$ es de cuatro a siete veces más largo en una octava que en otra entre 63 Hz y 8 kHz, cortados entre 0,12 s y 0,6 s después del sonido directo sobre un ruido 50 dB por debajo, en las octavas de 125 Hz a 4 kHz, 6720 valores | 902 a más de 0,075 del par sin ruido, hasta 0,25 | 548, hasta 0,23, 8 de ellos solo por cerrarse mientras decaen |
+| Lo mismo desde los 80 ms | 860 a más de 0,075, hasta 0,64, y 563 NaN | 951, hasta 0,64 como antes, y 11 NaN |
 
 Si los tiempos de reverberación de las bandas difieren tanto, da a la ventana un tiempo de
 cierre anterior al momento en que las bandas rápidas alcanzan su ruido.

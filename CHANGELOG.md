@@ -417,9 +417,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   level it meets 5 ms to 10 ms later is the decay itself: the window held the direct
   sound alone, the coefficient read 1.00 for 0.78, and a window from 80 ms on was NaN.
   Such a band is now correlated to the last sample, or to where the other ear meets its
-  background if it does before. The window still closes at the level where the two ears, or
-  the band by itself, are shown to have stopped falling: a band that decays much faster than
-  the rest meets its noise while the response falls on by the others.
+  background if it does before. The window still closes at the level where the two ears are
+  shown to have stopped falling, and where the band falls from there on less than half as
+  fast as the response and no decay is seen in it: a band that decays much faster than the
+  rest meets its noise while the response falls on by the others.
 
   Of 432 octaves of synthetic pairs of ears of 1 s, 2 s and 4 s cut 0.15 s to 1 s after
   their direct sound, 54 read more than 0.075 off the pair not cut, the just noticeable
@@ -440,12 +441,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   decay less than about 10 dB over the background it holds there, can still close the
   window on the direct sound, with no warning unless the other ear is shown to decay on.
 
-  A band that decays much faster than the rest can be read into its noise, where the record
-  holds too few samples past the level it met to show that it has settled. In 18 synthetic
-  pairs of 2 s or 3 s under 350 Hz and 0.15 s to 0.4 s from 700 Hz up, cut so over a noise
-  10 dB to 40 dB under their reverberation, 34 of 5184 octaves from 1 kHz up that 4.2.0 read
-  within 0.075 of the pair without noise leave it, by up to 0.20; from 80 ms on 56 do, by up
-  to 0.40, and 169 that were NaN read up to 0.81 off it, with no warning that says so.
+  With few samples past the level a band met, the record does not tell a noise from a slow
+  decay, and no warning says so. A band that decays much faster than the rest can then be
+  read into its noise. In 18 synthetic pairs of 2 s or 3 s under 350 Hz and 0.15 s to
+  0.4 s from 700 Hz up, cut so over a noise 10 dB to 40 dB under their reverberation, 34
+  of 5184 octaves from 1 kHz up that 4.2.0 read within 0.075 of the pair without noise
+  leave it, by up to 0.20; from 80 ms on 59 do, by up to 0.40, and 178 that were NaN read
+  up to 0.81 off it. A band that decays more than about twice as slowly as the response
+  can still be closed while it decays, as 4.2.0 closed it. In 160 synthetic pairs of five
+  rooms whose T is four to seven times as long in one octave as in another from 63 Hz to
+  8 kHz, cut 0.12 s to 0.6 s after their direct sound, 902 of 6720 octaves were more than
+  0.075 off the pair without noise and 548 are, 8 of them only for being closed so, by up
+  to 0.23; from 80 ms on 563 were NaN and 11 are.
 - **A correlation window shorter than 1 ms is read with no bands.** With `limits=None` a
   window of `interaural_cross_correlation` opened after the direct sound and shorter than
   the 1 ms the ears are shifted by raised a `ValueError` about the shapes of two arrays.

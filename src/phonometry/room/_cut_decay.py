@@ -392,7 +392,7 @@ class CutDecay:
         *,
         early: bool,
     ) -> bool:
-        """Whether a band is shown to keep the level it met while the response falls on.
+        """Whether a band looks to keep the level it met while the response falls on.
 
         The response can go on falling by another band, which decays more slowly, and
         says nothing then of the noise this one has met. The band says it itself: from
@@ -401,6 +401,12 @@ class CutDecay:
         than any decay (:data:`_SLOWEST_FALL`), and the most likely rate of the second
         half of the record is under that too. Late reflections can hold the level of a
         band up in a short record and let it fall at the end.
+
+        That alone is also said of the slowest band of a response that falls by its
+        fast ones, which decays at a rate of its own. So no decay is to be seen in it
+        either: from the level on it falls more slowly than any, within one standard
+        deviation. Two would take more than twice as many slow decays for a noise, and
+        find less than a tenth more of the noises.
 
         The response falls, for this, as it does over its first half
         (:meth:`goes_on`). Where the band met its level among the early reflections
@@ -421,8 +427,11 @@ class CutDecay:
             return False
         falls = broad.whole if early else broad.early
         least = max(_GOES_ON * falls.found, _SLOWEST_FALL)
+        level = after.whole
         return bool(
-            settled(after.whole.most) < least and settled(record.late.found) < least
+            settled(level.most) < least
+            and settled(record.late.found) < least
+            and settled(level.found - level.scatter) < _SLOWEST_FALL
         )
 
     def lost(

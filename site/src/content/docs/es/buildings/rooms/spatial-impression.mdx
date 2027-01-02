@@ -425,16 +425,26 @@ decaimiento lo alcance.
 
 Un registro cortado también puede meter una banda en su ruido. La respuesta sigue cayendo
 por sus bandas más lentas, y una que decae mucho más deprisa puede haber alcanzado ya su
-ruido. Su ventana se cierra ahí cuando lo demuestran sus propias muestras: desde ese nivel
-cae a menos de la mitad del ritmo de la respuesta. Con pocas muestras después de ese nivel
-no lo demuestra, y ningún aviso lo dice. En 18 pares de oídos sintéticos de $T$ = 2 s o 3 s
-por debajo de 350 Hz y de 0,15 s a 0,4 s a partir de 700 Hz, cortados entre 0,15 s y 1 s
-después del sonido directo sobre un ruido de 10 dB a 40 dB por debajo de su reverberación,
-eso lleva 34 de 5184 octavas de 1 kHz en adelante a más de 0,075 del par sin ruido, hasta
-0,20. Desde los 80 ms lleva 56, hasta 0,40, y otras 169, hasta 0,81, de ventanas que no
-contienen más que ese ruido. Si los tiempos de reverberación de las bandas difieren tanto,
-da a la ventana un tiempo de cierre anterior al momento en que las bandas rápidas alcanzan
-su ruido.
+ruido. Su ventana se cierra ahí cuando, desde ese nivel, cae a menos de la mitad del ritmo
+de la respuesta y no se ve en ella ningún decaimiento. Con pocas muestras después de ese
+nivel el registro no distingue un ruido de un decaimiento lento, y ningún aviso lo dice.
+Una banda rápida puede leerse entonces hasta dentro de su ruido. En 18 pares de oídos
+sintéticos de $T$ = 2 s o 3 s por debajo de 350 Hz y de 0,15 s a 0,4 s a partir de 700 Hz,
+cortados entre 0,15 s y 1 s después del sonido directo sobre un ruido de 10 dB a 40 dB por
+debajo de su reverberación, eso lleva 34 de 5184 octavas de 1 kHz en adelante a más de
+0,075 del par sin ruido, hasta 0,20. Desde los 80 ms lleva 59, hasta 0,40, y otras 178,
+hasta 0,81, de ventanas que serían NaN cerradas en ese nivel. Si los tiempos de
+reverberación de las bandas difieren tanto, da a la ventana un tiempo de cierre anterior al
+momento en que las bandas rápidas alcanzan su ruido.
+
+Las bandas más lentas pueden fallar al revés. Una que decae a menos de la mitad, más o
+menos, del ritmo de la respuesta puede cerrarse en el nivel que alcanzó mientras aún decae,
+y su coeficiente queda entonces cerca de 1, el del sonido directo. En 160 pares sintéticos
+de cinco salas cuyo $T$ es de cuatro a siete veces más largo en una octava que en otra
+entre 63 Hz y 8 kHz, cortados entre 0,12 s y 0,6 s después del sonido directo sobre un
+ruido 50 dB por debajo, eso lleva 8 de 6720 octavas a más de 0,075 del par sin ruido, hasta
+0,23, y deja 11 en NaN desde los 80 ms. Una ventana con tiempo de cierre no se cierra antes
+de él.
 
 Una correlación de banda ancha es un pico y dice muy poco. Hay que medir por
 bandas, que es lo que hace la opción por defecto y lo que dibuja el panel de

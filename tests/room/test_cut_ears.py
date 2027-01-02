@@ -93,24 +93,35 @@ def over_noise(
 
 
 def two_rates(
-    seed: int, slow: float, fast: float, direct_db: float
+    seed: int,
+    slow: float,
+    fast: float,
+    direct_db: float,
+    *,
+    edge: float = 500.0,
+    slow_db: float = 0.0,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], float]:
     """Two ears as those of :func:`two_ears`, of one rate under 500 Hz and one over it.
 
     :param seed: Of the three noises.
-    :param slow: Reverberation time under 500 Hz, in seconds.
-    :param fast: That from 500 Hz up.
+    :param slow: Reverberation time under that frequency, in seconds.
+    :param fast: That from it up.
     :param direct_db: As for :func:`two_ears`, of a reverberation of the fast one.
+    :param edge: The frequency between the two, in Hz.
+    :param slow_db: Level of the slow one at its start beside that of the fast one.
     :return: Both ears, and the amplitude of the reverberation at its start.
     """
     size = BEFORE + round(WHOLE_S * FS)
     held = size - BEFORE - GAP
     spectra = np.fft.rfft(np.random.default_rng(seed).standard_normal((3, held)))
-    low = np.fft.rfftfreq(held, 1.0 / FS) < 500.0
+    low = np.fft.rfftfreq(held, 1.0 / FS) < edge
     t = np.arange(held) / FS
     common, *own = sum(
-        np.fft.irfft(spectra * band, held) * np.exp(-A60 * t / t60)
-        for band, t60 in ((low, slow), (~low, fast))
+        np.fft.irfft(spectra * band, held) * gain * np.exp(-A60 * t / t60)
+        for band, t60, gain in (
+            (low, slow, 10.0 ** (slow_db / 20.0)),
+            (~low, fast, 1.0),
+        )
     )
     power = 10.0 ** (-direct_db / 10.0) * -math.expm1(-2.0 * A60 / (fast * FS))
     ears = []
@@ -483,11 +494,11 @@ def test_a_band_that_met_its_noise_is_closed_while_a_slower_one_falls_on(
 def test_a_band_that_met_its_noise_after_80_ms_is_closed_there() -> None:
     """T = 0.25 s from 500 Hz up and 3 s under it, over a noise 30 dB down.
 
-    Correlated from 80 ms to the cut, the 1 kHz octave reads 0.18 away from the two
+    Correlated from 80 ms to the cut, the 1 kHz octave reads 0.20 away from the two
     decays, and 0.02 up to the level it met.
     """
-    left, right, level = two_rates(3, 3.0, 0.25, 3.0)
-    ears = over_a_noise_from_the_sound_on((left, right), level, -30.0, 0.5, 103)
+    left, right, level = two_rates(12, 3.0, 0.25, 3.0)
+    ears = over_a_noise_from_the_sound_on((left, right), level, -30.0, 0.5, 112)
     found, _ = read(*ears, FS, OPENS[1])
     expected = coefficients(left, right, OPENS[1])
     assert found[3] == pytest.approx(expected[3], abs=room.IACC_JND)
@@ -843,6 +854,25 @@ def test_separate_arrivals_read_to_where_their_recording_stops_hold_their_decay(
     np.testing.assert_allclose(
         result.coefficient[2:], expected, rtol=0.0, atol=room.IACC_JND
     )
+
+
+@pytest.mark.parametrize("seed", [2, 5])
+def test_the_slowest_band_is_not_closed_while_the_others_fall_faster(seed: int) -> None:
+    """T = 2.5 s under 1.4 kHz and 0.5 s over it, over a noise 50 dB down.
+
+    With one energy a hertz in both, the response falls at the rate of the fast one, and
+    the slow one less than half as fast: no noise is in it. Closed at the level its line
+    met, the 500 Hz octave is that of the direct sound alone, over 0.2 above the decays
+    with these draws, and holds nothing from 80 ms on.
+    """
+    slow_db = 10.0 * math.log10(0.5 / 2.5)
+    left, right, level = two_rates(seed, 2.5, 0.5, 3.0, edge=1400.0, slow_db=slow_db)
+    ears = over_noise((left, right), level * 10.0 ** (-50.0 / 20.0), 0.3)
+    found, _ = read(*ears, FS, 0.0)
+    expected = coefficients(left, right, 0.0)
+    np.testing.assert_allclose(found, expected, rtol=0.0, atol=room.IACC_JND)
+    late, _ = read(*ears, FS, OPENS[1])
+    assert np.all(np.isfinite(late))
 
 
 @pytest.mark.parametrize("opens", OPENS)

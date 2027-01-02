@@ -180,7 +180,7 @@ la versión que hayas ejecutado realmente.
 
 APA:
 
-> Requena-Plens, J. M. (2026). *phonometry: acoustic measurement, analysis and
+> Requena-Plens, J. M. (2027). *phonometry: acoustic measurement, analysis and
 > prediction for Python (formerly PyOctaveBand)* (Versión 4.2.1) [Software].
 > https://doi.org/10.5281/zenodo.21215280
 
@@ -191,7 +191,7 @@ BibTeX:
   author  = {Requena-Plens, Jos{\'e} M.},
   title   = {phonometry: acoustic measurement, analysis and prediction for
              Python (formerly PyOctaveBand)},
-  year    = {2026},
+  year    = {2027},
   version = {4.2.1},
   doi     = {10.5281/zenodo.21215280},
   url     = {https://phonometry.dev/},

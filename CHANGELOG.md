@@ -178,7 +178,8 @@ by more than 4.8 %.
   reads them as before. The bands next to the first frequency get worse: after 1
   s of sweep from 20 Hz, C80 at 31.5 Hz lies 1.7 dB from the room's on average
   and EDT 7 %, where they lay 0.2 dB and 0.1 % from it. Read EDT and the energy
-  ratios an octave above it or more.
+  ratios in bands whose lower edge lies an octave above the first frequency or
+  more.
 - **A hall heard through a resonance at 1 kHz reads its decay times.** Where the
   direct sound came 80 ms or more before the rest and the loudspeaker or the
   microphone rang at 1 kHz for longer than 10 ms, the record was said to sound
